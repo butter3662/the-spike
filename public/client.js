@@ -210,14 +210,15 @@
     ctx.fillStyle = pg; ctx.fillRect(x - pw / 2, padTop, pw, base - padTop);
     ctx.fillStyle = '#6a9bf3'; ctx.beginPath(); ctx.ellipse(x, padTop, pw / 2, pw * 0.16, 0, 0, TAU); ctx.fill();
   }
-  function drawNet2D() {
-    drawPost(-NZ); // 뒤쪽 기둥(선수보다 먼저)
-    const z0 = -NZ, z1 = NZ;
+  // 뒤쪽 반(z<0)은 선수보다 먼저, 앞쪽 반(z>0)은 선수·공 다음에 그려서 선수가 그물 뒤로 가려지게
+  function drawNet2D(front) {
+    if (!front) drawPost(-NZ);
+    const z0 = front ? 0 : -NZ, z1 = front ? NZ : 0;
     const q = (h, z) => [NX(z), NY(h, z)];
     // 그물 면
-    poly([q(C.NET_H, z0), q(C.NET_H, z1), q(C.NET_LOW, z1), q(C.NET_LOW, z0)], 'rgba(14,16,30,.55)');
+    poly([q(C.NET_H, z0), q(C.NET_H, z1), q(C.NET_LOW, z1), q(C.NET_LOW, z0)], front ? 'rgba(14,16,30,.32)' : 'rgba(14,16,30,.55)');
     ctx.strokeStyle = 'rgba(10,10,20,.6)'; ctx.lineWidth = 1;
-    for (let i = 0; i <= 40; i++) { const z = lerp(z0, z1, i / 40), A = q(C.NET_H, z), B = q(C.NET_LOW, z); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
+    for (let i = 0; i <= 20; i++) { const z = lerp(z0, z1, i / 20), A = q(C.NET_H, z), B = q(C.NET_LOW, z); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
     for (let h = C.NET_LOW; h <= C.NET_H + 1e-6; h += 0.1) { const A = q(h, z0), B = q(h, z1); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
     // 위 흰 테이프·아래 줄
     const tA = q(C.NET_H, z0), tB = q(C.NET_H, z1), bA = q(C.NET_LOW, z0), bB = q(C.NET_LOW, z1);
@@ -226,7 +227,7 @@
     ctx.lineWidth = Math.max(1.2, s * 0.03);
     ctx.beginPath(); ctx.moveTo(bA[0], bA[1]); ctx.lineTo(bB[0], bB[1]); ctx.stroke();
     // 안테나(사이드라인 위)
-    for (const z of [-4.5, 4.5]) {
+    for (const z of [front ? 4.5 : -4.5]) {
       const k = 1 + z * 0.045, ax = NX(z);
       for (let i = 0; i < 8; i++) {
         ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b';
@@ -234,7 +235,7 @@
       }
     }
   }
-  function drawNetPole() { drawPost(NZ); } // 앞쪽 기둥(선수 앞)
+  function drawNetPole() { drawNet2D(true); drawPost(NZ); } // 앞쪽 기둥(선수 앞)
 
 
   // ---------- 선수 그리기 ----------
