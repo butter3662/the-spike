@@ -717,9 +717,15 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
   // 게임 나가기
-  $('quit').addEventListener('click', () => {
+  // 나가기: 한 번 누르면 확인 문구, 3초 안에 한 번 더 누르면 메뉴로(팝업 없이)
+  let quitArm = 0;
+  $('quit').addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
     if (mode === 'menu') return;
-    if (confirm(mode === 'online' ? '방에서 나갈까요? (상대 쪽은 CPU가 대신합니다)' : '연습을 그만두고 메뉴로 갈까요?')) toMenu();
+    const now2 = performance.now();
+    if (now2 - quitArm < 3000) { quitArm = 0; $('quit').textContent = '나가기'; toMenu(); return; }
+    quitArm = now2; $('quit').textContent = '한 번 더 누르면 나가기';
+    setTimeout(() => { if (performance.now() - quitArm >= 2900) $('quit').textContent = '나가기'; }, 3000);
   });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
@@ -743,7 +749,8 @@
 
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.4';
+  let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -755,7 +762,7 @@
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
-    snapBuf = []; offs = []; evQ = []; delayTk = 6; dirLog = []; lastEvTk = -1;
+    snapBuf = []; offs = []; evQ = []; delayTk = 6; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; rttMin = 1e9;
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -770,7 +777,7 @@
     };
   }
   // ---- 직접 연결(WebRTC P2P): 첫 연결 정보만 서버(웹소켓)로 주고받고, 게임 데이터는 파이와 UDP로 직접 ----
-  let pc = null, dc = null, link = '중계', lastEvTk = -1;
+  let pc = null, dc = null, link = '중계', lastEvTk = -1, rtcSt = '', rtcSrv = '', nCand = 0;
   function wsSend(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
   function fastSend(str) {
     if (dc && dc.readyState === 'open') { try { dc.send(str); return; } catch (e) {} }
@@ -786,7 +793,8 @@
       dc.onopen = () => { link = '직접'; info = '직접 연결됨'; infoAt = performance.now(); lastSent = ''; sendInput(); };
       dc.onclose = () => { link = '중계'; };
       dc.onmessage = (e) => { try { onMsg(JSON.parse(e.data)); } catch (er) {} };
-      pc.onicecandidate = (e) => { if (e.candidate) wsSend({ t: 'rtc-ice', c: e.candidate.toJSON() }); };
+      pc.onicecandidate = (e) => { if (e.candidate) { nCand++; wsSend({ t: 'rtc-ice', c: e.candidate.toJSON() }); } };
+      pc.oniceconnectionstatechange = () => { rtcSt = pc ? pc.iceConnectionState : ''; };
       const o = await pc.createOffer(); await pc.setLocalDescription(o);
       wsSend({ t: 'rtc-offer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
     } catch (e) { closeRtc(); }
@@ -794,7 +802,9 @@
   // 입력은 유실될 수 있으니 직접 연결일 때 0.1초마다 다시 보냄
   setInterval(() => { if (mode === 'online' && dc && dc.readyState === 'open') { lastSent = ''; sendInput(); } }, 100);
   function onMsg(m) {
-      if (m.t === 'rtc-answer') { if (pc) pc.setRemoteDescription(m.sdp).catch(() => {}); return; }
+      if (m.t === 'rtc-answer') { if (pc) pc.setRemoteDescription(m.sdp).catch((e) => { rtcSt = '답변오류'; }); rtcSt = '연결시도'; return; }
+      if (m.t === 'rtc-err') { rtcSt = m.msg; return; }
+      if (m.t === 'rtc-st') { rtcSrv = m.s; return; }
       if (m.t === 'rtc-ice') { if (pc && m.c) pc.addIceCandidate(m.c).catch(() => {}); return; }
       if (m.t === 'joined') {
         mySide = m.side; mode = 'online';
@@ -818,7 +828,7 @@
         // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
         for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }
       } else if (m.t === 'pong') {
-        const r = performance.now() - m.c; rtt = rtt * 0.7 + r * 0.3;
+        const r = performance.now() - m.c; rtt = rtt * 0.7 + r * 0.3; rttMin = Math.min(rttMin * 1.002 + 0.1, r);
       } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
   }
@@ -926,7 +936,11 @@
     // 보간: 로컬은 시뮬 사이(acc/DT), 온라인은 서버 틱 시각 기준 버퍼(약 60ms 지연)로 부드럽게
     let A = null, B = null, a = 0;
     if (mode === 'online' && snapBuf.length > 1) {
-      const rt = (now - tBase) / TK - delayTk;
+      // 화면 시계: 실제 시간대로 흐르되 목표 시각 쪽으로 아주 조금씩만 당겨 맞춤(갑자기 튀지 않게)
+      const target = (now - tBase) / TK - delayTk, fdt = Math.min(100, now - (lastFrameAt || now)) / TK;
+      if (renderTk == null || Math.abs(target - renderTk) > 12) renderTk = target;
+      else renderTk += fdt * (1 + clamp((target - renderTk) * 0.08, -0.08, 0.08));
+      const rt = renderTk;
       while (evQ.length && evQ[0][0] <= rt) handleEvents(evQ.shift()[1]); // 효과·소리도 화면 시각에 맞춰
       let i = snapBuf.length - 1;
       while (i > 0 && snapBuf[i - 1].tk > rt) i--;
@@ -955,7 +969,8 @@
         let x = sp[0];
         if (st === 'run' || st === 'recv') {
           const spd = V.ROLES[hr].speed * C.SPEED * (st === 'recv' ? 0.6 : 1);
-          const t0 = now - Math.min(400, rtt);
+          // 이 스냅샷이 서버에서 만들어진 시각 기준으로, 그 이후 내가 누른 입력만 더함(도착 흔들림 영향 제거)
+          const t0 = Math.max(now - 450, tBase + S.tk * TK - rttMin);
           let acc2 = 0;
           for (let j = 0; j < dirLog.length; j++) {
             const a0 = Math.max(t0, dirLog[j][0]), a1 = j + 1 < dirLog.length ? dirLog[j + 1][0] : now;
@@ -965,7 +980,10 @@
           x = mySide < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT);
           if (S.st === 'serve' && S.srv === idx) x = sp[0];
         }
-        const pp = v.p.slice(); pp[idx] = [x].concat(sp.slice(1)); v = Object.assign({}, v, { p: pp });
+        // 남은 오차는 부드럽게 흡수
+        if (ownX == null || Math.abs(x - ownX) > 1.5 || !(st === 'run' || st === 'recv')) ownX = x;
+        else ownX += (x - ownX) * Math.min(1, (now - (lastFrameAt || now)) / 1000 * 18);
+        const pp = v.p.slice(); pp[idx] = [ownX].concat(sp.slice(1)); v = Object.assign({}, v, { p: pp });
       }
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
@@ -1050,7 +1068,7 @@
     }
     if (mode === 'online') { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
       fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; gapMax = gapCur; gapCur = 0; }
-      const s2 = `${link} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
+      const s2 = `${link}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + ')'} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
       ctx.font = '700 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - ctx.measureText(s2).width - 20, H - 26, ctx.measureText(s2).width + 12, 20);
       ctx.fillStyle = link === '직접' ? '#7dffa0' : '#ffd36b'; ctx.fillText(s2, W - 14, H - 11);
@@ -1079,7 +1097,7 @@
       while (acc >= DT) { V.step(demo, [null, null], DT); acc -= DT; prevView = view; view = V.snapshot(demo); }
       if (demo.state === 'over') Object.assign(demo, V.createGame({ teamNames: ['', ''], human: [-1, -1] }));
     }
-    const t0 = performance.now(); render(now); const rt = performance.now() - t0;
+    const t0 = performance.now(); render(now); lastFrameAt = now; const rt = performance.now() - t0;
     window.__perf = (window.__perf || rt) * 0.95 + rt * 0.05;
     requestAnimationFrame(frame);
   }

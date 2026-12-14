@@ -48,6 +48,7 @@ async function setupRtc(ws, sdp) {
   closeRtc(ws);
   const pc = new RTC.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   ws.pc = pc;
+  pc.iceConnectionStateChange.subscribe((st) => send(ws, { t: 'rtc-st', s: 'srv:' + st }));
   pc.onIceCandidate.subscribe((c) => {
     if (c) send(ws, { t: 'rtc-ice', c: { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex } });
   });
@@ -82,8 +83,9 @@ wss.on('connection', (ws) => {
 
 function onMsg(ws, raw) {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
-    if (m.t === 'rtc-offer' && ws.room && RTC && m.sdp) {
-      setupRtc(ws, m.sdp).catch((e) => { console.log('rtc 실패', e.message); closeRtc(ws); });
+    if (m.t === 'rtc-offer' && ws.room && m.sdp) {
+      if (!RTC) return send(ws, { t: 'rtc-err', msg: '서버 werift 없음' });
+      setupRtc(ws, m.sdp).catch((e) => { console.log('rtc 실패', e.message); send(ws, { t: 'rtc-err', msg: String(e.message).slice(0, 60) }); closeRtc(ws); });
     } else if (m.t === 'rtc-ice' && ws.pc && m.c && m.c.candidate) {
       Promise.resolve(ws.pc.addIceCandidate(m.c)).catch(() => {});
     } else if (m.t === 'create' && !ws.room) {
