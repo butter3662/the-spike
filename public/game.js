@@ -1233,7 +1233,9 @@
         const hp = g.human[k] >= 0 ? P(g, side, g.human[k]) : null;
         const hBlock = hp && hp !== p && (hp.state === 'blockCharge' || (hp.state === 'air' && hp.blocking));
         const zx = Math.abs(pr.x), front3 = hBlock && zx < 3, back4 = hBlock && zx > 4;
-        const slideOK = !b.noSlide && !front3 && p.state === 'run' && pr.t > 0 &&
+        // 블로킹 중엔 공이 네트를 넘어오기 전까지 슬라이딩하지 않음(블로킹에 맞고 튈 수 있음 — 미리 몸을 날려 넘어져 있다 실점했음)
+        const waitBlock = hBlock && b.x * side < 0.4;
+        const slideOK = !b.noSlide && !front3 && !waitBlock && p.state === 'run' && pr.t > 0 &&
           (back4 ? pr.t < 0.5 && dist > 0.4 && dist < 3.4 : pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8);
         if (slideOK) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
         else {
