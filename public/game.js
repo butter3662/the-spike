@@ -197,7 +197,7 @@
       if (p.t <= 0) { p.state = p.state === 'down' ? 'getup' : 'run'; p.t = 0.25; }
     } else if (p.state === 'getup') { accelTo(p, 0, 40, dt); p.t -= dt; if (p.t <= 0) p.state = 'run'; }
     else if (p.state === 'slide') {
-      p.vx = p.slideDir * 8.5 * Math.pow(Math.max(0.1, p.t / 0.45), 1.5); // 처음에 확 튀어 나감
+      p.vx = p.slideDir * 12.5 * Math.pow(Math.max(0.1, p.t / 0.45), 1.2); // 처음에 확 튀어 나감(약 2.5m)
       p.t -= dt; if (p.t <= 0) { p.state = 'down'; p.t = 0.45; }
     }
   }

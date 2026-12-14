@@ -29,7 +29,7 @@
   let mySide = -1, zoomK = 1, tilt = 0;
   const mir = () => (mySide === 1 ? -1 : 1);
   // 세계 좌표(x, 높이 y, 깊이 z: +가 화면 앞쪽) → 화면
-  const kz = (z) => 1 + z * 0.028;
+  const kz = () => 1; // 2D(원근 없음)
   const SX = (x, z = 0) => cx + (x * mir() - camX) * s * kz(z);
   const SY = (y, z = 0) => floorY + z * ds - y * s * kz(z);
 
@@ -195,37 +195,25 @@
     }
   }
 
-  // 3D 네트: x=0 평면에 깊이 z0~z1 구간(원근 적용). 먼 쪽 절반은 선수 뒤, 가까운 쪽 절반은 선수 앞
-  function drawNet3D(z0, z1, pole) {
-    const X = (z) => SX(0, z);
-    const tA = [X(z0), SY(C.NET_H, z0)], tB = [X(z1), SY(C.NET_H, z1)];
-    const bA = [X(z0), SY(C.NET_LOW, z0)], bB = [X(z1), SY(C.NET_LOW, z1)];
-    ctx.fillStyle = 'rgba(15,18,32,.22)';
-    ctx.beginPath(); ctx.moveTo(tA[0], tA[1]); ctx.lineTo(tB[0], tB[1]); ctx.lineTo(bB[0], bB[1]); ctx.lineTo(bA[0], bA[1]); ctx.fill();
-    // 그물 격자
-    ctx.strokeStyle = 'rgba(25,25,40,.55)'; ctx.lineWidth = 1;
-    const n = Math.round(Math.abs(z1 - z0) / 0.25);
-    for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n; ctx.beginPath(); ctx.moveTo(X(z), SY(C.NET_H, z)); ctx.lineTo(X(z), SY(C.NET_LOW, z)); ctx.stroke(); }
-    for (let h = C.NET_LOW; h <= C.NET_H + 0.001; h += 0.1) { ctx.beginPath(); ctx.moveTo(X(z0), SY(h, z0)); ctx.lineTo(X(z1), SY(h, z1)); ctx.stroke(); }
-    // 위 흰 테이프, 아래 줄
-    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = Math.max(2, s * 0.07);
-    ctx.beginPath(); ctx.moveTo(tA[0], tA[1]); ctx.lineTo(tB[0], tB[1]); ctx.stroke();
-    ctx.lineWidth = Math.max(1, s * 0.03);
-    ctx.beginPath(); ctx.moveTo(bA[0], bA[1]); ctx.lineTo(bB[0], bB[1]); ctx.stroke();
-    // 안테나(사이드라인 위)
-    for (const z of [z0, z1]) {
-      if (Math.abs(z) < 4.4) continue;
-      for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b'; const y0 = SY(C.NET_H + 0.1 * i, z), y1 = SY(C.NET_H + 0.1 * (i + 1), z); ctx.fillRect(X(z) - s * 0.013, y1, s * 0.026, y0 - y1); }
-    }
-    if (pole != null) {
-      const z = pole, x = X(z), k = kz(z), pw = s * 0.08 * k;
-      const top = SY(C.NET_H + 0.15, z), bot = SY(0, z);
-      ctx.fillStyle = '#a7adb8'; ctx.fillRect(x - pw * 0.45, top, pw * 0.9, bot - top);
-      const pg = ctx.createLinearGradient(x - pw * 1.5, 0, x + pw * 1.5, 0);
-      pg.addColorStop(0, '#1c4096'); pg.addColorStop(0.45, '#5b8ff0'); pg.addColorStop(1, '#183a86');
-      ctx.fillStyle = pg; ctx.fillRect(x - pw * 1.5, SY(1.3, z), pw * 3, bot - SY(1.3, z));
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, bot, pw * 2.2, pw * 0.5, 0, 0, TAU); ctx.fill();
-    }
+  // 2D 네트: 세로 그물 띠(선수 뒤) + 앞 기둥(선수 앞)
+  function drawNet2D() {
+    const x = SX(0), w = Math.max(3, s * 0.06);
+    const top = SY(C.NET_H, -4.6), low = SY(C.NET_LOW, 4.6);
+    ctx.fillStyle = 'rgba(18,20,36,.8)'; ctx.fillRect(x - w, top, w * 2, low - top);
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
+    for (let yy = top; yy < low; yy += Math.max(3, s * 0.07)) { ctx.beginPath(); ctx.moveTo(x - w, yy); ctx.lineTo(x + w, yy); ctx.stroke(); }
+    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - w * 1.15, top - s * 0.03, w * 2.3, s * 0.06);
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b'; ctx.fillRect(x - s * 0.012, SY(C.NET_H + 0.1 * (i + 1), -4.6), s * 0.024, s * 0.1); }
+  }
+  function drawNetPole() {
+    const x = SX(0), z = 4.9, pw = s * 0.08;
+    const top = SY(C.NET_H + 0.15, z), bot = SY(0, z);
+    ctx.fillStyle = '#a7adb8'; ctx.fillRect(x - pw * 0.45, top, pw * 0.9, bot - top);
+    const pg = ctx.createLinearGradient(x - pw * 1.5, 0, x + pw * 1.5, 0);
+    pg.addColorStop(0, '#1c4096'); pg.addColorStop(0.45, '#5b8ff0'); pg.addColorStop(1, '#183a86');
+    ctx.fillStyle = pg; ctx.fillRect(x - pw * 1.5, SY(1.3, z), pw * 3, bot - SY(1.3, z));
+    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - pw * 1.2, top - 2, pw * 2.4, s * 0.05);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, bot, pw * 2.2, pw * 0.5, 0, 0, TAU); ctx.fill();
   }
 
   // ---------- 선수 그리기 ----------
@@ -880,7 +868,7 @@
     ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40);
     drawWall();
     drawFloor();
-    drawNet3D(-4.9, 0, -4.9);
+    drawNet2D();
     window.__v = v;
     // 공보다 뒤에 있는 선수 먼저(동일 평면이라 순서만)
     const order = [0, 1, 2, 3, 4, 5];
@@ -904,7 +892,7 @@
       }
     }
     drawBall(v.b[0], v.b[1], v.b[2], dt);
-    drawNet3D(0, 4.9, 4.9);
+    drawNetPole();
     drawEffects(dt);
     ctx.restore();
     drawHud(v);
