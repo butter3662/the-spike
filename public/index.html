@@ -84,6 +84,95 @@
   #app.rot #stick { bottom: max(calc(var(--u) * 5), 10px); }
   #app.rot #btns { bottom: max(calc(var(--u) * 4), 10px); }
   #app.rot #quit { top: 8px; }
+
+  /* ===== 메뉴(로비) — 원작 느낌: 어두운 바탕, 위 탭, 카드 ===== */
+  #menu { display: block; padding: 0; background: radial-gradient(ellipse at 70% 40%, #3a3440 0%, #1c1820 55%, #100d12 100%); overflow: hidden; }
+  #menu * { box-sizing: border-box; }
+  #menu svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; }
+  .lb-top { position: absolute; left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; padding: 0 14px; background: linear-gradient(#141118, rgba(20,17,24,.0)); z-index: 3; }
+  .lb-cur { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #e9e6ee; min-width: 200px; }
+  .lb-cur b { font-weight: 600; margin-right: 14px; }
+  .c-coin, .c-vp { width: 16px; height: 16px; border-radius: 50%; display: inline-block; }
+  .c-coin { background: radial-gradient(circle at 35% 35%, #ffe28a, #e0a020); box-shadow: inset 0 0 0 2px #c98a10; }
+  .c-vp { background: linear-gradient(#fff 0 40%, #2a63d6 40% 70%, #f2c230 70%); border: 1px solid #ddd; }
+  .lb-nav { flex: 1; display: flex; justify-content: center; gap: 4px; }
+  .lb-nav button, .lb-set { background: none; border: 0; color: #e9e6ee; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; padding: 6px 18px; position: relative; border-bottom: 3px solid transparent; }
+  .lb-nav button.on { color: #ffcf5a; border-bottom-color: #ffb43a; background: linear-gradient(rgba(255,180,60,0), rgba(255,180,60,.14)); }
+  .lb-nav .dot { position: absolute; right: 14px; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: #e02a2a; display: none; }
+  .lb-nav .dot.on { display: block; }
+  .lb-page { position: absolute; inset: 52px 0 0 0; display: none; }
+  .lb-page.on { display: block; }
+  #pg-home { inset: 0; }
+  #menu canvas { position: absolute; left: auto; top: auto; }
+  .lb-prof canvas { position: static !important; }
+  #homeArt { position: absolute; left: auto; right: 4%; top: 0; height: 100%; width: 56%; }
+  #pg-home::before { content: ''; position: absolute; right: 8%; top: 12%; width: 46%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255,170,60,.22), rgba(255,170,60,0) 70%); }
+  .lb-prof { position: absolute; left: 18px; top: 58px; display: flex; gap: 10px; align-items: center; color: #fff; }
+  .lb-prof canvas { width: 48px; height: 48px; border-radius: 6px; background: #2c2832; border: 2px solid #4fe08a; }
+  .lb-prof b { font-size: 15px; } .tier { color: #4fe08a; font-size: 12px; font-weight: 700; }
+  .lb-card { position: absolute; left: 18px; width: min(34%, 300px); border-radius: 8px; padding: 10px 14px; color: #fff; }
+  .lb-card.attend { top: 122px; background: linear-gradient(90deg, #3d3420, #5a4a22); border: 2px solid #d9b448; }
+  .lb-card .t { font-size: 12px; font-weight: 700; } .lb-card .big { font-size: 22px; font-weight: 800; margin-top: 2px; }
+  .lb-tip { position: absolute; left: 18px; bottom: 16px; font-size: 12px; color: rgba(255,255,255,.8); max-width: 55%; }
+  .lb-play { position: absolute; right: 18px; bottom: 16px; display: flex; gap: 10px; align-items: stretch; }
+  .lb-small, .lb-big { border: 2px solid #ff9a3a; background: rgba(20,16,22,.85); color: #fff; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-weight: 800; }
+  .lb-small { width: 70px; font-size: 12px; }
+  .lb-big { width: 170px; height: 70px; flex-direction: row; font-size: 22px; color: #ffcf5a; gap: 10px; }
+  .lb-big svg { width: 30px; height: 30px; }
+  .lb-head { display: flex; align-items: center; gap: 14px; padding: 6px 18px; color: #fff; }
+  .lb-head h2 { margin: 0; font-size: 22px; font-weight: 600; }
+  .lb-head .back { background: none; border: 0; color: #fff; font-size: 34px; line-height: 1; padding: 0 6px; }
+  .lb-cards { display: flex; gap: 10px; justify-content: center; align-items: stretch; padding: 10px 18px; height: calc(100% - 70px); }
+  .lb-cards.shop { height: calc(100% - 20px); padding-top: 18px; }
+  .mcard2 { flex: 1; max-width: 220px; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; background: linear-gradient(#2a262e, #1a171d); border: 1px solid rgba(255,255,255,.08); color: #fff; position: relative; }
+  .mcard2 .mt { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600; padding: 12px 6px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .mcard2 .mart { flex: 1; position: relative; min-height: 0; }
+  .mcard2 .mart canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .mcard2 .mft { text-align: center; padding: 8px; font-size: 12px; background: rgba(0,0,0,.45); }
+  .mcard2 .mdesc { flex: 1; font-size: 12px; opacity: .75; text-align: center; padding: 14px 10px; }
+  .c-cpu { background: linear-gradient(#5a3e22, #2a1d12); } .c-room { background: linear-gradient(#24466e, #142236); } .c-join { background: linear-gradient(#3e3058, #1d1729); }
+  .mart.join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; }
+  .mart.join input { width: 90%; flex: 0; text-align: center; font-size: 18px; }
+  .mart.join button { background: #f2b632; color: #2b190d; font-weight: 800; border: 0; border-radius: 8px; padding: 8px 26px; font-size: 15px; }
+  .ms-tabs { display: flex; align-items: flex-end; gap: 4px; padding: 0 22px; height: 44px; color: #fff; }
+  .ms-tabs button { background: none; border: 0; color: #ddd; font-size: 16px; font-weight: 700; padding: 8px 26px; border-bottom: 3px solid transparent; }
+  .ms-tabs button.on { color: #fff; border-bottom-color: #ffb43a; background: linear-gradient(rgba(255,180,60,0), rgba(255,180,60,.16)); }
+  .ms-pts { margin-left: auto; font-size: 13px; padding-bottom: 10px; } .ms-pts b { font-size: 20px; }
+  .ms-body { position: absolute; inset: 48px 18px 10px 18px; overflow-y: auto; touch-action: pan-y; }
+  .ms-head { background: #e8e4e2; color: #222; border-radius: 4px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; }
+  .ms-head .bar { flex: 1; height: 8px; background: #bbb; border-radius: 4px; overflow: hidden; } .ms-head .bar i { display: block; height: 100%; background: #f5a623; }
+  .ms-row { background: #efe9e6; color: #222; border-radius: 4px; padding: 9px 12px; display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 13px; }
+  .ms-row.done { background: linear-gradient(90deg, #f0cf50, #f5dc6a); }
+  .ms-row .ck { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #999; flex: none; }
+  .ms-row.got .ck { background: #4fbf6a; border-color: #4fbf6a; }
+  .ms-row .nm { flex: 1; } .ms-row .pr { width: 70px; text-align: center; } .ms-row .pt { width: 60px; color: #f08a1a; font-weight: 700; text-align: right; }
+  .ms-row button, .ms-head button { border: 2px solid #f08a1a; background: #fff; color: #f08a1a; border-radius: 4px; padding: 5px 0; width: 84px; font-weight: 700; }
+  .ms-row.done button, .ms-head button.ok { background: #f08a1a; color: #fff; }
+  .ms-row button:disabled, .ms-head button:disabled { opacity: .5; }
+  #pg-team { display: none; } #pg-team.on { display: flex; gap: 14px; padding: 8px 18px; }
+  .tm-left { flex: 1.05; display: flex; flex-direction: column; color: #fff; }
+  .tm-title { font-size: 16px; font-weight: 700; margin: 4px 0 8px; } .tm-title small { display: block; font-size: 11px; font-weight: 400; opacity: .7; }
+  .tm-slots { flex: 1; display: flex; gap: 8px; min-height: 0; }
+  .tm-right { flex: 1; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; min-height: 0; }
+  .tm-filter { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 8px; }
+  .tm-filter button { background: #3a3640; color: #ddd; border: 0; border-radius: 3px; padding: 6px 12px; font-weight: 700; font-size: 13px; }
+  .tm-filter button.on { background: #6a6470; color: #fff; }
+  .tm-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: start; touch-action: pan-y; }
+  .pc { position: relative; border-radius: 4px; overflow: hidden; background: linear-gradient(#4a4450, #24202a); border: 2px solid transparent; aspect-ratio: 0.82; }
+  .pc canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  .pc .pn { position: absolute; left: 6px; bottom: 4px; font-size: 15px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; }
+  .pc .pr { position: absolute; right: 6px; top: 6px; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; }
+  .pc .pm { position: absolute; left: 6px; bottom: 24px; font-size: 11px; font-weight: 800; color: #ffcf5a; }
+  .pc.sel { border-color: #ffb43a; }
+  .pc .pd { position: absolute; left: 6px; right: 6px; bottom: 24px; font-size: 10px; color: rgba(255,255,255,.8); }
+  .tm-slots .pc { flex: 1; aspect-ratio: auto; }
+  .tm-slots .pd { display: none; }
+  .tm-slots .pc.main { border-color: #ffb43a; box-shadow: 0 0 10px rgba(255,180,60,.5); }
+  .st-list { max-width: 520px; margin: 6px auto; display: flex; flex-direction: column; gap: 10px; color: #fff; padding: 0 18px; overflow-y: auto; max-height: calc(100% - 60px); }
+  .st-list label { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: rgba(255,255,255,.06); padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+  .st-list label input[type=text], .st-list label input:not([type]) { max-width: 60%; }
+  .st-list input[type=checkbox] { width: 22px; height: 22px; flex: none; }
+  #app.short .lb-top { height: 46px; } #app.short .lb-page { top: 46px; } #app.short #pg-home { top: 0; }
 </style>
 </head>
 <body>
@@ -101,33 +190,77 @@
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
-  <div class="card mcard">
-   <div class="cols"><div class="colL">
-    <h1>🏐 배구 온라인</h1>
-    <div class="sub">3:3 · 고른 포지션만 조작, 나머지 동료는 CPU · 15점 선승(2점 차)</div>
-    <div class="row"><input id="name" maxlength="8" placeholder="팀 이름 (예: 우리팀)"></div>
-    <div class="sub" style="margin:6px 0 0">내 포지션 (경기 내내 고정)</div>
-    <div class="row">
-      <button class="role" id="roleWS"><b>윙스파이커</b><span>빠른 발 · 높은 점프 · 강한 스파이크<br>뒤에서 리시브 후 오픈 공격</span></button>
-      <button class="role" id="roleMB"><b>미들블로커</b><span>큰 키 · 넓은 블로킹<br>네트 앞 속공</span></button>
-    </div>
-   </div><div class="colR">
-    <div class="row"><button class="m" id="btnCpu" style="flex:1">CPU와 연습</button></div>
-    <div id="online">
-      <div class="row"><button class="m sec" id="btnCreate" style="flex:1">온라인 방 만들기</button></div>
-      <div class="row"><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리"><button class="m sec" id="btnJoin">참가</button></div>
-      <div id="status"></div>
-    </div>
-   </div></div>
-    <details class="help"><summary>규칙 · 조작법 · v0.9.8</summary>
-    <div class="roster">
-      <b>팀 구성</b> (첫 배치: 맨 뒤 → 가운데 → 네트 앞)<br>
-      윙스파이커(빠름·강한 스파이크) → 세터(자동 토스) → 미들블로커(큰 키·넓은 블로킹)<br>
-      서브: 맨 뒤 선수부터, 서브권을 가져오면 네트 앞 선수가 다음 서버<br>팀 스태미나(점수판 아래): 리시브할 때마다 줄고, 낮으면 리시브가 흔들림 · 슬라이드·블로킹은 소모 없음
-    </div>
-    <div class="keys">키보드: ←/→(A/D) 이동 · J 슬라이드 · K 리시브(누르고 있으면 자동 리시브 · 네트 앞에선 블로킹: 누르고 있다 떼기) · L/스페이스 점프 → 공중에서 한 번 더 누르면 스파이크, 공중에서 K는 페인트<br>스파이크 서브: 토스 → 공이 떨어질 때 점프 → 공중에서 서브 · 리시브/스파이크는 타이밍에 따라 PERFECT/GOOD/BAD<br>스파이크 때 방향키: 네트 쪽 = 짧게, 반대쪽 = 길게</div>
-    </details>
+ <div class="lb-top">
+  <div class="lb-cur"><span class="c-coin"></span><b id="lbCoins">0</b><span class="c-vp"></span><b id="lbVP">0</b></div>
+  <nav class="lb-nav">
+   <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z"/></svg><span>홈</span></button>
+   <button data-tab="shop"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg><span>상점</span></button>
+   <button data-tab="mission"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg><span>미션</span><i class="dot" id="lbMisDot"></i></button>
+   <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg><span>선수 관리</span></button>
+  </nav>
+  <button class="lb-set" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M10.3 2 H13.7 L14.2 4.6 Q15.6 5.1 16.7 6 L19.2 5 L20.9 8 L18.9 9.7 Q19.1 11 18.9 12.3 L20.9 14 L19.2 17 L16.7 16 Q15.6 16.9 14.2 17.4 L13.7 20 H10.3 L9.8 17.4 Q8.4 16.9 7.3 16 L4.8 17 L3.1 14 L5.1 12.3 Q4.9 11 5.1 9.7 L3.1 8 L4.8 5 L7.3 6 Q8.4 5.1 9.8 4.6 Z M12 8 A3 3 0 1 0 12.01 8 Z" fill-rule="evenodd" transform="translate(0 1)"/></svg><span>설정</span></button>
+ </div>
+
+ <section class="lb-page on" id="pg-home">
+  <canvas id="homeArt"></canvas>
+  <div class="lb-prof"><canvas id="profAva" width="96" height="96"></canvas><div><b id="profName">우리팀</b><div class="tier" id="profTier">루키</div></div></div>
+  <div class="lb-card attend"><div class="t">출석 체크</div><div class="big" id="attendDays">1일 완료</div></div>
+  <div class="lb-tip" id="homeTip"></div>
+  <div class="lb-play">
+   <button class="lb-small" data-tab="team"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg><span>선수</span></button>
+   <button class="lb-big" data-tab="play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg><span>경기</span></button>
   </div>
+ </section>
+
+ <section class="lb-page" id="pg-play">
+  <div class="lb-head"><button class="back" data-tab="home">‹</button><h2>경기</h2></div>
+  <div class="lb-cards">
+   <div class="mcard2 c-cpu" id="btnCpu"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg>연습 경기</div><div class="mart"><canvas class="mport" data-c="0"></canvas></div><div class="mft">CPU와 경기</div></div>
+   <div class="mcard2 c-room" id="btnCreate"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>방 만들기</div><div class="mart"><canvas class="mport" data-c="3"></canvas></div><div class="mft">친구 기다리는 동안 CPU와 경기</div></div>
+   <div class="mcard2 c-join"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg>방 참가</div><div class="mart join"><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리"><button id="btnJoin">참가</button></div><div class="mft" id="status">친구에게 받은 번호 입력</div></div>
+  </div>
+  <div id="online"></div>
+ </section>
+
+ <section class="lb-page" id="pg-shop">
+  <div class="lb-cards shop">
+   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>모집</div><div class="mdesc">새 선수를 모집할 수 있습니다.</div><div class="mft">준비 중</div></div>
+   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg>상점</div><div class="mdesc">코인으로 아이템을 삽니다.</div><div class="mft">준비 중</div></div>
+   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg>스킨 상점</div><div class="mdesc">유니폼·머리 모양을 바꿉니다.</div><div class="mft">준비 중</div></div>
+   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg>선수 스카우트</div><div class="mdesc">원하는 선수를 지정해 데려옵니다.</div><div class="mft">준비 중</div></div>
+   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><path d="M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z"/></svg>코스튬</div><div class="mdesc">선수 옷을 꾸밉니다.</div><div class="mft">준비 중</div></div>
+  </div>
+ </section>
+
+ <section class="lb-page" id="pg-mission">
+  <div class="ms-tabs"><button data-mt="d" class="on">일일</button><button data-mt="w">주간</button><div class="ms-pts" id="msPts"></div></div>
+  <div class="ms-body" id="msBody"></div>
+ </section>
+
+ <section class="lb-page" id="pg-team">
+  <div class="tm-left">
+   <div class="tm-title">내 팀 <small>주전(조작할 선수)은 윙스파이커·미들블로커 중에서 눌러서 고르기</small></div>
+   <div class="tm-slots" id="tmSlots"></div>
+  </div>
+  <div class="tm-right">
+   <div class="tm-filter"><button data-f="-1" class="on">전체</button><button data-f="0">WS</button><button data-f="1">MB</button><button data-f="2">Se</button></div>
+   <div class="tm-grid" id="tmGrid"></div>
+  </div>
+ </section>
+
+ <section class="lb-page" id="pg-settings">
+  <div class="lb-head"><button class="back" data-tab="home">‹</button><h2>설정</h2></div>
+  <div class="st-list">
+   <label>팀 이름 <input id="name" maxlength="8" placeholder="팀 이름 (예: 우리팀)"></label>
+   <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
+   <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
+   <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
+   <details class="help"><summary>규칙 · 조작법 · v1.0.0</summary>
+    <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
+    <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
+   </details>
+  </div>
+ </section>
 </div>
 
 <div id="over" style="display:none">
@@ -141,5 +274,6 @@
 
 <script src="game.js"></script>
 <script src="client.js"></script>
+<script src="lobby.js"></script>
 </body>
 </html>

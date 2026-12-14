@@ -1,0 +1,173 @@
+// 메뉴(로비): 홈 · 경기 · 상점 · 미션 · 선수 관리 · 설정. 저장은 이 기기(localStorage)에만.
+(function () {
+  const V = window.VolleyCore, VB = window.VB;
+  const $ = (id) => document.getElementById(id);
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const weekKey = () => { const d = new Date(); const day = (d.getDay() + 6) % 7; const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - day); return mon.getFullYear() + '-' + (mon.getMonth() + 1) + '-' + mon.getDate(); };
+
+  // ---------- 저장 데이터 ----------
+  const DEF = { name: '', lineup: V.DEFAULT_LINEUP[0].slice(), main: 0, coins: 0, vp: 0, wins: 0, games: 0, attend: 0, lastDay: '',
+    d: { key: '', c: {}, got: [], dClaim: false }, w: { key: '', c: {}, got: [], ms: [] }, sound: true, diag: true, hq: true };
+  let S;
+  try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('vb-save') || '{}')); } catch (e) { S = Object.assign({}, DEF); }
+  try { const oldRole = Number(localStorage.getItem('vb-role')); if (S.main == null || (localStorage.getItem('vb-save') == null && oldRole === 1)) S.main = 1; } catch (e) {}
+  S.lineup = V.cleanLineup(S.lineup, 0);
+  const save = () => { try { localStorage.setItem('vb-save', JSON.stringify(S)); } catch (e) {} };
+  function rollDays() {
+    const t = today(), w = weekKey();
+    if (S.lastDay !== t) { S.lastDay = t; S.attend = (S.attend || 0) + 1; }
+    if (S.d.key !== t) S.d = { key: t, c: { login: 1 }, got: [], dClaim: false };
+    if (S.w.key !== w) S.w = { key: w, c: {}, got: [], ms: [] };
+    save();
+  }
+  rollDays();
+
+  // ---------- 미션 ----------
+  const DAILY = [
+    { id: 'login', name: '출석 체크하기', n: 1, p: 250 },
+    { id: 'win', name: '경기에서 1회 승리', n: 1, p: 250 },
+    { id: 'block', name: '블로킹으로 3점 득점', n: 3, p: 250 },
+    { id: 'ace', name: '서브 에이스 2회 달성', n: 2, p: 250 },
+    { id: 'myPts', name: '내 선수로 5점 득점', n: 5, p: 250 },
+    { id: 'perfect', name: 'PERFECT 스파이크 3회', n: 3, p: 250 },
+  ];
+  const DAILY_GOAL = 1000, DAILY_REWARD = 300;
+  const WEEKLY = [
+    { id: 'win', name: '경기 7회 승리', n: 7, p: 700 },
+    { id: 'winMB', name: '미들블로커로 경기 3회 승리', n: 3, p: 900 },
+    { id: 'winWS', name: '윙스파이커로 경기 3회 승리', n: 3, p: 900 },
+    { id: 'spike', name: '스파이크로 50점 득점', n: 50, p: 1000 },
+    { id: 'block', name: '블로킹으로 30점 득점', n: 30, p: 1500 },
+    { id: 'ace', name: '서브 에이스 20회 달성', n: 20, p: 1200 },
+    { id: 'perfect', name: 'PERFECT 스파이크 30회', n: 30, p: 1000 },
+    { id: 'online', name: '온라인 경기 3회', n: 3, p: 800 },
+  ];
+  const WEEK_MS = [{ at: 1000, coins: 500 }, { at: 3000, coins: 800 }, { at: 5000, vp: 30 }, { at: 7000, coins: 1500 }, { at: 10000, vp: 100 }];
+  const pts = (box, list) => list.filter((m) => box.got.includes(m.id)).reduce((a, m) => a + m.p, 0);
+  function add(key, n) { rollDays(); S.d.c[key] = (S.d.c[key] || 0) + n; S.w.c[key] = (S.w.c[key] || 0) + n; save(); renderTop(); }
+  function hasClaimable() {
+    const dOK = DAILY.some((m) => !S.d.got.includes(m.id) && (S.d.c[m.id] || 0) >= m.n);
+    const wOK = WEEKLY.some((m) => !S.w.got.includes(m.id) && (S.w.c[m.id] || 0) >= m.n);
+    return dOK || wOK || (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) || WEEK_MS.some((x, i) => !S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at);
+  }
+
+  // ---------- 경기에서 오는 소식 ----------
+  window.LOBBY = {
+    save: S,
+    onPoint(mine, reason, byMe) {
+      if (!mine) return;
+      if (reason === '블로킹') add('block', 1);
+      if (reason === '서브 에이스') add('ace', 1);
+      if (reason === '스파이크 득점') add('spike', 1);
+      if (byMe) add('myPts', 1);
+    },
+    onSpike(grade, mine) { if (mine && grade === 'PERFECT') add('perfect', 1); },
+    onMatchEnd(won, online) {
+      S.games++; if (won) { S.wins++; add('win', 1); add(S.main === 1 ? 'winMB' : 'winWS', 1); }
+      if (online) add('online', 1);
+      S.coins += won ? 120 : 40; save(); renderTop();
+    },
+  };
+
+  // ---------- 화면 ----------
+  function renderTop() {
+    $('lbCoins').textContent = S.coins.toLocaleString(); $('lbVP').textContent = S.vp.toLocaleString();
+    $('lbMisDot').classList.toggle('on', hasClaimable());
+  }
+  const tiers = [[0, '루키'], [5, '브론즈'], [15, '실버'], [30, '골드'], [60, '다이아몬드'], [100, '마스터']];
+  function renderHome() {
+    $('profName').textContent = S.name || '우리팀';
+    $('profTier').textContent = tiers.filter((t) => S.wins >= t[0]).pop()[1] + ` · ${S.wins}승`;
+    $('attendDays').textContent = `${S.attend}일 완료`;
+    const tips = ['상대 수비수의 위치를 살펴보세요. 비어 있는 곳이 공격 목표가 됩니다.', '진 뒤 체력 100일 때 서브는 슬라이딩으로 받아야 체력을 아낄 수 있습니다.', '세터에게 공이 가는 중에 점프를 미리 누르면 속공 토스가 옵니다.', '네트 앞에서 리시브 버튼을 누르고 있다 떼면 블로킹합니다.'];
+    $('homeTip').textContent = tips[(new Date().getDate() + S.games) % tips.length];
+    const mainId = S.lineup[S.main];
+    VB.drawPortrait($('homeArt'), mainId, { pose: 'set', team: 0, big: true });
+    VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
+  }
+  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => VB.drawPortrait(c, S.lineup[Number(c.dataset.c) === 3 ? 1 : 0], { pose: Number(c.dataset.c) === 3 ? 'swing' : 'ready', team: 0 })); }
+  let mTab = 'd';
+  function renderMission() {
+    document.querySelectorAll('.ms-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mt === mTab));
+    const box = mTab === 'd' ? S.d : S.w, list = mTab === 'd' ? DAILY : WEEKLY, P = pts(box, list);
+    let h = '';
+    if (mTab === 'd') {
+      $('msPts').innerHTML = '';
+      h += `<div class="ms-head"><div style="flex:2">일일 미션을 완료하고 포인트로 보상받으세요. (${Math.min(P, DAILY_GOAL)}/${DAILY_GOAL}P)</div><div class="bar"><i style="width:${Math.min(100, P / DAILY_GOAL * 100)}%"></i></div><div>코인 ${DAILY_REWARD}</div><button data-claim="daily" ${S.d.dClaim || P < DAILY_GOAL ? 'disabled' : 'class="ok"'}>${S.d.dClaim ? '받음' : '보상 수령'}</button></div>`;
+    } else {
+      $('msPts').innerHTML = `<b>${P.toLocaleString()}</b> /10,000P`;
+      h += `<div class="ms-head" style="justify-content:space-around">` + WEEK_MS.map((x, i) => {
+        const got = S.w.ms.includes(i), can = !got && P >= x.at;
+        return `<div style="text-align:center"><div>${x.at.toLocaleString()}P</div><div style="font-weight:700">${x.coins ? '코인 ' + x.coins : 'V포인트 ' + x.vp}</div><button data-claim="wm${i}" ${can ? 'class="ok"' : 'disabled'} style="width:64px;margin-top:4px">${got ? '받음' : '받기'}</button></div>`;
+      }).join('') + `</div>`;
+    }
+    for (const m of list) {
+      const c = Math.min(box.c[m.id] || 0, m.n), done = c >= m.n, got = box.got.includes(m.id);
+      h += `<div class="ms-row ${done && !got ? 'done' : ''} ${got ? 'got' : ''}"><i class="ck"></i><div class="nm">${m.name}</div><div class="pr">${c}/${m.n}</div><div class="pt">+${m.p}P</div>` +
+        (got ? `<button disabled>완료</button>` : done ? `<button data-claim="${m.id}">+${m.p}P</button>` : `<button data-go="play">이동</button>`) + `</div>`;
+    }
+    $('msBody').innerHTML = h;
+  }
+  $('msBody').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.go) return go(b.dataset.go);
+    const id = b.dataset.claim; if (!id) return;
+    const box = mTab === 'd' ? S.d : S.w;
+    if (id === 'daily') { if (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) { S.d.dClaim = true; S.coins += DAILY_REWARD; } }
+    else if (id.startsWith('wm')) { const i = Number(id.slice(2)), x = WEEK_MS[i]; if (!S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at) { S.w.ms.push(i); S.coins += x.coins || 0; S.vp += x.vp || 0; } }
+    else if (!box.got.includes(id)) box.got.push(id);
+    save(); renderMission(); renderTop();
+  });
+  document.querySelectorAll('.ms-tabs button').forEach((b) => b.addEventListener('click', () => { mTab = b.dataset.mt; renderMission(); }));
+
+  // 선수 관리
+  let filt = -1, pick = -1;
+  const RK = ['WS', 'MB', 'Se'];
+  function pcard(id, extra) {
+    const ch = V.CHARS[id];
+    return `<div class="pc ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${RK[ch.role]}</div><div class="pd">${ch.desc}</div><div class="pn">${ch.name}</div></div>`;
+  }
+  function renderTeam() {
+    $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">')).join('');
+    document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).map((c) => pcard(c.id, S.lineup.includes(c.id) ? 'sel' : '')).join('');
+    document.querySelectorAll('#pg-team .pc').forEach((el) => {
+      const id = Number(el.dataset.id), slot = el.dataset.slot;
+      VB.drawPortrait(el.querySelector('canvas'), id, { pose: slot === undefined ? 'ready' : 'ready', team: 0 });
+    });
+  }
+  $('tmSlots').addEventListener('click', (e) => {
+    const el = e.target.closest('.pc'); if (!el) return;
+    const r = Number(el.dataset.slot);
+    if (r === 0 || r === 1) { S.main = r; save(); renderTeam(); } // 주전(조작할 선수) 바꾸기
+  });
+  $('tmGrid').addEventListener('click', (e) => {
+    const el = e.target.closest('.pc'); if (!el) return;
+    const id = Number(el.dataset.id), r = V.CHARS[id].role;
+    S.lineup[r] = id; save(); renderTeam();
+  });
+  document.querySelectorAll('.tm-filter button').forEach((b) => b.addEventListener('click', () => { filt = Number(b.dataset.f); renderTeam(); }));
+
+  // 설정
+  $('name').value = S.name || '';
+  $('name').addEventListener('input', () => { S.name = $('name').value.trim(); save(); });
+  for (const [id, key] of [['optSound', 'sound'], ['optDiag', 'diag'], ['optHQ', 'hq']]) {
+    $(id).checked = !!S[key];
+    $(id).addEventListener('change', () => { S[key] = $(id).checked; save(); VB.applyOptions && VB.applyOptions(); });
+  }
+
+  // 탭 이동
+  function go(tab) {
+    rollDays();
+    document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
+    document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home') || (tab === 'settings' && false)));
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam();
+    renderTop();
+  }
+  document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
+  window.LOBBY.go = go;
+  window.LOBBY.refresh = () => { const on = document.querySelector('.lb-page.on'); go(on ? on.id.slice(3) : 'home'); };
+  addEventListener('resize', () => setTimeout(window.LOBBY.refresh, 60));
+  VB.applyOptions && VB.applyOptions();
+  go('home');
+})();

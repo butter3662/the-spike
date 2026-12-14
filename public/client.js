@@ -10,10 +10,10 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   // ---------- 화면·카메라 ----------
-  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0;
+  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0, hq = true, showDiag = true;
   const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
   function resize() {
-    dpr = Math.min(3, window.devicePixelRatio || 1); // 아이폰(3배 화면)도 선명하게
+    dpr = Math.min(hq ? 3 : 1.5, window.devicePixelRatio || 1); // 고화질: 아이폰(3배 화면)도 선명하게
     // 세로로 들고 있으면 화면 전체를 90도 돌려서 항상 가로로 보이게
     const vv = window.visualViewport;
     const vw0 = Math.max(innerWidth, vv ? Math.round(vv.width) : 0), vh0 = Math.max(innerHeight, document.documentElement.clientHeight, vv ? Math.round(vv.height) : 0);
@@ -443,10 +443,7 @@
     const J = ps.j, k = R.h / 1.9;
     const fx = SX(x), fy = SY(y), m = s * k;
     LW = Math.max(0.7, m * 0.0085);
-    const Q = (p) => [fx + p[0] * f * m, fy - p[1] * m];
-    const jersey = role === 2 ? T.setter : T.main;
-    const shorts = T.shorts, skin = SKIN[(idx + team) % 3], skinB = shade(skin, 0.88);
-    const sock = '#f7f7fa', sockB = '#d9dae2', shoe = T.shoe;
+    const look = lookOf(v, team, role);
     // 그림자
     const shf = Math.max(0.25, 1 - y / 1.5);
     ctx.fillStyle = `rgba(20,10,10,${0.28 * shf})`;
@@ -458,6 +455,31 @@
       ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, m * 0.018);
       ctx.beginPath(); ctx.ellipse(fx, SY(0), m * 0.4, m * 0.09, 0, 0, TAU); ctx.stroke();
     }
+    drawFigure(J, fx, fy, m, f, look, idx, now);
+    if (isMe) {
+      const top = Math.max(J.hd[1] + 0.12, J.hF[1], J.hB[1]);
+      const ay = fy - top * m - m * 0.14 + Math.sin(now / 160) * m * 0.03;
+      ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
+      ctx.beginPath(); ctx.moveTo(fx - m * 0.08, ay - m * 0.11); ctx.lineTo(fx + m * 0.08, ay - m * 0.11); ctx.lineTo(fx, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    const fs = Math.max(9, m * 0.13);
+    ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const nyy = SY(0) + fs * 1.4, nm = charName(v, team, role);
+    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeText(nm, fx, nyy);
+    ctx.fillStyle = isMe ? '#ffe14d' : 'rgba(255,255,255,.92)'; ctx.fillText(nm, fx, nyy);
+  }
+  // 캐릭터 겉모습(라인업의 캐릭터 + 팀 유니폼)
+  function charId(v, team, role) { const lu = v && v.lu ? v.lu : V.DEFAULT_LINEUP; return lu[team][role]; }
+  function charName(v, team, role) { const ch = V.CHARS[charId(v, team, role)]; return ch ? ch.name : V.NAMES[team][role]; }
+  function lookOf(v, team, role, cidOverride) {
+    const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
+    const skin = SKIN[ch ? ch.look.skin : 0];
+    return { jersey: role === 2 ? T.setter : T.main, shorts: T.shorts, skin, sock: '#f7f7fa', sockB: '#d9dae2', shoe: T.shoe, hair: ch ? ch.look.hair : HAIR[team * 3 + role] };
+  }
+  // 몸 전체 그리기(경기 화면·메뉴 초상화 공용). J: 관절(미터, 발 기준), (fx,fy): 발 위치, m: 1m 당 픽셀, f: 바라보는 방향
+  function drawFigure(J, fx, fy, m, f, look, idx, now) {
+    const Q = (p) => [fx + p[0] * f * m, fy - p[1] * m];
+    const { jersey, shorts, skin, sock, sockB, shoe } = look, skinB = shade(skin, 0.88);
     const hip = Q(J.hip), shd = Q(J.sh), hd = Q(J.hd);
     const kF = Q(J.kF), fF = Q(J.fF), kB = Q(J.kB), fB = Q(J.fB);
     const eF = Q(J.eF), hF = Q(J.hF), eB = Q(J.eB), hB = Q(J.hB);
@@ -531,20 +553,9 @@
     // 앞다리 위 반바지 자락(앞다리 허벅지 윗부분을 다시 덮음)
     layer([{ col: shorts, path: () => tubePath(LFt, 0, 0.2, 0.006 * m, true, false) }]);
     // 4) 머리
-    drawHead(hd, m, f, skin, HAIR[team * 3 + role], idx, now);
+    drawHead(hd, m, f, skin, look.hair, idx, now);
     // 5) 앞팔
     layer(armShapes(shd, eF, hF, skin, jersey));
-
-    if (isMe) {
-      const ay = Math.min(hd[1], hF[1], hB[1]) - m * 0.26 + Math.sin(now / 160) * m * 0.03;
-      ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
-      ctx.beginPath(); ctx.moveTo(fx - m * 0.08, ay - m * 0.11); ctx.lineTo(fx + m * 0.08, ay - m * 0.11); ctx.lineTo(fx, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    const fs = Math.max(9, m * 0.13);
-    ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    const nyy = SY(0) + fs * 1.4;
-    ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.strokeText(V.NAMES[team][role], fx, nyy);
-    ctx.fillStyle = isMe ? '#ffe14d' : 'rgba(255,255,255,.92)'; ctx.fillText(V.NAMES[team][role], fx, nyy);
   }
 
   // 머리: 작은 얼굴 + 머리카락 덩어리(앞머리·뒷머리), 얼굴 표정은 그리지 않음(원작도 이 크기에선 거의 안 보임)
@@ -682,7 +693,7 @@
   }
 
   // ---------- 효과음(WebAudio로 합성) ----------
-  let actx = null;
+  let actx = null, muted = false;
   function audio() {
     if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
     if (actx.state === 'suspended') actx.resume();
@@ -690,7 +701,7 @@
   }
   addEventListener('pointerdown', audio, { once: false, passive: true });
   function thud(freq, dur, vol, noise) {
-    const a = actx; if (!a || a.state !== 'running') return;
+    const a = actx; if (!a || a.state !== 'running' || muted) return;
     const t = a.currentTime;
     const g = a.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); g.connect(a.destination);
     const o = a.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.4, t + dur);
@@ -705,7 +716,7 @@
     }
   }
   function whistle() {
-    const a = actx; if (!a || a.state !== 'running') return;
+    const a = actx; if (!a || a.state !== 'running' || muted) return;
     const t = a.currentTime;
     const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.03); g.gain.setValueAtTime(0.12, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); g.connect(a.destination);
     const o = a.createOscillator(); o.type = 'square'; o.frequency.value = 2400;
@@ -721,6 +732,7 @@
       const [type, x, y, q, extra] = e;
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'spike') {
+        if (window.LOBBY && mode !== 'menu') LOBBY.onSpike(q, x * mySide > 0);
         burst(x, y, q === 'PERFECT' ? '#ff4fb8' : '#ffffff', q === 'PERFECT' ? 26 : 14, q === 'PERFECT' ? 6 : 3.5);
         popup(q, x, y + 0.6, q === 'PERFECT' ? '#ff6fd0' : QCOL[q], q === 'PERFECT' || q === 'GREAT');
         shake = q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.75 : q === 'GOOD' ? 0.5 : 0.15;
@@ -835,20 +847,24 @@
 
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
-  let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.8';
+  let connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
   function startCpu() {
     mySide = -1; audio();
-    game = V.createGame({ teamNames: [$('name').value.trim() || '우리팀', 'CPU'], human: [myRole, -1] });
+    const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
+    myRole = sv.main;
+    // 상대 CPU 팀: 내 라인업에 없는 캐릭터 위주
+    const opp = [0, 1, 2].map((r) => { const c = V.CHARS.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
+    game = V.createGame({ teamNames: [sv.name || '우리팀', 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
-    snapBuf = []; offs = []; evQ = []; delayTk = 6; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; rttMin = 1e9;
+    snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -876,7 +892,7 @@
     try {
       pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] });
       dc = pc.createDataChannel('g', { ordered: false, maxRetransmits: 0 }); // 늦게 온 건 버림(실시간용)
-      dc.onopen = () => { link = '직접'; info = '직접 연결됨'; infoAt = performance.now(); lastSent = ''; sendInput(); };
+      dc.onopen = () => { offs = []; rttN = 0; rttMin = 1e9; connAt = performance.now(); link = '직접'; info = '직접 연결됨'; infoAt = performance.now(); lastSent = ''; sendInput(); };
       dc.onclose = () => { link = '중계'; };
       dc.onmessage = (e) => { try { onMsg(JSON.parse(e.data)); } catch (er) {} };
       pc.onicecandidate = (e) => { if (e.candidate) { nCand++; wsSend({ t: 'rtc-ice', c: e.candidate.toJSON() }); } };
@@ -916,11 +932,13 @@
         let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
         tBase = mn;
         const target = clamp((mx - mn) / TK + 1.5, link === '직접' ? 2 : 3, 10); // 직접 연결이면 버퍼 최소 약 33ms
-        delayTk += (target - delayTk) * (target > delayTk ? 0.3 : 0.02);
+        delayTk += (target - delayTk) * (target > delayTk ? 0.3 : offs.length < 90 ? 0.15 : 0.02); // 처음엔 빨리 맞춤
         // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
         for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }
       } else if (m.t === 'pong') {
-        const r = performance.now() - m.c; rtt = rtt * 0.7 + r * 0.3; rttMin = Math.min(rttMin * 1.002 + 0.1, r);
+        const r = performance.now() - m.c;
+        if (rttN++ === 0) rtt = r; else rtt = rtt * 0.6 + r * 0.4; // 첫 값은 그대로(초기값 120에서 천천히 내려오지 않게)
+        rttMin = Math.min(rttMin * 1.002 + 0.1, r);
       } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
   }
@@ -936,19 +954,46 @@
   function toMenu() {
     mode = 'menu'; snapBuf = []; closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
     mySide = -1;
-    $('menu').style.display = 'flex'; $('over').style.display = 'none';
+    $('menu').style.display = 'block'; $('over').style.display = 'none';
+    if (window.LOBBY) setTimeout(() => LOBBY.go('home'), 0);
   }
   let myRole = 0;
-  try { myRole = Number(localStorage.getItem('vb-role')) === 1 ? 1 : 0; } catch (e) {}
-  function pickRole(r) {
-    myRole = r; try { localStorage.setItem('vb-role', r); } catch (e) {}
-    $('roleWS').classList.toggle('sel', r === 0); $('roleMB').classList.toggle('sel', r === 1);
+  function myMsg(t, extra) {
+    const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
+    myRole = sv.main;
+    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup }, extra || {});
   }
-  $('roleWS').onclick = () => pickRole(0); $('roleMB').onclick = () => pickRole(1);
-  pickRole(myRole);
   $('btnCpu').onclick = startCpu;
-  $('btnCreate').onclick = () => connect({ t: 'create', name: $('name').value.trim() || '방장팀', role: myRole });
-  $('btnJoin').onclick = () => connect({ t: 'join', code: $('code').value.trim(), name: $('name').value.trim() || '도전팀', role: myRole });
+  $('btnCreate').onclick = () => connect(myMsg('create'));
+  $('btnJoin').onclick = () => connect(myMsg('join', { code: $('code').value.trim() }));
+  // 메뉴에서 쓰는 기능
+  window.VB = {
+    // 캐릭터 그림(메뉴 카드·홈 화면). 경기 화면과 같은 그리기 함수를 작은 캔버스에 씀
+    drawPortrait(cnv, cid, o) {
+      o = o || {};
+      const r = cnv.getBoundingClientRect(), w = Math.max(10, Math.round(r.width || cnv.width)), h = Math.max(10, Math.round(r.height || cnv.height));
+      const d = Math.min(3, window.devicePixelRatio || 1);
+      cnv.width = Math.round(w * d); cnv.height = Math.round(h * d);
+      const c2 = cnv.getContext('2d'); c2.setTransform(d, 0, 0, d, 0, 0); c2.clearRect(0, 0, w, h);
+      const ch = V.CHARS[cid]; if (!ch) return;
+      const keep = ctx, keepLW = LW; ctx = c2;
+      try {
+        const J = JSON.parse(JSON.stringify(POSE[o.pose || 'ready']));
+        const look = lookOf(null, o.team || 0, ch.role, cid);
+        let m, fx, fy;
+        if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
+        else if (o.big) { m = h / 1.75; fx = w * 0.5; fy = h + m * 0.3; } // 홈 화면: 무릎 위로 크게
+        else { m = h / 2.25; fx = w * 0.52; fy = h * 0.97; }
+        LW = Math.max(0.8, m * 0.0085);
+        if (!o.bust) { c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(fx, fy, m * 0.36, m * 0.06, 0, 0, TAU); c2.fill(); }
+        drawFigure(J, fx, fy, m, 1, look, cid, 0);
+      } finally { ctx = keep; LW = keepLW; }
+    },
+    applyOptions() {
+      const sv = window.LOBBY ? LOBBY.save : {};
+      muted = sv.sound === false; showDiag = sv.diag !== false; hq = sv.hq !== false; resize();
+    },
+  };
   $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };
   $('btnMenu').onclick = toMenu;
   if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 라즈베리파이 서버 주소로 접속하면 열립니다.</div>';
@@ -1064,7 +1109,8 @@
     }
     // 내 선수는 지연 없이: 가장 최근 서버 위치 + 왕복 시간(RTT) 동안 내가 누른 방향만큼 미리 이동
     if (mode === 'online' && snapBuf.length && mySide !== 0) {
-      if (now - pingT > 1000 && ws && ws.readyState === 1) { pingT = now; fastSend(JSON.stringify({ t: 'ping', c: now })); }
+      // 처음 3초는 0.2초마다 재서 바로 안정된 값으로
+      if (now - pingT > (now - connAt < 3000 ? 200 : 1000) && ws && ws.readyState === 1) { pingT = now; fastSend(JSON.stringify({ t: 'ping', c: now })); }
       const S = snapBuf[snapBuf.length - 1], kk = mySide < 0 ? 0 : 1, hr = S.hu ? S.hu[kk] : -1;
       if (hr >= 0) {
         const idx = kk * 3 + hr, sp = S.p[idx], st = sp[2];
@@ -1152,10 +1198,18 @@
         centerText(msg, Math.max(16, s * 0.34), '#fff', H * 0.3);
       }
     }
+    if (v.st === 'point' && mode !== 'menu') {
+      const pk = v.sc.join(',');
+      if (pk !== lastPointKey) {
+        lastPointKey = pk;
+        const mine = v.ss === mySide, k0 = mySide < 0 ? 0 : 1;
+        if (window.LOBBY) LOBBY.onPoint(mine, v.msg, mine && v.hu && v.scr === v.hu[k0]);
+      }
+    }
     if (v.st === 'point') {
       // 원작처럼 득점 띠: "팀 (선수) 득점" + 방식 태그
       const win = v.ss, wk = win < 0 ? 0 : 1;
-      const who = v.scr >= 0 ? ` (${V.NAMES[wk][v.scr]})` : '';
+      const who = v.scr >= 0 ? ` (${charName(v, wk, v.scr)})` : '';
       const tag = { '블로킹': '블로킹', '스파이크 득점': '스파이크', '서브 에이스': '서브 에이스', '아웃': '상대 아웃', '서브 네트': '서브 범실', '서브 실패': '서브 범실', '포 히트': '포 히트', '네트 아래': '범실', '득점': '득점' }[v.msg] || v.msg;
       const bw2 = Math.min(W * 0.5, 460), bx2 = cx - bw2 / 2, by2 = H * 0.62;
       ctx.fillStyle = 'rgba(20,20,26,.82)'; ctx.beginPath(); ctx.moveTo(bx2 + 14, by2); ctx.lineTo(bx2 + bw2, by2); ctx.lineTo(bx2 + bw2 - 14, by2 + 32); ctx.lineTo(bx2, by2 + 32); ctx.fill();
@@ -1169,7 +1223,7 @@
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(10, H - 32, ctx.measureText(info).width + 16, 24);
       ctx.fillStyle = '#ffd36b'; ctx.fillText(info, 18, H - 15);
     }
-    if (mode === 'online') { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
+    if (mode === 'online' && showDiag) { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
       fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; gapMax = gapCur; gapCur = 0; }
       const s2 = `${link}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + '·' + nRemote + ')'} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
       ctx.font = '700 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
@@ -1180,7 +1234,8 @@
     if (mode !== 'menu') updateButtons(v);
     if (v.st === 'over' && $('over').style.display === 'none' && mode !== 'menu') {
       const won = v.w === mySide, L = mySide === 1 ? 1 : 0;
-      $('overTitle').textContent = won ? '🏆 승리!' : '패배';
+      $('overTitle').textContent = won ? '승리!' : '패배';
+      if (window.LOBBY) LOBBY.onMatchEnd(won, mode === 'online');
       $('overScore').textContent = `${v.tn[L]} ${v.sc[L]} : ${v.sc[1 - L]} ${v.tn[1 - L]}`;
       $('over').style.display = 'flex';
     }
@@ -1200,7 +1255,7 @@
       while (acc >= DT) { V.step(demo, [null, null], DT); acc -= DT; prevView = view; view = V.snapshot(demo); }
       if (demo.state === 'over') Object.assign(demo, V.createGame({ teamNames: ['', ''], human: [-1, -1] }));
     }
-    const t0 = performance.now(); render(now); lastFrameAt = now; const rt = performance.now() - t0;
+    const t0 = performance.now(); if (mode !== 'menu') render(now); lastFrameAt = now; const rt = performance.now() - t0; // 메뉴는 불투명이라 경기 화면을 그리지 않음
     window.__perf = (window.__perf || rt) * 0.95 + rt * 0.05;
     requestAnimationFrame(frame);
   }

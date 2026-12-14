@@ -28,6 +28,22 @@
     { key: 'MB', label: '미들블로커', speed: 6.4, acc: 10000, jump: 1.85, reach: 1.88, h: 1.45, power: 1.0, home: 2.6 },
     { key: 'S', label: '세터', speed: 6.8, acc: 10000, jump: 1.25, reach: 1.7, h: 1.3, power: 0.8, home: 1.6 },
   ];
+  // 기본 캐릭터 6명(포지션별 2명). 능력치는 포지션 기본값에 곱하는 배율, look은 화면용(머리 모양·색, 피부)
+  const CHARS = [
+    { id: 0, name: '강윤', role: 0, desc: '빠른 발 · 강한 스파이크', mul: { speed: 1.0, jump: 1.0, reach: 1.0, power: 1.04 }, look: { hair: ['spiky', '#b8463a'], skin: 0 } },
+    { id: 1, name: '서진', role: 0, desc: '가장 빠른 발 · 높은 점프', mul: { speed: 1.06, jump: 1.03, reach: 0.98, power: 0.97 }, look: { hair: ['short', '#2a2230'], skin: 1 } },
+    { id: 2, name: '태오', role: 1, desc: '큰 키 · 넓은 블로킹', mul: { speed: 1.0, jump: 1.0, reach: 1.02, power: 1.0 }, look: { hair: ['short', '#3a2a22'], skin: 2 } },
+    { id: 3, name: '도현', role: 1, desc: '빠른 속공 · 날카로운 스파이크', mul: { speed: 1.04, jump: 1.03, reach: 0.99, power: 1.05 }, look: { hair: ['spiky', '#1e1a24'], skin: 0 } },
+    { id: 4, name: '하린', role: 2, desc: '정확한 토스', mul: { speed: 1.0, jump: 1.0, reach: 1.0, power: 1.0 }, look: { hair: ['pony', '#6b3a2a'], skin: 2 } },
+    { id: 5, name: '유나', role: 2, desc: '빠른 발 · 넓은 수비', mul: { speed: 1.05, jump: 1.0, reach: 0.98, power: 1.0 }, look: { hair: ['bob', '#c9a36a'], skin: 1 } },
+  ];
+  const DEFAULT_LINEUP = [[0, 2, 4], [1, 3, 5]];
+  // 라인업 검사: 포지션에 맞는 캐릭터 id만, 아니면 기본값
+  function cleanLineup(lu, k) {
+    const d = DEFAULT_LINEUP[k];
+    if (!Array.isArray(lu) || lu.length !== 3) return d.slice();
+    return lu.map((id, r) => (CHARS[id] && CHARS[id].role === r ? id : d[r]));
+  }
   const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
   const SLOT_X = [C.SERVE_X, 5.2, 2.0];   // 로테이션 자리: [맨 뒤, 가운데, 네트 앞]
@@ -42,9 +58,12 @@
   const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
 
-  function makePlayer(side, role) {
+  function makePlayer(side, role, cid) {
+    const base = ROLES[role], ch = CHARS[cid], m = ch ? ch.mul : {};
+    // 이 선수의 능력치(포지션 기본값 × 캐릭터 배율)
+    const RR = Object.assign({}, base, { speed: base.speed * (m.speed || 1), jump: base.jump * (m.jump || 1), reach: base.reach * (m.reach || 1), power: base.power * (m.power || 1) });
     return {
-      side, role, x: side * ROLES[role].home, y: 0, vx: 0, vy: 0,
+      side, role, cid, R: RR, x: side * base.home, y: 0, vx: 0, vy: 0,
       state: 'run', t: 0, charge: 0, spikeT: 0, spiked: false, blocking: false,
       slideDir: -side, moveDir: 0, hitCd: 0, act: 0, stam: 100,
     };
@@ -63,7 +82,8 @@
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
       msg: '', winner: 0, events: [], time: 0, tstam: [100, 100],
     };
-    for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r));
+    g.lineup = [cleanLineup(opts.lineup && opts.lineup[0], 0), cleanLineup(opts.lineup && opts.lineup[1], 1)];
+    for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r]));
     resetRally(g);
     return g;
   }
@@ -188,8 +208,8 @@
       // 세터(또는 대신 토스할 사람)가 손 높이에서 받을 수 있으면 그쪽에 맡김
       const sr = g.subSetter[k] >= 0 ? g.subSetter[k] : 2, sp = P(g, side, sr);
       if (g.human[k] === sr) return -1;
-      const ps = predict(b, ROLES[sr].reach - 0.1);
-      if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < ROLES[sr].speed * ps.t + 0.5) return -1;
+      const ps = predict(b, sp.R.reach - 0.1);
+      if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < sp.R.speed * ps.t + 0.5) return -1;
     }
     let best = -1, bd = 1e9;
     for (let r = 0; r < 3; r++) {
@@ -211,13 +231,13 @@
   }
   // 목표 x로 감속까지 고려해 이동(넘어가지 않게)
   function steerTo(p, tx, dt, sp) {
-    const R = ROLES[p.role], dx = tx - p.x;
+    const R = p.R, dx = tx - p.x;
     const v = sgn(dx) * Math.min(sp || R.speed, Math.abs(dx) / Math.max(dt, 1e-3)); // 가속 없이 바로 속도, 목표에서 딱 멈춤
     accelTo(p, Math.abs(dx) < 0.01 ? 0 : v, R.acc, dt);
   }
   // 토스가 올라간 공격수의 최적 타점 x
   function attackX(g, p) {
-    const R = ROLES[p.role];
+    const R = p.R;
     const pr = predict(g.ball, R.reach + R.jump - 0.05);
     return { x: (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22, t: pr.t };
   }
@@ -235,12 +255,12 @@
   }
 
   function jump(p, scale, keep) {
-    p.vy = jumpV(ROLES[p.role].jump * scale); p.state = 'air';
+    p.vy = jumpV(p.R.jump * scale); p.state = 'air';
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
 
   function applyInput(g, p, inp, dt) {
-    const R = ROLES[p.role];
+    const R = p.R;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     p.moveDir = dir;
     const k = ti(p.side);
@@ -308,7 +328,7 @@
 
   // 스파이크 서브: 토스 → 도움닫기 → 점프 → 공중에서 스윙(타이밍 판정)
   function serveInput(g, p, inp, dt, dir) {
-    const R = ROLES[p.role];
+    const R = p.R;
     if (g.serveStage === 0) {
       accelTo(p, dir * 2.0, 20, dt);
       if (inp.jp || inp.rp || inp.sp || g.stateT > 8) toss(g, p);
@@ -340,7 +360,7 @@
   }
   // 공중 스윙이 공에 맞았는지(서브)
   function serveContact(g) {
-    const p = server(g), b = g.ball, R = ROLES[p.role];
+    const p = server(g), b = g.ball, R = p.R;
     if (p.state !== 'air' || p.spikeT <= 0 || p.spiked) return;
     const d = Math.hypot(b.x - (p.x + front(p) * 0.22), b.y - (p.y + R.reach + 0.05));
     if (swingHit(p, d)) serveHit(g, p, p.best);
@@ -349,7 +369,7 @@
     const b = g.ball, s = p.side;
     const gq = hitGrade(p);
     p.spiked = true; p.spikeT = 0;
-    const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * ROLES[p.role].power);
+    const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power);
     const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
@@ -361,7 +381,7 @@
   }
 
   function autoMove(g, p, dt) {
-    const R = ROLES[p.role], k = ti(p.side), b = g.ball;
+    const R = p.R, k = ti(p.side), b = g.ball;
     if (p.state === 'blockCharge' || p.state === 'recv') p.state = 'run'; // AI 조작에서 넘어올 때 남은 자세 정리
     if (p.state !== 'run') return;
     let tx;
@@ -421,7 +441,7 @@
   }
   const grade = (q) => (q >= 0.85 ? 'PERFECT' : q >= 0.55 ? 'GOOD' : 'BAD');
   // 공격 판정: 내 점프 정점에 얼마나 가까운 높이에서 때렸나
-  const hitGrade = (p) => { const r = p.y / ROLES[p.role].jump; return r >= 0.88 ? 'PERFECT' : r >= 0.7 ? 'GREAT' : r >= 0.45 ? 'GOOD' : 'BAD'; };
+  const hitGrade = (p) => { const r = p.y / p.R.jump; return r >= 0.88 ? 'PERFECT' : r >= 0.7 ? 'GREAT' : r >= 0.45 ? 'GOOD' : 'BAD'; };
 
   // 리시브·디그: q(0~1)가 정확도
   function pass(g, p, q, dig) {
@@ -458,7 +478,7 @@
     if (t === 1) {
       const errX = (1 - q) * rnd(-1, 1) * 3.2;
       const tx = p.side * SET_SPOT + errX;
-      aim(b, tx, ROLES[2].reach + 0.1, dig ? 2.1 : 1.9);
+      aim(b, tx, P(g, p.side, 2).R.reach + 0.1, dig ? 2.1 : 1.9);
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
@@ -467,7 +487,7 @@
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? 1 : -1;
       g.setFor[k] = -1;
-      if (p.role === 2) aim(b, p.side * 2.2, ROLES[1].reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
+      if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
     } else {
       // 두 번째·세 번째 터치는 상대 코트로 넘김
       aimOver(b, -p.side * rnd(3, 7.5), 0, 1.4, 0.4);
@@ -483,7 +503,7 @@
     const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
     if (hp && hp.quickReq && hp !== p && p.role === 2 && tA > 0.12) { // 속공은 세터만
       hp.quickReq = false;
-      const R = ROLES[hr];
+      const R = hp.R;
       const apexY = hp.y + hp.vy * tA - 0.5 * C.G * tA * tA;
       g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
       aim(b, hp.x + hp.vx * tA + front(hp) * 0.22, apexY + R.reach + 0.03, tA);
@@ -504,7 +524,7 @@
   }
 
   function spike(g, p, d, dy) {
-    const R = ROLES[p.role];
+    const R = p.R;
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
     if (!touch(g, p)) return;
     const b = g.ball;
@@ -566,7 +586,7 @@
     const b = g.ball;
     for (const p of g.players) {
       if (p.hitCd > 0) continue;
-      const R = ROLES[p.role], k = ti(p.side), f = front(p);
+      const R = p.R, k = ti(p.side), f = front(p);
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue; // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
       // CPU는 같은 사람이 연속으로 공을 건드리지 않음(사람은 그대로 두고 더블 컨택 반칙)
       if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1 && g.human[k] !== p.role) continue;
@@ -755,7 +775,7 @@
   // ---------- CPU(선수 한 명씩) ----------
   function aiPlayer(g, p, level) {
     level = level == null ? 0.8 : level;
-    const side = p.side, k = ti(side), b = g.ball, R = ROLES[p.role], f = front(p);
+    const side = p.side, k = ti(side), b = g.ball, R = p.R, f = front(p);
     const inp = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
     const moveTo = (tx, tol) => {
       const dx = tx - p.x, brake = (p.vx * p.vx) / (2 * R.acc) * (Math.sign(p.vx) === Math.sign(dx) ? 1 : 0);
@@ -858,7 +878,7 @@
       st: g.state, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
-      ls: g.ball.lastSide, sf: g.setFor.slice(),
+      ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0]),
@@ -866,5 +886,5 @@
     };
   }
 
-  return { C, ROLES, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
