@@ -408,7 +408,7 @@
   });
   // 경기 결과 → 승점
   function leagueResult(o, won, sc) {
-    const deuce = Math.min(sc[0], sc[1]) >= 14, pt = won ? (deuce ? 2 : 3) : deuce ? 1 : 0;
+    const deuce = Math.min(sc[0], sc[1]) >= V.C.WIN - 1, pt = won ? (deuce ? 2 : 3) : deuce ? 1 : 0;
     const st = LG(o.L), before = st.r[o.m];
     st.r[o.m] = Math.max(before, pt); save();
     return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/15`;
