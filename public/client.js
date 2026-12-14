@@ -1025,10 +1025,10 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
-  let ws = null, info = '', infoAt = 0;
+  let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
   function startCpu() {
     mySide = -1; audio();
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
@@ -1094,6 +1094,7 @@
       if (m.t === 'joined') {
         mySide = m.side; mode = 'online';
         $('menu').style.display = 'none'; $('over').style.display = 'none';
+        roomCode = String(m.code || ''); waitFriend = m.side === -1;
         info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오기 전까지 CPU와 경기` : `방 ${m.code} 참가`; infoAt = performance.now();
         startRtc();
       } else if (m.t === 'snap') {
@@ -1116,7 +1117,7 @@
         const r = performance.now() - m.c;
         if (rttN++ === 0) rtt = r; else rtt = rtt * 0.6 + r * 0.4; // 첫 값은 그대로(초기값 120에서 천천히 내려오지 않게)
         rttMin = Math.min(rttMin * 1.002 + 0.1, r);
-      } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); }
+      } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); if (/입장/.test(m.msg)) waitFriend = false; else if (/나갔/.test(m.msg) && mySide === -1) waitFriend = true; }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
   }
   let lastSent = '';
@@ -1412,10 +1413,18 @@
       ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.moveTo(bx2 + bw2 - 130, by2 + 32); ctx.lineTo(bx2 + bw2 - 10, by2 + 32); ctx.lineTo(bx2 + bw2 - 20, by2 + 52); ctx.lineTo(bx2 + bw2 - 140, by2 + 52); ctx.fill();
       ctx.fillStyle = '#2b190d'; ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tag, bx2 + bw2 - 75, by2 + 42);
     }
-    if (info && mode === 'online' && (now - infoAt < 5000 || info.startsWith('방 번호'))) {
+    // 아래쪽 알림(5초), 방장은 친구가 들어올 때까지 방 번호를 계속 표시
+    const msg = mode === 'online' ? (now - infoAt < 5000 && info ? info : waitFriend && roomCode ? `방 번호 ${roomCode} — 친구를 기다리는 중` : '') : '';
+    if (msg) {
       ctx.font = '700 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(10, H - 32, ctx.measureText(info).width + 16, 24);
-      ctx.fillStyle = '#ffd36b'; ctx.fillText(info, 18, H - 15);
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(10, H - 32, ctx.measureText(msg).width + 16, 24);
+      ctx.fillStyle = '#ffd36b'; ctx.fillText(msg, 18, H - 15);
+    }
+    // 온라인이면 방 번호를 오른쪽 위(일시정지 버튼 아래)에 늘 작게
+    if (mode === 'online' && roomCode) {
+      ctx.font = '800 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; const tw = ctx.measureText('방 ' + roomCode).width;
+      ctx.fillRect(W - 22 - tw, hudTop + 74, tw + 12, 20); ctx.fillStyle = '#fff'; ctx.fillText('방 ' + roomCode, W - 16, hudTop + 78);
     }
     if (mode === 'online' && showDiag) { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
       fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; gapMax = gapCur; gapCur = 0; }
