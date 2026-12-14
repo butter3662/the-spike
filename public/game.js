@@ -280,7 +280,7 @@
       accelTo(p, dir * R.speed * 0.85, R.acc, dt);
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role;
-        jump(p, 1, isHuman ? 0.7 : 0); // 사람은 도움닫기 속도 그대로(자동 이동 없음)
+        jump(p, 1, 0); // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = jumpV(R.jump) / C.G;
@@ -289,6 +289,8 @@
         g.serveStage = 2;
       }
     } else if (p.state === 'air') {
+      // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
+      if (g.human[ti(p.side)] === p.role) p.vx = dir * 2.95;
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }

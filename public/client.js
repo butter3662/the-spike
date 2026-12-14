@@ -207,11 +207,9 @@
     for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b'; ctx.fillRect(x - s * 0.014, SY(C.NET_H + 0.12 * (i + 1)), s * 0.028, s * 0.12); }
   }
   function drawNetPole() {
-    const x = SX(0), base = SY(0, 3.2), top = SY(C.NET_LOW - 0.1);
-    const pw = Math.max(10, s * 0.24);
-    // 쇠 봉
-    ctx.fillStyle = '#9aa1ad'; ctx.fillRect(x - pw * 0.12, SY(C.NET_H), pw * 0.24, top - SY(C.NET_H) + s * 0.4);
-    // 파란 보호대(원통)
+    // 기둥: 선수 줄(중앙선 위)에 서서 선수 앞에 그림
+    const x = SX(0), base = SY(0), pw = Math.max(10, s * 0.22);
+    ctx.fillStyle = '#9aa1ad'; ctx.fillRect(x - pw * 0.12, SY(C.NET_H), pw * 0.24, SY(1.0) - SY(C.NET_H));
     const padTop = SY(1.05);
     const pg = ctx.createLinearGradient(x - pw / 2, 0, x + pw / 2, 0);
     pg.addColorStop(0, '#173a8c'); pg.addColorStop(0.4, '#4f86ec'); pg.addColorStop(0.7, '#2c5fc8'); pg.addColorStop(1, '#142f72');
@@ -219,6 +217,7 @@
     ctx.fillStyle = '#6a9bf3'; ctx.beginPath(); ctx.ellipse(x, padTop, pw / 2, pw * 0.16, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, base, pw * 0.9, pw * 0.22, 0, 0, TAU); ctx.fill();
   }
+
 
   // ---------- 선수 그리기 ----------
   const TEAM = [
