@@ -154,7 +154,7 @@
       quote: '"블로킹? 그냥 뚫고 지나가면 돼."', story: '미국에서 온 "야수"라 불리는 윙스파이커. 짐승처럼 달려들어 공중에서 힘을 모았다가 터뜨린다. 다루기 어렵지만 제대로 맞으면 누구도 막지 못한다.',
       desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, topCap: 4.0, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
       traits: [
-        { id: 'beast', name: '비스트 스파이커', desc: '공중에서 점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 스윙한다. 차징된 게이지에 비례해 스파이크 위력이 커진다(최대 +25%). CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
+        { id: 'beast', name: '비스트 스파이커', desc: '공중에서 점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 스윙한다(서브 포함). 게이지가 0이면 최대 시속 130 km, 가득 차면 시속 200 km까지 낼 수 있다. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 달려가며 뛰어 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '뒤쪽 방향을 누르며 스파이크하면, 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다.' },
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
@@ -162,7 +162,7 @@
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
         { id: 'pounce', name: '와일드 파운스', desc: '달리는 방향으로 가속을 받으며 점프한다(공중에서 방향을 바꿀 수 없어 위치 잡기가 어렵다).' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
-        { id: 'lowstrike', name: '로우 스트라이크', desc: '점프 정점보다 낮은 곳에서 때릴수록 스파이크 공 속도가 빨라진다(가장 낮을 때 +10%).' },
+        { id: 'lowstrike', name: '로우 스트라이크', desc: '손끝 타점이 낮을수록 스파이크 공 속도가 빨라진다. 2.6 m 이하에서 +10%, 0.1 m 높아질 때마다 0.75%씩 줄어 약 3.9 m부터는 효과가 없다.' },
       ], bt: ['power', 'jump'], look: { hair: ['spiky', '#2b1810'], skin: 3, band: '#111114', wrist: '#111114', jersey: '#3a0d14', sleeveless: true } },
   ];
   // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
@@ -601,6 +601,14 @@
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role) p.vx = dir * 2.95;
+      if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
+        if (g.human[ti(p.side)] !== p.role) p.bc = Math.min(1, (p.bc || 0) + dt / 0.5);
+        else {
+          if (inp.jp && !p.bChg) { p.bChg = true; p.bc = 0; }
+          if (p.bChg) { if (inp.jh) { p.bc = Math.min(1, p.bc + dt / 0.6); return; } p.bChg = false; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
+          return;
+        }
+      }
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
@@ -622,7 +630,8 @@
     const b = g.ball, s = p.side;
     const gq = hitGrade(p);
     p.spiked = true; p.spikeT = 0;
-    const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul; // 특성: 강서브
+    const sbc = p.R0.T.beast ? p.bc || 0 : 0; p.bc = 0;
+    const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul * (1 + 0.25 * sbc); // 특성: 강서브·비스트
     const cpu = g.human[ti(s)] !== p.role;
     // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
     const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
@@ -633,7 +642,7 @@
     for (let i = 0; i < 12; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = p.R.maxKmh / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      const vmax = (p.R0.T.beast ? beastKmh(p.R, sbc) : p.R.maxKmh) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
       if (vnow <= vmax) break;
       Ts *= vnow / vmax * 1.01;
     }
@@ -845,7 +854,6 @@
     let speed = (gq === 'PERFECT' ? 36 * R.smash : gq === 'GREAT' ? 33 : gq === 'GOOD' ? 28 : 18) * R.power * (wasQuick ? R.quickMul : 1); // 특성: 강타·번개 속공
     const bc = R.T.beast ? p.bc || 0 : 0; p.bc = 0;
     if (bc > 0) speed *= 1 + 0.25 * bc; // 비스트 스파이커: 게이지 비례
-    if (R.T.lowstrike) speed *= 1 + 0.1 * clamp(1 - p.y / Math.max(0.1, R.jump), 0, 1); // 로우 스트라이크: 타점이 낮을수록 최대 +10%
     if (skillOn(g, p.side, 'fury') && P(g, p.side, p.role).sk === 'fury') speed *= 1.08; // 투지
     if (whirl && gq !== 'BAD') speed *= 1.1;
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
@@ -856,8 +864,8 @@
       const tx = -p.side * depth;
       const T = Math.hypot(tx - hx, hy) / speed * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T);
-      const vmax = R.maxKmh / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
-      if (vnow > vmax) { speed *= vmax / vnow * 0.99; i--; if (speed < 5) break; continue; } // 등급 최대 속도를 넘지 않게
+      const vmax = (R.T.beast ? beastKmh(R, bc) : R.maxKmh) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      if (vnow > vmax) { speed *= vmax / vnow * 0.99; i--; if (speed < 5) break; continue; } // 등급 최대 속도를 넘지 않게(비스트는 게이지에 따라)
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
       if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
     }
@@ -865,6 +873,8 @@
     // 파워 백어택: 어택 라인(3 m) 뒤에서 때리면 더 빠르게(같은 곳으로)
     const pb = R.T.powerback && Math.abs(hx) > 3 && gq !== 'BAD' ? R.TV.powerback : null;
     let extra = pb ? pb.v : 0;
+    // 로우 스트라이크: 손끝 타점 2.6 m 이하면 +10%, 0.1 m 높을수록 0.75%씩 줄어 약 3.93 m부터 0
+    if (R.T.lowstrike && gq !== 'BAD') { const hh = p.y + R.reach, bon = clamp(0.1 - Math.max(0, hh - 2.6) * 0.075, 0, 0.1); extra += Math.hypot(b.vx, b.vy) * C.SPEED * bon; }
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
     if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
     if (extra > 0) {
@@ -1013,6 +1023,8 @@
     }
   }
 
+  // 비스트: 게이지 0이면 최대 시속 130 km, 가득이면 등급 최대(S+ 200 km)까지
+  const beastKmh = (R, bc) => 130 + (R.maxKmh - 130) * clamp(bc, 0, 1);
   function activateSkill(g, q) {
     if (!q.sk || q.sa > 0 || q.sg < 1) return;
     q.sg = 0;
