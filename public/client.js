@@ -750,7 +750,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -829,7 +829,7 @@
         offs.push([nowT, off]); while (offs.length && nowT - offs[0][0] > 3000) offs.shift();
         let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
         tBase = mn;
-        const target = clamp((mx - mn) / TK + 2.5, 3, 10);
+        const target = clamp((mx - mn) / TK + 1.5, link === '직접' ? 2 : 3, 10); // 직접 연결이면 버퍼 최소 약 33ms
         delayTk += (target - delayTk) * (target > delayTk ? 0.3 : 0.02);
         // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
         for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }

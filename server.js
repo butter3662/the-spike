@@ -154,13 +154,15 @@ setInterval(() => {
       const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k]) : null);
       V.step(g, inputs, DT);
       room.evs = (room.evs || []).concat(g.events);
-      if (++room.tick % 2 === 0) { // 30Hz 전송(클라이언트가 보간)
+      ++room.tick;
+      const anyDc = room.clients.some((c) => c && c.dc && c.dc.readyState === 'open');
+      if (anyDc || room.tick % 2 === 0) { // 직접 연결은 60Hz, 웹소켓은 30Hz
         const snap = V.snapshot(g);
-        // 이벤트는 직접 연결에서 패킷이 빠질 수 있어 최근 4번 것을 겹쳐 보냄(클라이언트가 중복 제거)
-        room.evHist = (room.evHist || []).concat([[room.tick, room.evs]]).slice(-4); room.evs = [];
+        // 이벤트는 직접 연결에서 패킷이 빠질 수 있어 최근 6번 것을 겹쳐 보냄(클라이언트가 중복 제거)
+        room.evHist = (room.evHist || []).concat([[room.tick, room.evs]]).slice(-6); room.evs = [];
         snap.t = 'snap'; snap.tk = room.tick; snap.evs = room.evHist.filter((e) => e[1].length);
         const str = JSON.stringify(snap);
-        for (const c of room.clients) if (c) sendFast(c, str);
+        for (const c of room.clients) if (c && ((c.dc && c.dc.readyState === 'open') || room.tick % 2 === 0)) sendFast(c, str);
       }
     }
   }
