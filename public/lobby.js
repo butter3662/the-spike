@@ -257,13 +257,16 @@
   let unlocked = false;
   function updateBgm() {
     const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
-    if (inMenu && S.sound && unlocked) { if (bgm.paused) bgm.play().catch(() => {}); }
+    if (inMenu && S.sound && unlocked && !document.hidden && document.hasFocus()) { if (bgm.paused) bgm.play().catch(() => {}); } // 앱을 나가면(홈 화면) 멈춤
     else if (!bgm.paused) bgm.pause();
   }
   // 아이폰은 화면을 한 번 터치해야 소리가 나므로 첫 터치 때 시작
   addEventListener('pointerdown', () => { unlocked = true; updateBgm(); }, { passive: true });
   setInterval(updateBgm, 400);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) bgm.pause(); else updateBgm(); });
+  const off = () => { bgm.pause(); VB.suspendAudio && VB.suspendAudio(true); };
+  const on = () => { VB.suspendAudio && VB.suspendAudio(false); updateBgm(); };
+  document.addEventListener('visibilitychange', () => (document.hidden ? off() : on()));
+  addEventListener('pagehide', off); addEventListener('blur', off); addEventListener('focus', on); addEventListener('pageshow', on);
   VB.applyOptions && VB.applyOptions();
   go('home');
 })();

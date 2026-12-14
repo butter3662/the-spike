@@ -952,7 +952,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -1102,6 +1102,8 @@
         }
       } finally { ctx = keep; LW = keepLW; }
     },
+    // 앱을 나가면 경기 소리(관중·효과음)도 멈춤
+    suspendAudio(off) { if (!actx) return; if (off) { crowdStop(); actx.suspend().catch(() => {}); } else if (!document.hidden) actx.resume().catch(() => {}); },
     applyOptions() {
       const sv = window.LOBBY ? LOBBY.save : {};
       muted = sv.sound === false; showDiag = sv.diag !== false; hq = sv.hq !== false; resize();
