@@ -57,7 +57,7 @@
   #app.short #status { min-height: 14px; font-size: 12px; }
   @media (pointer: coarse) { #hint { display: none; } }
   #quit { left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(40,20,8,.65); color: #fff; font-size: 13px; font-weight: 700; display: none; }
-  #app { position: fixed; left: 0; top: 0; width: var(--gw, 100vw); height: var(--gh, 100vh); overflow: hidden; }
+  #app { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; overflow: hidden; }
   /* 세로로 들고 있어도 게임은 가로로: 화면 전체를 90도 돌림 */
   #app.rot { transform-origin: 0 0; }
   /* 원작 느낌: 어두운 반투명 원형 버튼 + 아이콘 + 작은 글씨 */
@@ -98,7 +98,7 @@
       repeating-linear-gradient(115deg, transparent 0 38px, rgba(255,255,255,.35) 38px 40px); }
   #menu * { box-sizing: border-box; }
   #menu svg { width: 20px; height: 20px; fill: currentColor; stroke: currentColor; }
-  .lb-top { position: absolute; left: 0; right: 0; top: 0; height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 3; }
+  .lb-top { position: absolute; left: 0; right: 0; top: var(--st, 0px); height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; z-index: 3; }
   .lb-cur { display: flex; gap: 8px; min-width: 190px; }
   .lb-cur b { font-weight: 700; font-size: 13px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); border-radius: 999px; padding: 4px 12px 4px 28px; margin-left: -24px; }
   .c-coin, .c-vp { width: 20px; height: 20px; border-radius: 50%; display: inline-block; position: relative; z-index: 1; margin-top: 2px; }
@@ -112,7 +112,7 @@
   .lb-nav .dot.on { display: block; }
   .lb-set { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0; }
   .lb-set span { display: none; }
-  .lb-page { position: absolute; inset: 56px 0 0 0; display: none; }
+  .lb-page { position: absolute; inset: calc(56px + var(--st, 0px)) 0 0 0; display: none; }
   .lb-page.on { display: block; animation: lbIn .25s ease-out; }
   @keyframes lbIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   /* 홈 */
@@ -123,11 +123,11 @@
   #menu canvas { position: absolute; left: auto; top: auto; }
   #menu .lb-prof canvas { position: static; }
   #homeArt { position: absolute; left: auto; right: 6%; top: 6%; height: 94%; width: 52%; z-index: 1; }
-  .lb-prof { position: absolute; left: 20px; top: 70px; display: flex; gap: 12px; align-items: center; z-index: 2; }
+  .lb-prof { position: absolute; left: 20px; top: calc(70px + var(--st, 0px)); display: flex; gap: 12px; align-items: center; z-index: 2; }
   .lb-prof canvas { width: 54px; height: 54px; border-radius: 14px; background: linear-gradient(135deg, #3a4a8a, #1d2550); border: 2px solid rgba(255,255,255,.25); box-shadow: 0 4px 14px rgba(0,0,0,.4); }
   .lb-prof b { font-size: 18px; font-weight: 800; } .tier { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 800; color: #0d1a12; background: linear-gradient(135deg, #7dffb0, #36d07a); border-radius: 999px; padding: 2px 9px; }
   .lb-card { position: absolute; left: 20px; width: min(36%, 300px); border-radius: 16px; padding: 12px 16px; z-index: 2; }
-  .lb-card.attend { top: 140px; background: linear-gradient(135deg, rgba(255,211,106,.95), rgba(255,140,60,.95)); color: #2a1606; box-shadow: 0 8px 24px rgba(255,140,60,.3); }
+  .lb-card.attend { top: calc(140px + var(--st, 0px)); background: linear-gradient(135deg, rgba(255,211,106,.95), rgba(255,140,60,.95)); color: #2a1606; box-shadow: 0 8px 24px rgba(255,140,60,.3); }
   .lb-card .t { font-size: 12px; font-weight: 800; opacity: .8; } .lb-card .big { font-size: 24px; font-weight: 900; font-style: italic; }
   .lb-tip { position: absolute; left: 20px; bottom: 20px; font-size: 12px; color: rgba(255,255,255,.75); max-width: 44%; padding: 8px 12px; border-left: 3px solid #ff9a3a; background: rgba(0,0,0,.25); border-radius: 0 8px 8px 0; z-index: 2; }
   .lb-play { position: absolute; right: 20px; bottom: 20px; display: flex; gap: 10px; align-items: stretch; z-index: 2; }
@@ -223,7 +223,7 @@
   .st-list input[type=checkbox]:checked { background: linear-gradient(135deg, #ffd36a, #ff7a3a); }
   .st-list input[type=checkbox]:checked::after { left: 21px; }
   .st-list .help { background: rgba(255,255,255,.04); border-radius: 14px; padding: 10px 16px; }
-  #app.short .lb-top { height: 50px; } #app.short .lb-page { top: 50px; } #app.short #pg-home { top: 0; }
+  #app.short .lb-top { height: 50px; } #app.short .lb-page { top: calc(50px + var(--st, 0px)); } #app.short #pg-home { top: 0; }
   #app.short .lb-nav button span { font-size: 12px; } #app.short .lb-nav button { padding: 6px 11px; }
 </style>
 </head>
@@ -307,7 +307,7 @@
    <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.0.1</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.0.2</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

@@ -25,16 +25,22 @@
     const iL = ins ? parseFloat(ins.paddingLeft) || 0 : 0, iR = ins ? parseFloat(ins.paddingRight) || 0 : 0;
     let offL = 0;
     if (rotated) { offL = Math.max(iT, vw0 * 0.095); W = vh0 - offL - Math.min(iB, 20); H = vw0; } // 상태바만큼(최소 버튼 반 개) 오른쪽으로
-    else { W = vw0 - iL - iR; H = vh0; offL = iL; }
+    else {
+      // 가로: 실제 화면 크기를 CSS로 꽉 채운 뒤 그 크기를 그대로 씀(아래 검은 띠 방지)
+      const app0 = document.getElementById('app');
+      if (app0) { app0.style.cssText = `left:${iL}px;right:${iR}px;top:0;bottom:0;width:auto;height:auto;transform:none`; }
+      W = app0 ? app0.clientWidth || (vw0 - iL - iR) : vw0 - iL - iR; H = app0 ? app0.clientHeight || vh0 : vh0; offL = iL;
+    }
     hudTop = rotated ? 0 : iT; // 가로일 때 상태바(시간·배터리) 줄 아래로 점수판을 내림
     const app = document.getElementById('app');
     if (app) {
-      app.style.transform = rotated ? `rotate(90deg) translate(${offL}px, -100%)` : `translateX(${offL}px)`;
+      if (rotated) app.style.cssText = `left:0;top:0;right:auto;bottom:auto;width:${W}px;height:${H}px;transform:rotate(90deg) translate(${offL}px, -100%)`;
       app.classList.toggle('rot', rotated);
       app.classList.toggle('short', H < 560);
       const st = document.documentElement.style;
       st.setProperty('--gw', W + 'px'); st.setProperty('--gh', H + 'px');
       st.setProperty('--u', H / 100 + 'px'); st.setProperty('--v', W / 100 + 'px');
+      st.setProperty('--st', hudTop + 'px'); // 상태바 높이(메뉴 위쪽 띄우기)
     }
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -848,7 +854,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
