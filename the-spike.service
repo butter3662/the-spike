@@ -1,0 +1,15 @@
+[Unit]
+Description=Volleyball online game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=butter3662
+WorkingDirectory=/home/butter3662/the-spike
+Environment=PORT=3000
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

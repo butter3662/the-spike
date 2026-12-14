@@ -1,0 +1,118 @@
+// 배구 온라인 서버 — 정적 파일 + WebSocket(/ws), 서버가 공 물리를 계산(60Hz), 상태를 30Hz로 전송
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { WebSocketServer } = require('ws');
+const V = require('./public/game.js');
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUB = path.join(__dirname, 'public');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]);
+  if (p === '/') p = '/index.html';
+  const file = path.join(PUB, path.normalize(p));
+  if (!file.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('not found'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+const rooms = new Map();
+
+function newCode() {
+  for (let i = 0; i < 1000; i++) {
+    const c = String(Math.floor(1000 + Math.random() * 9000));
+    if (!rooms.has(c)) return c;
+  }
+  return null;
+}
+function clean(name, fallback) {
+  return String(name || '').replace(/[<>]/g, '').slice(0, 8) || fallback;
+}
+function send(ws, m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function broadcast(room, m) { const s = JSON.stringify(m); for (const c of room.clients) if (c && c.readyState === 1) c.send(s); }
+
+function makeGame(room) {
+  room.game = V.createGame({ teamNames: [room.names[0], room.clients[1] ? room.names[1] : 'CPU'] });
+}
+
+function newInputState() { return { l: 0, r: 0, rh: 0, sc: 0, rc: 0, jc: 0, lsc: 0, lrc: 0, ljc: 0 }; }
+
+wss.on('connection', (ws) => {
+  ws.room = null; ws.slot = -1;
+  ws.on('message', (raw) => {
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (m.t === 'create' && !ws.room) {
+      const code = newCode();
+      if (!code) return send(ws, { t: 'err', msg: '방이 가득 찼습니다' });
+      const room = { code, clients: [ws, null], names: [clean(m.name, '방장팀'), 'CPU'], inputs: [newInputState(), newInputState()], tick: 0 };
+      makeGame(room);
+      rooms.set(code, room);
+      ws.room = room; ws.slot = 0;
+      send(ws, { t: 'joined', side: -1, code });
+      console.log(`[${code}] 방 생성`);
+    } else if (m.t === 'join' && !ws.room) {
+      const room = rooms.get(String(m.code));
+      if (!room) return send(ws, { t: 'err', msg: '방 번호가 없습니다' });
+      const slot = room.clients[0] ? (room.clients[1] ? -1 : 1) : 0;
+      if (slot < 0) return send(ws, { t: 'err', msg: '방이 꽉 찼습니다' });
+      room.clients[slot] = ws; room.names[slot] = clean(m.name, '도전팀');
+      room.inputs[slot] = newInputState();
+      ws.room = room; ws.slot = slot;
+      makeGame(room); // 사람이 들어오면 새 경기
+      send(ws, { t: 'joined', side: slot === 0 ? -1 : 1, code: room.code });
+      broadcast(room, { t: 'info', msg: `${room.names[slot]} 입장! 새 경기 시작` });
+      console.log(`[${room.code}] 참가`);
+    } else if (m.t === 'in' && ws.room) {
+      const s = ws.room.inputs[ws.slot];
+      s.l = m.l ? 1 : 0; s.r = m.r ? 1 : 0; s.rh = m.rh ? 1 : 0;
+      for (const k of ['sc', 'rc', 'jc']) if (Number.isFinite(m[k])) s[k] = m[k];
+    } else if (m.t === 'rematch' && ws.room && ws.room.game.state === 'over') {
+      makeGame(ws.room);
+    }
+  });
+  ws.on('close', () => {
+    const room = ws.room;
+    if (!room) return;
+    room.clients[ws.slot] = null;
+    if (!room.clients[0] && !room.clients[1]) { rooms.delete(room.code); console.log(`[${room.code}] 방 삭제`); return; }
+    room.names[ws.slot] = 'CPU';
+    room.game.teamNames[ws.slot] = 'CPU';
+    broadcast(room, { t: 'info', msg: '상대가 나갔습니다 — CPU가 대신합니다' });
+  });
+});
+
+function takeInput(s) {
+  const i = { l: s.l, r: s.r, rh: s.rh, sp: s.sc > s.lsc ? 1 : 0, rp: s.rc > s.lrc ? 1 : 0, jp: s.jc > s.ljc ? 1 : 0 };
+  s.lsc = s.sc; s.lrc = s.rc; s.ljc = s.jc;
+  return i;
+}
+
+const DT = 1 / 60;
+let lastT = process.hrtime.bigint(), acc = 0;
+setInterval(() => {
+  const now = process.hrtime.bigint();
+  acc += Math.min(0.1, Number(now - lastT) / 1e9);
+  lastT = now;
+  while (acc >= DT) {
+    acc -= DT;
+    for (const room of rooms.values()) {
+      const g = room.game;
+      const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k]) : V.aiInput(g, k === 0 ? -1 : 1));
+      V.step(g, inputs, DT);
+      room.evs = (room.evs || []).concat(g.events.map((e) => e.type));
+      if (++room.tick % 2 === 0) {
+        const snap = V.snapshot(g);
+        snap.t = 'snap'; snap.ev = room.evs; room.evs = [];
+        broadcast(room, snap);
+      }
+    }
+  }
+}, 8);
+
+server.listen(PORT, () => console.log(`배구 서버 실행 중: http://localhost:${PORT}`));
