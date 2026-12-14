@@ -374,7 +374,9 @@
       aim(b, tx, ROLES[2].reach + 0.1, dig ? 1.45 : 1.25);
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
-      const atk = p.role === 0 ? (Math.random() < 0.35 ? 1 : 0) : 0;
+      const mb = P(g, p.side, 1);
+      const mbReady = p.role !== 1 && mb.state === 'run' && Math.abs(mb.x) < 3.5;
+      const atk = mbReady && Math.random() < 0.25 ? 1 : 0;
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? 1 : -1;
       g.setFor[k] = -1;
