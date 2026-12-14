@@ -244,7 +244,7 @@
         if (!inp.rh) { jump(p, 0.75 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
         break;
       case 'air':
-        if (inp.jp && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
+        if ((inp.jp || inp.sp) && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = !inp.jp && !!inp.sp; }
         break;
     }
   }
@@ -394,6 +394,14 @@
     const b = g.ball;
     p.spiked = true; p.spikeT = 0;
     const gq = grade(q);
+    if (p.feint) {
+      // 페인트: 블로커 뒤 네트 앞으로 살짝
+      const tx = -p.side * rnd(1.0, 2.8);
+      aimOver(b, tx, 0, 0.8, 0.3);
+      b.spiked = false;
+      ev(g, 'feint', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6));
+      return;
+    }
     const fwd = (p.spikeDir || 0) * front(p);
     let depth = fwd > 0 ? rnd(2.0, 3.6) : fwd < 0 ? rnd(7.2, 8.7) : rnd(4.5, 6.5);
     let speed = (gq === 'PERFECT' ? 29 : gq === 'GOOD' ? 23 : 15) * R.power;
@@ -606,7 +614,7 @@
       const la = 0.1, err = (1 - level) * 0.5;
       const d = Math.hypot(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
       if (d < 0.3 + err * Math.random()) {
-        inp.jp = 1;
+        if (g.state === 'rally' && Math.random() < 0.15) inp.sp = 1; else inp.jp = 1;
         const r = Math.random();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
       }

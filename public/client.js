@@ -622,12 +622,14 @@
   function handleEvents(evs) {
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
-      if ((type === 'spike' || type === 'serve') && extra) { lastKmh = extra; lastKmhAt = performance.now(); popup(extra + ' km/h', x, y - 0.4, '#ffffff'); }
+      if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra; lastKmhAt = performance.now(); popup(extra + ' km/h', x, y - 0.4, '#ffffff'); }
       if (type === 'spike') {
         burst(x, y, q === 'PERFECT' ? '#ff4fb8' : '#ffffff', q === 'PERFECT' ? 26 : 14, q === 'PERFECT' ? 6 : 3.5);
         popup(q === 'PERFECT' ? 'PERFECT SPIKE!' : q === 'GOOD' ? 'SPIKE!' : 'MISS HIT', x, y + 0.6, q === 'PERFECT' ? '#ff6fd0' : QCOL[q], q === 'PERFECT');
         shake = q === 'PERFECT' ? 1 : q === 'GOOD' ? 0.55 : 0.15;
         thud(140, 0.22, 0.5, 1800);
+      } else if (type === 'feint') {
+        burst(x, y, '#9fe8ff', 8, 1.5); popup('FEINT', x, y + 0.6, '#9fe8ff'); thud(300, 0.08, 0.25, 1500);
       } else if (type === 'receive' || type === 'dig') {
         burst(x, y, '#ffffff', 6, 1.6);
         popup((type === 'dig' ? 'DIG ' : '') + q, x, y + 0.5, QCOL[q]);
@@ -822,7 +824,8 @@
     const recvL = serving ? '리시브' : (p[2] === 'blockCharge' || (near && p[2] === 'run')) ? '블로킹' : '리시브';
     const inAir = p[2] === 'air' && !p[3] && !p[7];
     const jumpL = serving ? (v.sst === 0 ? '토스' : inAir ? '서브' : '점프') : inAir ? '스파이크' : '점프';
-    const key = recvL + jumpL;
+    const slideL = (!serving && inAir) ? '페인트' : '슬라이드';
+    const key = recvL + jumpL + slideL;
     if (key === lastLabels) return;
     lastLabels = key;
     $('bRecv').querySelector('.lb').textContent = recvL;
@@ -831,6 +834,9 @@
     $('bJump').querySelector('.lb').textContent = jumpL;
     $('bJump').querySelector('.ic').textContent = jumpL === '스파이크' ? '💥' : jumpL === '서브' ? '💥' : jumpL === '토스' ? '🏐' : '⤴';
     $('bJump').classList.toggle('alt', jumpL === '스파이크' || jumpL === '서브');
+    $('bSlide').querySelector('.lb').textContent = slideL;
+    $('bSlide').querySelector('.ic').textContent = slideL === '페인트' ? '🤏' : '🤸';
+    $('bSlide').classList.toggle('alt', slideL === '페인트');
   }
 
   // ---------- 렌더 ----------
