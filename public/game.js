@@ -83,7 +83,7 @@
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, quickReq: false });
     }
     g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
-    Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false });
+    Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false });
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -181,6 +181,7 @@
   function rescueRole(g, side) {
     const b = g.ball, k = ti(side), t = g.touches[k];
     if (g.state !== 'rally' || b.lastSide !== side || b.fromServe || t >= 3 || b.held) return -1;
+    if (b.noSave && !b.saveOK) return -1; // 수비 실패·킬블록 공은 웬만하면 포기
     const pr = predict(b, 0.72);
     if (pr.t <= 0 || pr.x * side < 0.15 || Math.abs(pr.x) > C.HALF + 1.5) return -1;
     if (t === 1 && g.attacker[k] >= 0) {
@@ -410,7 +411,7 @@
     b.lastT = pi;
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false; b.noSave = false;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
@@ -426,6 +427,7 @@
   function pass(g, p, q, dig) {
     const b0 = g.ball, k0 = ti(p.side);
     const st = g.tstam[k0];
+    const killNoSave = b0.blockKill && !b0.saveOK;
     const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, incomingBlock = !!b0.fromBlock;
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side), t = g.touches[k];
@@ -436,11 +438,13 @@
       if (p.state === 'slide' || p.state === 'down') pf = 0; // 슬라이딩으로 받으면 수비 실패 없음
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
+      if (killNoSave) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림
       else g.tstam[k] = Math.max(0, st - (incomingSpike ? 40 : incomingServe ? 20 : 10));
       if (Math.random() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
         b.vx = -front(p) * rnd(0.5, 2); b.vy = rnd(1.0, 2.5); b.spiked = false;
         g.attacker[k] = -1;
+        b.noSave = true; b.saveOK = Math.random() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
         ev(g, 'fail', b.x, b.y);
         return;
       }
@@ -558,6 +562,7 @@
     for (const p of g.players) {
       if (p.hitCd > 0) continue;
       const R = ROLES[p.role], k = ti(p.side), f = front(p);
+      if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue; // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
       // CPU는 같은 사람이 연속으로 공을 건드리지 않음(사람은 그대로 두고 더블 컨택 반칙)
       if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1 && g.human[k] !== p.role) continue;
       if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
@@ -577,7 +582,7 @@
           p.hitCd = 0.35;
           const sp = Math.hypot(b.vx, b.vy), wasSpike = b.spiked;
           b.spiked = false;
-          if (Math.random() < (wasSpike ? (part === 'tip' ? 0.6 : 0.4) : 0.7)) {
+          if (Math.random() < (wasSpike ? (part === 'tip' ? 0.88 : 0.75) : 0.9)) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
             b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
             b.vx = -f * rnd(0.6, 2.2); b.vy = rnd(3.5, 5.5);
@@ -585,7 +590,7 @@
           } else {
             // 킬 블록: 상대 코트로 떨어뜨림
             b.x = -p.side * (C.BR + 0.02);
-            b.vx = f * clamp(sp * 0.1, 1.2, 3.2); b.vy = -rnd(1, 3); b.blockKill = true;
+            b.vx = f * clamp(sp * 0.12, 1.5, 3.5); b.vy = -rnd(4, 7); b.blockKill = true; b.noSave = true; b.saveOK = Math.random() < 0.12; // 킬블록: 네트 바로 앞에 꽂혀 웬만하면 못 받음
             ev(g, 'block', b.x, b.y);
           }
           return;
@@ -797,7 +802,7 @@
     const sp0 = Math.hypot(b.vx, b.vy);
     const luck = ((Math.sin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
     if (!rescueMe && incoming && g.ctrl[k] === p.role && !b.fromServe && sp0 > 18 && luck < Math.max(0, sp0 - 26) * 0.015 + (1 - level) * 0.08) return inp;
-    if ((incoming && g.ctrl[k] === p.role) || rescueMe) {
+    if (((incoming && g.ctrl[k] === p.role) || rescueMe) && !(b.noSave && !b.saveOK)) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
       const dist = Math.abs(tx - p.x);
