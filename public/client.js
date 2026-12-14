@@ -17,9 +17,17 @@
     // 세로로 들고 있으면 화면 전체를 90도 돌려서 항상 가로로 보이게
     const vw0 = innerWidth, vh0 = innerHeight;
     rotated = vh0 > vw0;
-    W = rotated ? vh0 : vw0; H = rotated ? vw0 : vh0;
+    // 노치·상태바·홈 바 영역(기기 기준)을 재서 게임 화면을 그 안쪽으로
+    const probe = document.getElementById('safeProbe');
+    const ins = probe ? getComputedStyle(probe) : null;
+    const iT = ins ? parseFloat(ins.paddingTop) || 0 : 0, iB = ins ? parseFloat(ins.paddingBottom) || 0 : 0;
+    const iL = ins ? parseFloat(ins.paddingLeft) || 0 : 0, iR = ins ? parseFloat(ins.paddingRight) || 0 : 0;
+    let offL = 0;
+    if (rotated) { offL = Math.max(iT, vw0 * 0.095); W = vh0 - offL - Math.min(iB, 20); H = vw0; } // 상태바만큼(최소 버튼 반 개) 오른쪽으로
+    else { W = vw0 - iL - iR; H = vh0; offL = iL; }
     const app = document.getElementById('app');
     if (app) {
+      app.style.transform = rotated ? `rotate(90deg) translate(${offL}px, -100%)` : `translateX(${offL}px)`;
       app.classList.toggle('rot', rotated);
       app.classList.toggle('short', H < 560);
       const st = document.documentElement.style;
@@ -455,8 +463,8 @@
     const eF = Q(J.eF), hF = Q(J.hF), eB = Q(J.eB), hB = Q(J.hB);
     // 다리: 엉덩이~무릎~발목(발목은 발 위로 살짝). 허벅지 굵게 → 무릎 가늘게 → 종아리 살짝 → 발목 가늘게
     const ankle = (kn, ft) => [ft[0] + (kn[0] - ft[0]) * 0.08, ft[1] + (kn[1] - ft[1]) * 0.08];
-    const legW = lerpW([[0, 0.078 * m], [0.22, 0.072 * m], [0.5, 0.043 * m], [0.66, 0.047 * m], [1, 0.027 * m]]);
-    const armW = lerpW([[0, 0.05 * m], [0.25, 0.044 * m], [0.5, 0.033 * m], [0.62, 0.035 * m], [0.9, 0.025 * m], [1, 0.03 * m]]); // 끝은 손(살짝 넓게)
+    const legW = lerpW([[0, 0.1 * m], [0.22, 0.092 * m], [0.5, 0.058 * m], [0.66, 0.064 * m], [1, 0.036 * m]]); // 졸라맨처럼 가늘지 않게
+    const armW = lerpW([[0, 0.066 * m], [0.25, 0.058 * m], [0.5, 0.044 * m], [0.62, 0.046 * m], [0.9, 0.033 * m], [1, 0.04 * m]]); // 끝은 손(살짝 넓게)
     const legT = (hp, kn, ft) => tube(hp, kn, ankle(kn, ft), legW);
     const armT = (s0, el, hn) => tube(s0, el, hn, armW);
     const foot = (kn, ft, col) => ({ col, path: () => {
@@ -484,8 +492,8 @@
     const nx = -dy / TL * f, ny = dx / TL * f; // 앞쪽 법선
     const TP = (t, w) => [hip[0] + dx * t + nx * w * m, hip[1] + dy * t + ny * w * m];
     const torsoPath = () => {
-      const pf = [TP(-0.04, 0.1), TP(0.3, 0.085), TP(0.62, 0.11), TP(0.86, 0.1), TP(1.0, 0.06)];
-      const pb = [TP(1.02, -0.08), TP(0.8, -0.105), TP(0.45, -0.09), TP(0.1, -0.11), TP(-0.06, -0.1)];
+      const pf = [TP(-0.04, 0.125), TP(0.3, 0.11), TP(0.62, 0.135), TP(0.86, 0.125), TP(1.0, 0.08)];
+      const pb = [TP(1.02, -0.1), TP(0.8, -0.13), TP(0.45, -0.115), TP(0.1, -0.135), TP(-0.06, -0.125)];
       ctx.moveTo(pf[0][0], pf[0][1]);
       for (let i = 1; i < pf.length; i++) { const mx = (pf[i - 1][0] + pf[i][0]) / 2, my = (pf[i - 1][1] + pf[i][1]) / 2; ctx.quadraticCurveTo(pf[i - 1][0], pf[i - 1][1], mx, my); }
       const top = [shd[0] + dx / TL * m * 0.04, shd[1] + dy / TL * m * 0.04];
@@ -502,10 +510,10 @@
       tubePath(LBt, 0, 0.2, 0.006 * m, true, false);
       tubePath(LFt, 0, 0.2, 0.006 * m, true, false);
       // 골반(허리선까지 둥글게)
-      const a1 = TP(-0.05, 0.1), a2 = TP(0.16, 0.088), b2 = TP(0.16, -0.093), b1 = TP(-0.07, -0.105), c0 = TP(-0.16, 0);
+      const a1 = TP(-0.05, 0.125), a2 = TP(0.16, 0.112), b2 = TP(0.16, -0.118), b1 = TP(-0.07, -0.13), c0 = TP(-0.18, 0);
       ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.quadraticCurveTo(b1[0], b1[1], c0[0], c0[1]); ctx.quadraticCurveTo(a1[0], a1[1], a2[0], a2[1]); ctx.closePath();
     };
-    const neckT = tube(at(shd, hd, 0.1), at(shd, hd, 0.4), at(shd, hd, 0.7), () => 0.03 * m, 6);
+    const neckT = tube(at(shd, hd, 0.1), at(shd, hd, 0.4), at(shd, hd, 0.7), () => 0.04 * m, 6);
 
     // 1) 뒤쪽 팔·다리
     layer([...legShapes(hip, kB, fB, skinB, sockB), ...armShapes(shd, eB, hB, skinB, shade(jersey, 0.82))]);
@@ -541,7 +549,7 @@
 
   // 머리: 작은 얼굴 + 머리카락 덩어리(앞머리·뒷머리), 얼굴 표정은 그리지 않음(원작도 이 크기에선 거의 안 보임)
   function drawHead(hd, m, f, skin, [style, hairCol], idx, now) {
-    const r = m * 0.088, cxh = hd[0], cyh = hd[1];
+    const r = m * 0.1, cxh = hd[0], cyh = hd[1];
     const hairHi = shade(hairCol, 1.35);
     ctx.lineJoin = 'round';
     const backHair = () => {
@@ -828,7 +836,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
