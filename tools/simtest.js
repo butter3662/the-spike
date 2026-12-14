@@ -2,10 +2,10 @@
 const V = require('../public/game.js');
 let total = {}, games = 0, secs = 0, why = {};
 for (let n = 0; n < 5; n++) {
-  const g = V.createGame();
+  const g = V.createGame({ human: [-1, -1] });
   let ticks = 0;
   while (g.state !== 'over' && ticks < 60 * 60 * 30) {
-    V.step(g, [V.aiInput(g, -1), V.aiInput(g, 1)], 1 / 60);
+    V.step(g, [null, null], 1 / 60);
     for (const e of g.events) {
       const key = e[0] + (e[3] && e[0] !== 'point' ? ':' + e[3] : '');
       total[key] = (total[key] || 0) + 1;

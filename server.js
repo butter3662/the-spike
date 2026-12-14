@@ -38,8 +38,12 @@ function send(ws, m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m))
 function broadcast(room, m) { const s = JSON.stringify(m); for (const c of room.clients) if (c && c.readyState === 1) c.send(s); }
 
 function makeGame(room) {
-  room.game = V.createGame({ teamNames: [room.names[0], room.clients[1] ? room.names[1] : 'CPU'] });
+  room.game = V.createGame({
+    teamNames: [room.names[0], room.clients[1] ? room.names[1] : 'CPU'],
+    human: [room.clients[0] ? room.roles[0] : -1, room.clients[1] ? room.roles[1] : -1],
+  });
 }
+const roleOf = (r) => (Number(r) === 1 ? 1 : 0);
 
 function newInputState() { return { l: 0, r: 0, rh: 0, sc: 0, rc: 0, jc: 0, lsc: 0, lrc: 0, ljc: 0 }; }
 
@@ -50,7 +54,7 @@ wss.on('connection', (ws) => {
     if (m.t === 'create' && !ws.room) {
       const code = newCode();
       if (!code) return send(ws, { t: 'err', msg: '방이 가득 찼습니다' });
-      const room = { code, clients: [ws, null], names: [clean(m.name, '방장팀'), 'CPU'], inputs: [newInputState(), newInputState()], tick: 0 };
+      const room = { code, clients: [ws, null], names: [clean(m.name, '방장팀'), 'CPU'], roles: [roleOf(m.role), 0], inputs: [newInputState(), newInputState()], tick: 0 };
       makeGame(room);
       rooms.set(code, room);
       ws.room = room; ws.slot = 0;
@@ -61,7 +65,7 @@ wss.on('connection', (ws) => {
       if (!room) return send(ws, { t: 'err', msg: '방 번호가 없습니다' });
       const slot = room.clients[0] ? (room.clients[1] ? -1 : 1) : 0;
       if (slot < 0) return send(ws, { t: 'err', msg: '방이 꽉 찼습니다' });
-      room.clients[slot] = ws; room.names[slot] = clean(m.name, '도전팀');
+      room.clients[slot] = ws; room.names[slot] = clean(m.name, '도전팀'); room.roles[slot] = roleOf(m.role);
       room.inputs[slot] = newInputState();
       ws.room = room; ws.slot = slot;
       makeGame(room); // 사람이 들어오면 새 경기
@@ -83,6 +87,7 @@ wss.on('connection', (ws) => {
     if (!room.clients[0] && !room.clients[1]) { rooms.delete(room.code); console.log(`[${room.code}] 방 삭제`); return; }
     room.names[ws.slot] = 'CPU';
     room.game.teamNames[ws.slot] = 'CPU';
+    room.game.human[ws.slot] = -1;
     broadcast(room, { t: 'info', msg: '상대가 나갔습니다 — CPU가 대신합니다' });
   });
 });
@@ -103,9 +108,9 @@ setInterval(() => {
     acc -= DT;
     for (const room of rooms.values()) {
       const g = room.game;
-      const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k]) : V.aiInput(g, k === 0 ? -1 : 1));
+      const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k]) : null);
       V.step(g, inputs, DT);
-      room.evs = (room.evs || []).concat(g.events.map((e) => e.type));
+      room.evs = (room.evs || []).concat(g.events);
       if (++room.tick % 2 === 0) {
         const snap = V.snapshot(g);
         snap.t = 'snap'; snap.ev = room.evs; room.evs = [];

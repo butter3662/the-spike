@@ -18,21 +18,22 @@
     SERVE_X: 9.9,     // 서브 위치
     WIN: 15,
     SUB: 4,           // 공 충돌 계산 세분화
+    SPEED: 1.3,       // 게임 진행 배속
   };
 
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
   // speed 최고 속도(m/s), acc 가속(m/s²), jump 점프 높이(m), reach 선 채로 손 끝 높이(m), h 키(m)
   const ROLES = [
-    { key: 'WS', label: '윙스파이커', speed: 6.2, acc: 30, jump: 0.95, reach: 2.42, h: 1.90, power: 1.12, home: 6.0 },
-    { key: 'MB', label: '미들블로커', speed: 5.6, acc: 26, jump: 0.88, reach: 2.58, h: 2.02, power: 1.0, home: 2.6 },
-    { key: 'S', label: '세터', speed: 6.0, acc: 32, jump: 0.72, reach: 2.36, h: 1.84, power: 0.8, home: 1.6 },
+    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 36, jump: 1.2, reach: 2.42, h: 1.90, power: 1.12, home: 6.0 },
+    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 32, jump: 1.12, reach: 2.58, h: 2.02, power: 1.0, home: 2.6 },
+    { key: 'S', label: '세터', speed: 6.8, acc: 38, jump: 0.95, reach: 2.36, h: 1.84, power: 0.8, home: 1.6 },
   ];
   const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
   const SLOT_X = [C.SERVE_X, 5.2, 2.0];   // 로테이션 자리: [맨 뒤, 가운데, 네트 앞]
   const START_ROT = [0, 2, 1];             // 맨 뒤 WS, 가운데 S, 네트 앞 MB
   const SET_SPOT = 1.5;                    // 리시브 목표(세터 자리)
-  const HIT = [{ x: 3.0, y: 3.2, T: 1.25 }, { x: 0.9, y: 3.25, T: 0.8 }]; // 윙 오픈 / 미들 속공 타점
+  const HIT = [{ x: 3.0, y: 3.45, T: 1.2 }, { x: 0.9, y: 3.5, T: 0.78 }]; // 윙 오픈 / 미들 속공 타점
 
   const sgn = (v) => (v < 0 ? -1 : 1);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -59,6 +60,7 @@
       rot: [START_ROT.slice(), START_ROT.slice()],
       state: 'serve', stateT: 0, serveSide: -1, serveStage: 0, serveQ: 0,
       ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1],
+      human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
       msg: '', winner: 0, events: [], time: 0,
     };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r));
@@ -182,9 +184,9 @@
     }
   }
 
-  function jump(p, scale) {
+  function jump(p, scale, keep) {
     p.vy = jumpV(ROLES[p.role].jump * scale); p.state = 'air';
-    p.spikeT = 0; p.spiked = false; p.vx *= 0.3;
+    p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
 
   function applyInput(g, p, inp, dt) {
@@ -225,39 +227,54 @@
     }
   }
 
-  // 서브: 1번째 누름 = 토스, 2번째 누름 = 때리기(공 높이로 판정)
+  // 스파이크 서브: 토스 → 도움닫기 → 점프 → 공중에서 스윙(타이밍 판정)
   function serveInput(g, p, inp, dt, dir) {
-    const b = g.ball, press = inp.jp || inp.rp || inp.sp;
+    const R = ROLES[p.role];
     if (g.serveStage === 0) {
       accelTo(p, dir * 2.0, 20, dt);
-      if (press || g.stateT > 8) toss(g, p);
-    } else if (g.serveStage === 1) {
-      p.vx = 0;
-      if (press) serveHit(g, p);
+      if (inp.jp || inp.rp || inp.sp || g.stateT > 8) toss(g, p);
+      return;
+    }
+    if (p.state === 'run') {
+      accelTo(p, dir * R.speed * 0.85, R.acc, dt);
+      if (inp.jp) {
+        jump(p, 1, 0);
+        // 도움닫기 점프: 정점에서 타점에 닿도록 앞으로 날아감
+        const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = jumpV(R.jump) / C.G;
+        if (pr.t > 0) p.vx = clamp((pr.x - front(p) * 0.22 - p.x) / Math.max(0.25, Math.min(pr.t, tUp)), -5, 5);
+        g.serveStage = 2;
+      }
+    } else if (p.state === 'air') {
+      if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.25; p.spikeDir = dir; p.act = g.time; }
     }
   }
   function toss(g, p) {
-    const b = g.ball;
+    const b = g.ball, f = front(p);
     g.serveStage = 1; g.stateT = 0; b.held = false;
-    b.x = p.x + front(p) * 0.25; b.y = 1.6; b.vx = front(p) * 0.25; b.vy = 4.6;
+    b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 1.2; b.vy = 7.4;
     ev(g, 'toss', b.x, b.y);
   }
-  function serveHit(g, p) {
+  // 공중 스윙이 공에 맞았는지(서브)
+  function serveContact(g) {
+    const p = server(g), b = g.ball, R = ROLES[p.role];
+    if (p.state !== 'air' || p.spikeT <= 0 || p.spiked) return;
+    const age = g.time - p.act;
+    const d = Math.hypot(b.x - (p.x + front(p) * 0.22), b.y - (p.y + R.reach + 0.05));
+    if (age >= 0.08 && age <= 0.11 && d < 0.65) serveHit(g, p, d);
+  }
+  function serveHit(g, p, d) {
     const b = g.ball, s = p.side;
-    const hand = ROLES[p.role].reach + 0.25;
-    const err = Math.abs(b.y - hand) + Math.abs(b.x - (p.x + front(p) * 0.3)) * 0.6;
-    if (err > 0.75) return; // 너무 멀면 헛스윙(공이 떨어지면 실패)
-    let q = err < 0.18 ? 'PERFECT' : err < 0.4 ? 'GOOD' : 'BAD';
-    const speed = q === 'PERFECT' ? 19 : q === 'GOOD' ? 16 : 13;
-    let tx = -s * (q === 'BAD' ? rnd(2, 10.2) : rnd(3.5, 8.5));
+    const q = clamp(1.2 - d / 0.5 - (Math.abs(p.vy) < 2.2 ? 0 : 0.15), 0, 1);
+    const gq = grade(q);
+    p.spiked = true; p.spikeT = 0;
+    const speed = (gq === 'PERFECT' ? 25 : gq === 'GOOD' ? 20 : 14) * (0.85 + 0.15 * ROLES[p.role].power);
+    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : rnd(3.5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
-    b.y = Math.max(b.y, 2.3);
-    aimOver(b, tx, 0, (dist / speed) * 1.15, q === 'BAD' ? 0.05 : 0.3);
-    b.lastSide = s; b.lastRole = p.role; b.spiked = q === 'PERFECT';
+    aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'GOOD' ? 0.3 : 0.02);
+    b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD';
     g.touches = [0, 0];
-    g.state = 'rally'; g.stateT = 0; g.serveStage = 2;
-    p.state = 'set'; p.t = 0.3; // 때리는 동작
-    ev(g, 'serve', b.x, b.y, q);
+    g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
+    ev(g, 'serve', b.x, b.y, gq);
   }
 
   function autoMove(g, p, dt) {
@@ -291,8 +308,8 @@
       }
     }
     p.x += p.vx * dt;
-    if (g.state === 'serve' && p === server(g)) {
-      p.x = p.side < 0 ? clamp(p.x, -10.8, -9.3) : clamp(p.x, 9.3, 10.8);
+    if (g.state === 'serve' && p === server(g) && p.state !== 'air') {
+      p.x = p.side < 0 ? clamp(p.x, -11, -9.05) : clamp(p.x, 9.05, 11);
     } else {
       const nx = ownClamp(p.side, p.x);
       if (nx !== p.x) { p.x = nx; p.vx = 0; }
@@ -519,6 +536,7 @@
 
   // inputs: [왼쪽 팀 입력, 오른쪽 팀 입력]
   function step(g, inputs, dt) {
+    dt *= C.SPEED;
     g.events = [];
     g.stateT += dt; g.time += dt;
     if (g.state === 'over' || g.state === 'point') {
@@ -530,115 +548,103 @@
     for (const side of [-1, 1]) {
       const k = ti(side);
       updateRoles(g, side);
-      const inp = inputs[k] || EMPTY;
       for (let r = 0; r < 3; r++) {
         const p = P(g, side, r);
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
-        if (isServerP && r === 2) aiServe(g, p, dt);
-        else if (isServerP || (r === g.ctrl[k] && r !== 2 && g.state === 'rally')) applyInput(g, p, inp, dt);
-        else if (r === g.ctrl[k] && r !== 2) applyInput(g, p, inp, dt);
+        if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
+        else if (r !== 2 || isServerP) applyInput(g, p, aiPlayer(g, p), dt);
         else autoMove(g, p, dt);
         integratePlayer(g, p, dt);
       }
     }
     if (g.state === 'serve') {
       if (g.serveStage === 0) holdBall(g);
-      else if (g.serveStage === 1) {
-        ballStep(g, dt, false);
-        if (g.ball.y < 1.0 && g.ball.vy < 0) point(g, -g.serveSide, '서브 실패');
+      else {
+        const h = dt / C.SUB;
+        for (let i = 0; i < C.SUB && g.state === 'serve'; i++) { ballStep(g, h, false); serveContact(g); }
+        if (g.state === 'serve' && g.ball.y < 0.9 && g.ball.vy < 0) point(g, -g.serveSide, '서브 실패');
       }
       return;
     }
     ballStep(g, dt, true);
   }
 
-  // 세터 차례 서브(자동)
-  function aiServe(g, p, dt) {
-    if (g.serveStage === 0 && g.stateT > 1.2) toss(g, p);
-    else if (g.serveStage === 1) {
-      const target = ROLES[p.role].reach + 0.25 + rnd(-0.1, 0.1);
-      if (g.ball.vy < 0 && g.ball.y <= target) serveHit(g, p);
-    }
-  }
-
-  // ---------- CPU ----------
-  function aiInput(g, side, level) {
+  // ---------- CPU(선수 한 명씩) ----------
+  function aiPlayer(g, p, level) {
     level = level == null ? 0.8 : level;
-    const k = ti(side), b = g.ball;
+    const side = p.side, k = ti(side), b = g.ball, R = ROLES[p.role], f = front(p);
     const inp = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
-    const ai = g.ai || (g.ai = [{}, {}]);
-    const me = ai[k];
-    if (g.state === 'serve') {
-      const s = server(g);
-      if (s.side !== side || s.role === 2) return inp;
-      if (g.serveStage === 0 && g.stateT > 1.0) inp.jp = 1;
-      if (g.serveStage === 1) {
-        if (me.serveH == null) me.serveH = ROLES[s.role].reach + 0.25 + rnd(-0.3, 0.3) * (1.2 - level);
-        if (b.vy < 0 && b.y <= me.serveH) { inp.jp = 1; me.serveH = null; }
-      }
-      return inp;
-    }
-    me.serveH = null;
-    if (g.state !== 'rally') return inp;
-    const p = P(g, side, g.ctrl[k]);
-    const R = ROLES[p.role], f = front(p);
     const moveTo = (tx, tol) => {
       const dx = tx - p.x, brake = (p.vx * p.vx) / (2 * R.acc) * (Math.sign(p.vx) === Math.sign(dx) ? 1 : 0);
       if (Math.abs(dx) <= (tol || 0.1) + brake) return;
       if (dx > 0) inp.r = 1; else inp.l = 1;
     };
-    const mine = b.lastSide === side;
-    const t = g.touches[k];
-    // 공격 준비
+    const tUp = jumpV(R.jump) / C.G;
+    const swing = () => {
+      const la = 0.09, err = (1 - level) * 0.5;
+      const d = Math.hypot(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
+      if (d < 0.22 + err * Math.random()) {
+        inp.jp = 1;
+        const r = Math.random();
+        if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
+      }
+    };
+    // 서브
+    if (g.state === 'serve') {
+      if (p !== server(g)) return inp;
+      if (g.serveStage === 0) { if (g.stateT > 1.0) inp.jp = 1; return inp; }
+      if (p.state === 'run') {
+        const pr = predict(b, R.reach + R.jump - 0.05);
+        if (pr.t > 0 && pr.t <= tUp + 0.03) inp.jp = 1;
+      } else if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
+      return inp;
+    }
+    if (g.state !== 'rally') return inp;
+    const mine = b.lastSide === side, t = g.touches[k];
+    // 공격
     if (mine && g.attacker[k] === p.role) {
       if (g.setFor[k] !== p.role) { moveTo(side * (HIT[p.role].x + 1.6)); return inp; }
       const ax = attackX(g, p);
-      const tUp = jumpV(R.jump) / C.G;
-      if (p.state === 'run') {
-        if (ax.t > 0 && ax.t <= tUp + 0.03 + (Math.random() - 0.5) * (1 - level) * 0.15) { inp.jp = 1; return inp; }
-      }
-      if (p.state === 'air' && !p.spiked && p.spikeT <= 0) {
-        const la = 0.09, err = (1 - level) * 0.5;
-        const d = Math.hypot(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
-        if (d < 0.22 + err * Math.random()) {
-          inp.jp = 1;
-          const r = Math.random();
-          if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
-        }
-      }
+      if (p.state === 'run' && ax.t > 0 && ax.t <= tUp + 0.03 + (Math.random() - 0.5) * (1 - level) * 0.15) inp.jp = 1;
+      if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
       return inp;
     }
-    // 수비
     const incoming = (b.x * side > 0 || b.vx * side > 0) && !(mine && t >= 1);
-    if (incoming) {
+    // 리시브 담당
+    if (incoming && g.ctrl[k] === p.role) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
       if (p.state === 'run') {
         const dist = Math.abs(tx - p.x);
         const zx = p.x + f * 0.42, zy = clamp(b.y, 0.45, 1.45);
         const closing = (b.x - zx) * b.vx < 0;
-        const dz = Math.hypot(b.x - zx, b.y - zy);
-        const sp = Math.hypot(b.vx, b.vy);
+        const dz = Math.hypot(b.x - zx, b.y - zy), sp = Math.hypot(b.vx, b.vy);
         if (b.x * side > 0 && closing && dz < sp * (0.1 + (1 - level) * 0.14) + 0.2 && dist < 0.6) inp.rp = 1;
-        else if (pr.t > 0 && pr.t < 0.4 && dist > 0.6 && dist < 3.2 && dist > pr.t * R.speed * 0.8) {
-          inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1;
-        } else moveTo(tx, 0.05);
+        else if (pr.t > 0 && pr.t < 0.4 && dist > 0.6 && dist < 3.2 && dist > pr.t * R.speed * 0.8) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
+        else moveTo(tx, 0.05);
       }
-      // 상대 공격 때 앞에 있으면 블로킹
-      if (!mine && b.lastSide === -side && g.setFor[ti(-side)] >= 0 && Math.abs(p.x) < C.NEAR_NET + 0.3 && level > 0.5) {
-        // (수비 우선이라 단순화)
-      }
-    } else {
-      moveTo(side * R.home);
+      return inp;
     }
+    // 블로킹: 상대 토스가 올라가면 네트 앞으로, 상대 공격수가 뜨면 점프
+    const ok = ti(-side);
+    if (!mine && b.lastSide === -side && g.setFor[ok] >= 0) {
+      const opp = P(g, -side, g.setFor[ok]);
+      if (p.state === 'blockCharge') { inp.rh = p.charge < 0.12 ? 1 : 0; return inp; }
+      if (p.state === 'run') {
+        moveTo(side * 0.5, 0.15);
+        if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && Math.random() < 0.5 + level * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+      }
+      return inp;
+    }
+    if (p.state === 'run') moveTo(side * R.home);
     return inp;
   }
 
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      st: g.state, ss: g.serveSide, sst: g.serveStage, sc: g.score.slice(), tc: g.touches.slice(),
+      st: g.state, ss: g.serveSide, sst: g.serveStage, hu: g.human.slice(), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx)],
@@ -648,5 +654,5 @@
     };
   }
 
-  return { C, ROLES, NAMES, NUMBERS, createGame, step, aiInput, snapshot, EMPTY };
+  return { C, ROLES, NAMES, NUMBERS, createGame, step, snapshot, EMPTY };
 });

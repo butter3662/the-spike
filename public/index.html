@@ -34,6 +34,9 @@
   button.m { font-size: 16px; padding: 11px 16px; border-radius: 10px; border: 0; background: #f2b632; color: #2b190d; font-weight: 800; }
   button.m.sec { background: #5a3a20; color: #fff; }
   button.m:disabled { opacity: .4; }
+  .role { flex: 1; text-align: left; padding: 10px 12px; border-radius: 12px; border: 2px solid #5a3a20; background: #1f1209; color: #fff; font-size: 15px; }
+  .role span { display: block; font-size: 12px; opacity: .7; margin-top: 4px; line-height: 1.4; }
+  .role.sel { border-color: #f2b632; background: #3a2410; box-shadow: 0 0 0 2px rgba(242,182,50,.25); }
   .roster { font-size: 13px; line-height: 1.7; opacity: .85; background: #1f1209; border-radius: 10px; padding: 8px 12px; margin-top: 8px; }
   .keys { font-size: 12px; opacity: .6; margin-top: 10px; line-height: 1.6; }
   #status { font-size: 13px; color: #ffd36b; min-height: 18px; }
@@ -55,8 +58,13 @@
 <div id="menu">
   <div class="card">
     <h1>🏐 배구 온라인</h1>
-    <div class="sub">3:3 · 윙스파이커/미들블로커 조작, 세터는 자동 · 15점 선승(2점 차)</div>
+    <div class="sub">3:3 · 고른 포지션만 조작, 나머지 동료는 CPU · 15점 선승(2점 차)</div>
     <div class="row"><input id="name" maxlength="8" placeholder="팀 이름 (예: 재율팀)"></div>
+    <div class="sub" style="margin:6px 0 0">내 포지션 (경기 내내 고정)</div>
+    <div class="row">
+      <button class="role" id="roleWS"><b>윙스파이커</b><span>빠른 발 · 높은 점프 · 강한 스파이크<br>뒤에서 리시브 후 오픈 공격</span></button>
+      <button class="role" id="roleMB"><b>미들블로커</b><span>큰 키 · 넓은 블로킹<br>네트 앞 속공</span></button>
+    </div>
     <div class="row"><button class="m" id="btnCpu" style="flex:1">CPU와 연습</button></div>
     <div id="online">
       <div class="row"><button class="m sec" id="btnCreate" style="flex:1">온라인 방 만들기</button></div>
@@ -68,7 +76,7 @@
       윙스파이커(빠름·강한 스파이크) → 세터(자동 토스) → 미들블로커(큰 키·넓은 블로킹)<br>
       서브: 맨 뒤 선수부터, 서브권을 가져오면 네트 앞 선수가 다음 서버
     </div>
-    <div class="keys">키보드: ←/→(A/D) 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 있다 떼기) · L/스페이스 점프 → 공중에서 한 번 더 누르면 스파이크<br>서브: 토스 → 공이 손 높이에 올 때 서브 · 리시브/스파이크는 타이밍에 따라 PERFECT/GOOD/BAD<br>스파이크 때 방향키: 네트 쪽 = 짧게, 반대쪽 = 길게</div>
+    <div class="keys">키보드: ←/→(A/D) 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 있다 떼기) · L/스페이스 점프 → 공중에서 한 번 더 누르면 스파이크<br>스파이크 서브: 토스 → 공이 떨어질 때 점프 → 공중에서 서브 · 리시브/스파이크는 타이밍에 따라 PERFECT/GOOD/BAD<br>스파이크 때 방향키: 네트 쪽 = 짧게, 반대쪽 = 길게</div>
   </div>
 </div>
 
