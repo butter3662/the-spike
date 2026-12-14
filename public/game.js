@@ -165,7 +165,7 @@
     const free = (q) => q.state === 'run' || q.state === 'recv' || q.state === 'land';
     const cur = P(g, side, g.ctrl[k]);
     if (cur.state === 'slide' || cur.state === 'down') return; // 이미 몸 날린 중
-    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 ? 1.2 : 0) : 99; };
+    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 ? 2.8 : 0) : 99; }; // 세터는 첫 터치를 웬만하면 양보(토스해야 하니까)
     let best = g.ctrl[k];
     for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
     g.ctrl[k] = best;
@@ -198,7 +198,7 @@
       if (g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
       if (t === 2 && r === g.setFor[k]) continue;     // 토스 받은 공격수는 공격
       if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land' && q.state !== 'slide') continue;
-      const d = Math.abs(q.x - pr.x) - (r === g.rescueR?.[k] ? 0.8 : 0);
+      const d = Math.abs(q.x - pr.x) - (r === g.rescueR?.[k] ? 0.8 : 0) + (r === 2 && t === 0 ? 2.8 : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이
       if (d < bd) { bd = d; best = r; }
     }
     return best;
