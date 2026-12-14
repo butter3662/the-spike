@@ -481,6 +481,12 @@
       ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
     }
+    // 서브 토스 게이지(점프를 누르고 있는 동안: 높을수록 높이 던짐)
+    if (pp[12] != null && pp[12] >= 0) {
+      const gv = pp[12] / 100, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
+      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
+      ctx.fillStyle = gv >= 1 ? '#ffffff' : '#8fd8ff'; ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
+    }
     const fs = Math.max(9, m * 0.13);
     ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const nyy = SY(0) + fs * 1.4, nm = charName(v, team, role);
@@ -501,9 +507,12 @@
     const { jersey, shorts, skin, sock, sockB, shoe } = look, skinB = shade(skin, 0.88);
     const hip = Q(J.hip), shd = Q(J.sh), hd = Q(J.hd);
     const kF = Q(J.kF), fF = Q(J.fF), kB = Q(J.kB), fB = Q(J.fB);
-    // 팔은 화면에서 15% 짧게(관절 데이터는 타점 높이 때문에 길게 잡혀 있음)
-    const AR = 0.85, arm = (p) => [J.sh[0] + (p[0] - J.sh[0]) * AR, J.sh[1] + (p[1] - J.sh[1]) * AR];
-    const eF = Q(arm(J.eF)), hF = Q(arm(J.hF)), eB = Q(arm(J.eB)), hB = Q(arm(J.hB));
+    // 팔 길이 고정: 관절 데이터의 방향만 쓰고 위팔·아래팔 길이는 늘 같게(블로킹 때 팔이 늘어나지 않게)
+    const UA = 0.29, FA = 0.25;
+    const seg = (o, p, L) => { const dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy) || 1; return [o[0] + dx / d * L, o[1] + dy / d * L]; };
+    const armJ = (el, hn) => { const e = seg(J.sh, el, UA); return [e, seg(e, [hn[0] + e[0] - el[0], hn[1] + e[1] - el[1]], FA)]; };
+    const [aeF, ahF] = armJ(J.eF, J.hF), [aeB, ahB] = armJ(J.eB, J.hB);
+    const eF = Q(aeF), hF = Q(ahF), eB = Q(aeB), hB = Q(ahB);
     // 다리: 엉덩이~무릎~발목(발목은 발 위로 살짝). 허벅지 굵게 → 무릎 가늘게 → 종아리 살짝 → 발목 가늘게
     const ankle = (kn, ft) => [ft[0] + (kn[0] - ft[0]) * 0.08, ft[1] + (kn[1] - ft[1]) * 0.08];
     const legW = lerpW([[0, 0.1 * m], [0.22, 0.092 * m], [0.5, 0.058 * m], [0.66, 0.064 * m], [1, 0.036 * m]]); // 졸라맨처럼 가늘지 않게
@@ -640,6 +649,11 @@
     lastBallX = bx;
     const x = SX(bx), y = SY(by), r = Math.max(5, C.BR * 1.7 * s);
     // 바닥 그림자
+    if (y < hudTop + r) { // 화면 위로 나간 공: 위쪽에 화살표와 높이
+      const ty = hudTop + r * 1.2 + 4;
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.moveTo(x, ty - r * 0.9); ctx.lineTo(x - r * 0.8, ty); ctx.lineTo(x + r * 0.8, ty); ctx.closePath(); ctx.fill();
+      ctx.font = `800 ${Math.max(10, r * 1.1)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(by.toFixed(1) + ' m', x, ty + 2);
+    }
     const sh = clamp(1 - by / 6, 0.15, 1);
     ctx.fillStyle = `rgba(30,10,0,${0.35 * sh})`;
     ctx.beginPath(); ctx.ellipse(x, SY(0), r * 1.3 * sh, r * 0.32 * sh, 0, 0, TAU); ctx.fill();
@@ -898,7 +912,7 @@
       else if (type === 'start') { SFX.whistle(true); }
       else if (type === 'thunder') {
         bolts.push({ x, y, t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) });
-        burst(x, y + 0.3, '#ffe75a', 30, 6); popup('번개 점프!', x, y + 2.6, '#ffe75a', true); shake = Math.max(shake, 0.7); SFX.thunder();
+        burst(x, y + 0.3, '#ffe75a', 30, 6); shake = Math.max(shake, 0.7); SFX.thunder();
       }
       else if (type === 'point') { setTimeout(() => SFX.whistle(false), 120); setTimeout(() => cheer(true), 250); }
     }
@@ -992,7 +1006,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;

@@ -319,7 +319,12 @@
   }
 
   function jump(p, scale, keep) {
-    if (p.thunderNext) { p.thunderNext = false; p.thunder = true; scale *= p.R.thunderJ / p.R.jump; } // 번개 점프
+    p.thunderFull = false;
+    if (p.thunderNext) { // 번개 점프: 구역에 가까울수록 높게, 구역 안이면 최고 타점 + 번개
+      const q = p.thunderNext === true ? 1 : p.thunderNext; p.thunderNext = false;
+      scale *= (p.R.jump + (p.R.thunderJ - p.R.jump) * q) / p.R.jump;
+      if (q >= 1) { p.thunder = true; p.thunderFull = true; }
+    }
     p.vy = jumpV(p.R.jump * scale); p.state = 'air';
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
@@ -406,7 +411,9 @@
     if (!p.jChg) return inp;
     if (inp.jh) { p.jc = Math.min(1.2, p.jc + dt / 0.55); return Object.assign({}, inp, { jp: 0 }); }
     p.jChg = false;
-    p.thunderNext = p.jc >= TH_LO && p.jc <= TH_HI;
+    // 구역 안: 1(번개). 밖: 구역에서 멀어질수록 0까지(구역 끝에서 0.8, 0.3 떨어지면 0)
+    const out = p.jc < TH_LO ? TH_LO - p.jc : p.jc > TH_HI ? p.jc - TH_HI : 0;
+    p.thunderNext = out === 0 ? true : Math.max(0, 0.8 * (1 - out / 0.3)) || false;
     return Object.assign({}, inp, { jp: 1 });
   }
   function serveInput(g, p, inp, dt, dir) {
@@ -414,7 +421,14 @@
     if (g.serveStage !== 0) inp = thunderCharge(g, p, inp, dt);
     if (g.serveStage === 0) {
       accelTo(p, dir * 2.0, 20, dt);
-      if (inp.jp || inp.rp || inp.sp || g.stateT > 8) toss(g, p);
+      // 사람: 점프 버튼을 누르고 있으면 토스가 점점 높아짐(최대 1초 충전), 떼면 토스
+      const isHuman = g.human[ti(p.side)] === p.role;
+      if (isHuman && inp.jp && !p.tossChg) { p.tossChg = true; p.tc = 0; }
+      if (p.tossChg) {
+        if (inp.jh && g.stateT <= 8) { p.tc = Math.min(1, p.tc + dt); return; }
+        p.tossChg = false; toss(g, p, p.tc); return;
+      }
+      if (inp.rp || inp.sp || g.stateT > 8 || (!isHuman && inp.jp)) toss(g, p, 0);
       return;
     }
     if (p.state === 'run') {
@@ -435,10 +449,11 @@
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
-  function toss(g, p) {
-    const b = g.ball, f = front(p);
+  const TOSS_MAX = 11.2; // 가장 높은 토스 초속(기본 8.6 → 정점 약 3.8 m에서 최대 약 8.3 m)
+  function toss(g, p, c) {
+    const b = g.ball, f = front(p), vy = 8.6 + (TOSS_MAX - 8.6) * (c || 0);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
-    b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 0.9; b.vy = 8.6;
+    b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 0.9 * 8.6 / vy; b.vy = vy; p.tc = 0; p.tossChg = false;
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
@@ -466,7 +481,7 @@
       Ts *= vnow / vmax * 1.01;
     }
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true; b.seq = (b.seq || 0) + 1;
-    b.noSlide = p.R.trait === 'thunder' && b.y > 4.0; // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
+    b.noSlide = !!p.thunderFull && b.y > 4.0; // 번개 점프(구역 안)로 뜬 서브만 // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
     g.touches = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
@@ -984,7 +999,7 @@
       ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup, bt: g.bt,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
-        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1]),
+        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1]),
       ev: g.events.slice(),
     };
   }
