@@ -613,12 +613,12 @@
     o.connect(f); f.connect(g); o.start(t); lfo.start(t); o.stop(t + 0.46); lfo.stop(t + 0.46);
   }
 
-  let lastKmh = 0, lastKmhAt = 0;
+  let lastKmh = 0, lastKmhAt = 0, lastHitH = 0;
   const QCOL = { PERFECT: '#ffd84a', GREAT: '#7fd3ff', GOOD: '#7ef0a0', BAD: '#c8c8d0' };
   function handleEvents(evs) {
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
-      if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra; lastKmhAt = performance.now(); popup(extra + ' km/h', x, y - 0.4, '#ffffff'); }
+      if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'spike') {
         burst(x, y, q === 'PERFECT' ? '#ff4fb8' : '#ffffff', q === 'PERFECT' ? 26 : 14, q === 'PERFECT' ? 6 : 3.5);
         popup(q, x, y + 0.6, q === 'PERFECT' ? '#ff6fd0' : QCOL[q], q === 'PERFECT' || q === 'GREAT');
@@ -835,12 +835,14 @@
     const quickWin = v.st === 'rally' && v.ls === mySide && v.tc[k] === 1 && v.sf && v.sf[k] < 0 && p[2] === 'run';
     const jumpL = serving ? (v.sst === 0 ? '토스' : inAir ? '서브' : '점프') : inAir ? '스파이크' : quickWin ? (p[10] ? '속공 대기' : '속공') : '점프';
     const recvL2 = (!serving && inAir) ? '페인트' : recvL;
-    const key = recvL2 + jumpL;
+    const slideL = (!serving && inAir) ? '취소' : '슬라이드';
+    const key = recvL2 + jumpL + slideL;
     if (key === lastLabels) return;
     lastLabels = key;
     $('bRecv').querySelector('.lb').textContent = recvL2;
     $('bRecv').classList.toggle('alt', recvL2 !== '리시브');
     $('bJump').querySelector('.lb').textContent = jumpL;
+    $('bSlide').querySelector('.lb').textContent = slideL;
     $('bJump').classList.toggle('alt', jumpL === '스파이크' || jumpL === '서브' || jumpL === '속공 대기');
   }
 
@@ -902,10 +904,13 @@
     drawHud(v);
     // 공 속도·높이(원작처럼 상단)
     if (v.st === 'rally' || v.st === 'serve') {
-      const kmh = lastKmh && now - lastKmhAt < 2500 ? lastKmh : Math.round(Math.hypot(v.b[3] || 0, v.b[4] || 0) * 3.6 * C.SPEED);
-      ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.fillText(`${kmh} km/h     ${v.b[1].toFixed(2)} m`, cx, 104);
+      if (lastKmh) {
+        ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastKmh), cx - 48, 104);
+        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastKmh % 1) * 100)).padStart(2, '0') + ' km/h', cx - 46, 106);
+        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 104);
+        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 106);
+      }
     }
     // 서브 안내 + 타이밍 표시
     if (v.st === 'serve' && v.srv >= 0) {
@@ -916,7 +921,18 @@
         centerText(msg, Math.max(16, s * 0.34), '#fff', H * 0.3);
       }
     }
-    if (v.st === 'point') centerText(v.msg, Math.max(26, s * 0.75), '#ffe14d', H * 0.36);
+    if (v.st === 'point') {
+      // 원작처럼 득점 띠: "팀 (선수) 득점" + 방식 태그
+      const win = v.ss, wk = win < 0 ? 0 : 1;
+      const who = v.scr >= 0 ? ` (${V.NAMES[wk][v.scr]})` : '';
+      const tag = { '블로킹': '블로킹', '스파이크 득점': '스파이크', '서브 에이스': '서브 에이스', '아웃': '상대 아웃', '서브 네트': '서브 범실', '서브 실패': '서브 범실', '포 히트': '포 히트', '네트 아래': '범실', '득점': '득점' }[v.msg] || v.msg;
+      const bw2 = Math.min(W * 0.5, 460), bx2 = cx - bw2 / 2, by2 = H * 0.62;
+      ctx.fillStyle = 'rgba(20,20,26,.82)'; ctx.beginPath(); ctx.moveTo(bx2 + 14, by2); ctx.lineTo(bx2 + bw2, by2); ctx.lineTo(bx2 + bw2 - 14, by2 + 32); ctx.lineTo(bx2, by2 + 32); ctx.fill();
+      ctx.font = '700 15px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+      ctx.fillText(`${v.tn[wk]}${who} 득점`, bx2 + 26, by2 + 16);
+      ctx.fillStyle = '#f2c230'; ctx.beginPath(); ctx.moveTo(bx2 + bw2 - 130, by2 + 32); ctx.lineTo(bx2 + bw2 - 10, by2 + 32); ctx.lineTo(bx2 + bw2 - 20, by2 + 52); ctx.lineTo(bx2 + bw2 - 140, by2 + 52); ctx.fill();
+      ctx.fillStyle = '#2b190d'; ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(tag, bx2 + bw2 - 75, by2 + 42);
+    }
     if (info && mode === 'online' && (now - infoAt < 5000 || info.startsWith('방 번호'))) {
       ctx.font = '700 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(10, H - 32, ctx.measureText(info).width + 16, 24);

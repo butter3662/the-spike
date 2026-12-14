@@ -24,16 +24,16 @@
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
   // speed 최고 속도(m/s), acc 가속(m/s²), jump 점프 높이(m), reach 선 채로 손 끝 높이(m), h 키(m)
   const ROLES = [
-    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.2, reach: 2.42, h: 1.90, power: 1.12, home: 6.0 },
-    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.12, reach: 2.58, h: 2.02, power: 1.0, home: 2.6 },
-    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 0.95, reach: 2.36, h: 1.84, power: 0.8, home: 1.6 },
+    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.9, reach: 2.42, h: 1.90, power: 1.12, home: 6.0 },
+    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.8, reach: 2.58, h: 2.02, power: 1.0, home: 2.6 },
+    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 1.3, reach: 2.36, h: 1.84, power: 0.8, home: 1.6 },
   ];
   const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
   const SLOT_X = [C.SERVE_X, 5.2, 2.0];   // 로테이션 자리: [맨 뒤, 가운데, 네트 앞]
   const START_ROT = [0, 2, 1];             // 맨 뒤 WS, 가운데 S, 네트 앞 MB
   const SET_SPOT = 1.5;                    // 리시브 목표(세터 자리)
-  const HIT = [{ x: 3.0, y: 3.45, T: 1.2 }, { x: 0.9, y: 3.5, T: 0.78 }]; // 윙 오픈 / 미들 속공 타점
+  const HIT = [{ x: 3.0, y: 4.2, T: 1.5 }, { x: 0.9, y: 4.25, T: 0.9 }]; // 윙 오픈 / 미들 속공 타점
 
   const sgn = (v) => (v < 0 ? -1 : 1);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -84,7 +84,7 @@
     }
     g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     g.tstam = g.tstam.map((v) => Math.min(100, v + 10)); // 랠리 사이 회복
-    Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false });
+    Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false });
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -258,9 +258,10 @@
         accelTo(p, 0, 50, dt);
         p.x += (p.side * 0.45 - p.x) * Math.min(1, dt * 10);
         p.charge = Math.min(0.45, p.charge + dt);
-        if (!inp.rh) { jump(p, 0.75 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
+        if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
         break;
       case 'air':
+        if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; break; } // 취소
         if ((inp.jp || inp.rp) && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = !inp.jp && !!inp.rp; }
         break;
     }
@@ -360,7 +361,7 @@
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; }
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
     p.hitCd = 0.25;
@@ -378,7 +379,7 @@
     if (t === 1) {
       const errX = (1 - q) * rnd(-1, 1) * 3.2;
       const tx = p.side * SET_SPOT + errX;
-      aim(b, tx, ROLES[2].reach + 0.1, dig ? 1.45 : 1.25);
+      aim(b, tx, ROLES[2].reach + 0.1, dig ? 2.1 : 1.9);
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
@@ -387,7 +388,7 @@
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? 1 : -1;
       g.setFor[k] = -1;
-      if (p.role === 2) aim(b, p.side * 2.2, ROLES[1].reach - 0.1, dig ? 1.45 : 1.25); // 미들 쪽으로
+      if (p.role === 2) aim(b, p.side * 2.2, ROLES[1].reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
     } else {
       // 두 번째·세 번째 터치는 상대 코트로 넘김
       aimOver(b, -p.side * rnd(3, 7.5), 0, 1.4, 0.4);
@@ -510,7 +511,7 @@
           } else {
             // 킬 블록: 상대 코트로 떨어뜨림
             b.x = -p.side * (C.BR + 0.02);
-            b.vx = f * clamp(sp * 0.1, 1.2, 3.2); b.vy = -rnd(1, 3);
+            b.vx = f * clamp(sp * 0.1, 1.2, 3.2); b.vy = -rnd(1, 3); b.blockKill = true;
             ev(g, 'block', b.x, b.y);
           }
           return;
@@ -553,6 +554,7 @@
 
   function point(g, winner, why) {
     const b = g.ball;
+    g.scorer = b.lastSide === winner ? b.lastRole : -1;
     g.score[ti(winner)]++;
     // 사이드아웃: 서브권을 가져온 팀만 로테이션(네트 앞 → 맨 뒤로 가서 서브)
     if (winner !== g.serveSide) {
@@ -600,7 +602,7 @@
           const lx = b.x;
           ev(g, 'floor', lx, 0);
           if (Math.abs(lx) > C.HALF + C.BR) point(g, b.lastSide ? -b.lastSide : -sgn(lx), '아웃');
-          else point(g, -sgn(lx), b.fromServe ? '서브 에이스' : b.spiked ? '스파이크 득점' : '득점');
+          else point(g, -sgn(lx), b.fromServe ? '서브 에이스' : b.blockKill ? '블로킹' : b.spiked ? '스파이크 득점' : '득점');
           b.vy = Math.abs(b.vy) * 0.5; b.vx *= 0.6;
           return;
         }
@@ -743,7 +745,7 @@
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      st: g.state, ss: g.serveSide, sst: g.serveStage, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
+      st: g.state, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       ls: g.ball.lastSide, sf: g.setFor.slice(),
