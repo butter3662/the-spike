@@ -218,6 +218,8 @@
         if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0) {
           steerTo(p, ownClamp(p.side, attackX(g, p).x), dt);
         } else accelTo(p, dir * R.speed, R.acc, dt);
+        // 서브 전: 네트 앞에서 블로킹 버튼을 누르고 있으면 미리 차징
+        if (g.state === 'serve' && Math.abs(p.x) < C.NEAR_NET && (inp.rp || inp.rh)) { p.state = 'blockCharge'; p.charge = 0; break; }
         if (g.state !== 'rally') break;
         const near = Math.abs(p.x) < C.NEAR_NET;
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기

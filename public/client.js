@@ -408,12 +408,6 @@
     drawHead(hd, m, f, skin, HAIR[team * 3 + role], idx, now);
     // 앞팔
     arm(shd, eF, hF, skin, jersey);
-    // 블로킹 게이지
-    if (st === 'blockCharge') {
-      const gy = SY(y + 2.3 * k), gw = m * 0.7;
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(fx - gw / 2, gy, gw, m * 0.07);
-      ctx.fillStyle = '#ffd34d'; ctx.fillRect(fx - gw / 2, gy, gw * Math.min(1, chg / 45), m * 0.07);
-    }
     if (isMe) {
       const ay = Math.min(hd[1], hF[1], hB[1]) - m * 0.28 + Math.sin(now / 160) * m * 0.03;
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
