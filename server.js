@@ -76,6 +76,8 @@ wss.on('connection', (ws) => {
       const s = ws.room.inputs[ws.slot];
       s.l = m.l ? 1 : 0; s.r = m.r ? 1 : 0; s.rh = m.rh ? 1 : 0;
       for (const k of ['sc', 'rc', 'jc']) if (Number.isFinite(m[k])) s[k] = m[k];
+    } else if (m.t === 'ping') {
+      send(ws, { t: 'pong', c: m.c });
     } else if (m.t === 'rematch' && ws.room && ws.room.game.state === 'over') {
       makeGame(ws.room);
     }

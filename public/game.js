@@ -500,9 +500,9 @@
     const wasQuick = !!b.qset; b.qset = false;
     if (p.feint) {
       // 페인트: 블로커 뒤 네트 앞으로 살짝
-      const tx = -p.side * rnd(1.0, 2.8);
+      const tx = -p.side * rnd(1.2, 3.0);
       b.ts = 0;
-      aimOver(b, tx, 0, 0.8, 0.3);
+      aimOver(b, tx, 0, 1.35, 0.9); // 높이 띄워 블로커 위로 넘김
       b.spiked = false; b.feint = true;
       ev(g, 'feint', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
       return;

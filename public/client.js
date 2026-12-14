@@ -737,6 +737,7 @@
   }
 
   // ---------- 모드·네트워크 ----------
+  let dirLog = [], rtt = 120, pingT = 0;
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -748,7 +749,7 @@
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
-    snapBuf = []; offs = []; evQ = []; delayTk = 6;
+    snapBuf = []; offs = []; evQ = []; delayTk = 6; dirLog = [];
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -771,9 +772,11 @@
         offs.push([nowT, off]); while (offs.length && nowT - offs[0][0] > 3000) offs.shift();
         let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
         tBase = mn;
-        const target = clamp((mx - mn) / TK + 2.5, 3, 18);
+        const target = clamp((mx - mn) / TK + 2.5, 3, 10);
         delayTk += (target - delayTk) * (target > delayTk ? 0.3 : 0.02);
         if (m.ev && m.ev.length) evQ.push([m.tk, m.ev]);
+      } else if (m.t === 'pong') {
+        const r = performance.now() - m.c; rtt = rtt * 0.7 + r * 0.3;
       } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
     };
@@ -787,6 +790,8 @@
     if (mode !== 'online' || !ws || ws.readyState !== 1) return;
     const i = worldInput();
     const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc });
+    const d = (i.r ? 1 : 0) - (i.l ? 1 : 0);
+    if (!dirLog.length || dirLog[dirLog.length - 1][1] !== d) { dirLog.push([performance.now(), d]); if (dirLog.length > 200) dirLog.shift(); }
     if (str !== lastSent) { ws.send(str); lastSent = str; }
   }
   function toMenu() {
@@ -903,6 +908,28 @@
         b: [L(A.b[0], B.b[0]), Math.max(0.1, L(A.b[1], B.b[1]))].concat(B.b.slice(2)),
         p: B.p.map((p, i) => { const q = A.p[i]; return [L(q[0], p[0]), Math.max(0, L(q[1], p[1]))].concat((a < 0.5 ? q : p).slice(2)); }),
       });
+    }
+    // 내 선수는 지연 없이: 가장 최근 서버 위치 + 왕복 시간(RTT) 동안 내가 누른 방향만큼 미리 이동
+    if (mode === 'online' && snapBuf.length && mySide !== 0) {
+      if (now - pingT > 1000 && ws && ws.readyState === 1) { pingT = now; ws.send(JSON.stringify({ t: 'ping', c: now })); }
+      const S = snapBuf[snapBuf.length - 1], kk = mySide < 0 ? 0 : 1, hr = S.hu ? S.hu[kk] : -1;
+      if (hr >= 0) {
+        const idx = kk * 3 + hr, sp = S.p[idx], st = sp[2];
+        let x = sp[0];
+        if (st === 'run' || st === 'recv') {
+          const spd = V.ROLES[hr].speed * C.SPEED * (st === 'recv' ? 0.6 : 1);
+          const t0 = now - Math.min(400, rtt);
+          let acc2 = 0;
+          for (let j = 0; j < dirLog.length; j++) {
+            const a0 = Math.max(t0, dirLog[j][0]), a1 = j + 1 < dirLog.length ? dirLog[j + 1][0] : now;
+            if (a1 > a0) acc2 += dirLog[j][1] * (a1 - a0) / 1000;
+          }
+          x += acc2 * spd;
+          x = mySide < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT);
+          if (S.st === 'serve' && S.srv === idx) x = sp[0];
+        }
+        const pp = v.p.slice(); pp[idx] = [x].concat(sp.slice(1)); v = Object.assign({}, v, { p: pp });
+      }
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
     // 카메라: 공을 바짝 따라감(서브 땐 서버 쪽), 스파이크 때 확대·기울임
