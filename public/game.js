@@ -483,7 +483,8 @@
         }
         const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p); // 우리 코트에 낮게 떨어지는 공은 네트 앞이라도 리시브
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
-        if (inp.jp && g.human[k] === p.role && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
+        if (inp.jp && (g.human[k] === p.role || p.wantQuick) && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
+          p.wantQuick = false;
           jump(p, 1); p.quickReq = true; break; // 미리 뛰면 세터가 정점에 맞춰 속공 토스
         }
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
@@ -802,7 +803,7 @@
     const b = g.ball, k = ti(p.side);
     b.whirl = false;
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
-    const hr = g.human[k], hp = hr >= 0 ? P(g, p.side, hr) : null;
+    const hp = g.players.find((q) => q.side === p.side && q.quickReq && q !== p) || null, hr = hp ? hp.role : -1; // 사람 또는 CPU 미들
     const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
     if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
       hp.quickReq = false;
@@ -1206,6 +1207,16 @@
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
       return inp;
     }
+    // CPU 미들 속공: 우리 첫 터치가 세터에게 가는 중이면 가끔(30%, 가벼운 움직임 45%) 네트 앞으로 가서 미리 뜀
+    if (mine && t === 1 && p.role === 1 && g.setFor[k] < 0 && g.subSetter[k] < 0 && b.lastT !== g.players.indexOf(p) && !rescueMe && !b.held) {
+      if (p.qSeq !== b.seq) { p.qSeq = b.seq; p.qGo = Math.random() < (p.R0.T.lightstep ? 0.45 : 0.3) && Math.abs(p.x) < 4; }
+      if (p.qGo && p.state === 'run') {
+        const st = P(g, side, 2), pr = predict(b, st.R.reach - 0.1);
+        moveTo(ownClamp(side, st.x + side * 0.0 - f * 0.0 + (Math.abs(st.x) > 1.2 ? -side * 0.4 : side * 0.5)), 0.15);
+        if (pr.t > 0 && pr.t <= tUp - 0.12 && pr.t > tUp - 0.4) { inp.jp = 1; p.wantQuick = true; }
+        return inp;
+      }
+    }
     if (mine && t === 1 && g.subSetter[k] === p.role && !rescueMe) {
       const pr = predict(b, R.reach - 0.1);
       if (p.state === 'run') moveTo(ownClamp(side, pr.t > 0 ? pr.x - f * 0.1 : b.x), 0.05);
@@ -1248,11 +1259,17 @@
     }
     // 블로킹: 상대 토스가 올라가면 네트 앞으로, 상대 공격수가 뜨면 점프
     const ok = ti(-side);
+    const hr = g.human[k], hp = hr >= 0 ? P(g, side, hr) : null;
+    const humanAtNet = hp && hp !== p && (hp.state === 'blockCharge' || (hp.state === 'air' && hp.blocking) || Math.abs(hp.x) < C.NEAR_NET + 0.3);
+    // 사람이 블로킹 준비 중이면(상대 공격 차례) CPU 미들은 블로킹하지 않고 바로 뒤로 빠져 수비(둘이 같이 뜨던 문제)
+    if (!mine && b.lastSide === -side && humanAtNet && p.role === 1) {
+      if (p.state === 'blockCharge') { p.state = 'run'; p.charge = 0; }
+      if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * 5.2 - p.x) > 0.6; moveTo(side * 5.2, 0.2); if (!far) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
+      return inp;
+    }
     if (!mine && b.lastSide === -side && g.setFor[ok] >= 0) {
       const opp = P(g, -side, g.setFor[ok]);
       // 블로커는 한 명: 사람이 미들이면 사람이, 아니면 CPU 미들. 사람이 네트 앞에 있으면 CPU는 수비
-      const hr = g.human[k], hp = hr >= 0 ? P(g, side, hr) : null;
-      const humanAtNet = hp && (hp.state === 'blockCharge' || (hp.state === 'air' && hp.blocking) || Math.abs(hp.x) < C.NEAR_NET + 0.3);
       const blocker = hr === 1 ? -1 : 1;
       if (p.role === blocker && !humanAtNet) {
         if (p.state === 'blockCharge') { inp.rh = p.charge < 0.06 ? 1 : 0; return inp; }
