@@ -203,10 +203,12 @@
     $('chName').textContent = ch.name;
     $('chSub').textContent = `${RN[ch.role]} / ${ch.cm} cm / ${ch.pers} / 돌파 ${lv}`;
     const inTeam = S.lineup[ch.role] === chId;
-    $('chJoin').textContent = inTeam ? '내 팀 선수' : '내 팀에 넣기'; $('chJoin').disabled = inTeam; $('chJoin').classList.toggle('on', inTeam);
+    $('chJoin').textContent = inTeam ? '내 팀 선수' : `${V.CHARS[S.lineup[ch.role]].name} 대신 넣기`; $('chJoin').disabled = inTeam; $('chJoin').classList.toggle('on', inTeam);
     const isMain = inTeam && S.main === ch.role;
-    $('chMain').style.display = ch.role === 2 ? 'none' : '';
-    $('chMain').textContent = isMain ? '주전' : '주전으로'; $('chMain').classList.toggle('on', isMain);
+    // 내 팀에 넣기 = 같은 포지션 자리 교체 / 주전으로 = 이미 내 팀인 선수를 조작할 선수로(세터는 조작 불가라 없음)
+    $('chMain').style.display = ch.role === 2 || !inTeam ? 'none' : '';
+    $('chMain').textContent = isMain ? '조작 중인 주전' : '이 선수를 조작하기'; $('chMain').disabled = isMain; $('chMain').classList.toggle('on', isMain);
+    $('chJoin').title = inTeam ? '' : `지금 ${RN[ch.role]} 자리의 ${V.CHARS[S.lineup[ch.role]].name} 대신 들어갑니다`;
     document.querySelectorAll('.ch-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.ct === chTab));
     let h = '';
     if (chTab === 'grow') {
@@ -243,7 +245,7 @@
     else if (cs.bt < V.BT_MAX && cs.sh >= cost) { cs.sh -= cost; cs.bt++; save(); renderChar(); }
   });
   $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; S.lineup[ch.role] = chId; save(); renderChar(); });
-  $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2) return; S.lineup[ch.role] = chId; S.main = ch.role; save(); renderChar(); });
+  $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2 || S.lineup[ch.role] !== chId) return; S.main = ch.role; save(); renderChar(); });
   $('chBack').addEventListener('click', () => go('team'));
 
   // 설정
