@@ -24,16 +24,16 @@
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
   // speed 최고 속도(m/s), acc 가속(m/s²), jump 점프 높이(m), reach 선 채로 손 끝 높이(m), h 키(m)
   const ROLES = [
-    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.9, reach: 2.42, h: 1.90, power: 1.12, home: 6.0 },
-    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.8, reach: 2.58, h: 2.02, power: 1.0, home: 2.6 },
-    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 1.3, reach: 2.36, h: 1.84, power: 0.8, home: 1.6 },
+    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.6, reach: 2.05, h: 1.60, power: 1.12, home: 6.0 },
+    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.55, reach: 2.2, h: 1.70, power: 1.0, home: 2.6 },
+    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 1.1, reach: 2.0, h: 1.55, power: 0.8, home: 1.6 },
   ];
   const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
   const SLOT_X = [C.SERVE_X, 5.2, 2.0];   // 로테이션 자리: [맨 뒤, 가운데, 네트 앞]
   const START_ROT = [0, 2, 1];             // 맨 뒤 WS, 가운데 S, 네트 앞 MB
   const SET_SPOT = 1.5;                    // 리시브 목표(세터 자리)
-  const HIT = [{ x: 3.0, y: 4.2, T: 1.5 }, { x: 0.9, y: 4.25, T: 0.9 }]; // 윙 오픈 / 미들 속공 타점
+  const HIT = [{ x: 3.0, y: 3.55, T: 1.5 }, { x: 0.9, y: 3.65, T: 0.9 }]; // 윙 오픈 / 미들 속공 타점
 
   const sgn = (v) => (v < 0 ? -1 : 1);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -307,7 +307,7 @@
     const b = g.ball, s = p.side;
     const gq = hitGrade(p);
     p.spiked = true; p.spikeT = 0;
-    const speed = (gq === 'PERFECT' ? 30 : gq === 'GREAT' ? 28 : gq === 'GOOD' ? 24 : 16) * (0.85 + 0.15 * ROLES[p.role].power);
+    const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * ROLES[p.role].power);
     const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
@@ -452,7 +452,7 @@
       const T = Math.hypot(tx - hx, hy) / speed * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T);
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
-      depth += 1.0; speed *= 0.9;
+      if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
     }
     b.spiked = gq !== 'BAD';
     ev(g, 'spike', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
@@ -491,10 +491,22 @@
       // 블로킹: 손끝~팔뚝(네트 위로 넘어감). 손끝에 스치면 원터치(느려지며 위로), 정면이면 킬 블록
       if (p.state === 'air' && p.blocking && p.y > 0.15) {
         const top = p.y + R.reach + 0.05, hx = p.x + f * 0.3;
-        const parts = [[hx, top - 0.1, 0.18, 'tip'], [hx - f * 0.04, top - 0.4, 0.18, 'palm']];
+        const parts = [[hx, top - 0.1, 0.14, 'tip'], [hx - f * 0.04, top - 0.36, 0.14, 'palm']];
         for (const [cx0, cy0, r, part] of parts) {
           const dx = b.x - cx0, dy = b.y - cy0;
           if (dx * dx + dy * dy >= (r + C.BR) * (r + C.BR)) continue;
+          // 손 맞고 뚫림(공마다 한 번 판정): 강타일수록 잘 뚫림. 뚫려도 맞은 티는 남김(느려지고 살짝 뜸)
+          if (b.blockRoll !== b.seq) { b.blockRoll = b.seq; b.blockPass = Math.random() < (b.spiked ? 0.5 : 0.3); }
+          if (b.blockPass) {
+            b.blockPass = false; b.seq = (b.seq || 0) + 1;
+            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0;
+            g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
+            p.hitCd = 0.35;
+            b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.02);
+            b.vx *= 0.3; b.vy = b.vy * 0.2 + rnd(2.0, 3.5);
+            ev(g, 'soft', b.x, b.y, 'through');
+            return;
+          }
           g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
           p.hitCd = 0.35;
@@ -508,7 +520,7 @@
             ev(g, 'soft', b.x, b.y);
           } else if (r0 < through + (part === 'tip' ? 0.4 : 0.25)) {
             // 원터치: 공이 느려지고 위로 튀어 우리 코트로 계속 감(수비가 받을 수 있음)
-            b.vx = b.vx * 0.35; b.vy = Math.abs(b.vy) * 0.2 + rnd(2.5, 4.5);
+            b.vx = b.vx * 0.13; b.vy = Math.abs(b.vy) * 0.1 + rnd(3.0, 4.5);
             b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.01);
             ev(g, 'soft', b.x, b.y);
           } else {
@@ -528,7 +540,7 @@
       if (!mySide) continue;
       // 리시브: 앞쪽으로 모은 팔(플랫폼)
       if (p.state === 'recv') {
-        const px = p.x + f * 0.42, py = p.y + clamp(b.y - p.y, 0.45, 1.45);
+        const px = p.x + f * 0.4, py = p.y + clamp(b.y - p.y, 0.4, 1.3);
         const d = Math.hypot(b.x - px, (b.y - py) * 1.5);
         if (d < 0.6 && b.vy < 3) {
           const sp = Math.hypot(b.vx, b.vy);
@@ -705,7 +717,7 @@
     // 리시브 담당(빠른 스파이크는 가끔 반응 실패)
     const sp0 = Math.hypot(b.vx, b.vy);
     const luck = ((Math.sin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
-    if (incoming && g.ctrl[k] === p.role && sp0 > 24 && luck < (sp0 - 22) * 0.03 + (1 - level) * 0.3) return inp;
+    if (incoming && g.ctrl[k] === p.role && !b.fromServe && sp0 > 18 && luck < (sp0 - 18) * 0.035 + (1 - level) * 0.3) return inp;
     if (incoming && g.ctrl[k] === p.role) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
@@ -733,7 +745,7 @@
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
           const late = ((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1; // 공마다 타이밍 편차
-          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < 0.5 && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
         }
         return inp;
       }
