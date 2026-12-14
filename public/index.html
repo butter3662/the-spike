@@ -194,8 +194,10 @@
   .tm-filter { display: flex; gap: 6px; justify-content: flex-end; margin-bottom: 10px; }
   .tm-filter button { background: rgba(255,255,255,.08); color: rgba(255,255,255,.75); border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 12px; }
   .tm-filter button.on { background: #fff; color: #1b2346; }
-  .tm-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; touch-action: pan-y; }
+  .tm-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; align-content: start; touch-action: pan-y; }
   .pc { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid transparent; aspect-ratio: 0.8; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+  .tm-grid .pc { aspect-ratio: auto; height: 0; padding-bottom: 125%; } /* PC에서 줄 높이가 찌그러져 글자가 겹치던 문제 */
+  .tr-card.act { border-color: rgba(255,180,60,.6) !important; } .tr-tag { font-size: 10px; background: #ffb43a; color: #2a1606; border-radius: 99px; padding: 1px 7px; vertical-align: middle; margin-left: 4px; }
   .pc.r0 { background: linear-gradient(165deg, #ffb46a 0%, #e0543a 60%, #5a1a2a 100%); }
   .pc.r1 { background: linear-gradient(165deg, #6ac8ff 0%, #2a5bd7 60%, #141a5a 100%); }
   .pc.r2 { background: linear-gradient(165deg, #8affc0 0%, #22a06a 60%, #0f3a2a 100%); }
@@ -353,7 +355,7 @@
    <div class="tm-slots" id="tmSlots"></div>
   </div>
   <div class="tm-right">
-   <div class="tm-filter"><button data-f="-1" class="on">전체</button><button data-f="0">WS</button><button data-f="1">MB</button><button data-f="2">Se</button></div>
+   <div class="tm-filter"><button data-f="-1" class="on">전체</button><button data-f="0">WS</button><button data-f="1">MB</button><button data-f="2">SE</button></div>
    <div class="tm-grid" id="tmGrid"></div>
   </div>
  </section>
@@ -371,7 +373,7 @@
    <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.4.1</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.4.2</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

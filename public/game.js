@@ -26,7 +26,7 @@
   const ROLES = [
     { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 10000, jump: 1.9, reach: 1.75, h: 1.35, power: 1.12, home: 6.0 },
     { key: 'MB', label: '미들블로커', speed: 6.4, acc: 10000, jump: 1.85, reach: 1.88, h: 1.45, power: 1.0, home: 2.6 },
-    { key: 'S', label: '세터', speed: 6.8, acc: 10000, jump: 1.25, reach: 1.7, h: 1.3, power: 0.8, home: 1.6 },
+    { key: 'SE', label: '세터', speed: 6.8, acc: 10000, jump: 1.25, reach: 1.7, h: 1.3, power: 0.8, home: 1.6 },
   ];
   // 기본 캐릭터 6명(포지션별 2명). 능력치는 포지션 기본값에 곱하는 배율, look은 화면용(머리 모양·색, 피부)
   // 기본 캐릭터 6명(포지션별 2명). 등급은 모두 C.
@@ -64,10 +64,108 @@
       bt: ['def', 'speed'], look: { hair: ['bob', '#c9a36a'], skin: 1 } },
     { id: 6, name: '카미야 라이토', role: 0, grade: 'S+', cm: 192, pers: '번개', num: 11, bday: '12월 21일', motto: '번개는 두 번 치지 않는다',
       quote: '"잠깐이면 돼. 하늘까지 올라갔다 올게."', story: '"번개의 스파이커"라 불리는 윙스파이커. 도약 직전 몸을 한껏 웅크렸다 터뜨리는 순간 코트에 번개가 친다고들 한다. 높은 곳에서 내리꽂는 서브는 몸을 날려서는 받을 수 없을 만큼 빠르게 떨어진다.',
-      desc: '번개 점프 · 높은 타점 서브', mul: { speed: 1.04, jump: 1.04, reach: 1.02, power: 1.12 }, def: 104,
+      desc: '번개 점프 · 높은 타점 서브', mul: { speed: 1.04, jump: 1.04, reach: 1.02, power: 1.2 }, def: 104,
       trait: { id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 4 m보다 높은 곳에서 때린 서브는 슬라이딩으로 받을 수 없고 리시브로만 받아야 한다.' },
       bt: ['power', 'speed'], look: { hair: ['spiky', '#f5d04a'], skin: 0, jersey: '#17171d', sleeveless: true } },
+    // ---- S 등급(직접 설계한 스킬) ----
+    { id: 7, name: '강태산', role: 1, grade: 'S', cm: 198, pers: '수호자', num: 2, bday: '8월 15일', motto: '여기서 끝낸다',
+      quote: '"내 앞으로 오는 공은 전부 돌려보낸다."', story: '한국 대표 미들블로커. 손바닥이 넓어 "벽 그 자체"라 불린다. 경기 전에는 늘 붉은 머리띠를 질끈 묶는다.',
+      desc: '절대방어 · 파워 백어택', mul: { speed: 1.02, jump: 1.05, reach: 1.06, power: 1.1 }, def: 106,
+      traits: [
+        { id: 'absdef', active: true, name: '절대방어', desc: '게이지가 다 차면 2랠리 동안 발동한다. 발동 중에는 팀원 누구든 블로킹에 공이 닿으면 항상 킬블록이 된다. 게이지는 랠리가 끝날 때마다(진 랠리는 더 많이)와 우리 블로킹에 공이 닿을 때 찬다.' },
+        { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
+        { id: 'powerback', name: '파워 백어택', v: 5, fail: 0.1, desc: '어택 라인(네트에서 3 m) 뒤에서 스파이크하면 공 속도가 초속 5 m 빨라지고, 10% 확률로 상대가 수비에 실패한다.' },
+        { id: 'quickready', name: '재빠른 준비', desc: '블로킹 준비(차징) 속도가 70% 빨라진다.' },
+        { id: 'recover', name: '빠른 회복', desc: '득점·실점 때 회복하는 팀 체력이 25% 늘어난다.' },
+      ], bt: ['reach', 'power'], look: { hair: ['short', '#121016'], skin: 1, band: '#d8343a' } },
+    { id: 8, name: '브라이스 콜먼', role: 1, grade: 'S', cm: 203, pers: '냉정', num: 21, bday: '2월 9일', motto: 'Lock it down.',
+      quote: '"한 번 받은 공격은 다시 안 통해."', story: '미국에서 온 장신 미들블로커. 상대 공격수의 버릇을 한 번 보면 잊지 않는다. 늘 성조기 색 손목 밴드를 찬다.',
+      desc: '록 · 가벼운 속공', mul: { speed: 1.03, jump: 1.06, reach: 1.07, power: 1.06 }, def: 108,
+      traits: [
+        { id: 'lock', name: '록', desc: '블로킹에 막히지 않은 상대 공격을 이 선수가 리시브하면, 공격한 선수에게 7초 동안 록을 건다. 록에 걸린 선수는 슬라이딩을 못 하고 스피드가 20%, 점프력이 15% 줄어든다.' },
+        { id: 'lightstep', name: '가벼운 움직임', desc: '가벼운 도움닫기로 속공을 한다. 늦게 뛰어도 속공 토스를 받을 수 있고, 세터가 이 선수에게 속공을 더 자주 올린다.' },
+        { id: 'reinforce', name: '강화', desc: '상대 팀이 서브 에이스를 연속으로 성공한 횟수만큼 우리 팀 수비력이 15씩 오른다(연속이 끊기면 사라짐).' },
+      ], bt: ['reach', 'def'], look: { hair: ['short', '#1a120e'], skin: 4, wrist: '#2a5bd7' } },
+    { id: 9, name: '미나세 렌', role: 2, grade: 'S', cm: 176, pers: '천재', num: 4, bday: '4월 1일', motto: '바람은 보이지 않는다',
+      quote: '"내가 먼저 받으면, 공이 춤을 춰."', story: '일본 고교 최강 세터 출신. 첫 공을 직접 받은 뒤 팀원이 올린 토스에는 이상한 회전이 걸린다는 소문이 있다.',
+      desc: '회오리 · 정확한 리시브', mul: { speed: 1.06, jump: 1.05, reach: 1.02, power: 1.05 }, def: 112,
+      traits: [
+        { id: 'whirl', name: '회오리', desc: '이 선수가 첫 터치를 한 뒤 다른 팀원이 토스하면 그 토스가 "회오리 볼"이 된다. 회오리 볼을 팀원이 공격하면 공의 위력과 회전이 커지고, 받은 상대는 수비에 실패하며 상대 팀 체력이 90 줄어든다(슬라이딩으로 받으면 실패·체력 감소 없음).' },
+      ], bt: ['def', 'speed'], look: { hair: ['short', '#232a4a'], skin: 2 } },
+    { id: 10, name: '에이든 레이크', role: 2, grade: 'S-', cm: 185, pers: '여유', num: 8, bday: '7월 4일', motto: 'Just hit it.',
+      quote: '"어디 있든 거기로 올려 줄게."', story: '미국 출신 세터. 공격수가 어디에 서 있든 정확히 그 자리로 공을 띄우는 감각을 가졌다. 토스가 좋으면 팀 전체가 기운이 난다.',
+      desc: '핀포인트 · 큐어 토스', mul: { speed: 1.04, jump: 1.04, reach: 1.03, power: 1.0 }, def: 108,
+      traits: [
+        { id: 'pinpoint', name: '핀포인트', desc: '모든 토스를 지금 윙스파이커가 서 있는 자리로 올린다.' },
+        { id: 'curetoss', name: '큐어 토스', desc: '토스할 때 50% 확률로 팀 체력을 30 회복한다.' },
+        { id: 'focus', name: '뛰어난 집중력', desc: '상대 팀이 서브 에이스를 할 때마다 이 경기 동안 팀 최대 체력이 10씩 늘어난다.' },
+      ], bt: ['def', 'jump'], look: { hair: ['short', '#d7a24a'], skin: 0 } },
+    { id: 11, name: '백도윤', role: 0, grade: 'S', cm: 190, pers: '완벽주의', num: 10, bday: '10월 3일', motto: '빛은 드러내지 않아도 빛난다',
+      quote: '"특별한 기술? 그냥 세게, 높이 치면 돼."', story: '한국 최고의 윙스파이커. 이렇다 할 특수 기술 없이 타고난 신체 능력만으로 코트를 강타한다.',
+      desc: '압도적인 신체 능력', mul: { speed: 1.08, jump: 1.1, reach: 1.04, power: 1.16 }, def: 108,
+      traits: [
+        { id: 'high3rd', name: '높은 3단 처리', desc: '3번째 터치로 공격 없이 공을 넘길 때, 공을 높게 올려 넘긴다.' },
+        { id: 'jingwang', name: '진광불휘', desc: '어떠한 특수 능력이 없어도, 엄청난 신체 능력으로 코트를 강타할 수 있는 최고의 윙스파이커이다.' },
+        { id: 'powerback', name: '파워 백어택', v: 5.5, fail: 0, desc: '어택 라인 뒤에서 스파이크하면 공 속도가 초속 5.5 m 빨라진다.' },
+      ], bt: ['power', 'jump'], look: { hair: ['spiky', '#0e0e12'], skin: 1 } },
+    { id: 12, name: '자오 후', role: 0, grade: 'S', cm: 193, pers: '맹렬', num: 5, bday: '1월 18일', motto: '호랑이는 사냥감을 놓치지 않는다',
+      quote: '"한 번 물면 끝까지 간다."', story: '중국 리그 득점왕 출신 윙스파이커. 강타를 받아 낸 상대를 끝까지 노리는 집요함으로 "맹호"라 불린다. 붉은 머리띠가 트레이드마크.',
+      desc: '맹호 · 집요한 강타', mul: { speed: 1.05, jump: 1.07, reach: 1.03, power: 1.13 }, def: 102,
+      traits: [
+        { id: 'tiger', name: '맹호', desc: '이 선수의 스파이크를 받은 상대 선수에게 "발톱 자국"이 남는다(팀에 한 명, 새로 받은 선수에게 옮겨 감). 자국이 남은 선수는 점프력이 10% 줄고, 이 선수의 공격을 다시 받으면 수비에 실패한다(슬라이딩 제외). 수비력이 가장 낮은 상대에게 자국이 있으면 이 선수의 공격력과 점프력이 5%씩 오른다.' },
+      ], bt: ['power', 'speed'], look: { hair: ['short', '#0f0c0c'], skin: 1, band: '#e0262e', wrist: '#f2c230' } },
+    // ---- A 등급 ----
+    { id: 13, name: '류하준', role: 0, grade: 'A+', cm: 188, pers: '승부욕', num: 17, bday: '6월 12일', motto: '다음 점수도 내 거야', quote: '"한 번 더 올려 줘."', story: '대학 리그 득점 1위의 윙스파이커. 정면 강타를 좋아한다.',
+      desc: '강타', mul: { speed: 1.04, jump: 1.06, reach: 1.02, power: 1.09 }, def: 102,
+      traits: [{ id: 'smash', name: '강타', v: 0.06, desc: 'PERFECT 스파이크의 공 속도가 6% 빨라진다.' }], bt: ['power', 'jump'], look: { hair: ['spiky', '#2a1c16'], skin: 1 } },
+    { id: 14, name: '오카다 하루', role: 0, grade: 'A', cm: 183, pers: '끈기', num: 15, bday: '3월 3일', motto: '지금부터가 진짜', quote: '"아직 안 끝났어!"', story: '일본에서 온 윙스파이커. 몰릴수록 더 세게 때린다.',
+      desc: '투지', mul: { speed: 1.05, jump: 1.05, reach: 1.0, power: 1.07 }, def: 104,
+      traits: [{ id: 'fury', active: true, name: '투지', desc: '게이지가 다 차면 2랠리 동안 스파이크 공 속도가 8% 빨라진다.' }], bt: ['speed', 'power'], look: { hair: ['short', '#3a2a50'], skin: 2 } },
+    { id: 15, name: '리웨이', role: 1, grade: 'A', cm: 199, pers: '묵묵', num: 16, bday: '9월 9일', motto: '손을 높이', quote: '"막으면 그만이야."', story: '중국 출신 미들블로커. 말없이 네트 앞을 지킨다.',
+      desc: '철벽', mul: { speed: 1.0, jump: 1.05, reach: 1.05, power: 1.04 }, def: 100,
+      traits: [{ id: 'wall', name: '철벽', v: 0.1, desc: '블로킹할 때 손이 막는 범위가 10% 넓어진다.' }], bt: ['reach', 'def'], look: { hair: ['short', '#121010'], skin: 1, wrist: '#e0262e' } },
+    { id: 16, name: '제이슨 포터', role: 1, grade: 'A-', cm: 201, pers: '유쾌', num: 33, bday: '11월 11일', motto: 'Let\'s go!', quote: '"다들 힘내! 내가 있잖아!"', story: '미국 출신 미들블로커. 큰 목소리로 팀 분위기를 띄운다.',
+      desc: '응원', mul: { speed: 1.01, jump: 1.04, reach: 1.05, power: 1.03 }, def: 100,
+      traits: [{ id: 'cheer', active: true, name: '응원', desc: '게이지가 다 차면 팀 체력을 30 회복한다.' }], bt: ['reach', 'power'], look: { hair: ['short', '#8a5a32'], skin: 3 } },
+    { id: 17, name: '사토 미유', role: 2, grade: 'A', cm: 170, pers: '차분', num: 6, bday: '5월 20일', motto: '한 번에 딱', quote: '"거기, 딱 거기야."', story: '일본 출신 세터. 토스 높이가 늘 일정하다.',
+      desc: '정밀 토스', mul: { speed: 1.03, jump: 1.03, reach: 1.01, power: 1.0 }, def: 106,
+      traits: [{ id: 'precise', name: '정밀 토스', v: 0.3, desc: '토스가 빗나가는 정도가 30% 줄어든다.' }], bt: ['def', 'jump'], look: { hair: ['bob', '#1c1c28'], skin: 2 } },
+    { id: 18, name: '한소율', role: 2, grade: 'A+', cm: 174, pers: '리더', num: 13, bday: '12월 1일', motto: '하나만 생각해', quote: '"지금 이 공에만 집중."', story: '한국 대표 후보 세터. 작전 지시가 정확하다.',
+      desc: '집중', mul: { speed: 1.05, jump: 1.04, reach: 1.02, power: 1.0 }, def: 110,
+      traits: [{ id: 'second', active: true, name: '집중', desc: '게이지가 다 차면 2랠리 동안 팀 수비력이 12 오른다.' }], bt: ['def', 'speed'], look: { hair: ['pony', '#151218'], skin: 1 } },
+    // ---- B 등급 ----
+    { id: 19, name: '마테오 리버스', role: 0, grade: 'B+', cm: 186, pers: '자신감', num: 23, bday: '8월 8일', motto: 'Serve first.', quote: '"서브로 끝내 볼까?"', story: '미국 출신 윙스파이커. 서브가 특기다.',
+      desc: '강서브', mul: { speed: 1.03, jump: 1.03, reach: 1.01, power: 1.05 }, def: 100,
+      traits: [{ id: 'serveup', name: '강서브', desc: '서브 공 속도가 6% 빨라진다.' }], bt: ['power', 'speed'], look: { hair: ['short', '#5a3a26'], skin: 4 } },
+    { id: 20, name: '천위', role: 0, grade: 'B', cm: 181, pers: '성실', num: 18, bday: '4월 14일', motto: '연습은 거짓말을 안 한다', quote: '"한 번 더."', story: '중국 출신 윙스파이커. 특별한 기술은 없지만 꾸준하다.',
+      desc: '안정적인 공격', mul: { speed: 1.02, jump: 1.02, reach: 1.0, power: 1.03 }, def: 102, traits: [], bt: ['power', 'def'], look: { hair: ['short', '#141010'], skin: 1 } },
+    { id: 21, name: '이준서', role: 1, grade: 'B', cm: 194, pers: '든든', num: 19, bday: '10월 21일', motto: '같이 버티자', quote: '"숨 한 번 고르고 가자."', story: '한국 출신 미들블로커. 팀원을 잘 챙긴다.',
+      desc: '응원', mul: { speed: 1.0, jump: 1.02, reach: 1.03, power: 1.01 }, def: 100,
+      traits: [{ id: 'cheer', active: true, name: '응원', desc: '게이지가 다 차면 팀 체력을 30 회복한다.' }], bt: ['reach', 'def'], look: { hair: ['short', '#20181a'], skin: 0 } },
+    { id: 22, name: '모리 다이치', role: 1, grade: 'B-', cm: 192, pers: '느긋', num: 20, bday: '2월 22일', motto: '천천히, 확실하게', quote: '"서두를 거 없어."', story: '일본 출신 미들블로커. 큰 키가 장점이다.',
+      desc: '큰 키', mul: { speed: 0.99, jump: 1.01, reach: 1.03, power: 1.0 }, def: 98, traits: [], bt: ['reach', 'jump'], look: { hair: ['spiky', '#2c2433'], skin: 2 } },
+    { id: 23, name: '왕링', role: 2, grade: 'B+', cm: 169, pers: '민첩', num: 2, bday: '6월 6일', motto: '떨어뜨리지 않아', quote: '"내가 받을게!"', story: '중국 출신 세터. 수비 범위가 넓다.',
+      desc: '수비 달인', mul: { speed: 1.04, jump: 1.01, reach: 0.99, power: 1.0 }, def: 106,
+      traits: [{ id: 'guard', name: '수비 달인', v: 0.15, desc: '이 선수가 리시브할 때 팀 체력이 15% 덜 줄어든다.' }], bt: ['def', 'speed'], look: { hair: ['bob', '#100c0c'], skin: 1, band: '#e0262e' } },
+    { id: 24, name: '노아 밀러', role: 2, grade: 'B-', cm: 180, pers: '침착', num: 12, bday: '3월 30일', motto: 'Keep it simple.', quote: '"평범하게, 정확하게."', story: '미국 출신 세터. 무난한 토스를 올린다.',
+      desc: '무난한 토스', mul: { speed: 1.01, jump: 1.01, reach: 1.01, power: 1.0 }, def: 102, traits: [], bt: ['def', 'jump'], look: { hair: ['short', '#b57a3a'], skin: 0 } },
+    // ---- S+ 비스트 ----
+    { id: 25, name: '레온 하워드', role: 0, grade: 'S+', cm: 196, pers: '야수', num: 99, bday: '10월 31일', motto: 'Hunt or be hunted.',
+      quote: '"블로킹? 그냥 뚫고 지나가면 돼."', story: '미국에서 온 "야수"라 불리는 윙스파이커. 짐승처럼 달려들어 공중에서 힘을 모았다가 터뜨린다. 다루기 어렵지만 제대로 맞으면 누구도 막지 못한다.',
+      desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.08, reach: 1.04, power: 1.18 }, def: 100,
+      traits: [
+        { id: 'beast', name: '비스트 스파이커', desc: '공중에서 점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 스윙한다. 차징된 게이지에 비례해 스파이크 위력이 커진다(최대 +25%). CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
+        { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 달려가며 뛰어 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
+        { id: 'backcharge', name: '백차징', desc: '뒤쪽 방향을 누르며 스파이크하면, 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다.' },
+        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
+        { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
+        { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
+        { id: 'pounce', name: '와일드 파운스', desc: '달리는 방향으로 가속을 받으며 점프한다(공중에서 방향을 바꿀 수 없어 위치 잡기가 어렵다).' },
+        { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
+      ], bt: ['power', 'jump'], look: { hair: ['spiky', '#2b1810'], skin: 3, band: '#111114', wrist: '#111114', jersey: '#3a0d14', sleeveless: true } },
   ];
+  // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
+  for (const ch of CHARS) { ch.traits = ch.traits || (ch.trait ? [ch.trait] : []); ch.trait = ch.traits[0] || null; ch.active = ch.traits.find((x) => x.active) || null; }
   // 등급별 공 최대 속도(km/h): C- ~ S+
   const GRADES = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'];
   const GRADE_KMH = [130, 132, 135, 137, 140, 142, 145, 147, 150, 165, 180, 200];
@@ -106,23 +204,27 @@
     const base = ROLES[ch ? ch.role : 0], m = Object.assign({ speed: 1, jump: 1, reach: 1, power: 1 }, ch ? ch.mul : {});
     let def = ch ? ch.def : 100;
     if (ch) for (const k of ch.bt) { if (k === 'def') def += BT_DEF * lv; else m[k] *= 1 + BT_STEP * lv; }
-    const tr = ch ? ch.trait.id : '';
+    const tr = ch && ch.trait ? ch.trait.id : '';
+    const T = {}, TV = {}; if (ch) for (const x of ch.traits) { T[x.id] = true; TV[x.id] = x; }
+    const tv = (id, d) => (TV[id] && TV[id].v != null ? TV[id].v : d);
     const top = gradeTop(ch ? ch.grade : 'C'), reach = base.reach * m.reach;
     let jumpH = Math.min(base.jump * m.jump, top - reach);              // 등급 최고 타점까지
     let thunderJ = 0;
-    if (tr === 'thunder') { thunderJ = top - reach; jumpH = Math.min(jumpH, top - 0.45 - reach); } // 번개 점프만 최고 타점, 보통 점프는 그보다 낮게
+    if (T.thunder) { thunderJ = TH_TOP - reach; jumpH = Math.min(jumpH, top - 0.45 - reach); } // 번개 점프만 4.3 m, 보통 점프(CPU)는 그보다 낮게
     return Object.assign({}, base, {
-      maxKmh: gradeKmh(ch ? ch.grade : 'C'), top, thunderJ, speed: base.speed * m.speed, jump: jumpH, reach, power: base.power * m.power, def, bt: lv, trait: tr,
+      maxKmh: gradeKmh(ch ? ch.grade : 'C'), top, thunderJ, speed: base.speed * m.speed, jump: jumpH, reach, power: base.power * m.power, def, bt: lv, trait: tr, T, TV,
       // 특성 효과(돌파할수록 강해짐)
-      smash: tr === 'smash' ? 1.08 + 0.01 * lv : 1, slideMul: tr === 'dash' ? 1.2 + 0.03 * lv : 1, wallMul: tr === 'wall' ? 1.15 + 0.02 * lv : 1,
-      quickMul: tr === 'quick' ? 1.1 + 0.015 * lv : 1, setErr: tr === 'precise' ? 0.6 - 0.05 * lv : 1, recvCost: tr === 'guard' ? 0.75 - 0.03 * lv : 1,
+      smash: T.smash ? 1 + tv('smash', 0.08) + 0.01 * lv : 1, slideMul: T.dash ? 1.2 + 0.03 * lv : 1, wallMul: T.wall ? 1 + tv('wall', 0.15) + 0.02 * lv : 1,
+      quickMul: T.quick ? 1.1 + 0.015 * lv : 1, setErr: T.precise ? 1 - tv('precise', 0.4) - 0.05 * lv : 1, recvCost: T.guard ? 1 - tv('guard', 0.25) - 0.03 * lv : 1,
+      serveMul: T.serveup ? 1.06 : 1,
     });
   }
   function makePlayer(side, role, cid, btLv) {
     const base = ROLES[role];
     const RR = charStats(cid, btLv);
+    const act = CHARS[cid] && CHARS[cid].active;
     return {
-      side, role, cid, R: RR, x: side * base.home, y: 0, vx: 0, vy: 0,
+      side, role, cid, R: RR, R0: RR, sk: act ? act.id : '', sg: 0, sa: 0, lockT: 0, x: side * base.home, y: 0, vx: 0, vy: 0,
       state: 'run', t: 0, charge: 0, spikeT: 0, spiked: false, blocking: false,
       slideDir: -side, moveDir: 0, hitCd: 0, act: 0, stam: 100,
     };
@@ -139,7 +241,7 @@
       state: 'serve', stateT: 0, serveSide: -1, serveStage: 0, serveQ: 0,
       ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1], subSetter: [-1, -1],
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
-      msg: '', winner: 0, events: [], time: 0, tstam: [100, 100],
+      msg: '', winner: 0, events: [], time: 0, tstam: [100, 100], tmax: [100, 100], aceRun: [0, 0], mark: [-1, -1], firstR: [-1, -1],
     };
     g.lineup = [cleanLineup(opts.lineup && opts.lineup[0], 0), cleanLineup(opts.lineup && opts.lineup[1], 1)];
     const btOf = (k, r) => { const a = opts.bt && opts.bt[k]; return a ? Number(a[r]) || 0 : 0; };
@@ -236,6 +338,25 @@
     }
     return { t: -1, x: b.x };
   }
+  // 팀 특성 도우미
+  const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
+  const skillOn = (g, side, id) => g.players.some((q) => q.side === side && q.sk === id && q.sa > 0);
+  const tmaxOf = (g, k) => (g.tmax ? g.tmax[k] : 100);
+  // 상태 효과(록·발톱 자국·맹호 강화)를 반영한 능력치
+  function refreshR(g, p) {
+    const k = ti(p.side), R0 = p.R0;
+    let sp = 1, jp = 1, pw = 1;
+    if (p.lockT > 0) { sp *= 0.8; jp *= 0.85; }
+    if (g.mark && g.mark[k] === p.role) jp *= 0.9;
+    if (R0.T.tiger) { // 맹호: 수비력이 가장 낮은 상대에게 자국이 있으면 +5%
+      const ok = ti(-p.side), m = g.mark ? g.mark[ok] : -1;
+      if (m >= 0) { const opp = g.players.filter((q) => q.side === -p.side); const low = opp.reduce((a, q) => (q.R0.def < a.R0.def ? q : a)); if (low.role === m) { jp *= 1.05; pw *= 1.05; } }
+    }
+    let df = 1;
+    if (R0.T.darknight) { const d = g.score[ti(-p.side)] - g.score[k]; if (d > 0) { const m3 = 1 + 0.03 * Math.min(10, d); sp *= m3; jp *= m3; pw *= m3; df = m3; } } // 암야
+    if (sp === 1 && jp === 1 && pw === 1) { p.R = R0; return; }
+    p.R = Object.assign({}, R0, { speed: R0.speed * sp, jump: R0.jump * jp, thunderJ: R0.thunderJ, power: R0.power * pw, def: R0.def * df });
+  }
   const ownClamp = (side, x) => (side < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT));
 
   // ---------- 역할/조작 대상 ----------
@@ -326,10 +447,12 @@
 
   function jump(p, scale, keep) {
     p.thunderFull = false;
-    if (p.thunderNext) { // 번개 점프: 구역에 가까울수록 높게, 구역 안이면 최고 타점 + 번개
-      const q = p.thunderNext === true ? 1 : p.thunderNext; p.thunderNext = false;
-      scale *= (p.R.jump + (p.R.thunderJ - p.R.jump) * q) / p.R.jump;
-      if (q >= 1) { p.thunder = true; p.thunderFull = true; }
+    if (p.thunderNext) { // 번개 점프: 게이지 위치에 따른 손끝 높이(2.4~4.3 m), 구역 안이면 4.3 m + 번개
+      const tn = p.thunderNext; p.thunderNext = null;
+      const full = tn === true || tn.full, top = tn === true ? TH_TOP : tn.top;
+      const jm = (p.R.jump / p.R0.jump) || 1; // 록·자국으로 줄어든 비율은 그대로
+      scale *= Math.max(0.12, (top - p.R.reach) * jm) / p.R.jump;
+      if (full) { p.thunder = true; p.thunderFull = true; }
     }
     p.vy = jumpV(p.R.jump * scale); p.state = 'air';
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
@@ -354,7 +477,7 @@
         if (g.state === 'serve' && Math.abs(p.x) < C.NEAR_NET && (inp.rp || inp.rh)) { p.state = 'blockCharge'; p.charge = 0; break; }
         if (g.state !== 'rally') {
           // 서브 전에도 슬라이딩은 됨(위치 잡기)
-          if (inp.sp && g.state === 'serve') { p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideDir = dir || front(p); }
+          if (inp.sp && g.state === 'serve' && !(p.lockT > 0)) { p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideX0 = p.x; p.slideDir = dir || front(p); }
           break;
         }
         const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p); // 우리 코트에 낮게 떨어지는 공은 네트 앞이라도 리시브
@@ -362,8 +485,14 @@
         if (inp.jp && g.human[k] === p.role && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
           jump(p, 1); p.quickReq = true; break; // 미리 뛰면 세터가 정점에 맞춰 속공 토스
         }
+        if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
+          // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
+          jump(p, 1, 0); p.vx = dir * R.speed * 1.35; p.fwd = dir !== 0 && dir === front(p); p.bc = 0; p.bChg = false;
+          break;
+        }
         if (inp.jp) {
           jump(p, 1);
+          p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && Math.random() < 0.3; p.bc = 0; p.bChg = false;
           // 토스 받은 공격수: 점프 정점에서 타점에 닿도록 보정
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side) {
             const ax = attackX(g, p), tUp = jumpV(R.jump) / C.G;
@@ -373,15 +502,16 @@
         }
         if ((inp.rp || (p.blockBuf && inp.rh)) && near) { p.blockBuf = false; p.state = 'blockCharge'; p.charge = 0; break; }
         if ((inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
-        if (inp.sp) {
-          p.state = 'slide'; p.t = 0.45; p.act = g.time;
+        if (inp.sp && p.lockT > 0) { /* 록: 슬라이딩 불가 */ }
+        else if (inp.sp) {
+          p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideX0 = p.x;
           g.slid = g.slid || [false, false]; g.slid[ti(p.side)] = true;
           p.slideDir = dir || sgn(predict(g.ball, 0.3).x - p.x);
         }
         break;
       }
       case 'recv': {
-        if (inp.jp || inp.sp) { p.state = 'run'; applyInput(g, p, Object.assign({}, inp, { rh: 0, rp: 0 }), dt); return; }
+        if (inp.jp || (inp.sp && !(p.lockT > 0))) { p.state = 'run'; applyInput(g, p, Object.assign({}, inp, { rh: 0, rp: 0 }), dt); return; }
         const b = g.ball;
         const incoming = g.state === 'rally' && (b.x * p.side > 0 || b.vx * p.side > 0) && !(b.lastSide === p.side && (g.touches[k] >= 1 || b.fromServe));
         if (inp.rh && dir === 0 && incoming) {
@@ -396,11 +526,22 @@
       case 'blockCharge':
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
-        p.charge = Math.min(0.45, p.charge + dt);
+        p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1)); // 재빠른 준비
         if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
         break;
       case 'air':
-        if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; break; } // 취소
+        if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
+        if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
+          if (p.fwd && g.human[k] === p.role && dir !== front(p)) p.fwd = false; // 방향 입력이 끊기면 프론트 차징 풀림
+          if (g.human[k] !== p.role) p.bc = Math.min(1, (p.bc || 0) + dt / 0.5); // 자동 조작: 공중에서 자동 충전
+          else {
+            if (inp.jp && !p.bChg) { p.bChg = true; p.bc = 0; }
+            if (p.bChg) {
+              if (inp.jh) { p.bc = Math.min(1, p.bc + dt / 0.6); break; }
+              p.bChg = false; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = false; break; // 떼는 순간 스윙
+            }
+          }
+        }
         if ((inp.jp || inp.rp) && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = !inp.jp && !!inp.rp; }
         break;
     }
@@ -409,17 +550,24 @@
   // 스파이크 서브: 토스 → 도움닫기 → 점프 → 공중에서 스윙(타이밍 판정)
   // 번개 점프: 사람 조작이면 점프를 누르고 있는 동안 게이지(0~1.2)가 차고, 떼는 순간 점프.
   // 0.68~0.88 구역에서 떼면 번개 점프. CPU는 35% 확률로 바로 번개 점프
-  const TH_LO = 0.68, TH_HI = 0.88;
+  // 게이지 0~1(0.7초에 가득). 번개 구역은 폭 0.16, 가운데가 매번 0.4~0.6 사이 무작위.
+  // 높이(손끝): 0 → 2.4 m, 구역 시작까지 4.3 m로 올라가고, 구역 안 4.3 m(번개), 구역 끝 → 1에서 2.4 m로 내려감
+  const TH_LO = 0.4, TH_HI = 0.6, TH_W = 0.16, TH_TOP = 4.3, TH_BOT = 2.4;
+  function thunderTop(jc, z) {
+    const a = z - TH_W / 2, b2 = z + TH_W / 2;
+    if (jc < a) return TH_BOT + (TH_TOP - TH_BOT) * (jc / a);
+    if (jc <= b2) return TH_TOP;
+    return TH_TOP - (TH_TOP - TH_BOT) * Math.min(1, (jc - b2) / (1 - b2));
+  }
   function thunderCharge(g, p, inp, dt) {
-    if (p.R.trait !== 'thunder' || p.state !== 'run') { p.jChg = false; return inp; }
+    if (!p.R0.T.thunder || p.state !== 'run') { p.jChg = false; return inp; }
     if (g.human[ti(p.side)] !== p.role) { if (inp.jp && Math.random() < 0.35) p.thunderNext = true; return inp; }
-    if (inp.jp && !p.jChg) { p.jChg = true; p.jc = 0; }
+    if (inp.jp && !p.jChg) { p.jChg = true; p.jc = 0; p.jz = rnd(TH_LO, TH_HI); }
     if (!p.jChg) return inp;
-    if (inp.jh) { p.jc = Math.min(1.2, p.jc + dt / 0.55); return Object.assign({}, inp, { jp: 0 }); }
+    if (inp.jh) { p.jc = Math.min(1, p.jc + dt / 0.7); return Object.assign({}, inp, { jp: 0 }); }
     p.jChg = false;
-    // 구역 안: 1(번개). 밖: 구역에서 멀어질수록 0까지(구역 끝에서 0.8, 0.3 떨어지면 0)
-    const out = p.jc < TH_LO ? TH_LO - p.jc : p.jc > TH_HI ? p.jc - TH_HI : 0;
-    p.thunderNext = out === 0 ? true : Math.max(0, 0.8 * (1 - out / 0.3)) || false;
+    const full = Math.abs(p.jc - p.jz) <= TH_W / 2;
+    p.thunderNext = { top: thunderTop(p.jc, p.jz), full };
     return Object.assign({}, inp, { jp: 1 });
   }
   function serveInput(g, p, inp, dt, dir) {
@@ -455,9 +603,9 @@
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
-  const TOSS_MAX = 11.2; // 가장 높은 토스 초속(기본 8.6 → 정점 약 3.8 m에서 최대 약 8.3 m)
+  const TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 긴 서브 토스: 정점 약 11 m // 가장 높은 토스 초속(기본 8.6 → 정점 약 3.8 m에서 최대 약 8.3 m)
   function toss(g, p, c) {
-    const b = g.ball, f = front(p), vy = 8.6 + (TOSS_MAX - 8.6) * (c || 0);
+    const b = g.ball, f = front(p), vy = 8.6 + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - 8.6) * (c || 0);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 0.9 * 8.6 / vy; b.vy = vy; p.tc = 0; p.tossChg = false;
     ev(g, 'toss', b.x, b.y);
@@ -473,8 +621,10 @@
     const b = g.ball, s = p.side;
     const gq = hitGrade(p);
     p.spiked = true; p.spikeT = 0;
-    const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power);
-    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
+    const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul; // 특성: 강서브
+    const cpu = g.human[ti(s)] !== p.role;
+    // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
+    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
     let Ts = (dist / speed) * 1.05;
@@ -515,9 +665,7 @@
     }
     tx = ownClamp(p.side, tx);
     steerTo(p, tx, dt);
-    // 세터: 공이 높이 오면 점프 토스
-    if (p.role === 2 && b.lastSide === p.side && g.touches[k] === 1 && Math.abs(b.x - p.x) < 0.5 &&
-        b.vy < 0 && b.y > R.reach + 0.25 && b.y < R.reach + 0.75) jump(p, 0.7);
+    // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
   function integratePlayer(g, p, dt) {
@@ -541,14 +689,14 @@
   // ---------- 공 접촉 ----------
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
-    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; }
+    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; }
     const pi = g.players.indexOf(p);
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi;
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false; b.whirlAtk = false; b.pbFail = false; b.pierce = false; b.knock = false;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
@@ -566,21 +714,37 @@
     const st = g.tstam[k0];
     const killNoSave = b0.blockKill && !b0.saveOK;
     const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, incomingBlock = !!b0.fromBlock && b0.lastSide === p.side; // 우리 블로커에 맞고 우리 코트로 온 공만 무료(상대 블로킹 공은 소모)
+    const slid = p.state === 'slide' || p.state === 'down';
+    // 상대 공격을 직접 받는 첫 터치인지(블로킹에 안 막힌 공격)
+    const atkSide = b0.lastSide, atkRole = b0.lastRole, oppAtk = incomingSpike && atkSide === -p.side && !b0.fromBlock;
+    const atkP = oppAtk ? P(g, atkSide, atkRole) : null;
+    const forceFail = oppAtk && (b0.whirlAtk || b0.pbFail || (atkP && atkP.R0.T.tiger && g.mark[ti(p.side)] === p.role));
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side), t = g.touches[k];
+    b.whirl = false;
     if (t === 1) {
       // 스태미나 부족 → 넘어지며 수비 실패
-      let pf = 0.75 * Math.pow(1 - st / 100, 2);
+      let pf = 0.75 * Math.pow(1 - Math.min(1, st / 100), 2);
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
-      if (p.state === 'slide' || p.state === 'down') pf = 0; // 슬라이딩으로 받으면 수비 실패 없음
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
+      if (forceFail) pf = 1;     // 회오리 볼·파워 백어택·맹호 자국
+      if (slid) pf = 0;          // 슬라이딩으로 받으면 수비 실패 없음
       if (killNoSave) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림
-      else {
-        // 져서 100으로 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
-        const slid = p.state === 'slide' || p.state === 'down';
-        const cost = incomingServe && st >= 99.9 && !slid ? 60 : incomingSpike ? 40 : incomingServe ? 20 : 10;
-        g.tstam[k] = Math.max(0, st - cost * p.R.recvCost); // 특성: 수비 달인
+      else if (!slid && !incomingBlock) {
+        // 슬라이딩으로 받으면 어떤 경우에도 체력이 줄지 않음
+        // 져서 꽉 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
+        const cost = b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? 60 : incomingSpike ? 40 : incomingServe ? 20 : 10;
+        g.tstam[k] = Math.max(0, st - (b0.whirlAtk && oppAtk ? cost : cost * p.R.recvCost)); // 특성: 수비 달인
+      }
+      // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
+      if (oppAtk && p.R0.T.lock && atkP) { atkP.lockT = 7; ev(g, 'lock', atkP.x, atkP.y); }
+      // 맹호: 받은 선수에게 발톱 자국(팀에 한 명)
+      if (oppAtk && atkP && atkP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
+      g.firstR[k] = p.role;
+      if (b0.knock && oppAtk) { // 백차징: 받아도 공이 크게 튕겨 나감
+        b.vx = -front(p) * rnd(5, 9); b.vy = rnd(4, 7); b.spiked = false; g.attacker[k] = -1;
+        ev(g, 'knock', b.x, b.y); return;
       }
       if (Math.random() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
@@ -590,7 +754,9 @@
         ev(g, 'fail', b.x, b.y);
         return;
       }
-      q *= (0.6 + 0.4 * (st / 100)) * clamp(p.R.def / 100, 0.85, 1.15); // 수비력이 높을수록 리시브가 정확
+      // 수비력: 기본 + 강화(연속 서브 에이스 × 15) + 집중(액티브 +12)
+      const dfn = p.R.def + (teamHas(g, p.side, 'reinforce') ? 15 * g.aceRun[k] : 0) + (skillOn(g, p.side, 'second') ? 12 : 0);
+      q *= (0.6 + 0.4 * (st / tmaxOf(g, k))) * clamp(dfn / 100, 0.85, 1.25); // 수비력이 높을수록 리시브가 정확
       q = Math.min(1, q);
     }
     if (t === 1) {
@@ -600,15 +766,17 @@
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
-      const mbReady = p.role !== 1 && mb.state === 'run' && Math.abs(mb.x) < 3.5;
-      const atk = p.role !== 2 && mbReady && Math.random() < 0.25 ? 1 : 0; // 세터가 받으면 미들이 토스하므로 윙 공격
+      const light = mb.R0.T.lightstep;
+      const mbReady = p.role !== 1 && mb.state === 'run' && Math.abs(mb.x) < (light ? 5 : 3.5);
+      const atk = p.role !== 2 && mbReady && Math.random() < (light ? 0.45 : 0.25) ? 1 : 0; // 세터가 받으면 미들이 토스하므로 윙 공격
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? 1 : -1;
       g.setFor[k] = -1;
       if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
     } else {
-      // 두 번째·세 번째 터치는 상대 코트로 넘김
-      aimOver(b, -p.side * rnd(3, 7.5), 0, 1.4, 0.4);
+      // 두 번째·세 번째 터치는 상대 코트로 넘김(높은 3단 처리: 높게)
+      if (p.R0.T.high3rd && t >= 3) aimOver(b, -p.side * rnd(4, 7.5), 0, 2.3, 2.2);
+      else aimOver(b, -p.side * rnd(3, 7.5), 0, 1.4, 0.4);
     }
     ev(g, dig ? 'dig' : 'receive', b.x, b.y, grade(q));
   }
@@ -616,10 +784,11 @@
   function setBall(g, p, under) {
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side);
+    b.whirl = false;
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
     const hr = g.human[k], hp = hr >= 0 ? P(g, p.side, hr) : null;
     const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
-    if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > 0.12) { // 속공은 세터만
+    if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
       hp.quickReq = false;
       const R = hp.R;
       const apexY = hp.y + hp.vy * tA - 0.5 * C.G * tA * tA;
@@ -631,13 +800,18 @@
       return;
     }
     b.qset = false;
+    // 회오리: 그 선수가 첫 터치를 했고 다른 팀원이 토스하면 회오리 볼
+    const fr = g.firstR[k] >= 0 ? P(g, p.side, g.firstR[k]) : null;
+    b.whirl = !!(fr && fr !== p && fr.R0.T.whirl);
+    if (p.R0.T.curetoss && Math.random() < 0.5) { g.tstam[k] = Math.min(tmaxOf(g, k), g.tstam[k] + 30); ev(g, 'cure', p.x, p.y); } // 큐어 토스
+    if (p.R0.T.pinpoint) g.attacker[k] = 0; // 핀포인트: 늘 윙스파이커에게
     const atk = g.attacker[k] >= 0 ? g.attacker[k] : 0;
     const H = HIT[atk];
     const off = Math.abs(b.x - p.x);
     const err = (under ? rnd(-0.7, 0.7) : off > 0.35 ? rnd(-0.6, 0.6) : rnd(-0.15, 0.15)) * p.R.setErr; // 특성: 정밀 토스(언더는 덜 정확)
     const ap = P(g, p.side, atk), ar = ap.R;
     // 사람이 공격수면 지금 서 있는 자리로(블로킹 직후 네트 앞에 있어도 빈 자리로 올리지 않게)
-    const hx = g.human[k] === atk ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
+    const hx = g.human[k] === atk || p.R0.T.pinpoint ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
     aim(b, p.side * (hx + err), Math.min(H.y, ar.reach + ar.jump - 0.06), H.T); // 공격수 타점에 맞춰 토스 높이
     g.setFor[k] = atk;
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
@@ -656,7 +830,7 @@
       // 페인트: 블로커 뒤 네트 앞으로 살짝
       const tx = -p.side * rnd(1.2, 3.0);
       // 라이토(번개): 같은 궤적을 3배 빠르게(중력 9배 = 낙하 속도 3배, 비행 시간 1/3)
-      const fast = p.R.trait === 'thunder';
+      const fast = !!p.R0.T.thunder;
       b.ts = fast ? C.G * 8 : 0;
       aimOver(b, tx, 0, fast ? 0.45 : 1.35, 0.9); // 높이 띄워 블로커 위로 넘김
       b.spiked = false; b.feint = true;
@@ -665,7 +839,12 @@
     }
     const fwd = (p.spikeDir || 0) * front(p);
     let depth = fwd > 0 ? rnd(2.0, 3.6) : fwd < 0 ? rnd(7.2, 8.7) : rnd(4.5, 6.5);
+    const whirl = !!b.whirl; b.whirl = false;
     let speed = (gq === 'PERFECT' ? 36 * R.smash : gq === 'GREAT' ? 33 : gq === 'GOOD' ? 28 : 18) * R.power * (wasQuick ? R.quickMul : 1); // 특성: 강타·번개 속공
+    const bc = R.T.beast ? p.bc || 0 : 0; p.bc = 0;
+    if (bc > 0) speed *= 1 + 0.25 * bc; // 비스트 스파이커: 게이지 비례
+    if (skillOn(g, p.side, 'fury') && P(g, p.side, p.role).sk === 'fury') speed *= 1.08; // 투지
+    if (whirl && gq !== 'BAD') speed *= 1.1;
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 탑스핀
@@ -679,6 +858,25 @@
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
       if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
     }
+    let lastT = 0;
+    // 파워 백어택: 어택 라인(3 m) 뒤에서 때리면 더 빠르게(같은 곳으로)
+    const pb = R.T.powerback && Math.abs(hx) > 3 && gq !== 'BAD' ? R.TV.powerback : null;
+    let extra = pb ? pb.v : 0;
+    // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
+    if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
+    if (extra > 0) {
+      const v0 = Math.hypot(b.vx, b.vy), tx = -p.side * depth, k2 = v0 / (v0 + extra / C.SPEED);
+      const T0 = Math.hypot(tx - hx, hy) / v0 * 1.08;
+      b.x = hx; b.y = hy; aim(b, tx, 0, T0 * k2);
+      if (crossY(hx, hy, b.vx, b.vy, b.ts) < C.NET_H + C.BR + 0.05) { b.x = hx; b.y = hy; aim(b, tx, 0, T0); } // 네트에 걸리면 원래대로
+    }
+    void lastT;
+    b.pbFail = !!(pb && Math.random() < (pb.fail || 0));
+    // 프론트 차징(관통) / 백차징(크게 튕김)
+    b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD');
+    b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? p.spikeDir === -front(p) : !b.pierce && Math.random() < 0.25));
+    p.fwd = false;
+    if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick;
     ev(g, 'spike', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
   }
@@ -703,9 +901,10 @@
 
   // 스윙 중 공이 손에 가장 가까워진 순간(멀어지기 시작하거나 스윙 끝)에 타격
   function swingHit(p, d) {
+    const rg = p.R0.T.fang ? 0.85 : 0.62; // 비스트 팽: 넓은 범위
     if (p.best == null || p.bestAct !== p.act) { p.best = 9; p.bestAct = p.act; }
-    if (d < p.best) { p.best = d; return p.spikeT < 0.02 && d < 0.62; }
-    return p.best < 0.62;
+    if (d < p.best) { p.best = d; return p.spikeT < 0.02 && d < rg; }
+    return p.best < rg;
   }
   function contacts(g) {
     const b = g.ball;
@@ -727,7 +926,9 @@
         const dx0 = b.x - hx, segT = clamp((top - 0.08 - b.y) / 0.8, 0, 1);
         const sx = hx - f * 0.08 * segT, sy = top - 0.08 - 0.8 * segT;
         const ddx = b.x - sx, ddy = b.y - sy, rr = 0.17 * p.R.wallMul + C.BR; // 특성: 철벽
-        if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side) {
+        const ap0 = b.pierce ? P(g, b.lastSide, b.lastRole) : null;
+        const pierced = ap0 && !(p.R.power >= ap0.R.power || skillOn(g, p.side, 'absdef')); // 프론트 차징: 더 약한 블로커는 관통
+        if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side && !pierced) {
           const part = segT < 0.35 ? 'tip' : 'palm';
           g.touches = [0, 0]; g.tmask = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
@@ -735,7 +936,10 @@
           p.hitCd = 0.35;
           const sp = Math.hypot(b.vx, b.vy), wasSpike = b.spiked;
           b.spiked = false;
-          if (Math.random() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)) {
+          // 절대방어 게이지: 우리 블로킹에 공이 닿을 때도 참
+          for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.sa <= 0) q.sg = Math.min(1, q.sg + 0.12);
+          const absdef = wasSpike && skillOn(g, p.side, 'absdef'); // 절대방어 발동 중: 항상 킬블록
+          if (!absdef && Math.random() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
             b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
             b.vx = -f * rnd(0.6, 2.2); b.vy = rnd(3.5, 5.5);
@@ -743,7 +947,7 @@
           } else {
             // 킬 블록: 상대 코트로 떨어뜨림
             b.x = -p.side * (C.BR + 0.02);
-            b.vx = f * clamp(sp * 0.12, 1.5, 3.5); b.vy = -rnd(4, 7); b.blockKill = true; b.noSave = true; b.saveOK = Math.random() < 0.12; // 킬블록: 네트 바로 앞에 꽂혀 웬만하면 못 받음
+            b.vx = f * clamp(sp * 0.12, 1.5, 3.5); b.vy = -rnd(4, 7); b.blockKill = true; b.noSave = true; b.saveOK = !absdef && Math.random() < 0.12; // 킬블록: 네트 바로 앞에 꽂혀 웬만하면 못 받음
             ev(g, 'block', b.x, b.y);
           }
           return;
@@ -782,8 +986,12 @@
       }
       // 슬라이딩 디그: 낮은 공을 손끝으로
       if (p.state === 'slide' || (p.state === 'down' && p.t > 0.25)) {
-        const px = p.x + p.slideDir * 1.1, py = 0.3;
-        if (Math.hypot(b.x - px, b.y - py) < 0.5) {
+        // 처음 위치부터 지금 손끝까지 바닥 가까이 전부 커버
+        const px = p.x + p.slideDir * 1.1, x0 = p.slideX0 != null ? p.slideX0 : p.x;
+        const lo = Math.min(x0, px), hi = Math.max(x0, px);
+        // 지나온 길(몸·팔) 위 바닥 가까이 — 사람이 조작할 때만(CPU까지 넓히면 스파이크가 거의 다 잡힘)
+        const onPath = g.human[k] === p.role && b.x > lo && b.x < hi && b.y < 0.5;
+        if ((onPath || Math.hypot(b.x - px, b.y - 0.3) < 0.5) && b.vy < 2) {
           const dt = g.time - p.act;
           pass(g, p, dt < 0.35 ? 0.65 : 0.4, true); return;
         }
@@ -806,7 +1014,22 @@
     const b = g.ball;
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
     g.score[ti(winner)]++;
-    g.tstam[ti(winner)] = Math.min(100, g.tstam[ti(winner)] + 30); g.tstam[ti(-winner)] = 100; // 진 쪽은 항상 100으로 회복
+    const kw = ti(winner), kl = ti(-winner);
+    // 연속 서브 에이스(강화·뛰어난 집중력)
+    if (why === '서브 에이스') { g.aceRun[kl]++; if (teamHas(g, -winner, 'focus')) g.tmax[kl] += 10; } else g.aceRun = [0, 0];
+    g.tstam[kw] = Math.min(g.tmax[kw], g.tstam[kw] + 30 * (teamHas(g, winner, 'recover') ? 1.25 : 1)); g.tstam[kl] = g.tmax[kl]; // 진 쪽은 항상 가득(빠른 회복은 이긴 쪽 회복량 +25%)
+    // 액티브 스킬: 발동 중이면 남은 랠리 -1, 아니면 게이지(진 랠리는 더 많이). 가득 차면 발동
+    for (const q of g.players) {
+      if (!q.sk) continue;
+      if (q.sa > 0) { q.sa--; continue; }
+      q.sg = Math.min(1, q.sg + (q.side === winner ? 0.2 : 0.34));
+      if (q.sg >= 1) {
+        q.sg = 0;
+        if (q.sk === 'cheer') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + 30); }
+        else q.sa = 2;
+        ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
+      }
+    }
     g.slid = [false, false];
     // 사이드아웃: 서브권을 가져온 팀만 로테이션(네트 앞 → 맨 뒤로 가서 서브)
     if (winner !== g.serveSide) {
@@ -844,7 +1067,7 @@
         g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
         for (const q of g.players) q.quickReq = false;
         g.slid = [false, false]; // 공이 넘어올 때마다 슬라이딩 기록 초기화
-        g.tstam = g.tstam.map((v) => Math.min(100, v + 1.5));
+        g.tstam = g.tstam.map((v, i) => Math.min(tmaxOf(g, i), v + 1.5 * (teamHas(g, i ? 1 : -1, 'recover') ? 1.25 : 1)));
       }
       if (scoring && g.state === 'rally') contacts(g);
       if (g.state !== 'rally' && scoring) return;
@@ -890,6 +1113,8 @@
       g.rescueR[k] = rescueRole(g, side);
       for (let r = 0; r < 3; r++) {
         const p = P(g, side, r);
+        if (p.lockT > 0) p.lockT = Math.max(0, p.lockT - dt);
+        refreshR(g, p);
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
         if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
@@ -1000,13 +1225,13 @@
         if (p.state === 'blockCharge') { inp.rh = p.charge < 0.06 ? 1 : 0; return inp; }
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
-          const late = ((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1; // 공마다 타이밍 편차
+          const late = (((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1) * (p.R0.T.solid ? 0.4 : 1); // 공마다 타이밍 편차(솔리드 블로킹: 작게)
           if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < 0.38 && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
         }
         return inp;
       }
       // 수비: 뒤로 빠져서 리시브 자세
-      if (p.state === 'run' || p.state === 'recv') { moveTo(side * 5.5, 0.2); if (Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
+      if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * 5.5 - p.x) > 0.6; if (far && p.state === 'recv') { inp.sp = 0; } moveTo(side * 5.5, 0.2); if (!far && Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
     if (p.state === 'run') moveTo(side * R.home);
@@ -1016,16 +1241,17 @@
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
+      st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), tmx: g.tmax.slice(), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup, bt: g.bt,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
-        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1]),
+        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? Math.round(p.sg * 100) : -1, p.sa, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1]),
       ev: g.events.slice(),
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TOSS_MAX, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });

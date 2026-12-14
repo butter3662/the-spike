@@ -127,7 +127,7 @@
 
   // 선수 관리
   let filt = -1, pick = -1;
-  const RK = ['WS', 'MB', 'Se'];
+  const RK = ['WS', 'MB', 'SE'];
   function pcard(id, extra) {
     const ch = V.CHARS[id];
     const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.min(1, (ch.mul[k] - 0.9) / 0.2) * 100)}%"></b></i>`;
@@ -138,7 +138,8 @@
     $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">')).join('');
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
-    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).map((c) => pcard(c.id, S.lineup.includes(c.id) ? 'sel' : '')).join('');
+    const gi = (c) => V.GRADES.indexOf(c.grade);
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, S.lineup.includes(c.id) ? 'sel' : '')).join('');
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id), slot = el.dataset.slot;
       VB.drawPortrait(el.querySelector('canvas'), id, { pose: slot === undefined ? 'ready' : 'ready', team: 0 });
@@ -157,7 +158,7 @@
 
   // ---------- 캐릭터 상세 ----------
   let chId = 0, chTab = 'grow';
-  const RN = ['WS', 'MB', 'Se'];
+  const RN = ['WS', 'MB', 'SE'];
   const ICS = {
     atk: '<svg viewBox="0 0 24 24"><path d="M12 2 C9 7 14 8 11 13 C10 10 8 9 7 12 C5 16 8 22 12 22 C17 22 19 18 18 14 C17 11 15 10 15 7 C13 9 13 5 12 2 Z"/></svg>',
     def: '<svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 16 16.5 20 12 22 C7.5 20 4 16 4 11 V5 Z"/></svg>',
@@ -173,14 +174,15 @@
     quick: (R) => `현재: 속공 공 속도 +${((R.quickMul - 1) * 100).toFixed(1)}%`,
     precise: (R) => `현재: 토스 빗나감 -${Math.round((1 - R.setErr) * 100)}%`,
     guard: (R) => `현재: 리시브 체력 소모 -${Math.round((1 - R.recvCost) * 100)}%`,
-    thunder: (R) => `현재: 번개 점프 최고 타점 ${R.top.toFixed(1)} m · 보통 점프 ${(R.reach + R.jump).toFixed(2)} m`,
+    thunder: () => `현재: 게이지 위치에 따라 손끝 높이 ${V.TH_BOT} ~ ${V.TH_TOP} m (번개 구역 ${V.TH_TOP} m)`,
   };
   function btText(id, lv) {
     if (lv <= 0) return '<div style="opacity:.6">돌파 전</div>';
     const ch = V.CHARS[id], a = statNums(id, 0), b = statNums(id, lv), R = V.charStats(id, lv);
     const NM = { atk: '공격력', def: '수비력', spd: '스피드', jmp: '점프력' };
     const lines = Object.keys(NM).filter((k) => b[k] !== a[k]).map((k) => `${NM[k]} +${b[k] - a[k]}`);
-    return `[능력치]<br>${lines.join('<br>')}<br><br>[${ch.trait.name}]<br>${TRAIT_NOW[ch.trait.id](R).replace('현재: ', '')}`;
+    const tn = ch.trait && TRAIT_NOW[ch.trait.id];
+    return `[능력치]<br>${lines.join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>${tn(R).replace('현재: ', '')}` : '');
   }
   function openChar(id) { chId = id; chTab = 'grow'; go('char'); }
   function renderChar() {
@@ -214,7 +216,11 @@
         `<div class="info-g"><div><b>생일</b><span>${ch.bday}</span></div><div><b>등번호</b><span style="color:#ffd36a">${ch.num}</span></div><div class="wide"><b>좌우명</b><span style="font-size:15px">${ch.motto}</span></div></div>`;
     } else {
       const R = V.charStats(chId, lv);
-      h += `<div class="tr-card"><div class="tr-ic">${ch.trait.name[0]}</div><div><h3>${ch.trait.name}</h3><p>${ch.trait.desc}</p><div class="tr-now">${TRAIT_NOW[ch.trait.id](R)}</div></div></div>`;
+      if (!ch.traits.length) h += `<div style="opacity:.6;padding:20px 4px">특별한 스킬이 없는 선수입니다.</div>`;
+      for (const tr of ch.traits) {
+        const now = TRAIT_NOW[tr.id] && (tr.v == null || ['smash', 'wall', 'precise', 'guard'].includes(tr.id)) ? TRAIT_NOW[tr.id](R) : '';
+        h += `<div class="tr-card${tr.active ? ' act' : ''}"><div class="tr-ic">${tr.name[0]}</div><div><h3>${tr.name}${tr.active ? ' <span class="tr-tag">액티브</span>' : ''}</h3><p>${tr.desc}</p>${now ? `<div class="tr-now">${now}</div>` : ''}</div></div>`;
+      }
     }
     $('chBody').innerHTML = h;
     VB.drawPortrait($('chArt'), chId, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true });
