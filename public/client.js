@@ -195,28 +195,46 @@
     }
   }
 
-  // 네트(원작 구도): 그물 띠는 선수 줄 높이 1.43~2.43 m, 굵은 파란 기둥은 앞쪽 바닥에서 올라와 띠까지
-  function drawNet2D() {
-    const x = SX(0), w = Math.max(4, s * 0.09);
-    const top = SY(C.NET_H), low = SY(C.NET_LOW);
-    ctx.fillStyle = 'rgba(16,20,48,.9)'; ctx.fillRect(x - w, top, w * 2, low - top);
-    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1;
-    for (let yy = top; yy < low; yy += Math.max(3, s * 0.08)) { ctx.beginPath(); ctx.moveTo(x - w, yy); ctx.lineTo(x + w, yy); ctx.stroke(); }
-    ctx.fillStyle = '#f4f4f4'; ctx.fillRect(x - w * 0.35, top - s * 0.05, w * 0.7, low - top + s * 0.05); // 흰 줄(가운데)
-    ctx.fillStyle = '#e8e8ee'; ctx.fillRect(x - w * 1.2, top - s * 0.04, w * 2.4, s * 0.08);
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b'; ctx.fillRect(x - s * 0.014, SY(C.NET_H + 0.12 * (i + 1)), s * 0.028, s * 0.12); }
-  }
-  function drawNetPole() {
-    // 기둥: 선수 줄(중앙선 위)에 서서 선수 앞에 그림
-    const x = SX(0), base = SY(0), pw = Math.max(10, s * 0.22);
-    ctx.fillStyle = '#9aa1ad'; ctx.fillRect(x - pw * 0.12, SY(C.NET_H), pw * 0.24, SY(1.0) - SY(C.NET_H));
-    const padTop = SY(1.05);
+  // 네트(원작 구도): 코트를 가로지르는 그물을 옆에서 비스듬히 본 모양. 바닥 라인과 같은 원근(P)을 써서
+  // 앞쪽(z+) 기둥은 화면 아래·크게, 뒤쪽(z-) 기둥은 위·작게. 그물은 두 기둥 사이 1.43~2.43 m 높이 띠
+  const NZ = 5.2; // 기둥 위치(사이드라인 4.5 m에서 0.7 m 바깥)
+  const NX = (z) => cx + (0 - camX) * s * (1 + z * 0.045);
+  const NY = (h, z) => SY(0, z) - h * s * (1 + z * 0.045);
+  function drawPost(z) {
+    const k = 1 + z * 0.045, x = NX(z), base = NY(0, z), pw = Math.max(8, s * 0.2 * k);
+    ctx.fillStyle = '#9aa1ad'; ctx.fillRect(x - pw * 0.12, NY(C.NET_H + 0.05, z), pw * 0.24, NY(1.0, z) - NY(C.NET_H + 0.05, z));
+    const padTop = NY(1.1, z);
     const pg = ctx.createLinearGradient(x - pw / 2, 0, x + pw / 2, 0);
     pg.addColorStop(0, '#173a8c'); pg.addColorStop(0.4, '#4f86ec'); pg.addColorStop(0.7, '#2c5fc8'); pg.addColorStop(1, '#142f72');
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, base, pw * 0.9, pw * 0.22, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = pg; ctx.fillRect(x - pw / 2, padTop, pw, base - padTop);
     ctx.fillStyle = '#6a9bf3'; ctx.beginPath(); ctx.ellipse(x, padTop, pw / 2, pw * 0.16, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, base, pw * 0.9, pw * 0.22, 0, 0, TAU); ctx.fill();
   }
+  function drawNet2D() {
+    drawPost(-NZ); // 뒤쪽 기둥(선수보다 먼저)
+    const z0 = -NZ, z1 = NZ;
+    const q = (h, z) => [NX(z), NY(h, z)];
+    // 그물 면
+    poly([q(C.NET_H, z0), q(C.NET_H, z1), q(C.NET_LOW, z1), q(C.NET_LOW, z0)], 'rgba(14,16,30,.55)');
+    ctx.strokeStyle = 'rgba(10,10,20,.6)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 40; i++) { const z = lerp(z0, z1, i / 40), A = q(C.NET_H, z), B = q(C.NET_LOW, z); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
+    for (let h = C.NET_LOW; h <= C.NET_H + 1e-6; h += 0.1) { const A = q(h, z0), B = q(h, z1); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
+    // 위 흰 테이프·아래 줄
+    const tA = q(C.NET_H, z0), tB = q(C.NET_H, z1), bA = q(C.NET_LOW, z0), bB = q(C.NET_LOW, z1);
+    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = Math.max(2.5, s * 0.07);
+    ctx.beginPath(); ctx.moveTo(tA[0], tA[1]); ctx.lineTo(tB[0], tB[1]); ctx.stroke();
+    ctx.lineWidth = Math.max(1.2, s * 0.03);
+    ctx.beginPath(); ctx.moveTo(bA[0], bA[1]); ctx.lineTo(bB[0], bB[1]); ctx.stroke();
+    // 안테나(사이드라인 위)
+    for (const z of [-4.5, 4.5]) {
+      const k = 1 + z * 0.045, ax = NX(z);
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b';
+        ctx.fillRect(ax - s * 0.016 * k, NY(C.NET_H + 0.1 * (i + 1), z), s * 0.032 * k, NY(C.NET_H + 0.1 * i, z) - NY(C.NET_H + 0.1 * (i + 1), z));
+      }
+    }
+  }
+  function drawNetPole() { drawPost(NZ); } // 앞쪽 기둥(선수 앞)
 
 
   // ---------- 선수 그리기 ----------
