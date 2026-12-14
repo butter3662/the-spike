@@ -122,8 +122,35 @@
       b.fillStyle = '#5c5f68'; b.fillRect(x + unit * 1.09, padY - unit * 1.9, unit * 0.04, base - padY + unit * 1.9);
       b.fillStyle = '#3fbf62'; b.fillRect(x + unit * 0.7, padY - unit * 2.3, unit * 0.8, unit * 0.28);
     }
+    softenWall();
   }
 
+  // 원작처럼 배경은 살짝 흐리고 어둡게(인물에 시선이 가게): 벽을 만든 뒤 한 번만 처리
+  function softenWall() {
+    const w = wallCv.width, h = wallCv.height;
+    const sm = document.createElement('canvas'); sm.width = Math.max(1, Math.round(w / 3)); sm.height = Math.max(1, Math.round(h / 3));
+    const sc = sm.getContext('2d'); sc.imageSmoothingQuality = 'high'; sc.drawImage(wallCv, 0, 0, sm.width, sm.height);
+    const b = wallCv.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0);
+    b.imageSmoothingQuality = 'high'; b.globalAlpha = 0.85; b.drawImage(sm, 0, 0, w, h); b.globalAlpha = 1;
+    const fog = b.createLinearGradient(0, 0, 0, h);
+    fog.addColorStop(0, 'rgba(14,10,22,.55)'); fog.addColorStop(0.55, 'rgba(30,24,40,.22)'); fog.addColorStop(1, 'rgba(60,40,40,.12)');
+    b.fillStyle = fog; b.fillRect(0, 0, w, h);
+  }
+  let vigCv = null, vigKey = '';
+  function drawVignette() {
+    const key = W + 'x' + H + '@' + dpr;
+    if (vigKey !== key) {
+      vigKey = key; vigCv = document.createElement('canvas');
+      vigCv.width = Math.round(W * dpr / 2); vigCv.height = Math.round(H * dpr / 2);
+      const v2 = vigCv.getContext('2d'), w = vigCv.width, h = vigCv.height;
+      const g = v2.createRadialGradient(w / 2, h * 0.62, Math.min(w, h) * 0.35, w / 2, h * 0.6, Math.max(w, h) * 0.75);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(8,6,16,.55)');
+      v2.fillStyle = g; v2.fillRect(0, 0, w, h);
+      const top = v2.createLinearGradient(0, 0, 0, h * 0.3); top.addColorStop(0, 'rgba(8,6,16,.45)'); top.addColorStop(1, 'rgba(8,6,16,0)');
+      v2.fillStyle = top; v2.fillRect(0, 0, w, h * 0.3);
+    }
+    ctx.drawImage(vigCv, 0, 0, W, H);
+  }
   function drawWall() {
     const par = 0.55;
     const ox = (wallCv.w - W) / 2 + camX * s * par;
@@ -735,9 +762,9 @@
     e.preventDefault(); e.stopPropagation();
     if (mode === 'menu') return;
     const now2 = performance.now();
-    if (now2 - quitArm < 3000) { quitArm = 0; $('quit').textContent = '나가기'; toMenu(); return; }
-    quitArm = now2; $('quit').textContent = '한 번 더 누르면 나가기';
-    setTimeout(() => { if (performance.now() - quitArm >= 2900) $('quit').textContent = '나가기'; }, 3000);
+    if (now2 - quitArm < 3000) { quitArm = 0; $('quit').querySelector('.qt').textContent = '나가기'; toMenu(); return; }
+    quitArm = now2; $('quit').querySelector('.qt').textContent = '한 번 더 누르면 나가기';
+    setTimeout(() => { if (performance.now() - quitArm >= 2900) $('quit').querySelector('.qt').textContent = '나가기'; }, 3000);
   });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
@@ -762,7 +789,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -882,38 +909,48 @@
   // ---------- HUD ----------
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   function drawHud(v) {
+    // 원작처럼 얇은 점수 띠: 가운데 노란 육각 VS, 양쪽 팀 이름, 아래 작은 점수 칸, 띠 아래 스태미나 선
     const L = mySide === 1 ? 1 : 0, Rt = 1 - L;
-    const bw = Math.min(W * 0.66, 660), bh = 46, x0 = cx - bw / 2, y0 = 10;
-    const g = ctx.createLinearGradient(0, y0, 0, y0 + bh);
-    g.addColorStop(0, 'rgba(30,22,18,.92)'); g.addColorStop(1, 'rgba(10,8,6,.92)');
-    ctx.fillStyle = g; rr(x0, y0, bw, bh, 12); ctx.fill();
-    ctx.fillStyle = TEAM[L].main; rr(x0, y0 + bh - 5, bw / 2 - 40, 5, 2); ctx.fill();
-    ctx.fillStyle = TEAM[Rt].main; rr(cx + 40, y0 + bh - 5, bw / 2 - 40, 5, 2); ctx.fill();
-    const yg = ctx.createLinearGradient(0, y0 - 4, 0, y0 + bh + 4);
-    yg.addColorStop(0, '#ffe46a'); yg.addColorStop(1, '#f2b70f');
-    ctx.fillStyle = yg; rr(cx - 40, y0 - 4, 80, bh + 8, 12); ctx.fill();
-    ctx.fillStyle = '#2b190d'; ctx.font = 'italic 900 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('VS', cx, y0 + bh / 2 + 1);
-    ctx.font = '700 15px sans-serif'; ctx.fillStyle = '#fff';
-    ctx.textAlign = 'right'; ctx.fillText(v.tn[L], cx - 100, y0 + bh / 2);
-    ctx.textAlign = 'left'; ctx.fillText(v.tn[Rt], cx + 100, y0 + bh / 2);
-    ctx.font = '900 26px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffffff'; ctx.fillText(v.sc[L], cx - 66, y0 + bh / 2 + 1); ctx.fillText(v.sc[Rt], cx + 66, y0 + bh / 2 + 1);
-    // 서브권
-    const servLeft = (v.ss === -1) === (L === 0);
-    ctx.font = '16px sans-serif'; ctx.fillText('🏐', servLeft ? x0 + 18 : x0 + bw - 18, y0 + bh / 2 + 1);
-    ctx.font = '600 12px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.fillText(`터치 ${v.tc[L]}`, cx - 66, y0 + bh + 26); ctx.fillText(`터치 ${v.tc[Rt]}`, cx + 66, y0 + bh + 26);
-    // 팀 스태미나
-    if (v.tst) for (const [k, dir] of [[L, -1], [Rt, 1]]) {
-      const stv = v.tst[k] / 100, w = bw / 2 - 110, h = 7;
-      const x = dir < 0 ? cx - 100 - w : cx + 100, y = y0 + bh + 6;
-      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
-      ctx.fillStyle = stv > 0.6 ? '#5be37d' : stv > 0.3 ? '#f2c230' : '#ef4f4f';
-      if (dir < 0) ctx.fillRect(x + w * (1 - stv), y, w * stv, h); else ctx.fillRect(x, y, w * stv, h);
-      ctx.font = '700 10px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.textAlign = dir < 0 ? 'right' : 'left';
-      ctx.fillText('STAMINA', dir < 0 ? x - 6 : x + w + 6, y + 4); ctx.textAlign = 'center';
+    const half = Math.min(W * 0.27, 300), bh = 22, y0 = 8, sl = 14;
+    ctx.textBaseline = 'middle';
+    for (const [k, dir] of [[L, -1], [Rt, 1]]) {
+      const xIn = cx + dir * 26, xOut = cx + dir * half;
+      ctx.beginPath();
+      ctx.moveTo(xIn, y0); ctx.lineTo(xOut + dir * sl, y0); ctx.lineTo(xOut, y0 + bh); ctx.lineTo(xIn, y0 + bh); ctx.closePath();
+      const g = ctx.createLinearGradient(0, y0, 0, y0 + bh); g.addColorStop(0, 'rgba(28,28,36,.9)'); g.addColorStop(1, 'rgba(8,8,12,.9)');
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
+      // 팀 이름
+      ctx.font = '700 11px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = dir < 0 ? 'right' : 'left';
+      ctx.fillText(v.tn[k], cx + dir * 40, y0 + bh / 2 + 0.5);
+      // 스태미나 선(띠 아래)
+      if (v.tst) {
+        const stv = v.tst[k] / 100, w = half - 30, x = dir < 0 ? cx - 26 - w : cx + 26;
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x, y0 + bh + 1, w, 3);
+        ctx.fillStyle = stv > 0.6 ? '#ffd84a' : stv > 0.3 ? '#ff9f3a' : '#ff4f4f';
+        if (dir < 0) ctx.fillRect(x + w * (1 - stv), y0 + bh + 1, w * stv, 3); else ctx.fillRect(x, y0 + bh + 1, w * stv, 3);
+      }
+      // 점수 칸
+      const bx = cx + dir * 30 - (dir < 0 ? 26 : 0);
+      ctx.fillStyle = 'rgba(10,10,14,.9)'; ctx.fillRect(bx, y0 + bh + 5, 26, 16);
+      ctx.font = '800 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+      ctx.fillText(v.sc[k], bx + 13, y0 + bh + 13.5);
+      // 터치 수(작게)
+      ctx.font = '600 9px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.6)';
+      ctx.fillText(`터치 ${v.tc[k]}`, bx + 13 + dir * 34, y0 + bh + 13.5);
     }
+    // 가운데 육각형
+    const hw = 24, hh = 17, hy = y0 + bh / 2 + 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - hw, hy); ctx.lineTo(cx - hw / 2, hy - hh); ctx.lineTo(cx + hw / 2, hy - hh); ctx.lineTo(cx + hw, hy); ctx.lineTo(cx + hw / 2, hy + hh); ctx.lineTo(cx - hw / 2, hy + hh); ctx.closePath();
+    const yg = ctx.createLinearGradient(0, hy - hh, 0, hy + hh); yg.addColorStop(0, '#ffe25a'); yg.addColorStop(1, '#e8a90c');
+    ctx.fillStyle = yg; ctx.fill();
+    ctx.fillStyle = '#1a1206'; ctx.font = 'italic 900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VS', cx, hy + 1);
+    // 서브권: 작은 공 표시
+    const servLeft = (v.ss === -1) === (L === 0);
+    const bxS = servLeft ? cx - half + 6 : cx + half - 6;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bxS, y0 + bh / 2, 5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#2a63d6'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bxS, y0 + bh / 2, 5, 0.3, 2.2); ctx.stroke();
   }
   function centerText(text, size, col, yy) {
     ctx.font = `italic 900 ${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1047,15 +1084,16 @@
     drawNetPole();
     drawEffects(dt);
     ctx.restore();
+    drawVignette();
     drawHud(v);
     // 공 속도·높이(원작처럼 상단)
     if (v.st === 'rally' || v.st === 'serve') {
       if (lastKmh) {
         ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.9)';
-        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastKmh), cx - 48, 104);
-        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastKmh % 1) * 100)).padStart(2, '0') + ' km/h', cx - 46, 106);
-        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 104);
-        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 106);
+        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastKmh), cx - 48, 70);
+        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastKmh % 1) * 100)).padStart(2, '0') + ' km/h', cx - 46, 72);
+        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 70);
+        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 72);
       }
     }
     // 서브 안내 + 타이밍 표시

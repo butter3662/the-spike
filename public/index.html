@@ -60,6 +60,22 @@
   #app { position: fixed; left: 0; top: 0; width: var(--gw, 100vw); height: var(--gh, 100vh); overflow: hidden; }
   /* 세로로 들고 있어도 게임은 가로로: 화면 전체를 90도 돌림 */
   #app.rot { transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); }
+  /* 원작 느낌: 어두운 반투명 원형 버튼 + 아이콘 + 작은 글씨 */
+  .btn { background: radial-gradient(circle at 50% 40%, rgba(80,86,110,.42), rgba(28,30,44,.5)); border: 2px solid rgba(235,240,255,.55); box-shadow: 0 0 0 1px rgba(0,0,0,.25), inset 0 0 18px rgba(255,255,255,.06); font-size: max(11px, calc(var(--u) * 2.3)); font-weight: 700; gap: 2px; }
+  .btn .ic { width: 52%; height: 44%; fill: rgba(240,244,255,.92); stroke: rgba(240,244,255,.92); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn .ic path { fill: none; }
+  .btn .lb { opacity: .9; }
+  .btn.on { background: radial-gradient(circle at 50% 40%, rgba(255,230,140,.5), rgba(200,150,40,.45)); border-color: #ffe27a; }
+  .btn.alt { border-color: #ff8ad8; box-shadow: 0 0 14px rgba(255,90,190,.7); }
+  #stick { background: rgba(30,32,46,.38); border: 2px solid rgba(235,240,255,.45); }
+  #stick::before, #stick::after { content: ''; position: absolute; top: 50%; width: 10px; height: 10px; border: solid rgba(240,244,255,.8); border-width: 0 0 3px 3px; }
+  #stick::before { left: 12px; transform: translateY(-50%) rotate(45deg); }
+  #stick::after { right: 12px; transform: translateY(-50%) rotate(-135deg); }
+  #knob { background: rgba(255,255,255,.1); border-color: rgba(240,244,255,.7); }
+  #quit { right: max(12px, env(safe-area-inset-right)); left: auto; top: 8px; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(28,30,44,.55); border: 2px solid rgba(235,240,255,.6); font-size: 0; }
+  #quit::before, #quit::after { content: ''; position: absolute; top: 11px; width: 4px; height: 14px; background: #f0f4ff; border-radius: 1px; }
+  #quit::before { left: 13px; } #quit::after { right: 13px; }
+  #quit .qt { position: absolute; top: 44px; right: -10px; width: 90px; text-align: right; font-size: 10px; color: #fff; text-shadow: 0 1px 2px #000; }
 </style>
 </head>
 <body>
@@ -68,11 +84,11 @@
 
 <div id="stick" class="ui"><div id="knob"></div></div>
 <div id="btns" class="ui">
-  <div class="btn" id="bSlide"><div class="lb">슬라이드</div></div>
-  <div class="btn" id="bRecv"><div class="lb">리시브</div></div>
-  <div class="btn" id="bJump"><div class="lb">점프</div></div>
+  <div class="btn" id="bSlide"><svg class="ic" viewBox="0 0 48 32"><circle cx="40" cy="9" r="3.6"/><path d="M36 12 L22 17 L8 19 M30 14 L40 18 M22 17 L12 25 L4 26" /></svg><div class="lb">슬라이드</div></div>
+  <div class="btn" id="bRecv"><svg class="ic" viewBox="0 0 48 40"><circle cx="24" cy="7" r="4"/><path d="M24 11 L23 24 M23 15 L15 24 L22 26 M23 15 L31 24 L26 26 M23 24 L16 31 L18 38 M23 24 L31 31 L29 38"/></svg><div class="lb">리시브</div></div>
+  <div class="btn" id="bJump"><svg class="ic" viewBox="0 0 48 44"><circle cx="22" cy="8" r="4"/><path d="M22 12 L24 25 M23 16 L33 5 M23 16 L13 13 M24 25 L18 32 L22 40 M24 25 L32 30 L30 38"/></svg><div class="lb">점프</div></div>
 </div>
-<button id="quit" class="ui">나가기</button>
+<button id="quit" class="ui"><span class="qt">나가기</span></button>
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
@@ -94,7 +110,7 @@
       <div id="status"></div>
     </div>
    </div></div>
-    <details class="help"><summary>규칙 · 조작법 · v0.9.1</summary>
+    <details class="help"><summary>규칙 · 조작법 · v0.9.2</summary>
     <div class="roster">
       <b>팀 구성</b> (첫 배치: 맨 뒤 → 가운데 → 네트 앞)<br>
       윙스파이커(빠름·강한 스파이크) → 세터(자동 토스) → 미들블로커(큰 키·넓은 블로킹)<br>
