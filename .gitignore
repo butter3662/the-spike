@@ -1,2 +1,2 @@
-node_modules/
+# ws는 npm 없이도 돌도록 저장소에 포함
 *.log
