@@ -24,7 +24,7 @@
     const iT = ins ? parseFloat(ins.paddingTop) || 0 : 0, iB = ins ? parseFloat(ins.paddingBottom) || 0 : 0;
     const iL = ins ? parseFloat(ins.paddingLeft) || 0 : 0, iR = ins ? parseFloat(ins.paddingRight) || 0 : 0;
     let offL = 0;
-    if (rotated) { offL = Math.max(iT, vw0 * 0.095); W = vh0 - offL - Math.min(iB, 20); H = vw0; } // 상태바만큼(최소 버튼 반 개) 오른쪽으로
+    if (rotated) { offL = 0; W = vh0; H = vw0; } // 세로 폰을 돌려 볼 때 화면 전체 사용(다이나믹 아일랜드 자리까지)
     else {
       // 가로: 실제 화면 크기를 CSS로 꽉 채운 뒤 그 크기를 그대로 씀(아래 검은 띠 방지)
       const app0 = document.getElementById('app');
@@ -1116,7 +1116,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

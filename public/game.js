@@ -358,14 +358,27 @@
     if (sp === 1 && jp === 1 && pw === 1) { p.R = R0; return; }
     p.R = Object.assign({}, R0, { speed: R0.speed * sp, jump: Math.min(R0.jump * jp, Math.max(R0.jump, R0.top - R0.reach)), thunderJ: R0.thunderJ, power: R0.power * pw, def: R0.def * df });
   }
+  // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
+  const RECV_X = [7.0, 4.2, 1.8];
+  // 상대 공격 수비 자리(블로커 아닌 선수): 윙 6.8, 미들 4.6, 세터 2.4
+  const DEF_X = [6.8, 4.6, 2.4];
   const ownClamp = (side, x) => (side < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT));
 
   // ---------- 역할/조작 대상 ----------
+  // 공이 정말 우리 쪽으로 오는지: 이미 넘어왔거나, 우리 쪽으로 움직이면서 우리 코트에 떨어질 공(상대가 자기들끼리 주고받는 공은 아님)
+  function comingTo(g, side) {
+    const b = g.ball;
+    if (b.held) return false;
+    if (b.x * side > 0) return true;
+    if (b.vx * side <= 0) return false;
+    if (b.lastSide !== -side || b.spiked || b.feint) return true;
+    const ld = predict(b, C.BR); return ld.t > 0 && ld.x * side > 0;
+  }
   function updateRoles(g, side) {
     if (g.state !== 'rally') return;
     const k = ti(side), b = g.ball;
     if (g.attacker[k] >= 0) { g.ctrl[k] = g.attacker[k]; return; }
-    const incoming = (b.x * side > 0 || b.vx * side > 0) && !(b.lastSide === side && b.fromServe);
+    const incoming = comingTo(g, side) && !(b.lastSide === side && b.fromServe);
     if (!incoming) return;
     const pr0 = predict(b, 0.8), lx = pr0.x, tt = Math.max(0, pr0.t);
     const free = (q) => q.state === 'run' || q.state === 'recv' || q.state === 'land';
@@ -448,6 +461,7 @@
 
   function jump(p, scale, keep) {
     p.thunderFull = false;
+    p.jTop = null;
     if (p.thunderNext) { // 번개 점프: 게이지 위치에 따른 손끝 높이(2.4~4.3 m), 구역 안이면 4.3 m + 번개
       const tn = p.thunderNext; p.thunderNext = null;
       const full = tn === true || tn.full, top = tn === true ? TH_TOP : tn.top;
@@ -456,6 +470,7 @@
       if (full) { p.thunder = true; p.thunderFull = true; }
     }
     p.vy = jumpV(p.R.jump * scale); p.state = 'air';
+    p.jTop = p.R.reach + p.R.jump * scale; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
 
@@ -648,7 +663,7 @@
     for (let i = 0; i < 12; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = (p.R0.T.beast ? beastKmh(p.R, sbc) : p.R.maxKmh) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      const vmax = (p.R0.T.beast ? beastKmh(p.R, sbc) : p.R0.T.thunder ? thunderKmh(p.R, p) : p.R.maxKmh) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
       if (vnow <= vmax) break;
       Ts *= vnow / vmax * 1.01;
     }
@@ -665,7 +680,7 @@
     if (p.state === 'blockCharge' || p.state === 'recv') p.state = 'run'; // AI 조작에서 넘어올 때 남은 자세 정리
     if (p.state !== 'run') return;
     let tx;
-    if (g.state === 'serve') tx = (p.side !== g.serveSide && g.serveStage >= 1) ? p.side * R.home : p.x;
+    if (g.state === 'serve') tx = (p.side !== g.serveSide && g.serveStage >= 1) ? p.side * RECV_X[p.role] : p.x;
     else if (g.state === 'point' || g.state === 'over') tx = p.x;
     else if (p.role === 2) {
       if (b.lastSide === p.side && g.touches[k] === 1 && !b.held && g.subSetter[k] < 0) {
@@ -673,7 +688,7 @@
         // 손 높이에서 못 받을 것 같으면 낮은 곳(언더)으로 받으러 감
         if (!(pr.t > 0) || Math.abs(pr.x - p.x) > R.speed * pr.t + 0.15) { const pl = predict(b, 0.55); if (pl.t > 0) { pr = pl; low = true; } }
         tx = pr.t > 0 ? pr.x - (low ? front(p) * 0.3 : 0) : b.x;
-      } else if (g.state === 'rally' && b.lastSide === -p.side && g.setFor[ti(-p.side)] >= 0) tx = p.side * 3.0; // 상대 공격 대비
+      } else if (g.state === 'rally' && b.lastSide === -p.side && g.setFor[ti(-p.side)] >= 0) tx = p.side * DEF_X[2]; // 상대 공격 대비
       else tx = p.side * R.home;
     } else {
       // 공격 안 하는 공격수: 기본 위치
@@ -870,7 +885,7 @@
       const tx = -p.side * depth;
       const T = Math.hypot(tx - hx, hy) / speed * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T);
-      const vmax = (R.T.beast ? beastKmh(R, bc) : R.maxKmh) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      const vmax = (R.T.beast ? beastKmh(R, bc) : R.T.thunder ? thunderKmh(R, p) : R.maxKmh) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
       if (vnow > vmax) { speed *= vmax / vnow * 0.99; i--; if (speed < 5) break; continue; } // 등급 최대 속도를 넘지 않게(비스트는 게이지에 따라)
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
       if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
@@ -1031,6 +1046,8 @@
 
   // 비스트: 게이지 0이면 최대 시속 130 km, 가득이면 등급 최대(S+ 200 km)까지
   const beastKmh = (R, bc) => 130 + (R.maxKmh - 130) * clamp(bc, 0, 1);
+  // 라이토: 이번 점프 손끝 높이가 번개 점프(4.3 m)에 가까울수록 빠르게 — 2.4 m면 최대 시속 140, 4.3 m면 등급 최대(200)
+  const thunderKmh = (R, p) => 140 + (R.maxKmh - 140) * clamp(((p.jTop || R.reach + R.jump) - TH_BOT) / (TH_TOP - TH_BOT), 0, 1);
   function activateSkill(g, q) {
     if (!q.sk || q.sa > 0 || q.sg < 1) return;
     q.sg = 0;
@@ -1186,7 +1203,7 @@
     // 서브
     if (g.state === 'serve') {
       if (p !== server(g)) {
-        if (p.side !== g.serveSide && g.serveStage >= 1 && p.state === 'run') moveTo(side * R.home);
+        if (p.side !== g.serveSide && g.serveStage >= 1 && p.state === 'run') moveTo(side * RECV_X[p.role]); // 서브 리시브 자리
         return inp;
       }
       if (g.serveStage === 0) { if (g.stateT > 1.0) inp.jp = 1; return inp; }
@@ -1222,7 +1239,7 @@
       if (p.state === 'run') moveTo(ownClamp(side, pr.t > 0 ? pr.x - f * 0.1 : b.x), 0.05);
       return inp;
     }
-    const incoming = (b.x * side > 0 || b.vx * side > 0) && !(mine && (t >= 1 || b.fromServe));
+    const incoming = comingTo(g, side) && !(mine && (t >= 1 || b.fromServe)); // 상대 토스 공을 보고 앞으로 달려 나갔다 돌아오며 떨던 문제
     // 리시브 담당(빠른 스파이크는 가끔 반응 실패)
     const sp0 = Math.hypot(b.vx, b.vy);
     const luck = ((Math.sin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
@@ -1264,7 +1281,8 @@
     // 사람이 블로킹 준비 중이면(상대 공격 차례) CPU 미들은 블로킹하지 않고 바로 뒤로 빠져 수비(둘이 같이 뜨던 문제)
     if (!mine && b.lastSide === -side && humanAtNet && p.role === 1) {
       if (p.state === 'blockCharge') { p.state = 'run'; p.charge = 0; }
-      if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * 5.2 - p.x) > 0.6; moveTo(side * 5.2, 0.2); if (!far) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
+      const dx0 = hr === 0 ? 5.6 : DEF_X[p.role]; // 윙(사람)이 네트에 있으면 미들이 뒤 가운데를 맡음
+      if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * dx0 - p.x) > 0.6; moveTo(side * dx0, 0.2); if (!far) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
     if (!mine && b.lastSide === -side && g.setFor[ok] >= 0) {
@@ -1281,7 +1299,8 @@
         return inp;
       }
       // 수비: 뒤로 빠져서 리시브 자세
-      if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * 5.5 - p.x) > 0.6; if (far && p.state === 'recv') { inp.sp = 0; } moveTo(side * 5.5, 0.2); if (!far && Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
+      const dx1 = DEF_X[p.role];
+      if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * dx1 - p.x) > 0.6; if (far && p.state === 'recv') { inp.sp = 0; } moveTo(side * dx1, 0.2); if (!far && Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
     if (p.state === 'run') moveTo(side * R.home);
