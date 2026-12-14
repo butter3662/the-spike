@@ -80,7 +80,7 @@
       const slot = g.rot[ti(p.side)].indexOf(p.role);
       p.x = p.side * SLOT_X[slot];
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
-      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0 });
+      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, quickReq: false });
     }
     g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     g.tstam = g.tstam.map((v) => Math.min(100, v + 10)); // 랠리 사이 회복
@@ -220,6 +220,10 @@
         } else accelTo(p, dir * R.speed, R.acc, dt);
         if (g.state !== 'rally') break;
         const near = Math.abs(p.x) < C.NEAR_NET;
+        // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
+        if (inp.jp && g.human[k] === p.role && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
+          p.quickReq = !p.quickReq; break;
+        }
         if (inp.jp) {
           jump(p, 1);
           // 토스 받은 공격수: 점프 정점에서 타점에 닿도록 보정
@@ -238,6 +242,7 @@
         break;
       }
       case 'recv': {
+        if (inp.jp || inp.sp) { p.state = 'run'; applyInput(g, p, Object.assign({}, inp, { rh: 0, rp: 0 }), dt); return; }
         const b = g.ball;
         const incoming = g.state === 'rally' && (b.x * p.side > 0 || b.vx * p.side > 0) && !(b.lastSide === p.side && (g.touches[k] >= 1 || b.fromServe));
         if (inp.rh && dir === 0 && incoming) {
@@ -393,6 +398,18 @@
   function setBall(g, p) {
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side);
+    // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
+    const hr = g.human[k], hp = hr >= 0 ? P(g, p.side, hr) : null;
+    if (hp && hp.quickReq && hp !== p && hp.state === 'run') {
+      hp.quickReq = false;
+      const R = ROLES[hr], tUp = jumpV(R.jump) / C.G;
+      jump(hp, 1, 0); hp.vx = 0;
+      g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
+      aim(b, hp.x + front(hp) * 0.22, R.reach + R.jump + 0.03, Math.max(0.3, tUp * 0.97));
+      if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.3; }
+      ev(g, 'quick', b.x, b.y);
+      return;
+    }
     const atk = g.attacker[k] >= 0 ? g.attacker[k] : 0;
     const H = HIT[atk];
     const off = Math.abs(b.x - p.x);
@@ -571,6 +588,7 @@
       if (scoring && (px < 0) !== (b.x < 0)) {
         if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
         g.touches = [0, 0]; g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
+        for (const q of g.players) q.quickReq = false;
       }
       if (scoring && g.state === 'rally') contacts(g);
       if (g.state !== 'rally' && scoring) return;
@@ -728,9 +746,10 @@
       st: g.state, ss: g.serveSide, sst: g.serveStage, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
+      ls: g.ball.lastSide, sf: g.setFor.slice(),
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
-        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam)]),
+        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0]),
       ev: g.events.slice(),
     };
   }

@@ -632,6 +632,7 @@
         popup((type === 'dig' ? 'DIG ' : '') + q, x, y + 0.5, QCOL[q]);
         thud(220, 0.12, 0.35, 900);
       } else if (type === 'set') { thud(330, 0.08, 0.22, 1200); }
+      else if (type === 'quick') { thud(380, 0.07, 0.25, 1500); popup('QUICK!', x, y + 0.5, '#ffe14d'); }
       else if (type === 'serve') {
         burst(x, y, '#ffffff', 10, 3); popup('SERVE ' + q, x, y + 0.6, QCOL[q]); thud(180, 0.16, 0.4, 1400);
         if (q === 'PERFECT') { zoomK = 1.18; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.05; shake = 0.6; }
@@ -831,7 +832,8 @@
     const near = Math.abs(p[0]) < C.NEAR_NET && p[1] < 0.01;
     const recvL = serving ? '리시브' : (p[2] === 'blockCharge' || (near && p[2] === 'run')) ? '블로킹' : '리시브';
     const inAir = p[2] === 'air' && !p[3] && !p[7];
-    const jumpL = serving ? (v.sst === 0 ? '토스' : inAir ? '서브' : '점프') : inAir ? '스파이크' : '점프';
+    const quickWin = v.st === 'rally' && v.ls === mySide && v.tc[k] === 1 && v.sf && v.sf[k] < 0 && p[2] === 'run';
+    const jumpL = serving ? (v.sst === 0 ? '토스' : inAir ? '서브' : '점프') : inAir ? '스파이크' : quickWin ? (p[10] ? '속공 대기' : '속공') : '점프';
     const recvL2 = (!serving && inAir) ? '페인트' : recvL;
     const key = recvL2 + jumpL;
     if (key === lastLabels) return;
@@ -839,7 +841,7 @@
     $('bRecv').querySelector('.lb').textContent = recvL2;
     $('bRecv').classList.toggle('alt', recvL2 !== '리시브');
     $('bJump').querySelector('.lb').textContent = jumpL;
-    $('bJump').classList.toggle('alt', jumpL === '스파이크' || jumpL === '서브');
+    $('bJump').classList.toggle('alt', jumpL === '스파이크' || jumpL === '서브' || jumpL === '속공 대기');
   }
 
   // ---------- 렌더 ----------
