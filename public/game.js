@@ -152,7 +152,7 @@
     // ---- S+ 비스트 ----
     { id: 25, name: '레온 하워드', role: 0, grade: 'S+', cm: 196, pers: '야수', num: 99, bday: '10월 31일', motto: 'Hunt or be hunted.',
       quote: '"블로킹? 그냥 뚫고 지나가면 돼."', story: '미국에서 온 "야수"라 불리는 윙스파이커. 짐승처럼 달려들어 공중에서 힘을 모았다가 터뜨린다. 다루기 어렵지만 제대로 맞으면 누구도 막지 못한다.',
-      desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.08, reach: 1.04, power: 1.18 }, def: 100,
+      desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, topCap: 4.0, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
       traits: [
         { id: 'beast', name: '비스트 스파이커', desc: '공중에서 점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 스윙한다. 차징된 게이지에 비례해 스파이크 위력이 커진다(최대 +25%). CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 달려가며 뛰어 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
@@ -208,7 +208,7 @@
     const tr = ch && ch.trait ? ch.trait.id : '';
     const T = {}, TV = {}; if (ch) for (const x of ch.traits) { T[x.id] = true; TV[x.id] = x; }
     const tv = (id, d) => (TV[id] && TV[id].v != null ? TV[id].v : d);
-    const top = gradeTop(ch ? ch.grade : 'C'), reach = base.reach * m.reach;
+    const top = Math.min(gradeTop(ch ? ch.grade : 'C'), ch && ch.topCap ? ch.topCap : 9), reach = base.reach * m.reach;
     let jumpH = Math.min(base.jump * m.jump, top - reach);              // 등급 최고 타점까지
     let thunderJ = 0;
     if (T.thunder) { thunderJ = TH_TOP - reach; jumpH = Math.min(jumpH, top - 0.45 - reach); } // 번개 점프만 4.3 m, 보통 점프(CPU)는 그보다 낮게
@@ -356,7 +356,7 @@
     let df = 1;
     if (R0.T.darknight) { const d = g.score[ti(-p.side)] - g.score[k]; if (d > 0) { const m3 = 1 + 0.03 * Math.min(10, d); sp *= m3; jp *= m3; pw *= m3; df = m3; } } // 암야
     if (sp === 1 && jp === 1 && pw === 1) { p.R = R0; return; }
-    p.R = Object.assign({}, R0, { speed: R0.speed * sp, jump: R0.jump * jp, thunderJ: R0.thunderJ, power: R0.power * pw, def: R0.def * df });
+    p.R = Object.assign({}, R0, { speed: R0.speed * sp, jump: Math.min(R0.jump * jp, Math.max(R0.jump, R0.top - R0.reach)), thunderJ: R0.thunderJ, power: R0.power * pw, def: R0.def * df });
   }
   const ownClamp = (side, x) => (side < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT));
 
@@ -515,7 +515,7 @@
         if (inp.jp || (inp.sp && !(p.lockT > 0))) { p.state = 'run'; applyInput(g, p, Object.assign({}, inp, { rh: 0, rp: 0 }), dt); return; }
         const b = g.ball;
         const incoming = g.state === 'rally' && (b.x * p.side > 0 || b.vx * p.side > 0) && !(b.lastSide === p.side && (g.touches[k] >= 1 || b.fromServe));
-        if (inp.rh && dir === 0 && incoming) {
+        if (inp.rh && dir === 0 && incoming && g.human[k] === p.role) { // 사람만(CPU는 스스로 움직임 — 둘이 겹치면 제자리에서 떨며 못 움직였음)
           // 누르고 있으면 공 오는 곳으로 자동 이동
           const pr = predict(b, 0.9);
           if (pr.t > 0) steerTo(p, ownClamp(p.side, pr.x - front(p) * 0.42), dt);
@@ -815,7 +815,7 @@
     // 사람이 공격수면 지금 서 있는 자리로(블로킹 직후 네트 앞에 있어도 빈 자리로 올리지 않게)
     const hx = g.human[k] === atk || p.R0.T.pinpoint ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
     aim(b, p.side * (hx + err), Math.min(H.y, ar.reach + ar.jump - 0.06), H.T); // 공격수 타점에 맞춰 토스 높이
-    g.setFor[k] = atk;
+    g.setFor[k] = atk; g.attacker[k] = atk; // 토스 받는 사람 = 공격수(어긋나면 CPU가 제자리에서 떨었음)
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
     ev(g, 'set', b.x, b.y);
   }
@@ -1182,7 +1182,7 @@
     const mine = b.lastSide === side, t = g.touches[k];
     const rescueMe = g.rescueR && g.rescueR[k] === p.role;
     // 공격
-    if (mine && g.attacker[k] === p.role && !rescueMe) {
+    if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
       if (g.setFor[k] !== p.role) { moveTo(side * (HIT[p.role].x + 1.6)); return inp; }
       const ax = attackX(g, p);
       if (p.state === 'run' && ax.t > 0 && ax.t <= tUp + 0.03 + (Math.random() - 0.5) * (1 - level) * 0.15) inp.jp = 1;
