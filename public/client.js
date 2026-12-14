@@ -1046,11 +1046,13 @@
     paused = on && mode !== 'menu';
     $('pauseOv').classList.toggle('on', paused);
     $('pvNote').textContent = paused && mode === 'online' ? '온라인 경기는 멈추지 않고 계속 진행됩니다' : '';
+    $('pvRestart').style.display = mode === 'cpu' ? '' : 'none'; // 혼자 하는 경기만 재시작
     if (paused) { for (const k2 of ['l', 'r', 'kl', 'kr', 'rh', 'rhKey', 'rhBtn', 'jh', 'jhKey', 'jhBtn']) keys[k2] = 0; stickDir = 0; syncDir(); }
   }
   $('quit').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (mode !== 'menu') setPause(!paused); });
   $('pvResume').addEventListener('click', () => setPause(false));
   $('pvMenu').addEventListener('click', () => { setPause(false); toMenu(); });
+  $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); startCpu(cpuOpts); }); // 같은 상대(리그면 같은 경기)로 처음부터
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu') setPause(!paused); });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
@@ -1075,7 +1077,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
