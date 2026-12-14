@@ -467,22 +467,36 @@
       if (p.hitCd > 0) continue;
       const R = ROLES[p.role], k = ti(p.side), f = front(p);
       const mySide = b.x * p.side > -0.25;
-      // 블로킹: 두 손이 네트 위로 넘어감
-      if (p.state === 'air' && p.blocking) {
-        const top = p.y + R.reach + 0.05;
-        const hx = p.x + f * 0.32;
-        if (bounceCircle(b, hx, top - 0.12, 0.2, 0.5, f * 2.5, p.vy) ||
-            bounceCircle(b, hx - f * 0.05, top - 0.42, 0.2, 0.5, f * 2.0, p.vy)) {
-          {
-            // 블로킹은 터치 수에 안 셈
-            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0;
-            g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
-            p.hitCd = 0.3;
-            const kill = b.vx * f > 0;
-            if (kill) b.vy = Math.min(b.vy, -1.5);
-            ev(g, kill ? 'block' : 'soft', b.x, b.y);
-            return;
+      // 블로킹: 손끝~팔뚝(네트 위로 넘어감). 손끝에 스치면 원터치(느려지며 위로), 정면이면 킬 블록
+      if (p.state === 'air' && p.blocking && p.y > 0.15) {
+        const top = p.y + R.reach + 0.05, hx = p.x + f * 0.3;
+        const parts = [[hx, top - 0.1, 0.18, 'tip'], [hx - f * 0.04, top - 0.4, 0.18, 'palm']];
+        for (const [cx0, cy0, r, part] of parts) {
+          const dx = b.x - cx0, dy = b.y - cy0;
+          if (dx * dx + dy * dy >= (r + C.BR) * (r + C.BR)) continue;
+          g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0;
+          g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
+          p.hitCd = 0.35;
+          const sp = Math.hypot(b.vx, b.vy);
+          const r0 = Math.random();
+          const through = b.spiked ? 0.4 : 0.15; // 강타는 손 맞고 뚫림
+          if (r0 < through) {
+            // 블록 터치 후 통과: 조금 느려지고 살짝 위로 꺾임
+            b.vx *= 0.75; b.vy = b.vy * 0.6 + rnd(0.5, 2);
+            b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.01);
+            ev(g, 'soft', b.x, b.y);
+          } else if (r0 < through + (part === 'tip' ? 0.4 : 0.25)) {
+            // 원터치: 공이 느려지고 위로 튀어 우리 코트로 계속 감(수비가 받을 수 있음)
+            b.vx = b.vx * 0.35; b.vy = Math.abs(b.vy) * 0.2 + rnd(2.5, 4.5);
+            b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.01);
+            ev(g, 'soft', b.x, b.y);
+          } else {
+            // 킬 블록: 상대 코트로 떨어뜨림
+            b.x = -p.side * (C.BR + 0.02);
+            b.vx = f * clamp(sp * 0.1, 1.2, 3.2); b.vy = -rnd(1, 3);
+            ev(g, 'block', b.x, b.y);
           }
+          return;
         }
       }
       // 스파이크: 스윙 중에 손 근처
@@ -692,10 +706,11 @@
       const humanAtNet = hp && (hp.state === 'blockCharge' || (hp.state === 'air' && hp.blocking) || Math.abs(hp.x) < C.NEAR_NET + 0.3);
       const blocker = hr === 1 ? -1 : 1;
       if (p.role === blocker && !humanAtNet) {
-        if (p.state === 'blockCharge') { inp.rh = p.charge < 0.12 ? 1 : 0; return inp; }
+        if (p.state === 'blockCharge') { inp.rh = p.charge < 0.06 ? 1 : 0; return inp; }
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
-          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && Math.random() < 0.5 + level * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+          const late = ((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1; // 공마다 타이밍 편차
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
         }
         return inp;
       }
