@@ -743,6 +743,7 @@
 
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -808,6 +809,7 @@
         snapBuf.push(m); if (snapBuf.length > 60) snapBuf.shift();
         // 도착 시각 흔들림(지터)을 재서, 그만큼 늦게 보여 주며 사이를 보간 → 끊김 없이
         const off = nowT - m.tk * TK;
+        if (lastSnapAt) gapCur = Math.max(gapCur, nowT - lastSnapAt); lastSnapAt = nowT;
         offs.push([nowT, off]); while (offs.length && nowT - offs[0][0] > 3000) offs.shift();
         let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
         tBase = mn;
@@ -1047,7 +1049,8 @@
       ctx.fillStyle = '#ffd36b'; ctx.fillText(info, 18, H - 15);
     }
     if (mode === 'online') { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
-      const s2 = `${link} ${Math.round(rtt)}ms`;
+      fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; gapMax = gapCur; gapCur = 0; }
+      const s2 = `${link} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
       ctx.font = '700 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - ctx.measureText(s2).width - 20, H - 26, ctx.measureText(s2).width + 12, 20);
       ctx.fillStyle = link === '직접' ? '#7dffa0' : '#ffd36b'; ctx.fillText(s2, W - 14, H - 11);
