@@ -266,21 +266,29 @@
     const so = document.createElement('source'); so.src = src; so.type = 'audio/mpeg'; bgm.appendChild(so);
   }
   document.body.appendChild(bgm);
-  let unlocked = false;
+  // 브라우저는 사용자가 화면을 건드리기 전엔 소리 재생을 막을 수 있음: 바로 시도하고, 막히면 첫 터치·클릭·키 입력 때 재생
+  let blocked = false, focused = true;
   function updateBgm() {
     const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
-    if (inMenu && S.sound && unlocked && !document.hidden && document.hasFocus()) { if (bgm.paused) bgm.play().catch(() => {}); } // 앱을 나가면(홈 화면) 멈춤
-    else if (!bgm.paused) bgm.pause();
+    if (inMenu && S.sound && !blocked && !document.hidden && focused) {
+      if (bgm.paused) bgm.play().then(() => { tapHint(false); }).catch((e) => { if (e && e.name === 'NotAllowedError') { blocked = true; tapHint(true); } });
+    } else if (!bgm.paused) bgm.pause(); // 앱을 나가면(홈 화면) 멈춤
   }
-  // 아이폰은 화면을 한 번 터치해야 소리가 나므로 첫 터치 때 시작
-  addEventListener('pointerdown', () => { unlocked = true; updateBgm(); }, { passive: true });
+  const hint = document.createElement('div');
+  hint.textContent = '화면을 누르면 음악이 나옵니다';
+  hint.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:rgba(0,0,0,.6);color:#fff;font:700 12px sans-serif;padding:6px 12px;border-radius:99px;pointer-events:none;display:none';
+  document.body.appendChild(hint);
+  function tapHint(v) { hint.style.display = v && S.sound ? '' : 'none'; }
+  const unlock = () => { if (!blocked) return; blocked = false; updateBgm(); };
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true, capture: true });
   setInterval(updateBgm, 400);
-  const off = () => { bgm.pause(); VB.suspendAudio && VB.suspendAudio(true); };
-  const on = () => { VB.suspendAudio && VB.suspendAudio(false); updateBgm(); };
+  const off = () => { focused = false; bgm.pause(); VB.suspendAudio && VB.suspendAudio(true); };
+  const on = () => { focused = true; VB.suspendAudio && VB.suspendAudio(false); updateBgm(); };
   document.addEventListener('visibilitychange', () => (document.hidden ? off() : on()));
   addEventListener('pagehide', off); addEventListener('blur', off); addEventListener('focus', on); addEventListener('pageshow', on);
   VB.applyOptions && VB.applyOptions();
   go('home');
+  updateBgm();
 
   // ---------- 계정 (Supabase) ----------
   // 로그인하면 저장 데이터를 spike_saves 표에 올리고, 다른 기기에서도 불러온다.
