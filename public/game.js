@@ -429,6 +429,7 @@
       // 스태미나 부족 → 넘어지며 수비 실패
       let pf = 0.75 * Math.pow(1 - st / 100, 2);
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
+      if (p.state === 'slide' || p.state === 'down') pf = 0; // 슬라이딩으로 받으면 수비 실패 없음
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       g.tstam[k] = Math.max(0, st - (incomingSpike ? 40 : incomingServe ? 20 : 10));
       if (Math.random() < pf) {
