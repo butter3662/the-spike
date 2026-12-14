@@ -135,24 +135,33 @@
       `<div class="stats">${st('speed', '속도')}${st('jump', '점프')}${st('power', '파워')}${st('reach', '키')}</div><div class="pn">${ch.name}</div></div>`;
   }
   function renderTeam() {
-    $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">')).join('');
+    $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + (r === pick ? ' pick' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">')).join('');
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(c.grade);
-    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, S.lineup.includes(c.id) ? 'sel' : '')).join('');
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (pick >= 0 ? (c.role === pick ? ' can' : ' dim') : ''))).join('');
+    $('tmHint').textContent = pick >= 0 ? `${RK[pick]} 자리에 넣을 선수를 고르세요 (다시 누르면 취소)` : '';
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id), slot = el.dataset.slot;
       VB.drawPortrait(el.querySelector('canvas'), id, { pose: slot === undefined ? 'ready' : 'ready', team: 0 });
     });
   }
+  // 왼쪽 자리를 누르면 교체 모드: 같은 포지션 선수만 밝게, 누르면 그 자리에 들어감
   $('tmSlots').addEventListener('click', (e) => {
     const el = e.target.closest('.pc'); if (!el) return;
     const r = Number(el.dataset.slot);
-    openChar(Number(el.dataset.id));
+    pick = pick === r ? -1 : r;
+    if (pick >= 0 && filt >= 0 && filt !== pick) filt = -1;
+    renderTeam();
   });
   $('tmGrid').addEventListener('click', (e) => {
     const el = e.target.closest('.pc'); if (!el) return;
-    openChar(Number(el.dataset.id));
+    const id = Number(el.dataset.id);
+    if (pick >= 0) {
+      if (V.CHARS[id].role !== pick) return; // 어두운 선수는 못 고름
+      S.lineup[pick] = id; pick = -1; save(); renderTeam(); renderTop && renderTop(); return;
+    }
+    openChar(id);
   });
   document.querySelectorAll('.tm-filter button').forEach((b) => b.addEventListener('click', () => { filt = Number(b.dataset.f); renderTeam(); }));
 
@@ -253,6 +262,7 @@
   }
   // 탭 이동
   function go(tab) {
+    if (tab !== 'team') pick = -1; // 교체 모드 해제
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));

@@ -292,6 +292,11 @@
   .pv-box p:empty { display: none; }
   .pv-box button { padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.1); color: #fff; font-weight: 800; font-size: 15px; }
   .pv-box button.pv-ok { background: linear-gradient(#ffb84d, #f08a24); border-color: #ffc46b; color: #2a1606; }
+  .tm-hint { display: block; font-size: 12px; font-style: normal; font-weight: 800; color: #ffd36a; min-height: 0; }
+  .pc { transition: filter .15s, transform .15s; cursor: pointer; }
+  .pc.pick { border-color: #ffd36a; box-shadow: 0 0 0 3px rgba(255,211,106,.5), 0 6px 16px rgba(0,0,0,.3); }
+  .pc.dim { filter: brightness(.32) saturate(.4); cursor: default; }
+  .pc.can:hover { transform: translateY(-3px); }
 </style>
 </head>
 <body>
@@ -359,7 +364,7 @@
 
  <section class="lb-page" id="pg-team">
   <div class="tm-left">
-   <div class="tm-title">내 팀 <small>주전(조작할 선수)은 윙스파이커·미들블로커 중에서 눌러서 고르기</small></div>
+   <div class="tm-title">내 팀 <small>자리를 누르면 같은 포지션 선수로 교체 · 주전(조작할 선수)은 선수 상세에서</small><span id="tmHint" class="tm-hint"></span></div>
    <div class="tm-slots" id="tmSlots"></div>
   </div>
   <div class="tm-right">
@@ -381,7 +386,7 @@
    <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.4.3</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.4.4</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
