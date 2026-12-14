@@ -1057,7 +1057,9 @@
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.target.tagName !== 'INPUT' && !(e.target.closest && e.target.closest('.card')))) e.preventDefault(); }, { passive: false }); // 메뉴 카드는 스크롤 가능
+  // 확대·화면 끌림은 막되, 메뉴의 스크롤 되는 칸(설정·선수 목록·미션·리그·픽업 등)은 손가락으로 넘길 수 있게
+  const SCROLLERS = '.card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.target.tagName !== 'INPUT' && !(e.target.closest && e.target.closest(SCROLLERS)))) e.preventDefault(); }, { passive: false });
   let lastTap = 0;
   document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTap < 350 && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') e.preventDefault(); lastTap = n; }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
@@ -1077,7 +1079,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
