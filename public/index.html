@@ -21,9 +21,8 @@
   #stick { left: max(4vw, env(safe-area-inset-left)); bottom: max(5vh, env(safe-area-inset-bottom)); width: 30vh; height: 16vh; min-width: 170px; min-height: 90px; border-radius: 999px; background: rgba(60,30,10,.45); border: 2px solid rgba(255,255,255,.35); }
   #knob { position: absolute; top: 50%; left: 50%; width: 13vh; height: 13vh; min-width: 72px; min-height: 72px; margin: 0; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(255,255,255,.08); pointer-events: none; }
   #btns { right: max(3vw, env(safe-area-inset-right)); bottom: max(4vh, env(safe-area-inset-bottom)); display: flex; gap: 2vh; }
-  .btn { width: 19vh; height: 19vh; min-width: 84px; min-height: 84px; border-radius: 50%; background: rgba(70,35,12,.55); border: 2px solid rgba(255,255,255,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: max(14px, 2.6vh); font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
-  .btn .ic { font-size: max(24px, 5vh); line-height: 1.1; }
-  .btn.on { background: rgba(255,210,60,.45); border-color: #ffe27a; }
+  .btn { width: 19vh; height: 19vh; min-width: 84px; min-height: 84px; border-radius: 50%; background: rgba(70,35,12,.55); border: 2px solid rgba(255,255,255,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: max(16px, 3.2vh); font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; }
+    .btn.on { background: rgba(255,210,60,.45); border-color: #ffe27a; }
   .btn.alt { border-color: #ff7ad1; box-shadow: 0 0 12px #ff4fb8; }
   #hint { left: 50%; bottom: 2vh; transform: translateX(-50%); font-size: 12px; opacity: .6; pointer-events: none; white-space: nowrap; }
   #menu, #over, #rotate { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(20,10,4,.86); }
@@ -49,11 +48,11 @@
 
 <div id="stick" class="ui"><div id="knob"></div></div>
 <div id="btns" class="ui">
-  <div class="btn" id="bSlide"><div class="ic">🤸</div><div class="lb">슬라이드</div></div>
-  <div class="btn" id="bRecv"><div class="ic">🙌</div><div class="lb">리시브</div></div>
-  <div class="btn" id="bJump"><div class="ic">⤴</div><div class="lb">점프</div></div>
+  <div class="btn" id="bSlide"><div class="lb">슬라이드</div></div>
+  <div class="btn" id="bRecv"><div class="lb">리시브</div></div>
+  <div class="btn" id="bJump"><div class="lb">점프</div></div>
 </div>
-<div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크</div>
+<div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
   <div class="card">
@@ -76,7 +75,7 @@
       윙스파이커(빠름·강한 스파이크) → 세터(자동 토스) → 미들블로커(큰 키·넓은 블로킹)<br>
       서브: 맨 뒤 선수부터, 서브권을 가져오면 네트 앞 선수가 다음 서버<br>팀 스태미나(점수판 아래): 리시브할 때마다 줄고, 낮으면 리시브가 흔들림 · 슬라이드·블로킹은 소모 없음
     </div>
-    <div class="keys">키보드: ←/→(A/D) 이동 · J 슬라이드 · K 리시브(누르고 있으면 자동 리시브 · 네트 앞에선 블로킹: 누르고 있다 떼기) · L/스페이스 점프 → 공중에서 한 번 더 누르면 스파이크, J는 페인트<br>스파이크 서브: 토스 → 공이 떨어질 때 점프 → 공중에서 서브 · 리시브/스파이크는 타이밍에 따라 PERFECT/GOOD/BAD<br>스파이크 때 방향키: 네트 쪽 = 짧게, 반대쪽 = 길게</div>
+    <div class="keys">키보드: ←/→(A/D) 이동 · J 슬라이드 · K 리시브(누르고 있으면 자동 리시브 · 네트 앞에선 블로킹: 누르고 있다 떼기) · L/스페이스 점프 → 공중에서 한 번 더 누르면 스파이크, 공중에서 K는 페인트<br>스파이크 서브: 토스 → 공이 떨어질 때 점프 → 공중에서 서브 · 리시브/스파이크는 타이밍에 따라 PERFECT/GOOD/BAD<br>스파이크 때 방향키: 네트 쪽 = 짧게, 반대쪽 = 길게</div>
   </div>
 </div>
 

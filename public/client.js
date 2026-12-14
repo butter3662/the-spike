@@ -830,19 +830,14 @@
     const recvL = serving ? '리시브' : (p[2] === 'blockCharge' || (near && p[2] === 'run')) ? '블로킹' : '리시브';
     const inAir = p[2] === 'air' && !p[3] && !p[7];
     const jumpL = serving ? (v.sst === 0 ? '토스' : inAir ? '서브' : '점프') : inAir ? '스파이크' : '점프';
-    const slideL = (!serving && inAir) ? '페인트' : '슬라이드';
-    const key = recvL + jumpL + slideL;
+    const recvL2 = (!serving && inAir) ? '페인트' : recvL;
+    const key = recvL2 + jumpL;
     if (key === lastLabels) return;
     lastLabels = key;
-    $('bRecv').querySelector('.lb').textContent = recvL;
-    $('bRecv').querySelector('.ic').textContent = recvL === '블로킹' ? '✋' : '🙌';
-    $('bRecv').classList.toggle('alt', recvL === '블로킹');
+    $('bRecv').querySelector('.lb').textContent = recvL2;
+    $('bRecv').classList.toggle('alt', recvL2 !== '리시브');
     $('bJump').querySelector('.lb').textContent = jumpL;
-    $('bJump').querySelector('.ic').textContent = jumpL === '스파이크' ? '💥' : jumpL === '서브' ? '💥' : jumpL === '토스' ? '🏐' : '⤴';
     $('bJump').classList.toggle('alt', jumpL === '스파이크' || jumpL === '서브');
-    $('bSlide').querySelector('.lb').textContent = slideL;
-    $('bSlide').querySelector('.ic').textContent = slideL === '페인트' ? '🤏' : '🤸';
-    $('bSlide').classList.toggle('alt', slideL === '페인트');
   }
 
   // ---------- 렌더 ----------

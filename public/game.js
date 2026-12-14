@@ -256,7 +256,7 @@
         if (!inp.rh) { jump(p, 0.75 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
         break;
       case 'air':
-        if ((inp.jp || inp.sp) && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = !inp.jp && !!inp.sp; }
+        if ((inp.jp || inp.rp) && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = !inp.jp && !!inp.rp; }
         break;
     }
   }
@@ -645,7 +645,7 @@
       const la = 0.1, err = (1 - level) * 0.5;
       const d = Math.hypot(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
       if (d < 0.3 + err * Math.random()) {
-        if (g.state === 'rally' && Math.random() < 0.15) inp.sp = 1; else inp.jp = 1;
+        if (g.state === 'rally' && Math.random() < 0.15) inp.rp = 1; else inp.jp = 1;
         const r = Math.random();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
       }
