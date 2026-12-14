@@ -222,7 +222,7 @@
         const near = Math.abs(p.x) < C.NEAR_NET;
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
         if (inp.jp && g.human[k] === p.role && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
-          p.quickReq = !p.quickReq; break;
+          jump(p, 1); p.quickReq = true; break; // 미리 뛰면 세터가 정점에 맞춰 속공 토스
         }
         if (inp.jp) {
           jump(p, 1);
@@ -401,12 +401,13 @@
     const b = g.ball, k = ti(p.side);
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
     const hr = g.human[k], hp = hr >= 0 ? P(g, p.side, hr) : null;
-    if (hp && hp.quickReq && hp !== p && hp.state === 'run') {
+    const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
+    if (hp && hp.quickReq && hp !== p && tA > 0.12) {
       hp.quickReq = false;
-      const R = ROLES[hr], tUp = jumpV(R.jump) / C.G;
-      jump(hp, 1, 0); hp.vx = 0;
+      const R = ROLES[hr];
+      const apexY = hp.y + hp.vy * tA - 0.5 * C.G * tA * tA;
       g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
-      aim(b, hp.x + front(hp) * 0.22, R.reach + R.jump + 0.03, Math.max(0.3, tUp * 0.97));
+      aim(b, hp.x + hp.vx * tA + front(hp) * 0.22, apexY + R.reach + 0.03, tA);
       if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.3; }
       ev(g, 'quick', b.x, b.y);
       return;

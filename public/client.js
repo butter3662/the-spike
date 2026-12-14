@@ -196,25 +196,26 @@
   }
 
   function drawNetSide() {
-    const x = SX(0), w = s * 0.07;
-    // 그물 띠
-    const top = SY(C.NET_H), low = SY(C.NET_LOW);
-    ctx.fillStyle = 'rgba(20,22,40,.82)'; ctx.fillRect(x - w, top, w * 2, low - top);
+    // 그물: 먼 쪽 위 ~ 가까운 쪽 아래까지 곧은 세로 띠(원작처럼 옆에서 본 모습)
+    const x = cx - camX * s, w = Math.max(3, s * 0.06);
+    const top = SY(C.NET_H, -4.6), low = SY(C.NET_LOW, 4.6);
+    ctx.fillStyle = 'rgba(18,20,36,.8)'; ctx.fillRect(x - w, top, w * 2, low - top);
     ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
     for (let yy = top; yy < low; yy += Math.max(3, s * 0.07)) { ctx.beginPath(); ctx.moveTo(x - w, yy); ctx.lineTo(x + w, yy); ctx.stroke(); }
-    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - w * 1.15, top - s * 0.035, w * 2.3, s * 0.07);
-    // 기둥
-    const pw = s * 0.06;
-    ctx.fillStyle = '#a7adb8'; ctx.fillRect(x - pw * 0.5, SY(C.NET_H + 0.2), pw, SY(1.2) - SY(C.NET_H + 0.2));
-    const pg = ctx.createLinearGradient(x - pw * 1.6, 0, x + pw * 1.6, 0);
-    pg.addColorStop(0, '#1c4096'); pg.addColorStop(0.45, '#5b8ff0'); pg.addColorStop(1, '#183a86');
-    ctx.fillStyle = pg; ctx.fillRect(x - pw * 1.6, SY(1.2), pw * 3.2, SY(0) - SY(1.2) + s * 0.25);
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, SY(0) + s * 0.25, pw * 2.4, pw * 0.6, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - w * 1.15, top - s * 0.03, w * 2.3, s * 0.06);
     // 안테나
-    for (let i = 0; i < 8; i++) {
-      ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b';
-      ctx.fillRect(x - s * 0.012, SY(C.NET_H + 0.1 * (i + 1)), s * 0.024, s * 0.1);
-    }
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b'; ctx.fillRect(x - s * 0.012, SY(C.NET_H + 0.1 * (i + 1), -4.6), s * 0.024, s * 0.1); }
+  }
+  // 앞쪽 기둥(선수보다 앞에 그림)
+  function drawNetPole() {
+    const x = cx - camX * s, z = 4.9, k = kz(z), pw = s * 0.08 * k;
+    const top = SY(C.NET_H + 0.15, z), bot = SY(0, z);
+    ctx.fillStyle = '#a7adb8'; ctx.fillRect(x - pw * 0.45, top, pw * 0.9, bot - top);
+    const pg = ctx.createLinearGradient(x - pw * 1.5, 0, x + pw * 1.5, 0);
+    pg.addColorStop(0, '#1c4096'); pg.addColorStop(0.45, '#5b8ff0'); pg.addColorStop(1, '#183a86');
+    ctx.fillStyle = pg; ctx.fillRect(x - pw * 1.5, SY(1.4, z), pw * 3, bot - SY(1.4, z));
+    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - pw * 1.2, top - 2, pw * 2.4, s * 0.05);
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, bot, pw * 2.2, pw * 0.5, 0, 0, TAU); ctx.fill();
   }
 
   // ---------- 선수 그리기 ----------
@@ -623,7 +624,7 @@
         burst(x, y, q === 'PERFECT' ? '#ff4fb8' : '#ffffff', q === 'PERFECT' ? 26 : 14, q === 'PERFECT' ? 6 : 3.5);
         popup(q, x, y + 0.6, q === 'PERFECT' ? '#ff6fd0' : QCOL[q], q === 'PERFECT' || q === 'GREAT');
         shake = q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.75 : q === 'GOOD' ? 0.5 : 0.15;
-        if (q === 'PERFECT' || q === 'GREAT') { zoomK = q === 'PERFECT' ? 1.28 : 1.15; tilt = (Math.random() < 0.5 ? -1 : 1) * (q === 'PERFECT' ? 0.07 : 0.04); }
+        if (q === 'PERFECT') { zoomK = 1.1; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.03; }
         thud(140, 0.22, 0.5, 1800);
       } else if (type === 'feint') {
         burst(x, y, '#9fe8ff', 8, 1.5); popup('FEINT', x, y + 0.6, '#9fe8ff'); thud(300, 0.08, 0.25, 1500);
@@ -635,7 +636,7 @@
       else if (type === 'quick') { thud(380, 0.07, 0.25, 1500); popup('QUICK!', x, y + 0.5, '#ffe14d'); }
       else if (type === 'serve') {
         burst(x, y, '#ffffff', 10, 3); popup('SERVE ' + q, x, y + 0.6, QCOL[q]); thud(180, 0.16, 0.4, 1400);
-        if (q === 'PERFECT') { zoomK = 1.18; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.05; shake = 0.6; }
+        if (q === 'PERFECT') { shake = 0.5; }
       } else if (type === 'toss') { thud(400, 0.05, 0.12); }
       else if (type === 'block') { burst(x, y, '#7fd3ff', 22, 4.5); popup('BLOCK!', x, y + 0.5, '#7fd3ff', true); shake = 0.8; thud(110, 0.25, 0.55, 700); }
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 8, 2); popup('원터치', x, y + 0.5, '#bfe8ff'); thud(200, 0.1, 0.3, 900); }
@@ -863,10 +864,10 @@
     // 카메라: 공을 바짝 따라감(서브 땐 서버 쪽), 스파이크 때 확대·기울임
     const halfView = W / (2 * s);
     const lim = Math.max(0, 12.5 - halfView);
-    let focus = v.b[0] + (v.b[3] || 0) * 0.12;
+    let focus = v.b[0];
     if (v.st === 'serve' && v.srv >= 0) focus = v.p[v.srv][0] * 0.8;
-    const tgt = clamp(focus * mir() * 0.9, -lim, lim);
-    camX += (tgt - camX) * (1 - Math.exp(-dt * 5));
+    const tgt = clamp(focus * mir() * 0.7, -lim, lim);
+    camX += (tgt - camX) * (1 - Math.exp(-dt * 2.5));
     shake = Math.max(0, shake - dt * 2.2);
     zoomK += (1 - zoomK) * (1 - Math.exp(-dt * 3)); tilt += (0 - tilt) * (1 - Math.exp(-dt * 3));
     ctx.save();
@@ -899,6 +900,7 @@
       }
     }
     drawBall(v.b[0], v.b[1], v.b[2], dt);
+    drawNetPole();
     drawEffects(dt);
     ctx.restore();
     drawHud(v);
