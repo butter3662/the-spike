@@ -24,9 +24,9 @@
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
   // speed 최고 속도(m/s), acc 가속(m/s²), jump 점프 높이(m), reach 선 채로 손 끝 높이(m), h 키(m)
   const ROLES = [
-    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.9, reach: 1.75, h: 1.35, power: 1.12, home: 6.0 },
-    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.85, reach: 1.88, h: 1.45, power: 1.0, home: 2.6 },
-    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 1.25, reach: 1.7, h: 1.3, power: 0.8, home: 1.6 },
+    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 10000, jump: 1.9, reach: 1.75, h: 1.35, power: 1.12, home: 6.0 },
+    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 10000, jump: 1.85, reach: 1.88, h: 1.45, power: 1.0, home: 2.6 },
+    { key: 'S', label: '세터', speed: 6.8, acc: 10000, jump: 1.25, reach: 1.7, h: 1.3, power: 0.8, home: 1.6 },
   ];
   const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
@@ -211,8 +211,8 @@
   // 목표 x로 감속까지 고려해 이동(넘어가지 않게)
   function steerTo(p, tx, dt, sp) {
     const R = ROLES[p.role], dx = tx - p.x;
-    const v = sgn(dx) * Math.min(sp || R.speed, Math.sqrt(2 * R.acc * 0.85 * Math.abs(dx)));
-    accelTo(p, Math.abs(dx) < 0.03 ? 0 : v, R.acc, dt);
+    const v = sgn(dx) * Math.min(sp || R.speed, Math.abs(dx) / Math.max(dt, 1e-3)); // 가속 없이 바로 속도, 목표에서 딱 멈춤
+    accelTo(p, Math.abs(dx) < 0.01 ? 0 : v, R.acc, dt);
   }
   // 토스가 올라간 공격수의 최적 타점 x
   function attackX(g, p) {
@@ -758,7 +758,7 @@
     const inp = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
     const moveTo = (tx, tol) => {
       const dx = tx - p.x, brake = (p.vx * p.vx) / (2 * R.acc) * (Math.sign(p.vx) === Math.sign(dx) ? 1 : 0);
-      if (Math.abs(dx) <= (tol || 0.1) + brake) return;
+      if (Math.abs(dx) <= Math.max(tol || 0.1, R.speed * C.SPEED / 60) + brake) return; // 한 틱 이동거리 안이면 멈춤(떨림 방지)
       if (dx > 0) inp.r = 1; else inp.l = 1;
     };
     const tUp = jumpV(R.jump) / C.G;
