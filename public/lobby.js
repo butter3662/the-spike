@@ -274,11 +274,7 @@
       if (bgm.paused) bgm.play().then(() => { tapHint(false); }).catch((e) => { if (e && e.name === 'NotAllowedError') { blocked = true; tapHint(true); } });
     } else if (!bgm.paused) bgm.pause(); // 앱을 나가면(홈 화면) 멈춤
   }
-  const hint = document.createElement('div');
-  hint.textContent = '화면을 누르면 음악이 나옵니다';
-  hint.style.cssText = 'position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:rgba(0,0,0,.6);color:#fff;font:700 12px sans-serif;padding:6px 12px;border-radius:99px;pointer-events:none;display:none';
-  document.body.appendChild(hint);
-  function tapHint(v) { hint.style.display = v && S.sound ? '' : 'none'; }
+  function tapHint() {}
   const unlock = () => { if (!blocked) return; blocked = false; updateBgm(); };
   for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true, capture: true });
   setInterval(updateBgm, 400);

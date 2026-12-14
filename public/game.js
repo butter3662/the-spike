@@ -166,7 +166,7 @@
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, quickReq: false });
     }
-    g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
+    g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false });
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
@@ -284,6 +284,7 @@
       if (r === g.human[k]) continue;
       const q = P(g, side, r);
       if (g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
+      if (g.tmask && (g.tmask[k] >> r) & 1 && r !== g.attacker[k]) continue; // 이미 만진 CPU는 다시 받지 않음(공격수 제외)
       if (t === 2 && r === g.setFor[k]) continue;     // 토스 받은 공격수는 공격
       if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land' && q.state !== 'slide') continue;
       const d = Math.abs(q.x - pr.x) - (r === g.rescueR?.[k] ? 0.8 : 0) + (r === 2 && t === 0 ? 2.8 : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이
@@ -300,8 +301,9 @@
   // 목표 x로 감속까지 고려해 이동(넘어가지 않게)
   function steerTo(p, tx, dt, sp) {
     const R = p.R, dx = tx - p.x;
-    const v = sgn(dx) * Math.min(sp || R.speed, Math.abs(dx) / Math.max(dt, 1e-3)); // 가속 없이 바로 속도, 목표에서 딱 멈춤
-    accelTo(p, Math.abs(dx) < 0.01 ? 0 : v, R.acc, dt);
+    // 가속 없이 바로 속도. 목표 근처(6 cm)에선 멈추고, 가까우면 천천히(목표가 조금씩 흔들려도 발을 동동 구르지 않게)
+    const v = Math.abs(dx) < 0.06 ? 0 : sgn(dx) * Math.min(sp || R.speed, Math.abs(dx) * 6);
+    accelTo(p, v, R.acc, dt);
   }
   // 토스가 올라간 공격수의 최적 타점 x
   function attackX(g, p) {
@@ -486,7 +488,7 @@
     }
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true; b.seq = (b.seq || 0) + 1;
     b.noSlide = !!p.thunderFull && b.y > 4.0; // 번개 점프(구역 안)로 뜬 서브만 // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
-    g.touches = [0, 0];
+    g.touches = [0, 0]; g.tmask = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
   }
@@ -539,10 +541,11 @@
   // ---------- 공 접촉 ----------
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
-    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; }
+    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; }
     const pi = g.players.indexOf(p);
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi;
+    g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
     g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false;
@@ -713,6 +716,8 @@
       if (b.noSlide && (p.state === 'slide' || p.state === 'down')) continue; // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
       // CPU는 같은 사람이 연속으로 공을 건드리지 않음(사람은 그대로 두고 더블 컨택 반칙)
       if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1 && g.human[k] !== p.role) continue;
+      // CPU는 이번 차례에 이미 만진 공을 다시 받지 않음(공격수가 때리는 것만 예외)
+      if (b.lastSide === p.side && g.tmask && (g.tmask[ti(p.side)] >> p.role) & 1 && g.human[k] !== p.role && !(g.setFor[k] === p.role && p.state === 'air')) continue;
       if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
       const mySide = b.x * p.side > -0.25;
       // 블로킹: 손끝~팔뚝(네트 위로 넘어감). 손끝에 스치면 원터치(느려지며 위로), 정면이면 킬 블록
@@ -724,7 +729,7 @@
         const ddx = b.x - sx, ddy = b.y - sy, rr = 0.17 * p.R.wallMul + C.BR; // 특성: 철벽
         if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side) {
           const part = segT < 0.35 ? 'tip' : 'palm';
-          g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
+          g.touches = [0, 0]; g.tmask = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
           b.fromBlock = true; b.feint = false;
           p.hitCd = 0.35;
@@ -836,7 +841,7 @@
       }
       if (scoring && (px < 0) !== (b.x < 0)) {
         if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
-        g.touches = [0, 0]; g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
+        g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
         for (const q of g.players) q.quickReq = false;
         g.slid = [false, false]; // 공이 넘어올 때마다 슬라이딩 기록 초기화
         g.tstam = g.tstam.map((v) => Math.min(100, v + 1.5));
