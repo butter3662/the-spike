@@ -1025,16 +1025,18 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
   // 게임 나가기
-  // 나가기: 한 번 누르면 확인 문구, 3초 안에 한 번 더 누르면 메뉴로(팝업 없이)
-  let quitArm = 0;
-  $('quit').addEventListener('pointerdown', (e) => {
-    e.preventDefault(); e.stopPropagation();
-    if (mode === 'menu') return;
-    const now2 = performance.now();
-    if (now2 - quitArm < 3000) { quitArm = 0; $('quit').querySelector('.qt').textContent = '나가기'; toMenu(); return; }
-    quitArm = now2; $('quit').querySelector('.qt').textContent = '한 번 더 누르면 나가기';
-    setTimeout(() => { if (performance.now() - quitArm >= 2900) $('quit').querySelector('.qt').textContent = '나가기'; }, 3000);
-  });
+  // 일시정지: 버튼을 누르면 경기가 멈추고 재개 / 메뉴로 돌아가기 (온라인은 상대가 있어 멈출 수 없음)
+  let paused = false;
+  function setPause(on) {
+    paused = on && mode !== 'menu';
+    $('pauseOv').classList.toggle('on', paused);
+    $('pvNote').textContent = paused && mode === 'online' ? '온라인 경기는 멈추지 않고 계속 진행됩니다' : '';
+    if (paused) { for (const k2 of ['l', 'r', 'kl', 'kr', 'rh', 'rhKey', 'rhBtn', 'jh', 'jhKey', 'jhBtn']) keys[k2] = 0; stickDir = 0; syncDir(); }
+  }
+  $('quit').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (mode !== 'menu') setPause(!paused); });
+  $('pvResume').addEventListener('click', () => setPause(false));
+  $('pvMenu').addEventListener('click', () => { setPause(false); toMenu(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu') setPause(!paused); });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
@@ -1058,7 +1060,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1512,7 +1514,8 @@
   const demo = V.createGame({ teamNames: ['', ''], human: [-1, -1] });
   function frame(now) {
     const el = Math.min(0.1, (now - last) / 1000); last = now;
-    if (mode === 'cpu' && game) {
+    if (mode === 'cpu' && game && paused) { acc = 0; }
+    else if (mode === 'cpu' && game) {
       acc += el;
       while (acc >= DT) { V.step(game, [takeLocalInput(), null], DT); handleEvents(game.events); acc -= DT; prevView = view; view = V.snapshot(game); }
     } else if (mode === 'menu') {

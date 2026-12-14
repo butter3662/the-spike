@@ -285,6 +285,13 @@
   .acct-b { display: flex; gap: 8px; } .acct-b button { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.1); color: #fff; font-weight: 800; font-size: 14px; }
   .acct-b button.ok { background: linear-gradient(#ffb84d, #f08a24); border-color: #ffc46b; color: #2a1606; }
   .tester-tag { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #ffb43a; color: #2a1a06; font-size: 11px; font-weight: 900; margin-left: 4px; }
+  #pauseOv { position: absolute; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(6,8,20,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  #pauseOv.on { display: flex; }
+  .pv-box { min-width: 260px; padding: 22px 26px; border-radius: 18px; background: #161a30; border: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 10px; text-align: center; color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+  .pv-box h2 { margin: 0 0 2px; font-size: 20px; font-style: italic; } .pv-box p { margin: 0 0 6px; font-size: 12px; opacity: .7; }
+  .pv-box p:empty { display: none; }
+  .pv-box button { padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.1); color: #fff; font-weight: 800; font-size: 15px; }
+  .pv-box button.pv-ok { background: linear-gradient(#ffb84d, #f08a24); border-color: #ffc46b; color: #2a1606; }
 </style>
 </head>
 <body>
@@ -298,7 +305,8 @@
   <div class="btn" id="bRecv"><svg class="ic" viewBox="0 0 48 40"><circle cx="24" cy="7" r="4"/><path d="M24 11 L23 24 M23 15 L15 24 L22 26 M23 15 L31 24 L26 26 M23 24 L16 31 L18 38 M23 24 L31 31 L29 38"/></svg><div class="lb">리시브</div></div>
   <div class="btn" id="bJump"><svg class="ic" viewBox="0 0 48 44"><circle cx="22" cy="8" r="4"/><path d="M22 12 L24 25 M23 16 L33 5 M23 16 L13 13 M24 25 L18 32 L22 40 M24 25 L32 30 L30 38"/></svg><div class="lb">점프</div></div>
 </div>
-<button id="quit" class="ui"><span class="qt">나가기</span></button>
+<button id="quit" class="ui"><span class="qt">일시정지</span></button>
+<div id="pauseOv"><div class="pv-box"><h2>일시정지</h2><p id="pvNote"></p><button id="pvResume" class="pv-ok">재개</button><button id="pvMenu">메뉴로 돌아가기</button></div></div>
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
@@ -373,7 +381,7 @@
    <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.4.2</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.4.3</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
