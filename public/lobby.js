@@ -189,12 +189,12 @@
     thunder: () => `현재: 게이지 위치에 따라 손끝 높이 ${V.TH_BOT} ~ ${V.TH_TOP} m (번개 구역 ${V.TH_TOP} m)`,
   };
   function btText(id, lv) {
-    if (lv <= 0) return '<div style="opacity:.6">돌파 전</div>';
+    if (lv <= 0) return '<div style="opacity:.6">돌파 전 기본 능력치</div>';
     const ch = V.CHARS[id], a = statNums(id, 0), b = statNums(id, lv), R = V.charStats(id, lv);
     const NM = { atk: '공격력', def: '수비력', spd: '스피드', jmp: '점프력' };
     const lines = Object.keys(NM).filter((k) => b[k] !== a[k]).map((k) => `${NM[k]} +${b[k] - a[k]}`);
     const tn = ch.trait && TRAIT_NOW[ch.trait.id];
-    return `[능력치]<br>${lines.join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>${tn(R).replace('현재: ', '')}` : '');
+    return `[스테이터스]<br>${lines.map((x) => '&nbsp;' + x).join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>&nbsp;${tn(R).replace('현재: ', '')}` : '');
   }
   function openChar(id) { chId = id; chTab = 'grow'; go('char'); }
   function renderChar() {
@@ -202,29 +202,35 @@
     $('chArtBox').className = 'ch-art r' + ch.role;
     $('chNum').textContent = ch.num;
     $('chGrade').textContent = ch.grade;
-    $('chGrade').className = 'grade g' + ch.grade[0];
+    $('chRing').className = 'ch-ring g' + ch.grade[0];
+    $('chRingArc').style.strokeDasharray = `${127 * lv / V.BT_MAX} 170`; // 돌파 진행(270도 고리)
+    $('chBtTag').textContent = lv >= V.BT_MAX ? 'MAX' : `돌파 ${lv}`;
     $('chName').textContent = ch.name;
     $('chSub').textContent = `${RN[ch.role]} / ${ch.cm} cm / ${ch.pers} / 돌파 ${lv}`;
     const inTeam = S.lineup[ch.role] === chId;
-    $('chJoin').textContent = inTeam ? '내 팀 선수' : !owns(chId) ? '미보유 (상점 › 선수 픽업)' : `${V.CHARS[S.lineup[ch.role]].name} 대신 넣기`; $('chJoin').disabled = inTeam || !owns(chId); $('chJoin').classList.toggle('on', inTeam);
+    $('chJoin').querySelector('span').textContent = inTeam ? '내 팀' : !owns(chId) ? '미보유' : '교체'; $('chJoin').disabled = inTeam || !owns(chId); $('chJoin').classList.toggle('on', inTeam);
     const isMain = inTeam && S.main === ch.role;
     // 내 팀에 넣기 = 같은 포지션 자리 교체 / 주전으로 = 이미 내 팀인 선수를 조작할 선수로(세터는 조작 불가라 없음)
     $('chMain').style.display = ch.role === 2 || !inTeam ? 'none' : '';
-    $('chMain').textContent = isMain ? '조작 중인 주전' : '이 선수를 조작하기'; $('chMain').disabled = isMain; $('chMain').classList.toggle('on', isMain);
+    $('chMain').querySelector('span').textContent = isMain ? '주전' : '주전으로'; $('chMain').disabled = isMain; $('chMain').classList.toggle('on', isMain);
     $('chJoin').title = inTeam ? '' : `지금 ${RN[ch.role]} 자리의 ${V.CHARS[S.lineup[ch.role]].name} 대신 들어갑니다`;
     document.querySelectorAll('.ch-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.ct === chTab));
     let h = '';
     if (chTab === 'grow') {
       const a = statNums(chId, lv), mx = statNums(chId, V.BT_MAX), nx = statNums(chId, Math.min(V.BT_MAX, lv + 1));
-      const row = (k, nm, max) => `<div class="stt">${ICS[k]}<span>${nm}</span><div class="sb"><u style="width:${mx[k] / max * 100}%"></u><i style="width:${a[k] / max * 100}%"></i></div><div class="sv">${a[k]}${nx[k] > a[k] && lv < V.BT_MAX ? `<em>+${nx[k] - a[k]}</em>` : ''}</div></div>`;
-      h += row('atk', '공격력', 150) + row('def', '수비력', 150) + row('spd', '스피드', 150) + row('jmp', '점프력', 150);
+      const b0 = statNums(chId, 0);
+      // 막대 전체 = 최대 돌파 값의 1.15배, 노란색 = 지금 값, 주황 = 다음 돌파로 오르는 부분
+      const row = (k, nm) => { const full = mx[k] * 1.15, up = lv < V.BT_MAX ? nx[k] - a[k] : 0;
+        return `<div class="stt">${ICS[k]}<span>${nm}</span><div class="sbw"><small>≥ ${b0[k]}${a[k] > b0[k] ? ' + ' + (a[k] - b0[k]) : ''}</small><div class="sb"><u style="width:${(a[k] + up) / full * 100}%"></u><i style="width:${a[k] / full * 100}%"></i></div></div><div class="sv">${a[k] >= mx[k] ? 'MAX' : a[k]} / ${mx[k]}</div></div>`; };
+      h += row('atk', '공격력') + row('def', '수비력') + row('spd', '스피드') + row('jmp', '점프력');
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
-      h += `<div class="bt-box"><div class="bt-row"><span class="shard"></span>${ch.name}의 노력의 조각 ×${tester ? '∞' : cs.sh}` +
-        (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${tester || cs.sh >= cost ? '' : 'disabled'}>돌파 (조각 ${cost})</button>` : `<button class="bt-go" disabled>최대 돌파</button>`) +
-        (tester && lv > 0 ? `<button class="bt-go" id="btReset" style="background:#555">돌파 초기화</button>` : '') + `</div>` +
-        `<div class="bt-seg">${Array.from({ length: V.BT_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>` +
-        `<div class="bt-cmp"><div><h4>돌파 ${lv}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">❯❯❯</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
-        `<div style="font-size:11px;opacity:.6;margin-top:10px">노력의 조각은 이 선수를 내 팀에 넣고 경기하면 모입니다(승리 2개, 패배 1개).</div></div>`;
+      const chev = '<svg viewBox="0 0 74 40">' + [0, 14, 28, 42].map((x, i) => `<path d="M${x + 4} 6 L${x + 18} 20 L${x + 4} 34" fill="none" stroke="${['#f2b632', '#f5a23a', '#f08a3a', '#ec7a3a'][i]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</svg>';
+      h += `<div class="ch-shard"><span class="shard"></span>${ch.name}의 노력의 조각 x${tester ? '∞' : cs.sh}</div>` +
+        `<div class="ch-bt"><div class="bt-seg">${Array.from({ length: V.BT_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>` +
+        (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${tester || cs.sh >= cost ? '' : 'disabled'}><span class="shard"></span>돌파 <small>×${cost}</small></button>` : `<button class="bt-go" disabled>최대 돌파</button>`) +
+        (tester && lv > 0 ? `<button class="bt-go" id="btReset" style="min-width:0">초기화</button>` : '') + `</div>` +
+        `<div class="bt-cmp"><div><h4>${lv ? '돌파 ' + lv : '기본'}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">${chev}</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
+        `<div class="ch-note">노력의 조각은 이 선수를 내 팀에 넣고 경기하면 모입니다(승리 2개, 패배 1개).</div>`;
     } else if (chTab === 'info') {
       h += `<div class="info-q">${ch.quote}</div><div class="info-s">${ch.story}</div>` +
         `<div class="info-g"><div><b>생일</b><span>${ch.bday}</span></div><div><b>등번호</b><span style="color:#ffd36a">${ch.num}</span></div><div class="wide"><b>좌우명</b><span style="font-size:15px">${ch.motto}</span></div></div>`;
@@ -237,7 +243,7 @@
       }
     }
     $('chBody').innerHTML = h;
-    VB.drawPortrait($('chArt'), chId, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true });
+    requestAnimationFrame(() => { VB.drawGymBg && VB.drawGymBg($('chBg')); VB.drawPortrait($('chArt'), chId, { pose: 'ready', team: 0, stand: true }); });
   }
   document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));
   $('chBody').addEventListener('click', (e) => {

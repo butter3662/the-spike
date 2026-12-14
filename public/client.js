@@ -1079,7 +1079,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1206,6 +1206,21 @@
   // 메뉴에서 쓰는 기능
   window.VB = {
     startCpu: (o) => startCpu(o),
+    // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
+    drawGymBg(cnv) {
+      const r = cnv.getBoundingClientRect(), w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+      cnv.width = w; cnv.height = h;
+      const sm = document.createElement('canvas'), k = 8; sm.width = Math.ceil(w / k); sm.height = Math.ceil(h / k);
+      const b = sm.getContext('2d'), bw = sm.width, bh = sm.height, horizon = bh * 0.62;
+      if (!wallCv) try { buildWall(); } catch (e) {}
+      if (wallCv) { const sc = Math.max(bw / wallCv.width, horizon / wallCv.height); b.drawImage(wallCv, (bw - wallCv.width * sc) / 2, horizon - wallCv.height * sc, wallCv.width * sc, wallCv.height * sc); }
+      else { b.fillStyle = '#6a3a22'; b.fillRect(0, 0, bw, horizon); }
+      const fg = b.createLinearGradient(0, horizon, 0, bh); fg.addColorStop(0, '#9a5a30'); fg.addColorStop(1, '#d08a4a');
+      b.fillStyle = fg; b.fillRect(0, horizon, bw, bh - horizon);
+      const c2 = cnv.getContext('2d'); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high';
+      c2.filter = 'blur(6px)'; c2.drawImage(sm, -8, -8, w + 16, h + 16); c2.filter = 'none';
+      c2.fillStyle = 'rgba(12,10,16,.42)'; c2.fillRect(0, 0, w, h);
+    },
     // 캐릭터 그림(메뉴 카드·홈 화면). 경기 화면과 같은 그리기 함수를 작은 캔버스에 씀
     drawPortrait(cnv, cid, o) {
       o = o || {};
@@ -1221,6 +1236,7 @@
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
         else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
+        else if (o.stand) { m = h / 4.4; fx = w * 0.5; fy = h * 0.74; } // 선수 상세: 흐린 경기장 바닥 위에 작게 서 있는 전신
         else if (o.big) { m = h / 2.25; fx = w * 0.5; fy = h * 0.94; } // 홈 화면: 조명 아래 서 있는 전신
         else { m = h / 2.05; fx = w * 0.52; fy = h * 0.93; }
         LW = Math.max(0.8, m * 0.0085);

@@ -395,6 +395,58 @@
   /* 메뉴 스크롤 칸: 화면을 돌려 보여 줄 때도 넘어가도록 두 방향 다 허용 */
   .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list { touch-action: pan-x pan-y !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .lg-body { overflow-y: auto; }
+
+  /* ===== 선수 상세: 흐린 경기장 배경 + 왼쪽 선수 + 오른쪽 어두운 패널 ===== */
+  #pg-char { background: #141218; }
+  #menu #chBg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; }
+  #pg-char .ch-art { flex: 1.25; background: none !important; z-index: 1; }
+  #pg-char .ch-art::before { display: none; } #pg-char .ch-art::after { display: none; }
+  #pg-char .ch-num { display: none; }
+  #pg-char .ch-art .back { left: 18px; top: calc(14px + var(--st, 0px)); width: 44px; height: 44px; border: 0; background: none; padding: 0; }
+  #pg-char .ch-art .back svg { width: 36px; height: 36px; stroke: #fff; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+  #pg-char .ch-panel { position: relative; z-index: 1; flex: 1; background: rgba(14,13,16,.86); padding: calc(10px + var(--st, 0px)) 0 0; box-shadow: -8px 0 30px rgba(0,0,0,.35); }
+  #pg-char .ch-top { padding: 0 16px; gap: 14px; }
+  .ch-ring { position: relative; width: 62px; height: 62px; flex: none; display: flex; align-items: center; justify-content: center; }
+  #menu .ch-ring svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: rotate(135deg); fill: none; }
+  .ch-ring circle { fill: none; stroke-width: 5; stroke-linecap: round; }
+  .ch-ring .rb { stroke: rgba(255,255,255,.12); stroke-dasharray: 127 170; }
+  .ch-ring .rf { stroke: #f2b632; stroke-dasharray: 0 170; transition: stroke-dasharray .4s; }
+  .ch-ring b { font-size: 26px; font-weight: 900; color: #f2b632; margin-top: -4px; }
+  .ch-ring small { position: absolute; bottom: -4px; left: 0; right: 0; text-align: center; font-size: 11px; font-weight: 900; color: #f2b632; }
+  .ch-ring.gA b, .ch-ring.gA small { color: #d3a6ff; } .ch-ring.gA .rf { stroke: #b57cff; }
+  .ch-ring.gB b, .ch-ring.gB small { color: #8fd0ff; } .ch-ring.gB .rf { stroke: #4aa8ff; }
+  .ch-ring.gC b, .ch-ring.gC small { color: #cfd6e2; } .ch-ring.gC .rf { stroke: #aab4c6; }
+  #pg-char .ch-id b { font-size: 26px; font-weight: 700; }
+  #pg-char .ch-id div { font-size: 13px; opacity: .85; margin-top: 4px; }
+  #pg-char .ch-acts { gap: 6px; align-self: flex-start; }
+  #pg-char .ch-acts button { width: 64px; height: 60px; padding: 4px 2px; border-radius: 6px; border: 1px solid #b8873a; background: rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; font-weight: 700; }
+  #pg-char .ch-acts button svg { width: 24px; height: 24px; fill: #fff; stroke: #fff; }
+  #pg-char .ch-acts button.on { background: rgba(242,182,50,.2); color: #ffd36a; border-color: #f2b632; } #pg-char .ch-acts button.on svg { fill: #ffd36a; stroke: #ffd36a; }
+  #pg-char .ch-tabs { margin: 12px 0 0; background: rgba(255,255,255,.03); border: 0; }
+  #pg-char .ch-tabs button { font-weight: 500; font-size: 15px; color: rgba(255,255,255,.75); padding: 11px 0; border-bottom-width: 3px; }
+  #pg-char .ch-tabs button.on { color: #f2b632; border-bottom-color: #f2b632; background: linear-gradient(0deg, rgba(242,182,50,.12), transparent); }
+  #pg-char .ch-body { padding: 4px 0 12px; }
+  #pg-char .stt { grid-template-columns: 34px 62px 1fr 88px; gap: 10px; padding: 12px 20px 8px; font-size: 14px; font-weight: 500; }
+  #pg-char .stt svg { width: 26px; height: 26px; fill: #fff; }
+  .stt .sbw { position: relative; padding-top: 14px; }
+  .stt .sbw small { position: absolute; left: 6px; top: -1px; font-size: 11px; opacity: .85; }
+  #pg-char .stt .sb { height: 8px; border-radius: 2px; background: rgba(0,0,0,.55); }
+  #pg-char .stt .sb i { background: #f2b632; border-radius: 2px; } #pg-char .stt .sb u { background: rgba(242,120,50,.75); border-radius: 2px; }
+  #pg-char .stt .sv { text-align: center; font-size: 15px; } #pg-char .stt .sv em { color: #f2b632; }
+  .ch-shard { display: flex; align-items: center; gap: 12px; padding: 12px 20px; margin-top: 8px; background: rgba(255,255,255,.04); font-size: 15px; }
+  .ch-shard .shard { width: 22px; height: 28px; }
+  .ch-bt { display: flex; align-items: center; gap: 14px; padding: 12px 20px 4px; }
+  .ch-bt .bt-seg { flex: 1; margin: 0; gap: 6px; } .ch-bt .bt-seg i { height: 7px; border-radius: 1px; background: rgba(255,255,255,.14); } .ch-bt .bt-seg i.on { background: #f2b632; }
+  .ch-bt .bt-go { margin: 0; display: flex; align-items: center; gap: 10px; min-width: 130px; justify-content: center; border-radius: 6px; border: 1px solid #b8873a; background: rgba(0,0,0,.35); color: #fff; font-weight: 500; font-size: 16px; padding: 9px 14px; }
+  .ch-bt .bt-go small { font-size: 11px; opacity: .7; } .ch-bt .bt-go:disabled { opacity: .45; color: #fff; background: rgba(0,0,0,.35); }
+  #pg-char .bt-cmp { padding: 10px 20px; font-size: 14px; line-height: 1.75; align-items: flex-start; }
+  #pg-char .bt-cmp h4 { color: #f2b632; font-style: normal; font-weight: 500; font-size: 18px; margin: 4px 0 8px; }
+  #pg-char .bt-cmp .arr { align-self: center; display: flex; gap: 0; }
+  #pg-char .bt-cmp .arr svg { width: 74px; height: 40px; }
+  .ch-note { padding: 0 20px; font-size: 11px; opacity: .5; }
+  #pg-char .tr-card, #pg-char .info-g > div { background: rgba(255,255,255,.04); border-radius: 6px; }
+  #pg-char .tr-card { margin: 10px 16px 0; } #pg-char .info-q, #pg-char .info-s, #pg-char .info-g { margin-left: 20px; margin-right: 20px; }
+  #pg-char .tr-ic { border-radius: 6px; background: linear-gradient(135deg, #f2b632, #c2561a); box-shadow: none; }
 </style>
 </head>
 <body>
@@ -516,19 +568,23 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.5.8</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.5.9</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
   </div>
  </section>
  <section class="lb-page" id="pg-char">
-  <div class="ch-art" id="chArtBox"><canvas id="chArt"></canvas><button class="back" id="chBack">‹</button><div class="ch-num" id="chNum"></div></div>
+  <canvas id="chBg"></canvas>
+  <div class="ch-art" id="chArtBox"><canvas id="chArt"></canvas><button class="back" id="chBack"><svg viewBox="0 0 24 24"><path d="M15 4 L7 12 L15 20" fill="none" stroke-width="2.6"/></svg></button><div class="ch-num" id="chNum"></div></div>
   <div class="ch-panel">
    <div class="ch-top">
-    <div class="grade" id="chGrade">C</div>
+    <div class="ch-ring" id="chRing"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" class="rb"/><circle cx="32" cy="32" r="27" class="rf" id="chRingArc"/></svg><b id="chGrade">C</b><small id="chBtTag"></small></div>
     <div class="ch-id"><b id="chName"></b><div id="chSub"></div></div>
-    <div class="ch-acts"><button id="chJoin">내 팀에 넣기</button><button id="chMain">주전으로</button></div>
+    <div class="ch-acts">
+     <button id="chJoin"><svg viewBox="0 0 24 24"><path d="M4 8 H17 L13 4 M20 16 H7 L11 20" fill="none" stroke-width="2.2"/></svg><span>교체</span></button>
+     <button id="chMain"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.4"/><path d="M5 21 Q5 13 12 13 Q19 13 19 21 Z"/><path d="M17 3 L19 5 L22 2" fill="none" stroke-width="2"/></svg><span>주전으로</span></button>
+    </div>
    </div>
    <div class="ch-tabs"><button data-ct="grow" class="on">성장</button><button data-ct="info">정보</button><button data-ct="trait">특성</button></div>
    <div class="ch-body" id="chBody"></div>
