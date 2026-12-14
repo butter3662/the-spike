@@ -625,8 +625,10 @@
     const H = HIT[atk];
     const off = Math.abs(b.x - p.x);
     const err = (off > 0.35 ? rnd(-0.6, 0.6) : rnd(-0.15, 0.15)) * p.R.setErr; // 특성: 정밀 토스
-    const ar = P(g, p.side, atk).R;
-    aim(b, p.side * (H.x + err), Math.min(H.y, ar.reach + ar.jump - 0.06), H.T); // 공격수 타점에 맞춰 토스 높이
+    const ap = P(g, p.side, atk), ar = ap.R;
+    // 사람이 공격수면 지금 서 있는 자리로(블로킹 직후 네트 앞에 있어도 빈 자리로 올리지 않게)
+    const hx = g.human[k] === atk ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
+    aim(b, p.side * (hx + err), Math.min(H.y, ar.reach + ar.jump - 0.06), H.T); // 공격수 타점에 맞춰 토스 높이
     g.setFor[k] = atk;
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
     ev(g, 'set', b.x, b.y);
@@ -1006,5 +1008,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TOSS_MAX, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });

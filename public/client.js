@@ -481,11 +481,25 @@
       ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
     }
-    // 서브 토스 게이지(점프를 누르고 있는 동안: 높을수록 높이 던짐)
+    // 서브 토스 포물선(점프를 누르고 있는 동안: 지금 떼면 공이 날아갈 길)
     if (pp[12] != null && pp[12] >= 0) {
-      const gv = pp[12] / 100, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
-      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
-      ctx.fillStyle = gv >= 1 ? '#ffffff' : '#8fd8ff'; ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
+      const cc = pp[12] / 100, fr = x < 0 ? 1 : -1, vy0 = 8.6 + (V.TOSS_MAX - 8.6) * cc;
+      let bx = x + fr * 0.3, by = 1.9, bvx = fr * 0.9 * 8.6 / vy0, bvy = vy0, apx = bx, apy = by;
+      ctx.save(); ctx.setLineDash([Math.max(3, s * 0.12), Math.max(3, s * 0.1)]); ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath(); ctx.moveTo(SX(bx), SY(by));
+      for (let i = 0; i < 400 && (by > 0 || bvy > 0); i++) {
+        const h = 1 / 60, sp = Math.hypot(bvx, bvy);
+        bvx -= V.C.DRAG * sp * bvx * h; bvy -= (V.C.G + V.C.DRAG * sp * bvy) * h; bx += bvx * h; by += bvy * h;
+        if (by > apy) { apy = by; apx = bx; }
+        ctx.lineTo(SX(bx), SY(Math.max(0, by)));
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      // 최고 높이 표시: 화면 안이면 정점 위, 화면 밖이면 선수 머리 옆
+      const inView = SY(apy) > hudTop + 70;
+      ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.max(11, s * 0.32)}px sans-serif`; ctx.textAlign = inView ? 'center' : 'left'; ctx.textBaseline = 'bottom';
+      ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4;
+      ctx.fillText('최고 ' + apy.toFixed(1) + ' m', inView ? SX(apx) : SX(apx) + s * 0.35, inView ? SY(apy) - 4 : SY(2.6));
+      ctx.restore();
     }
     const fs = Math.max(9, m * 0.13);
     ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -1006,7 +1020,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
