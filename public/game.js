@@ -329,7 +329,7 @@
   }
   function toss(g, p) {
     const b = g.ball, f = front(p);
-    g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0;
+    g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false;
     b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 0.9; b.vy = 8.6;
     ev(g, 'toss', b.x, b.y);
   }
@@ -404,7 +404,7 @@
     const pi = g.players.indexOf(p);
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi;
-    b.quickAtk = false;
+    b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
     g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
@@ -422,7 +422,7 @@
   function pass(g, p, q, dig) {
     const b0 = g.ball, k0 = ti(p.side);
     const st = g.tstam[k0];
-    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk;
+    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, incomingBlock = !!b0.fromBlock;
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side), t = g.touches[k];
     if (t === 1) {
@@ -431,7 +431,8 @@
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
       if (p.state === 'slide' || p.state === 'down') pf = 0; // 슬라이딩으로 받으면 수비 실패 없음
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
-      g.tstam[k] = Math.max(0, st - (incomingSpike ? 40 : incomingServe ? 20 : 10));
+      if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
+      else g.tstam[k] = Math.max(0, st - (incomingSpike ? 40 : incomingServe ? 20 : 10));
       if (Math.random() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
         b.vx = -front(p) * rnd(0.5, 2); b.vy = rnd(1.0, 2.5); b.spiked = false;
@@ -560,37 +561,22 @@
       // 블로킹: 손끝~팔뚝(네트 위로 넘어감). 손끝에 스치면 원터치(느려지며 위로), 정면이면 킬 블록
       if (p.state === 'air' && p.blocking && p.y > 0.15) {
         const top = p.y + R.reach + 0.05, hx = p.x + f * 0.3;
-        const parts = [[hx, top - 0.1, 0.14, 'tip'], [hx - f * 0.04, top - 0.36, 0.14, 'palm']];
-        for (const [cx0, cy0, r, part] of parts) {
-          const dx = b.x - cx0, dy = b.y - cy0;
-          if (dx * dx + dy * dy >= (r + C.BR) * (r + C.BR)) continue;
-          // 손 맞고 뚫림(공마다 한 번 판정): 강타일수록 잘 뚫림. 뚫려도 맞은 티는 남김(느려지고 살짝 뜸)
-          if (b.blockRoll !== b.seq) { b.blockRoll = b.seq; b.blockPass = Math.random() < (b.spiked ? 0.5 : 0.3); }
-          if (b.blockPass) {
-            b.blockPass = false; b.seq = (b.seq || 0) + 1;
-            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
-            g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
-            p.hitCd = 0.35;
-            b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.02);
-            b.vx *= 0.3; b.vy = b.vy * 0.2 + rnd(2.0, 3.5);
-            ev(g, 'soft', b.x, b.y, 'through');
-            return;
-          }
-          g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
+        // 손끝~팔~어깨까지 막는 벽(공이 뚫고 지나가지 않음)
+        const dx0 = b.x - hx, segT = clamp((top - 0.08 - b.y) / 0.8, 0, 1);
+        const sx = hx - f * 0.08 * segT, sy = top - 0.08 - 0.8 * segT;
+        const ddx = b.x - sx, ddy = b.y - sy, rr = 0.17 + C.BR;
+        if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side) {
+          const part = segT < 0.35 ? 'tip' : 'palm';
+          g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
+          b.fromBlock = true; b.feint = false;
           p.hitCd = 0.35;
-          const sp = Math.hypot(b.vx, b.vy);
-          const r0 = Math.random();
-          const through = b.spiked ? 0.4 : 0.15; // 강타는 손 맞고 뚫림
-          if (r0 < through) {
-            // 블록 터치 후 통과: 조금 느려지고 살짝 위로 꺾임
-            b.vx *= 0.75; b.vy = b.vy * 0.6 + rnd(0.5, 2);
-            b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.01);
-            ev(g, 'soft', b.x, b.y);
-          } else if (r0 < through + (part === 'tip' ? 0.4 : 0.25)) {
-            // 원터치: 공이 느려지고 위로 튀어 우리 코트로 계속 감(수비가 받을 수 있음)
-            b.vx = b.vx * 0.13; b.vy = Math.abs(b.vy) * 0.1 + rnd(3.0, 4.5);
-            b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.01);
+          const sp = Math.hypot(b.vx, b.vy), wasSpike = b.spiked;
+          b.spiked = false;
+          if (Math.random() < (wasSpike ? (part === 'tip' ? 0.6 : 0.4) : 0.7)) {
+            // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
+            b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
+            b.vx = -f * rnd(0.6, 2.2); b.vy = rnd(3.5, 5.5);
             ev(g, 'soft', b.x, b.y);
           } else {
             // 킬 블록: 상대 코트로 떨어뜨림
@@ -600,6 +586,7 @@
           }
           return;
         }
+        void dx0;
       }
       // 스파이크: 스윙 중에 손 근처
       if (p.state === 'air' && p.spikeT > 0 && !p.spiked && mySide) {
