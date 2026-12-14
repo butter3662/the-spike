@@ -15,7 +15,9 @@
   S.chars = S.chars || {};
   const CS = (id) => (S.chars[id] = S.chars[id] || { bt: 0, sh: 0 }); // 캐릭터별 돌파 단계·노력의 조각
   let tester = false; // 테스트 계정: 재화 무한 (서버 spike_testers 표로 판정)
-  const save = () => { try { localStorage.setItem('vb-save', JSON.stringify(S)); } catch (e) {} if (typeof cloudSave === 'function') cloudSave(); };
+  // 저장 칸: 로그인하면 계정마다 따로(vb-save:계정ID), 로그인 안 하면 vb-save
+  const saveKey = () => (typeof user !== 'undefined' && user ? 'vb-save:' + user.id : 'vb-save');
+  const save = () => { try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) {} if (typeof cloudSave === 'function') cloudSave(); };
   function rollDays() {
     const t = today(), w = weekKey();
     if (S.lastDay !== t) { S.lastDay = t; S.attend = (S.attend || 0) + 1; }
@@ -253,11 +255,13 @@
   $('name').value = S.name || '';
   $('name').addEventListener('input', () => { S.name = $('name').value.trim(); save(); });
   // 음량: 전체 · 배경음악 · 효과음 · 관중
-  S.vol = Object.assign({ all: 100, bgm: 60, sfx: 100, crowd: 100 }, S.vol || {});
+  const volFix = () => (S.vol = Object.assign({ all: 100, bgm: 60, sfx: 100, crowd: 100 }, S.vol || {}));
+  function volUI() { volFix(); for (const k of ['all', 'bgm', 'sfx', 'crowd']) { $('vol_' + k).value = S.vol[k]; $('volv_' + k).textContent = S.vol[k]; } }
+  volUI();
   for (const k of ['all', 'bgm', 'sfx', 'crowd']) {
     const el = $('vol_' + k), out = $('volv_' + k);
-    el.value = S.vol[k]; out.textContent = S.vol[k];
-    el.addEventListener('input', () => { S.vol[k] = Number(el.value); out.textContent = el.value; if (typeof bgmVol === 'function') bgmVol(); VB.applyOptions && VB.applyOptions(); });
+    // 계정 기록을 불러오면 S가 통째로 바뀌므로 매번 S.vol을 다시 잡음(전엔 여기서 막혀 조절이 안 됐음)
+    el.addEventListener('input', () => { volFix()[k] = Number(el.value); out.textContent = el.value; if (typeof bgmVol === 'function') bgmVol(); VB.applyOptions && VB.applyOptions(); });
     el.addEventListener('change', () => save());
   }
   for (const [id, key] of [['optSound', 'sound'], ['optDiag', 'diag'], ['optHQ', 'hq']]) {
@@ -269,6 +273,7 @@
     S.lineup = V.cleanLineup(S.lineup, 0); S.chars = S.chars || {};
     $('name').value = S.name || '';
     for (const [id, key] of [['optSound', 'sound'], ['optDiag', 'diag'], ['optHQ', 'hq']]) $(id).checked = !!S[key];
+    volUI(); if (typeof bgmVol === 'function') bgmVol();
     VB.applyOptions && VB.applyOptions(); window.LOBBY.refresh();
   }
   // 탭 이동
@@ -289,7 +294,20 @@
   // 서버에 bgm.mp3가 있으면 그걸, 없으면 Suno 공개 주소에서 바로 재생
   const bgm = document.createElement('audio');
   bgm.loop = true; bgm.preload = 'auto';
-  const bgmVol = () => { const v = S.vol || {}; bgm.volume = Math.max(0, Math.min(1, 0.75 * ((v.all ?? 100) / 100) * ((v.bgm ?? 60) / 100))); };
+  // 아이폰·아이패드 사파리는 audio.volume을 무시함 → 웹 오디오(GainNode)로 크기 조절(첫 터치 뒤 연결)
+  let bgmGain = null;
+  const bgmLevel = () => { const v = S.vol || {}; return Math.max(0, Math.min(1, 0.75 * ((v.all ?? 100) / 100) * ((v.bgm ?? 60) / 100))); };
+  const bgmVol = () => { const lv = bgmLevel(); if (bgmGain) { bgmGain.gain.value = lv; bgm.volume = 1; } else bgm.volume = lv; };
+  function bgmRoute() {
+    if (bgmGain) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
+      const src = ac.createMediaElementSource(bgm); bgmGain = ac.createGain(); src.connect(bgmGain); bgmGain.connect(ac.destination);
+      bgmVol(); if (ac.state !== 'running') ac.resume();
+      document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend(); else ac.resume(); });
+    } catch (e) { bgmGain = null; }
+  }
+  addEventListener('pointerdown', bgmRoute, { once: true, capture: true });
   bgmVol();
   for (const src of ['bgm.mp3', 'https://cdn1.suno.ai/7ea8098a-c241-42b9-8f1a-6ac076bf2f2d.mp3']) {
     const so = document.createElement('source'); so.src = src; so.type = 'audio/mpeg'; bgm.appendChild(so);
@@ -482,8 +500,9 @@
   const SB_URL = 'https://ictjkqbbcaigdvlysdaw.supabase.co', SB_KEY = 'sb_publishable_C7jZEKJn_nF2Y3Ngq5f80Q_RA5Wrfux';
   var sb = null, user = null, cloudT = 0; // var: 위쪽 save()가 먼저 불려도 안전
   try { if (window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'spike-auth' } }); } catch (e) {}
+  var syncing = false; // 계정 바꾸는 중엔 서버에 올리지 않음(다른 계정 기록이 섞이던 문제)
   function cloudSave(now) {
-    if (!sb || !user) return;
+    if (!sb || !user || syncing) return;
     clearTimeout(cloudT);
     cloudT = setTimeout(async () => {
       const { error } = await sb.from('spike_saves').upsert({ user_id: user.id, data: S, updated_at: new Date().toISOString() });
@@ -497,14 +516,30 @@
     if (user) acMsg(`${user.email}${tester ? '<span class="tester-tag">테스트 계정 · 재화 무한</span>' : ''}`);
     renderTop(); if ($('pg-char').classList.contains('on')) renderChar();
   }
+  const readLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  function useSave(obj) {
+    S = Object.assign({}, DEF, obj || {});
+    S.lineup = V.cleanLineup(S.lineup, 0); S.chars = S.chars || {};
+    if (typeof applyAll === 'function') applyAll();
+  }
   async function onUser(u) {
-    user = u; tester = false;
-    if (user) {
+    if ((u ? u.id : null) === (user ? user.id : null)) { renderAcct(); return; }
+    syncing = true; tester = false;
+    let had = false;
+    if (u) {
       try { const r = await sb.rpc('spike_is_tester'); tester = r.data === true; } catch (e) {}
-      const { data } = await sb.from('spike_saves').select('data').eq('user_id', user.id).maybeSingle();
-      if (data && data.data && Object.keys(data.data).length) { S = Object.assign({}, DEF, data.data); try { localStorage.setItem('vb-save', JSON.stringify(S)); } catch (e) {} if (typeof applyAll === 'function') applyAll(); }
-      else cloudSave(true); // 서버에 없으면 이 기기 기록을 올림
+      const { data } = await sb.from('spike_saves').select('data').eq('user_id', u.id).maybeSingle();
+      user = u;
+      had = !!(data && data.data && Object.keys(data.data).length);
+      // 서버 기록이 있으면 그것, 없으면 이 계정의 이 기기 기록, 그것도 없으면 새로 시작(다른 계정·비로그인 기록은 가져오지 않음)
+      useSave(had ? data.data : readLocal('vb-save:' + u.id));
+    } else {
+      user = null;
+      useSave(readLocal('vb-save'));
     }
+    try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) {}
+    syncing = false;
+    if (u && !had) cloudSave(true);
     renderAcct();
   }
   if (sb) {
