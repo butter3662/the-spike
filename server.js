@@ -49,8 +49,11 @@ async function setupRtc(ws, sdp) {
   const pc = new RTC.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
   ws.pc = pc;
   pc.iceConnectionStateChange.subscribe((st) => send(ws, { t: 'rtc-st', s: 'srv:' + st }));
+  let answered = false; const pend = [];
   pc.onIceCandidate.subscribe((c) => {
-    if (c) send(ws, { t: 'rtc-ice', c: { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex } });
+    if (!c) return;
+    const o = { t: 'rtc-ice', c: { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex } };
+    if (answered) send(ws, o); else pend.push(o); // 답변을 먼저 보내고 후보는 그 뒤에
   });
   pc.onDataChannel.subscribe((ch) => {
     const opened = () => { ws.dc = ch; console.log(`[${ws.room ? ws.room.code : '-'}] 직접 연결`); };
@@ -62,6 +65,7 @@ async function setupRtc(ws, sdp) {
   const ans = await pc.createAnswer();
   await pc.setLocalDescription(ans);
   send(ws, { t: 'rtc-answer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+  answered = true; for (const o of pend) send(ws, o);
 }
 function closeRtc(ws) { if (ws.pc) { try { ws.pc.close(); } catch (e) {} } ws.pc = null; ws.dc = null; }
 

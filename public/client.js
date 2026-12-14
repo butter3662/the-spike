@@ -750,7 +750,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -777,13 +777,13 @@
     };
   }
   // ---- 직접 연결(WebRTC P2P): 첫 연결 정보만 서버(웹소켓)로 주고받고, 게임 데이터는 파이와 UDP로 직접 ----
-  let pc = null, dc = null, link = '중계', lastEvTk = -1, rtcSt = '', rtcSrv = '', nCand = 0;
+  let pc = null, dc = null, link = '중계', lastEvTk = -1, rtcSt = '', rtcSrv = '', nCand = 0, nRemote = 0, hasRemote = false, iceQ = [];
   function wsSend(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
   function fastSend(str) {
     if (dc && dc.readyState === 'open') { try { dc.send(str); return; } catch (e) {} }
     if (ws && ws.readyState === 1) ws.send(str);
   }
-  function closeRtc() { try { if (pc) pc.close(); } catch (e) {} pc = null; dc = null; link = '중계'; }
+  function closeRtc() { try { if (pc) pc.close(); } catch (e) {} pc = null; dc = null; link = '중계'; hasRemote = false; iceQ = []; nCand = 0; nRemote = 0; }
   async function startRtc() {
     closeRtc();
     if (!window.RTCPeerConnection) return;
@@ -802,10 +802,16 @@
   // 입력은 유실될 수 있으니 직접 연결일 때 0.1초마다 다시 보냄
   setInterval(() => { if (mode === 'online' && dc && dc.readyState === 'open') { lastSent = ''; sendInput(); } }, 100);
   function onMsg(m) {
-      if (m.t === 'rtc-answer') { if (pc) pc.setRemoteDescription(m.sdp).catch((e) => { rtcSt = '답변오류'; }); rtcSt = '연결시도'; return; }
+      if (m.t === 'rtc-answer') {
+        if (pc) pc.setRemoteDescription(m.sdp).then(() => { hasRemote = true; for (const q of iceQ) pc.addIceCandidate(q).catch(() => {}); iceQ = []; }).catch(() => { rtcSt = '답변오류'; });
+        return;
+      }
       if (m.t === 'rtc-err') { rtcSt = m.msg; return; }
       if (m.t === 'rtc-st') { rtcSrv = m.s; return; }
-      if (m.t === 'rtc-ice') { if (pc && m.c) pc.addIceCandidate(m.c).catch(() => {}); return; }
+      if (m.t === 'rtc-ice') { // 답변보다 먼저 온 후보는 모아 뒀다가 답변 뒤에 넣음
+        if (pc && m.c) { nRemote++; if (hasRemote) pc.addIceCandidate(m.c).catch(() => {}); else iceQ.push(m.c); }
+        return;
+      }
       if (m.t === 'joined') {
         mySide = m.side; mode = 'online';
         $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -1068,7 +1074,7 @@
     }
     if (mode === 'online') { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
       fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; gapMax = gapCur; gapCur = 0; }
-      const s2 = `${link}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + ')'} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
+      const s2 = `${link}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + '·' + nRemote + ')'} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
       ctx.font = '700 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - ctx.measureText(s2).width - 20, H - 26, ctx.measureText(s2).width + 12, 20);
       ctx.fillStyle = link === '직접' ? '#7dffa0' : '#ffd36b'; ctx.fillText(s2, W - 14, H - 11);
