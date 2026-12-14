@@ -3,7 +3,7 @@
   'use strict';
   const V = window.VolleyCore, C = V.C, ROLES = V.ROLES;
   const $ = (id) => document.getElementById(id);
-  const cv = $('cv'), ctx = cv.getContext('2d');
+  const cv = $('cv'); let ctx = cv.getContext('2d');
   const STANDALONE = !!window.STANDALONE;
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -12,7 +12,7 @@
   // ---------- 화면·카메라 ----------
   let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0;
   function resize() {
-    dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    dpr = Math.min(2, window.devicePixelRatio || 1);
     W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -136,11 +136,11 @@
     poly([P(-9, -4.5), P(9, -4.5), P(9, 4.5), P(-9, 4.5)], g2);
     // 마루 결
     ctx.strokeStyle = 'rgba(90,40,10,.18)'; ctx.lineWidth = 1;
-    for (let z = zF; z < zN; z += 0.42) { ctx.beginPath(); ctx.moveTo(0, SY(0, z)); ctx.lineTo(W, SY(0, z)); ctx.stroke(); }
+    for (let z = zF; z < zN; z += 0.42) { ctx.beginPath(); ctx.moveTo(-W, SY(0, z)); ctx.lineTo(2 * W, SY(0, z)); ctx.stroke(); }
     // 조명 반사
     const rg = ctx.createRadialGradient(SX(0), SY(0, 0.5), 0, SX(0), SY(0, 0.5), s * 9);
     rg.addColorStop(0, 'rgba(255,240,210,.22)'); rg.addColorStop(1, 'rgba(255,240,210,0)');
-    ctx.fillStyle = rg; ctx.fillRect(0, SY(0, zF), W, H);
+    ctx.fillStyle = rg; ctx.fillRect(-W, SY(0, zF), 3 * W, H);
     // 라인
     ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineCap = 'butt';
     const ln = (a, b, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
@@ -196,7 +196,7 @@
   }
 
   // 네트(원작 구도): 코트를 가로지르는 그물을 옆에서 비스듬히 본 모양. 바닥 라인과 같은 원근(P)을 써서
-  // 앞쪽(z+) 기둥은 화면 아래·크게, 뒤쪽(z-) 기둥은 위·작게. 그물은 두 기둥 사이 1.43~2.43 m 높이 띠
+  // 앞쪽(z+) 기둥은 화면 아래·크게, 뒤쪽(z-) 기둥은 위·작게. 그물은 두 기둥 사이 NET_LOW~NET_H 높이 띠
   const NZ = 5.2; // 기둥 위치(사이드라인 4.5 m에서 0.7 m 바깥)
   const NX = (z) => cx + (0 - camX) * s * (1 + z * 0.045);
   const NY = (h, z) => SY(0, z) - h * s * (1 + z * 0.045);
@@ -737,7 +737,7 @@
   }
 
   // ---------- 모드·네트워크 ----------
-  let mode = 'menu', game = null, view = null, prevView = null, viewAt = 0, prevAt = 0;
+  let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0;
   let ws = null, info = '', infoAt = 0;
   function startCpu() {
     mySide = -1; audio();
@@ -747,6 +747,7 @@
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
+    snapBuf = [];
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -760,8 +761,12 @@
         $('menu').style.display = 'none'; $('over').style.display = 'none';
         info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오기 전까지 CPU와 경기` : `방 ${m.code} 참가`; infoAt = performance.now();
       } else if (m.t === 'snap') {
-        prevView = view || m; prevAt = viewAt || performance.now();
-        view = m; viewAt = performance.now();
+        const nowT = performance.now();
+        view = m;
+        if (snapBuf.length && m.tk < snapBuf[snapBuf.length - 1].tk) snapBuf.length = 0; // 새 경기
+        snapBuf.push(m); if (snapBuf.length > 30) snapBuf.shift();
+        const est = nowT - m.tk * (1000 / 60);
+        if (snapBuf.length === 1 || est < tBase) tBase = est; else tBase += (est - tBase) * 0.02;
         handleEvents(m.ev);
       } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
@@ -779,7 +784,7 @@
     if (str !== lastSent) { ws.send(str); lastSent = str; }
   }
   function toMenu() {
-    mode = 'menu'; if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+    mode = 'menu'; snapBuf = []; if (ws) { try { ws.close(); } catch (e) {} ws = null; }
     mySide = -1;
     $('menu').style.display = 'flex'; $('over').style.display = 'none';
   }
@@ -846,7 +851,8 @@
     const pIdx = k * 3 + (v.hu && v.hu[k] >= 0 ? v.hu[k] : 0);
     const serving = v.st === 'serve' && v.srv === pIdx;
     const p = v.p[pIdx];
-    const near = Math.abs(p[0]) < C.NEAR_NET && p[1] < 0.01;
+    const sideP = Math.sign(p[0]) || 1, bl = v.st === 'rally' && v.b[0] * sideP > 0.2 && v.b[1] < C.NET_H + 0.4 && (v.ls === sideP || v.b[4] < 0);
+    const near = Math.abs(p[0]) < C.NEAR_NET && p[1] < 0.01 && !bl;
     const recvL = serving ? '리시브' : (p[2] === 'blockCharge' || (near && p[2] === 'run')) ? '블로킹' : '리시브';
     const inAir = p[2] === 'air' && !p[3] && !p[7];
     const quickWin = v.st === 'rally' && v.ls === mySide && v.tc[k] === 1 && v.sf && v.sf[k] < 0 && p[2] === 'run';
@@ -869,11 +875,21 @@
     const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
     if (!view) return;
     let v = view;
-    if (mode === 'online' && prevView && prevView !== view) {
-      const span = Math.max(16, viewAt - prevAt), a = Math.min(1, (now - viewAt) / span);
-      v = Object.assign({}, view, {
-        b: [lerp(prevView.b[0], view.b[0], a), lerp(prevView.b[1], view.b[1], a), view.b[2], view.b[3]],
-        p: view.p.map((p, i) => { const q = prevView.p[i]; return [lerp(q[0], p[0], a), lerp(q[1], p[1], a)].concat(p.slice(2)); }),
+    // 보간: 로컬은 시뮬 사이(acc/DT), 온라인은 서버 틱 시각 기준 버퍼(약 60ms 지연)로 부드럽게
+    let A = null, B = null, a = 0;
+    if (mode === 'online' && snapBuf.length > 1) {
+      const rt = (now - tBase) / (1000 / 60) - 3.5;
+      let i = snapBuf.length - 1;
+      while (i > 0 && snapBuf[i - 1].tk > rt) i--;
+      if (i > 0) { A = snapBuf[i - 1]; B = snapBuf[i]; a = clamp((rt - A.tk) / Math.max(1, B.tk - A.tk), 0, 1); v = a < 0.5 ? A : B; }
+    } else if ((mode === 'cpu' || mode === 'menu') && prevView && prevView !== view) {
+      A = prevView; B = view; a = clamp(acc / DT, 0, 1);
+    }
+    if (A && B && A !== B) {
+      const L = (x, y) => (Math.abs(y - x) > 2.5 ? y : lerp(x, y, a));
+      v = Object.assign({}, v, {
+        b: [L(A.b[0], B.b[0]), L(A.b[1], B.b[1])].concat(B.b.slice(2)),
+        p: B.p.map((p, i) => { const q = A.p[i]; return [L(q[0], p[0]), L(q[1], p[1])].concat((a < 0.5 ? q : p).slice(2)); }),
       });
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
@@ -973,15 +989,14 @@
     const el = Math.min(0.1, (now - last) / 1000); last = now;
     if (mode === 'cpu' && game) {
       acc += el;
-      while (acc >= DT) { V.step(game, [takeLocalInput(), null], DT); handleEvents(game.events); acc -= DT; }
-      view = V.snapshot(game);
+      while (acc >= DT) { V.step(game, [takeLocalInput(), null], DT); handleEvents(game.events); acc -= DT; prevView = view; view = V.snapshot(game); }
     } else if (mode === 'menu') {
       acc += el;
-      while (acc >= DT) { V.step(demo, [null, null], DT); acc -= DT; }
+      while (acc >= DT) { V.step(demo, [null, null], DT); acc -= DT; prevView = view; view = V.snapshot(demo); }
       if (demo.state === 'over') Object.assign(demo, V.createGame({ teamNames: ['', ''], human: [-1, -1] }));
-      view = V.snapshot(demo);
     }
-    render(now);
+    const t0 = performance.now(); render(now); const rt = performance.now() - t0;
+    window.__perf = (window.__perf || rt) * 0.95 + rt * 0.05;
     requestAnimationFrame(frame);
   }
   resize();

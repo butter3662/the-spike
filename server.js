@@ -113,7 +113,7 @@ setInterval(() => {
       room.evs = (room.evs || []).concat(g.events);
       if (++room.tick % 1 === 0) {
         const snap = V.snapshot(g);
-        snap.t = 'snap'; snap.ev = room.evs; room.evs = [];
+        snap.t = 'snap'; snap.tk = room.tick; snap.ev = room.evs; room.evs = [];
         broadcast(room, snap);
       }
     }

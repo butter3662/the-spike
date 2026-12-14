@@ -8,8 +8,8 @@
 
   const C = {
     HALF: 9.0,        // 한쪽 코트 길이 9 m
-    NET_H: 2.40,      // 네트 상단 높이
-    NET_LOW: 1.40,    // 네트 하단 높이(1 m 네트)
+    NET_H: 1.80,      // 네트 상단 높이(원작 화면 비율: 선수 키의 약 1.5배)
+    NET_LOW: 0.90,    // 네트 하단 높이
     G: 9.81,          // 중력 가속도
     BR: 0.105,        // 공 반지름(지름 21 cm)
     DRAG: 0.022,      // 공기저항 계수 k (가속도 = -k|v|v)
@@ -171,6 +171,38 @@
     g.ctrl[k] = best;
   }
 
+  // 우리 코트에 낮게 떨어지는 공: 네트 앞이라도 리시브 버튼이 리시브로 동작
+  function ownLow(g, p) {
+    const b = g.ball;
+    return g.state === 'rally' && b.x * p.side > 0.2 && b.y < C.NET_H + 0.4 && (b.lastSide === p.side || b.vy < 0);
+  }
+  // 받아 줄 사람(CPU): 블로킹 후 떨어지는 공, 몸에 맞고 뜬 공, 토스 후 스파이크가 안 된 공 등
+  // 정상 흐름(세터 토스·공격수 스파이크)으로 처리되지 않는 우리 공을 가장 가까운 CPU가 받음
+  function rescueRole(g, side) {
+    const b = g.ball, k = ti(side), t = g.touches[k];
+    if (g.state !== 'rally' || b.lastSide !== side || b.fromServe || t >= 3 || b.held) return -1;
+    const pr = predict(b, 0.72);
+    if (pr.t <= 0 || pr.x * side < 0.15 || Math.abs(pr.x) > C.HALF + 1.5) return -1;
+    if (t === 1 && g.attacker[k] >= 0) {
+      // 세터(또는 대신 토스할 사람)가 손 높이에서 받을 수 있으면 그쪽에 맡김
+      const sr = g.subSetter[k] >= 0 ? g.subSetter[k] : 2, sp = P(g, side, sr);
+      if (g.human[k] === sr) return -1;
+      const ps = predict(b, ROLES[sr].reach - 0.1);
+      if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < ROLES[sr].speed * ps.t + 0.5) return -1;
+    }
+    let best = -1, bd = 1e9;
+    for (let r = 0; r < 3; r++) {
+      if (r === g.human[k]) continue;
+      const q = P(g, side, r);
+      if (g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
+      if (t === 2 && r === g.setFor[k]) continue;     // 토스 받은 공격수는 공격
+      if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land' && q.state !== 'slide') continue;
+      const d = Math.abs(q.x - pr.x) - (r === g.rescueR?.[k] ? 0.8 : 0);
+      if (d < bd) { bd = d; best = r; }
+    }
+    return best;
+  }
+
   // ---------- 선수 ----------
   function accelTo(p, target, acc, dt) {
     const dv = target - p.vx, m = acc * dt;
@@ -220,7 +252,7 @@
         // 서브 전: 네트 앞에서 블로킹 버튼을 누르고 있으면 미리 차징
         if (g.state === 'serve' && Math.abs(p.x) < C.NEAR_NET && (inp.rp || inp.rh)) { p.state = 'blockCharge'; p.charge = 0; break; }
         if (g.state !== 'rally') break;
-        const near = Math.abs(p.x) < C.NEAR_NET;
+        const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p); // 우리 코트에 낮게 떨어지는 공은 네트 앞이라도 리시브
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
         if (inp.jp && g.human[k] === p.role && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
           jump(p, 1); p.quickReq = true; break; // 미리 뛰면 세터가 정점에 맞춰 속공 토스
@@ -257,7 +289,7 @@
       }
       case 'blockCharge':
         accelTo(p, 0, 50, dt);
-        p.x += (p.side * 0.45 - p.x) * Math.min(1, dt * 10);
+        { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt);
         if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
         break;
@@ -324,6 +356,7 @@
 
   function autoMove(g, p, dt) {
     const R = ROLES[p.role], k = ti(p.side), b = g.ball;
+    if (p.state === 'blockCharge' || p.state === 'recv') p.state = 'run'; // AI 조작에서 넘어올 때 남은 자세 정리
     if (p.state !== 'run') return;
     let tx;
     if (g.state === 'serve') tx = (p.side !== g.serveSide && g.serveStage >= 1) ? p.side * R.home : p.x;
@@ -356,7 +389,7 @@
     }
     p.x += p.vx * dt;
     if (g.state === 'serve' && p === server(g) && p.state !== 'air') {
-      p.x = p.side < 0 ? clamp(p.x, -11, -9.05) : clamp(p.x, 9.05, 11);
+      p.x = p.side < 0 ? clamp(p.x, -11, -9.35) : clamp(p.x, 9.35, 11); // 발이 엔드라인을 밟지 않게
     } else {
       const nx = ownClamp(p.side, p.x);
       if (nx !== p.x) { p.x = nx; p.vx = 0; }
@@ -366,7 +399,11 @@
   // ---------- 공 접촉 ----------
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
-    if (b.lastSide !== p.side) { g.touches = [0, 0]; }
+    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; }
+    const pi = g.players.indexOf(p);
+    if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
+    b.lastT = pi;
+    b.quickAtk = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
     g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
@@ -384,13 +421,14 @@
   function pass(g, p, q, dig) {
     const b0 = g.ball, k0 = ti(p.side);
     const st = g.tstam[k0];
-    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint;
+    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk;
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side), t = g.touches[k];
     if (t === 1) {
       // 스태미나 부족 → 넘어지며 수비 실패
       let pf = 0.75 * Math.pow(1 - st / 100, 2);
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
+      if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       g.tstam[k] = Math.max(0, st - (incomingSpike ? 40 : incomingServe ? 20 : 10));
       if (Math.random() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
@@ -409,7 +447,7 @@
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
       const mbReady = p.role !== 1 && mb.state === 'run' && Math.abs(mb.x) < 3.5;
-      const atk = mbReady && Math.random() < 0.25 ? 1 : 0;
+      const atk = p.role !== 2 && mbReady && Math.random() < 0.25 ? 1 : 0; // 세터가 받으면 미들이 토스하므로 윙 공격
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? 1 : -1;
       g.setFor[k] = -1;
@@ -433,10 +471,12 @@
       const apexY = hp.y + hp.vy * tA - 0.5 * C.G * tA * tA;
       g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
       aim(b, hp.x + hp.vx * tA + front(hp) * 0.22, apexY + R.reach + 0.03, tA);
+      b.qset = true;
       if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.3; }
       ev(g, 'quick', b.x, b.y);
       return;
     }
+    b.qset = false;
     const atk = g.attacker[k] >= 0 ? g.attacker[k] : 0;
     const H = HIT[atk];
     const off = Math.abs(b.x - p.x);
@@ -454,6 +494,7 @@
     const b = g.ball;
     p.spiked = true; p.spikeT = 0;
     const gq = hitGrade(p);
+    const wasQuick = !!b.qset; b.qset = false;
     if (p.feint) {
       // 페인트: 블로커 뒤 네트 앞으로 살짝
       const tx = -p.side * rnd(1.0, 2.8);
@@ -477,7 +518,7 @@
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
       if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
     }
-    b.spiked = gq !== 'BAD';
+    b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick;
     ev(g, 'spike', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
   }
 
@@ -510,6 +551,9 @@
     for (const p of g.players) {
       if (p.hitCd > 0) continue;
       const R = ROLES[p.role], k = ti(p.side), f = front(p);
+      // CPU는 같은 사람이 연속으로 공을 건드리지 않음(사람은 그대로 두고 더블 컨택 반칙)
+      if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1 && g.human[k] !== p.role) continue;
+      if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
       const mySide = b.x * p.side > -0.25;
       // 블로킹: 손끝~팔뚝(네트 위로 넘어감). 손끝에 스치면 원터치(느려지며 위로), 정면이면 킬 블록
       if (p.state === 'air' && p.blocking && p.y > 0.15) {
@@ -522,7 +566,7 @@
           if (b.blockRoll !== b.seq) { b.blockRoll = b.seq; b.blockPass = Math.random() < (b.spiked ? 0.5 : 0.3); }
           if (b.blockPass) {
             b.blockPass = false; b.seq = (b.seq || 0) + 1;
-            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0;
+            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
             g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
             p.hitCd = 0.35;
             b.x = cx0 + Math.sign(dx || -f) * (r + C.BR + 0.02);
@@ -530,7 +574,7 @@
             ev(g, 'soft', b.x, b.y, 'through');
             return;
           }
-          g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0;
+          g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
           p.hitCd = 0.35;
           const sp = Math.hypot(b.vx, b.vy);
@@ -679,12 +723,14 @@
     for (const side of [-1, 1]) {
       const k = ti(side);
       updateRoles(g, side);
+      g.rescueR = g.rescueR || [-1, -1];
+      g.rescueR[k] = rescueRole(g, side);
       for (let r = 0; r < 3; r++) {
         const p = P(g, side, r);
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
         if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
-        else if (r !== 2 || isServerP || (g.state === 'rally' && g.ctrl[k] === 2 && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
+        else if (r !== 2 || isServerP || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else autoMove(g, p, dt);
         integratePlayer(g, p, dt);
       }
@@ -736,15 +782,16 @@
     }
     if (g.state !== 'rally') return inp;
     const mine = b.lastSide === side, t = g.touches[k];
+    const rescueMe = g.rescueR && g.rescueR[k] === p.role;
     // 공격
-    if (mine && g.attacker[k] === p.role) {
+    if (mine && g.attacker[k] === p.role && !rescueMe) {
       if (g.setFor[k] !== p.role) { moveTo(side * (HIT[p.role].x + 1.6)); return inp; }
       const ax = attackX(g, p);
       if (p.state === 'run' && ax.t > 0 && ax.t <= tUp + 0.03 + (Math.random() - 0.5) * (1 - level) * 0.15) inp.jp = 1;
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
       return inp;
     }
-    if (mine && t === 1 && g.subSetter[k] === p.role) {
+    if (mine && t === 1 && g.subSetter[k] === p.role && !rescueMe) {
       const pr = predict(b, R.reach - 0.1);
       if (p.state === 'run') moveTo(ownClamp(side, pr.t > 0 ? pr.x - f * 0.1 : b.x), 0.05);
       return inp;
@@ -753,8 +800,8 @@
     // 리시브 담당(빠른 스파이크는 가끔 반응 실패)
     const sp0 = Math.hypot(b.vx, b.vy);
     const luck = ((Math.sin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
-    if (incoming && g.ctrl[k] === p.role && !b.fromServe && sp0 > 18 && luck < (sp0 - 18) * 0.035 + (1 - level) * 0.3) return inp;
-    if (incoming && g.ctrl[k] === p.role) {
+    if (!rescueMe && incoming && g.ctrl[k] === p.role && !b.fromServe && sp0 > 18 && luck < Math.max(0, sp0 - 26) * 0.015 + (1 - level) * 0.08) return inp;
+    if ((incoming && g.ctrl[k] === p.role) || rescueMe) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
       const dist = Math.abs(tx - p.x);
@@ -763,7 +810,7 @@
         if (p.state === 'run' && pr.t > 0 && pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
         else {
           moveTo(tx, 0.04);
-          if (pr.t > 0 && pr.t < 0.9 && dist < 0.7 && b.x * side > -3 && Math.abs(p.x) >= C.NEAR_NET) { inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
+          if (pr.t > 0 && pr.t < 0.9 && dist < 0.7 && b.x * side > -3 && (Math.abs(p.x) >= C.NEAR_NET || ownLow(g, p))) { inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
         }
       }
       return inp;
