@@ -24,9 +24,9 @@
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
   // speed 최고 속도(m/s), acc 가속(m/s²), jump 점프 높이(m), reach 선 채로 손 끝 높이(m), h 키(m)
   const ROLES = [
-    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.6, reach: 2.05, h: 1.60, power: 1.12, home: 6.0 },
-    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.55, reach: 2.2, h: 1.70, power: 1.0, home: 2.6 },
-    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 1.1, reach: 2.0, h: 1.55, power: 0.8, home: 1.6 },
+    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.9, reach: 1.75, h: 1.35, power: 1.12, home: 6.0 },
+    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.85, reach: 1.88, h: 1.45, power: 1.0, home: 2.6 },
+    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 1.25, reach: 1.7, h: 1.3, power: 0.8, home: 1.6 },
   ];
   const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
@@ -422,7 +422,7 @@
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
     const hr = g.human[k], hp = hr >= 0 ? P(g, p.side, hr) : null;
     const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
-    if (hp && hp.quickReq && hp !== p && tA > 0.12) {
+    if (hp && hp.quickReq && hp !== p && p.role === 2 && tA > 0.12) { // 속공은 세터만
       hp.quickReq = false;
       const R = ROLES[hr];
       const apexY = hp.y + hp.vy * tA - 0.5 * C.G * tA * tA;
@@ -555,10 +555,24 @@
         const d = Math.hypot(b.x - (p.x + f * 0.22), b.y - (p.y + R.reach + 0.05));
         if (swingHit(p, d)) { spike(g, p, p.best); return; }
       }
+      // 상대 스파이크는 몸을 뚫지 못함: 몸에 맞으면 튕김(첫 터치로 계산)
+      if (b.spiked && b.lastSide !== p.side && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
+        const hgt = R.h;
+        if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
+          if (Math.random() < 0.5) { pass(g, p, 0.3, true); ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
+          if (touch(g, p)) {
+            b.spiked = false;
+            b.vy = rnd(3, 4.5); b.vx = -f * rnd(0.3, 1.5); // 위로 뜨며 뒤쪽으로
+            g.attacker[k] = -1;
+            ev(g, 'body', b.x, b.y);
+          }
+          return;
+        }
+      }
       if (!mySide) continue;
       // 리시브: 앞쪽으로 모은 팔(플랫폼)
       if (p.state === 'recv') {
-        const px = p.x + f * 0.4, py = p.y + clamp(b.y - p.y, 0.4, 1.3);
+        const px = p.x + f * 0.36, py = p.y + clamp(b.y - p.y, 0.3, 1.1);
         const d = Math.hypot(b.x - px, (b.y - py) * 1.5);
         if (d < 0.6 && b.vy < 3) {
           const sp = Math.hypot(b.vx, b.vy);
