@@ -7,11 +7,13 @@
 
   // ---------- 저장 데이터 ----------
   const DEF = { name: '', lineup: V.DEFAULT_LINEUP[0].slice(), main: 0, coins: 0, vp: 0, wins: 0, games: 0, attend: 0, lastDay: '',
-    d: { key: '', c: {}, got: [], dClaim: false }, w: { key: '', c: {}, got: [], ms: [] }, sound: true, diag: true, hq: true };
+    d: { key: '', c: {}, got: [], dClaim: false }, w: { key: '', c: {}, got: [], ms: [] }, sound: true, diag: true, hq: true, chars: {} };
   let S;
   try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('vb-save') || '{}')); } catch (e) { S = Object.assign({}, DEF); }
   try { const oldRole = Number(localStorage.getItem('vb-role')); if (S.main == null || (localStorage.getItem('vb-save') == null && oldRole === 1)) S.main = 1; } catch (e) {}
   S.lineup = V.cleanLineup(S.lineup, 0);
+  S.chars = S.chars || {};
+  const CS = (id) => (S.chars[id] = S.chars[id] || { bt: 0, sh: 0 }); // 캐릭터별 돌파 단계·노력의 조각
   const save = () => { try { localStorage.setItem('vb-save', JSON.stringify(S)); } catch (e) {} };
   function rollDays() {
     const t = today(), w = weekKey();
@@ -54,6 +56,7 @@
   // ---------- 경기에서 오는 소식 ----------
   window.LOBBY = {
     save: S,
+    bt: () => S.lineup.map((id) => CS(id).bt), // 경기에 넘길 돌파 단계
     onPoint(mine, reason, byMe) {
       if (!mine) return;
       if (reason === '블로킹') add('block', 1);
@@ -63,6 +66,7 @@
     },
     onSpike(grade, mine) { if (mine && grade === 'PERFECT') add('perfect', 1); },
     onMatchEnd(won, online) {
+      for (const id of S.lineup) CS(id).sh += won ? 2 : 1; // 경기한 선수에게 노력의 조각
       S.games++; if (won) { S.wins++; add('win', 1); add(S.main === 1 ? 'winMB' : 'winWS', 1); }
       if (online) add('online', 1);
       S.coins += won ? 120 : 40; save(); renderTop();
@@ -113,7 +117,7 @@
     if (b.dataset.go) return go(b.dataset.go);
     const id = b.dataset.claim; if (!id) return;
     const box = mTab === 'd' ? S.d : S.w;
-    if (id === 'daily') { if (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) { S.d.dClaim = true; S.coins += DAILY_REWARD; } }
+    if (id === 'daily') { if (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) { S.d.dClaim = true; S.coins += DAILY_REWARD; CS(S.lineup[S.main]).sh += 3; } }
     else if (id.startsWith('wm')) { const i = Number(id.slice(2)), x = WEEK_MS[i]; if (!S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at) { S.w.ms.push(i); S.coins += x.coins || 0; S.vp += x.vp || 0; } }
     else if (!box.got.includes(id)) box.got.push(id);
     save(); renderMission(); renderTop();
@@ -126,7 +130,7 @@
   function pcard(id, extra) {
     const ch = V.CHARS[id];
     const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.min(1, (ch.mul[k] - 0.9) / 0.2) * 100)}%"></b></i>`;
-    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${RK[ch.role]}</div><div class="pd">${ch.desc}</div>` +
+    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${ch.grade} · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div><div class="pd">${ch.desc}</div>` +
       `<div class="stats">${st('speed', '속도')}${st('jump', '점프')}${st('power', '파워')}${st('reach', '키')}</div><div class="pn">${ch.name}</div></div>`;
   }
   function renderTeam() {
@@ -142,14 +146,84 @@
   $('tmSlots').addEventListener('click', (e) => {
     const el = e.target.closest('.pc'); if (!el) return;
     const r = Number(el.dataset.slot);
-    if (r === 0 || r === 1) { S.main = r; save(); renderTeam(); } // 주전(조작할 선수) 바꾸기
+    openChar(Number(el.dataset.id));
   });
   $('tmGrid').addEventListener('click', (e) => {
     const el = e.target.closest('.pc'); if (!el) return;
-    const id = Number(el.dataset.id), r = V.CHARS[id].role;
-    S.lineup[r] = id; save(); renderTeam();
+    openChar(Number(el.dataset.id));
   });
   document.querySelectorAll('.tm-filter button').forEach((b) => b.addEventListener('click', () => { filt = Number(b.dataset.f); renderTeam(); }));
+
+  // ---------- 캐릭터 상세 ----------
+  let chId = 0, chTab = 'grow';
+  const RN = ['WS', 'MB', 'Se'];
+  const ICS = {
+    atk: '<svg viewBox="0 0 24 24"><path d="M12 2 C9 7 14 8 11 13 C10 10 8 9 7 12 C5 16 8 22 12 22 C17 22 19 18 18 14 C17 11 15 10 15 7 C13 9 13 5 12 2 Z"/></svg>',
+    def: '<svg viewBox="0 0 24 24"><path d="M12 2 L20 5 V11 C20 16 16.5 20 12 22 C7.5 20 4 16 4 11 V5 Z"/></svg>',
+    spd: '<svg viewBox="0 0 24 24"><path d="M13 2 L5 13 H11 L9 22 L19 9 H13 Z"/></svg>',
+    jmp: '<svg viewBox="0 0 24 24"><path d="M12 3 L20 12 H15 V21 H9 V12 H4 Z"/></svg>',
+  };
+  // 화면에 보이는 능력치 숫자(경기에서 쓰는 실제 값에서 계산)
+  const statNums = (id, lv) => { const R = V.charStats(id, lv); return { atk: Math.round(R.power * 100), def: Math.round(R.def), spd: Math.round(R.speed * 16), jmp: Math.round((R.jump + R.reach) * 30) }; }; // 점프력 = 점프 높이 + 서 있는 키 높이
+  const TRAIT_NOW = {
+    smash: (R) => `현재: PERFECT 스파이크 공 속도 +${Math.round((R.smash - 1) * 100)}%`,
+    dash: (R) => `현재: 슬라이딩 거리 +${Math.round((R.slideMul - 1) * 100)}%`,
+    wall: (R) => `현재: 블로킹 범위 +${Math.round((R.wallMul - 1) * 100)}%`,
+    quick: (R) => `현재: 속공 공 속도 +${((R.quickMul - 1) * 100).toFixed(1)}%`,
+    precise: (R) => `현재: 토스 빗나감 -${Math.round((1 - R.setErr) * 100)}%`,
+    guard: (R) => `현재: 리시브 체력 소모 -${Math.round((1 - R.recvCost) * 100)}%`,
+  };
+  function btText(id, lv) {
+    if (lv <= 0) return '<div style="opacity:.6">돌파 전</div>';
+    const ch = V.CHARS[id], a = statNums(id, 0), b = statNums(id, lv), R = V.charStats(id, lv);
+    const NM = { atk: '공격력', def: '수비력', spd: '스피드', jmp: '점프력' };
+    const lines = Object.keys(NM).filter((k) => b[k] !== a[k]).map((k) => `${NM[k]} +${b[k] - a[k]}`);
+    return `[능력치]<br>${lines.join('<br>')}<br><br>[${ch.trait.name}]<br>${TRAIT_NOW[ch.trait.id](R).replace('현재: ', '')}`;
+  }
+  function openChar(id) { chId = id; chTab = 'grow'; go('char'); }
+  function renderChar() {
+    const ch = V.CHARS[chId], cs = CS(chId), lv = cs.bt;
+    $('chArtBox').className = 'ch-art r' + ch.role;
+    $('chNum').textContent = ch.num;
+    $('chGrade').textContent = ch.grade;
+    $('chName').textContent = ch.name;
+    $('chSub').textContent = `${RN[ch.role]} / ${ch.cm} cm / ${ch.pers} / 돌파 ${lv}`;
+    const inTeam = S.lineup[ch.role] === chId;
+    $('chJoin').textContent = inTeam ? '내 팀 선수' : '내 팀에 넣기'; $('chJoin').disabled = inTeam; $('chJoin').classList.toggle('on', inTeam);
+    const isMain = inTeam && S.main === ch.role;
+    $('chMain').style.display = ch.role === 2 ? 'none' : '';
+    $('chMain').textContent = isMain ? '주전' : '주전으로'; $('chMain').classList.toggle('on', isMain);
+    document.querySelectorAll('.ch-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.ct === chTab));
+    let h = '';
+    if (chTab === 'grow') {
+      const a = statNums(chId, lv), mx = statNums(chId, V.BT_MAX), nx = statNums(chId, Math.min(V.BT_MAX, lv + 1));
+      const row = (k, nm, max) => `<div class="stt">${ICS[k]}<span>${nm}</span><div class="sb"><u style="width:${mx[k] / max * 100}%"></u><i style="width:${a[k] / max * 100}%"></i></div><div class="sv">${a[k]}${nx[k] > a[k] && lv < V.BT_MAX ? `<em>+${nx[k] - a[k]}</em>` : ''}</div></div>`;
+      h += row('atk', '공격력', 150) + row('def', '수비력', 150) + row('spd', '스피드', 150) + row('jmp', '점프력', 150);
+      const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
+      h += `<div class="bt-box"><div class="bt-row"><span class="shard"></span>${ch.name}의 노력의 조각 ×${cs.sh}` +
+        (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${cs.sh >= cost ? '' : 'disabled'}>돌파 (조각 ${cost})</button>` : `<button class="bt-go" disabled>최대 돌파</button>`) + `</div>` +
+        `<div class="bt-seg">${Array.from({ length: V.BT_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>` +
+        `<div class="bt-cmp"><div><h4>돌파 ${lv}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">❯❯❯</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
+        `<div style="font-size:11px;opacity:.6;margin-top:10px">노력의 조각은 이 선수를 내 팀에 넣고 경기하면 모입니다(승리 2개, 패배 1개).</div></div>`;
+    } else if (chTab === 'info') {
+      h += `<div class="info-q">${ch.quote}</div><div class="info-s">${ch.story}</div>` +
+        `<div class="info-g"><div><b>생일</b><span>${ch.bday}</span></div><div><b>등번호</b><span style="color:#ffd36a">${ch.num}</span></div><div class="wide"><b>좌우명</b><span style="font-size:15px">${ch.motto}</span></div></div>`;
+    } else {
+      const R = V.charStats(chId, lv);
+      h += `<div class="tr-card"><div class="tr-ic">${ch.trait.name[0]}</div><div><h3>${ch.trait.name}</h3><p>${ch.trait.desc}</p><div class="tr-now">${TRAIT_NOW[ch.trait.id](R)}</div></div></div>`;
+    }
+    $('chBody').innerHTML = h;
+    VB.drawPortrait($('chArt'), chId, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true });
+  }
+  document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));
+  $('chBody').addEventListener('click', (e) => {
+    if (e.target.id !== 'btGo') return;
+    const cs = CS(chId), cost = V.BT_COST[cs.bt];
+    if (cs.bt < V.BT_MAX && cs.sh >= cost) { cs.sh -= cost; cs.bt++; save(); renderChar(); }
+  });
+  $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; S.lineup[ch.role] = chId; save(); renderChar(); });
+  $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2) return; S.lineup[ch.role] = chId; S.main = ch.role; save(); renderChar(); });
+  $('chBack').addEventListener('click', () => go('team'));
 
   // 설정
   $('name').value = S.name || '';
@@ -163,8 +237,9 @@
   function go(tab) {
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
-    document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home') || (tab === 'settings' && false)));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam();
+    document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar();
+    document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }
   document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));

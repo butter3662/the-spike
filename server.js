@@ -74,9 +74,11 @@ function makeGame(room) {
     teamNames: [room.names[0], room.clients[1] ? room.names[1] : 'CPU'],
     human: [room.clients[0] ? room.roles[0] : -1, room.clients[1] ? room.roles[1] : -1],
     lineup: [room.lineups[0], room.clients[1] ? room.lineups[1] : V.DEFAULT_LINEUP[1]],
+    bt: [room.bts[0], room.clients[1] ? room.bts[1] : [0, 0, 0]],
   });
 }
 const roleOf = (r) => (Number(r) === 1 ? 1 : 0);
+const cleanBt = (a) => [0, 1, 2].map((i) => Math.max(0, Math.min(V.BT_MAX, Math.round(Number(Array.isArray(a) ? a[i] : 0) || 0))));
 
 function newInputState() { return { l: 0, r: 0, rh: 0, sc: 0, rc: 0, jc: 0, lsc: 0, lrc: 0, ljc: 0 }; }
 
@@ -96,7 +98,7 @@ function onMsg(ws, raw) {
     } else if (m.t === 'create' && !ws.room) {
       const code = newCode();
       if (!code) return send(ws, { t: 'err', msg: '방이 가득 찼습니다' });
-      const room = { code, clients: [ws, null], names: [clean(m.name, '방장팀'), 'CPU'], roles: [roleOf(m.role), 0], lineups: [V.cleanLineup(m.lineup, 0), V.DEFAULT_LINEUP[1]], inputs: [newInputState(), newInputState()], tick: 0 };
+      const room = { code, clients: [ws, null], names: [clean(m.name, '방장팀'), 'CPU'], roles: [roleOf(m.role), 0], lineups: [V.cleanLineup(m.lineup, 0), V.DEFAULT_LINEUP[1]], bts: [cleanBt(m.bt), [0, 0, 0]], inputs: [newInputState(), newInputState()], tick: 0 };
       makeGame(room);
       rooms.set(code, room);
       ws.room = room; ws.slot = 0;
@@ -108,7 +110,7 @@ function onMsg(ws, raw) {
       const slot = room.clients[0] ? (room.clients[1] ? -1 : 1) : 0;
       if (slot < 0) return send(ws, { t: 'err', msg: '방이 꽉 찼습니다' });
       room.clients[slot] = ws; room.names[slot] = clean(m.name, '도전팀'); room.roles[slot] = roleOf(m.role);
-      room.lineups[slot] = V.cleanLineup(m.lineup, slot);
+      room.lineups[slot] = V.cleanLineup(m.lineup, slot); room.bts[slot] = cleanBt(m.bt);
       room.inputs[slot] = newInputState();
       ws.room = room; ws.slot = slot;
       makeGame(room); // 사람이 들어오면 새 경기

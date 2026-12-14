@@ -854,7 +854,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -864,7 +864,7 @@
     myRole = sv.main;
     // 상대 CPU 팀: 내 라인업에 없는 캐릭터 위주
     const opp = [0, 1, 2].map((r) => { const c = V.CHARS.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
-    game = V.createGame({ teamNames: [sv.name || '우리팀', 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp] });
+    game = V.createGame({ teamNames: [sv.name || '우리팀', 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], [0, 0, 0]] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -967,7 +967,7 @@
   function myMsg(t, extra) {
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
     myRole = sv.main;
-    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup }, extra || {});
+    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
   }
   $('btnCpu').onclick = startCpu;
   $('btnCreate').onclick = () => connect(myMsg('create'));
@@ -988,6 +988,7 @@
         const look = lookOf(null, o.team || 0, ch.role, cid);
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
+        else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
         else if (o.big) { m = h / 2.25; fx = w * 0.5; fy = h * 0.94; } // 홈 화면: 조명 아래 서 있는 전신
         else { m = h / 2.05; fx = w * 0.52; fy = h * 0.93; }
         LW = Math.max(0.8, m * 0.0085);
