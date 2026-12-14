@@ -301,7 +301,7 @@
     const gq = grade(q);
     p.spiked = true; p.spikeT = 0;
     const speed = (gq === 'PERFECT' ? 30 : gq === 'GOOD' ? 25 : 16) * (0.85 + 0.15 * ROLES[p.role].power);
-    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : rnd(3.5, 8.6));
+    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : gq === 'PERFECT' ? rnd(5, 8.6) : rnd(3.5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
     aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'GOOD' ? 0.3 : 0.02);
