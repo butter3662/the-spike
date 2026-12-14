@@ -16,7 +16,10 @@
     dpr = Math.min(hq ? 3 : 1.5, window.devicePixelRatio || 1); // 고화질: 아이폰(3배 화면)도 선명하게
     // 세로로 들고 있으면 화면 전체를 90도 돌려서 항상 가로로 보이게
     const vv = window.visualViewport;
-    const vw0 = Math.max(innerWidth, vv ? Math.round(vv.width) : 0), vh0 = Math.max(innerHeight, document.documentElement.clientHeight, vv ? Math.round(vv.height) : 0);
+    let vw0 = Math.max(innerWidth, vv ? Math.round(vv.width) : 0), vh0 = Math.max(innerHeight, document.documentElement.clientHeight, vv ? Math.round(vv.height) : 0);
+    // 홈 화면 앱(전체 화면)이면 실제 화면 크기까지 꽉 채움(아래쪽 검은 띠 방지)
+    const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (standalone && screen && screen.width) { const sw = screen.width, sh = screen.height; if (vh0 > vw0) { vw0 = Math.max(vw0, Math.min(sw, sh)); vh0 = Math.max(vh0, Math.max(sw, sh)); } }
     rotated = vh0 > vw0;
     // 노치·상태바·홈 바 영역(기기 기준)을 재서 게임 화면을 그 안쪽으로
     const probe = document.getElementById('safeProbe');
@@ -1116,7 +1119,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
