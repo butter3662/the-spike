@@ -1025,7 +1025,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1109,7 +1109,8 @@
         offs.push([nowT, off]); while (offs.length && nowT - offs[0][0] > 3000) offs.shift();
         let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
         tBase = mn;
-        const target = clamp((mx - mn) / TK + 1.5, link === '직접' ? 2 : 3, 10); // 직접 연결이면 버퍼 최소 약 33ms
+        const dir = link === '직접';
+        const target = clamp((mx - mn) / TK + (dir ? 0.6 : 1.5), dir ? 1 : 3, 10); // 직접 연결: 흔들림 + 여유 0.6틱, 최소 약 17ms
         delayTk += (target - delayTk) * (target > delayTk ? 0.3 : offs.length < 90 ? 0.15 : 0.02); // 처음엔 빨리 맞춤
         // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
         for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }
