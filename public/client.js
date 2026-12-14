@@ -10,12 +10,13 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   // ---------- 화면·카메라 ----------
-  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false;
+  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0;
   const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
   function resize() {
     dpr = Math.min(3, window.devicePixelRatio || 1); // 아이폰(3배 화면)도 선명하게
     // 세로로 들고 있으면 화면 전체를 90도 돌려서 항상 가로로 보이게
-    const vw0 = innerWidth, vh0 = innerHeight;
+    const vv = window.visualViewport;
+    const vw0 = Math.max(innerWidth, vv ? Math.round(vv.width) : 0), vh0 = Math.max(innerHeight, document.documentElement.clientHeight, vv ? Math.round(vv.height) : 0);
     rotated = vh0 > vw0;
     // 노치·상태바·홈 바 영역(기기 기준)을 재서 게임 화면을 그 안쪽으로
     const probe = document.getElementById('safeProbe');
@@ -25,6 +26,7 @@
     let offL = 0;
     if (rotated) { offL = Math.max(iT, vw0 * 0.095); W = vh0 - offL - Math.min(iB, 20); H = vw0; } // 상태바만큼(최소 버튼 반 개) 오른쪽으로
     else { W = vw0 - iL - iR; H = vh0; offL = iL; }
+    hudTop = rotated ? 0 : iT; // 가로일 때 상태바(시간·배터리) 줄 아래로 점수판을 내림
     const app = document.getElementById('app');
     if (app) {
       app.style.transform = rotated ? `rotate(90deg) translate(${offL}px, -100%)` : `translateX(${offL}px)`;
@@ -154,8 +156,6 @@
       const g = v2.createRadialGradient(w / 2, h * 0.62, Math.min(w, h) * 0.35, w / 2, h * 0.6, Math.max(w, h) * 0.75);
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(8,6,16,.55)');
       v2.fillStyle = g; v2.fillRect(0, 0, w, h);
-      const top = v2.createLinearGradient(0, 0, 0, h * 0.3); top.addColorStop(0, 'rgba(8,6,16,.45)'); top.addColorStop(1, 'rgba(8,6,16,0)');
-      v2.fillStyle = top; v2.fillRect(0, 0, w, h * 0.3);
     }
     ctx.drawImage(vigCv, 0, 0, W, H);
   }
@@ -836,7 +836,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -958,7 +958,7 @@
   function drawHud(v) {
     // 원작처럼 얇은 점수 띠: 가운데 노란 육각 VS, 양쪽 팀 이름, 아래 작은 점수 칸, 띠 아래 스태미나 선
     const L = mySide === 1 ? 1 : 0, Rt = 1 - L;
-    const half = Math.min(W * 0.27, 300), bh = 22, y0 = 8, sl = 14;
+    const half = Math.min(W * 0.27, 300), bh = 22, y0 = 8 + hudTop, sl = 14; // 상태바 아래로
     ctx.textBaseline = 'middle';
     for (const [k, dir] of [[L, -1], [Rt, 1]]) {
       const xIn = cx + dir * 26, xOut = cx + dir * half;
@@ -1137,10 +1137,10 @@
     if (v.st === 'rally' || v.st === 'serve') {
       if (lastKmh) {
         ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.9)';
-        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastKmh), cx - 48, 70);
-        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastKmh % 1) * 100)).padStart(2, '0') + ' km/h', cx - 46, 72);
-        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 70);
-        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 72);
+        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastKmh), cx - 48, 70 + hudTop);
+        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastKmh % 1) * 100)).padStart(2, '0') + ' km/h', cx - 46, 72 + hudTop);
+        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 70 + hudTop);
+        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 72 + hudTop);
       }
     }
     // 서브 안내 + 타이밍 표시
