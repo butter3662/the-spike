@@ -716,10 +716,15 @@
     const up = () => { el.classList.remove('on'); if (b === 'r') setHeld('rhBtn', 0); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
+  // 게임 나가기
+  $('quit').addEventListener('click', () => {
+    if (mode === 'menu') return;
+    if (confirm(mode === 'online' ? '방에서 나갈까요? (상대 쪽은 CPU가 대신합니다)' : '연습을 그만두고 메뉴로 갈까요?')) toMenu();
+  });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.target.tagName !== 'INPUT') e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.target.tagName !== 'INPUT' && !(e.target.closest && e.target.closest('.card')))) e.preventDefault(); }, { passive: false }); // 메뉴 카드는 스크롤 가능
   let lastTap = 0;
   document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTap < 350 && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') e.preventDefault(); lastTap = n; }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
@@ -1047,6 +1052,7 @@
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - ctx.measureText(s2).width - 20, H - 26, ctx.measureText(s2).width + 12, 20);
       ctx.fillStyle = link === '직접' ? '#7dffa0' : '#ffd36b'; ctx.fillText(s2, W - 14, H - 11);
     }
+    $('quit').style.display = mode === 'menu' ? 'none' : 'block';
     if (mode !== 'menu') updateButtons(v);
     if (v.st === 'over' && $('over').style.display === 'none' && mode !== 'menu') {
       const won = v.w === mySide, L = mySide === 1 ? 1 : 0;

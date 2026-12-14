@@ -251,7 +251,11 @@
         } else accelTo(p, dir * R.speed, R.acc, dt);
         // 서브 전: 네트 앞에서 블로킹 버튼을 누르고 있으면 미리 차징
         if (g.state === 'serve' && Math.abs(p.x) < C.NEAR_NET && (inp.rp || inp.rh)) { p.state = 'blockCharge'; p.charge = 0; break; }
-        if (g.state !== 'rally') break;
+        if (g.state !== 'rally') {
+          // 서브 전에도 슬라이딩은 됨(위치 잡기)
+          if (inp.sp && g.state === 'serve') { p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideDir = dir || front(p); }
+          break;
+        }
         const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p); // 우리 코트에 낮게 떨어지는 공은 네트 앞이라도 리시브
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
         if (inp.jp && g.human[k] === p.role && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {

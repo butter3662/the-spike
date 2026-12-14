@@ -26,7 +26,7 @@
   .btn.alt { border-color: #ff7ad1; box-shadow: 0 0 12px #ff4fb8; }
   #hint { left: 50%; bottom: 2vh; transform: translateX(-50%); font-size: 12px; opacity: .6; pointer-events: none; white-space: nowrap; }
   #menu, #over, #rotate { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(20,10,4,.86); }
-  .card { background: #2b190d; border: 1px solid #6b4426; border-radius: 16px; padding: 22px 26px; width: min(92vw, 520px); max-height: 94vh; overflow: auto; }
+  .card { background: #2b190d; border: 1px solid #6b4426; border-radius: 16px; padding: 22px 26px; width: min(92vw, 520px); max-height: 94vh; overflow: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
   h1 { margin: 0 0 4px; font-size: 26px; } .sub { opacity: .7; font-size: 13px; margin-bottom: 14px; }
   .row { display: flex; gap: 8px; margin: 10px 0; align-items: center; }
   input { flex: 1; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid #6b4426; background: #1a0f08; color: #fff; user-select: text; -webkit-user-select: text; }
@@ -41,6 +41,22 @@
   #status { font-size: 13px; color: #ffd36b; min-height: 18px; }
   #rotate { display: none; text-align: center; font-size: 18px; }
   @media (orientation: portrait) { #rotate { display: flex; } }
+  .help summary { font-size: 13px; opacity: .75; margin-top: 8px; cursor: pointer; }
+  #menu, #over { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  /* 휴대폰 가로: 높이가 낮으면 두 단으로 */
+  @media (max-height: 560px) and (orientation: landscape) {
+    .mcard { width: min(94vw, 860px); max-height: 92vh; padding: 12px 16px; }
+    .cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+    h1 { font-size: 20px; } .sub { font-size: 11px; margin-bottom: 6px; }
+    .row { margin: 6px 0; gap: 6px; }
+    input { font-size: 16px; padding: 7px 10px; }
+    button.m { font-size: 15px; padding: 9px 12px; }
+    .role { padding: 7px 9px; font-size: 14px; } .role span { font-size: 11px; margin-top: 2px; line-height: 1.3; }
+    .help summary { margin-top: 4px; }
+    #status { min-height: 14px; font-size: 12px; }
+  }
+  @media (pointer: coarse) { #hint { display: none; } }
+  #quit { left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(40,20,8,.65); color: #fff; font-size: 13px; font-weight: 700; display: none; }
 </style>
 </head>
 <body>
@@ -52,10 +68,12 @@
   <div class="btn" id="bRecv"><div class="lb">리시브</div></div>
   <div class="btn" id="bJump"><div class="lb">점프</div></div>
 </div>
+<button id="quit" class="ui">나가기</button>
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
-  <div class="card">
+  <div class="card mcard">
+   <div class="cols"><div class="colL">
     <h1>🏐 배구 온라인</h1>
     <div class="sub">3:3 · 고른 포지션만 조작, 나머지 동료는 CPU · 15점 선승(2점 차)</div>
     <div class="row"><input id="name" maxlength="8" placeholder="팀 이름 (예: 우리팀)"></div>
@@ -64,18 +82,22 @@
       <button class="role" id="roleWS"><b>윙스파이커</b><span>빠른 발 · 높은 점프 · 강한 스파이크<br>뒤에서 리시브 후 오픈 공격</span></button>
       <button class="role" id="roleMB"><b>미들블로커</b><span>큰 키 · 넓은 블로킹<br>네트 앞 속공</span></button>
     </div>
+   </div><div class="colR">
     <div class="row"><button class="m" id="btnCpu" style="flex:1">CPU와 연습</button></div>
     <div id="online">
       <div class="row"><button class="m sec" id="btnCreate" style="flex:1">온라인 방 만들기</button></div>
       <div class="row"><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리"><button class="m sec" id="btnJoin">참가</button></div>
       <div id="status"></div>
     </div>
+   </div></div>
+    <details class="help"><summary>규칙 · 조작법</summary>
     <div class="roster">
       <b>팀 구성</b> (첫 배치: 맨 뒤 → 가운데 → 네트 앞)<br>
       윙스파이커(빠름·강한 스파이크) → 세터(자동 토스) → 미들블로커(큰 키·넓은 블로킹)<br>
       서브: 맨 뒤 선수부터, 서브권을 가져오면 네트 앞 선수가 다음 서버<br>팀 스태미나(점수판 아래): 리시브할 때마다 줄고, 낮으면 리시브가 흔들림 · 슬라이드·블로킹은 소모 없음
     </div>
     <div class="keys">키보드: ←/→(A/D) 이동 · J 슬라이드 · K 리시브(누르고 있으면 자동 리시브 · 네트 앞에선 블로킹: 누르고 있다 떼기) · L/스페이스 점프 → 공중에서 한 번 더 누르면 스파이크, 공중에서 K는 페인트<br>스파이크 서브: 토스 → 공이 떨어질 때 점프 → 공중에서 서브 · 리시브/스파이크는 타이밍에 따라 PERFECT/GOOD/BAD<br>스파이크 때 방향키: 네트 쪽 = 짧게, 반대쪽 = 길게</div>
+    </details>
   </div>
 </div>
 
