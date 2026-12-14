@@ -298,16 +298,22 @@
   let bgmGain = null;
   const bgmLevel = () => { const v = S.vol || {}; return Math.max(0, Math.min(1, 0.75 * ((v.all ?? 100) / 100) * ((v.bgm ?? 60) / 100))); };
   const bgmVol = () => { const lv = bgmLevel(); if (bgmGain) { bgmGain.gain.value = lv; bgm.volume = 1; } else bgm.volume = lv; };
+  // 웹 오디오는 실제로 소리가 나는 상태(running)가 확인된 뒤에만 노래를 연결(아이폰에서 연결만 되고 멈춰 있으면 노래가 아예 안 나왔음)
+  let bgmAC = null;
   function bgmRoute() {
-    if (bgmGain) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext, ac = new AC();
-      const src = ac.createMediaElementSource(bgm); bgmGain = ac.createGain(); src.connect(bgmGain); bgmGain.connect(ac.destination);
-      bgmVol(); if (ac.state !== 'running') ac.resume();
-      document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend(); else ac.resume(); });
-    } catch (e) { bgmGain = null; }
+      if (!bgmAC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; bgmAC = new AC(); }
+      const ac = bgmAC;
+      const hook = () => {
+        if (bgmGain || ac.state !== 'running') return;
+        try { const src = ac.createMediaElementSource(bgm); bgmGain = ac.createGain(); src.connect(bgmGain); bgmGain.connect(ac.destination); bgmVol(); } catch (e) { bgmGain = null; }
+      };
+      if (ac.state !== 'running') ac.resume().then(hook).catch(() => {}); else hook();
+    } catch (e) {}
   }
-  addEventListener('pointerdown', bgmRoute, { once: true, capture: true });
+  // 터치·클릭마다: 웹 오디오를 깨우고(멈춰 있으면) 연결 시도
+  for (const ev of ['touchend', 'click', 'pointerup', 'keydown']) addEventListener(ev, bgmRoute, { passive: true, capture: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && bgmAC && bgmAC.state !== 'running') bgmAC.resume().catch(() => {}); });
   bgmVol();
   for (const src of ['bgm.mp3', 'https://cdn1.suno.ai/7ea8098a-c241-42b9-8f1a-6ac076bf2f2d.mp3']) {
     const so = document.createElement('source'); so.src = src; so.type = 'audio/mpeg'; bgm.appendChild(so);
