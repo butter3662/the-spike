@@ -14,7 +14,9 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0f08; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
-  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  canvas { position: fixed; left: 0; top: 0; display: block; }
+  .btn, #stick, canvas { touch-action: none; }
+  button, input { touch-action: manipulation; }
   .ui { position: fixed; z-index: 2; }
   #stick { left: max(4vw, env(safe-area-inset-left)); bottom: max(5vh, env(safe-area-inset-bottom)); width: 30vh; height: 16vh; min-width: 170px; min-height: 90px; border-radius: 999px; background: rgba(60,30,10,.45); border: 2px solid rgba(255,255,255,.35); }
   #knob { position: absolute; top: 50%; left: 50%; width: 13vh; height: 13vh; min-width: 72px; min-height: 72px; margin: 0; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(255,255,255,.08); pointer-events: none; }

@@ -9,9 +9,10 @@
   // ---------- 화면 크기 ----------
   let W, H, s, cx, floorY, bg;
   function resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
     W = innerWidth; H = innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     s = Math.min(W / 1700, H / 780);
     cx = W / 2; floorY = H * 0.74;
@@ -135,6 +136,13 @@
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
   addEventListener('contextmenu', (e) => e.preventDefault());
+  // 확대 막기(핀치·두 번 탭·사파리 제스처)
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || e.target.tagName !== 'INPUT') e.preventDefault(); }, { passive: false });
+  let lastTap = 0;
+  document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTap < 350 && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') e.preventDefault(); lastTap = n; }, { passive: false });
+  document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+  if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
   // 화면 좌우 뒤집기(오른쪽 팀이면 내 팀을 왼쪽에 보이게)
   let mySide = -1;
