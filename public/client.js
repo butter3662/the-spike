@@ -618,6 +618,8 @@
         shake = q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.75 : q === 'GOOD' ? 0.5 : 0.15;
         if (q === 'PERFECT') { zoomK = 1.1; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.03; }
         thud(140, 0.22, 0.5, 1800);
+      } else if (type === 'fail') {
+        burst(x, y, '#ff8a8a', 10, 2); popup('수비 실패', x, y + 0.6, '#ff8a8a', true); thud(120, 0.2, 0.4, 500);
       } else if (type === 'feint') {
         burst(x, y, '#9fe8ff', 8, 1.5); popup('FEINT', x, y + 0.6, '#9fe8ff'); thud(300, 0.08, 0.25, 1500);
       } else if (type === 'receive' || type === 'dig') {

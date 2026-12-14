@@ -83,7 +83,6 @@
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, quickReq: false });
     }
     g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
-    g.tstam = g.tstam.map((v) => Math.min(100, v + 10)); // 랠리 사이 회복
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false });
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
@@ -363,7 +362,9 @@
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; }
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false;
+    const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false;
+    b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
     p.hitCd = 0.25;
@@ -376,8 +377,25 @@
 
   // 리시브·디그: q(0~1)가 정확도
   function pass(g, p, q, dig) {
+    const b0 = g.ball, k0 = ti(p.side);
+    const st = g.tstam[k0];
+    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint;
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side), t = g.touches[k];
+    if (t === 1) {
+      // 스태미나 부족 → 넘어지며 수비 실패
+      let pf = 0.75 * Math.pow(1 - st / 100, 2);
+      if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
+      g.tstam[k] = Math.max(0, st - (incomingSpike ? 40 : incomingServe ? 20 : 10));
+      if (Math.random() < pf) {
+        p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
+        b.vx = -front(p) * rnd(0.5, 2); b.vy = rnd(1.0, 2.5); b.spiked = false;
+        g.attacker[k] = -1;
+        ev(g, 'fail', b.x, b.y);
+        return;
+      }
+      q *= 0.6 + 0.4 * (st / 100);
+    }
     if (t === 1) {
       const errX = (1 - q) * rnd(-1, 1) * 3.2;
       const tx = p.side * SET_SPOT + errX;
@@ -436,7 +454,7 @@
       const tx = -p.side * rnd(1.0, 2.8);
       b.ts = 0;
       aimOver(b, tx, 0, 0.8, 0.3);
-      b.spiked = false;
+      b.spiked = false; b.feint = true;
       ev(g, 'feint', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
       return;
     }
@@ -545,8 +563,6 @@
         if (d < 0.6 && b.vy < 3) {
           const sp = Math.hypot(b.vx, b.vy);
           let q = 1.05 - Math.max(0, d - 0.25) * 0.9 - Math.max(0, sp - 22) * 0.02;
-          q *= 0.5 + 0.5 * (g.tstam[k] / 100);
-          g.tstam[k] = Math.max(0, g.tstam[k] - (6 + sp * 0.3));
           pass(g, p, clamp(q, 0.1, 1), false); return;
         }
       }
@@ -571,6 +587,7 @@
     const b = g.ball;
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
     g.score[ti(winner)]++;
+    g.tstam[ti(winner)] = Math.min(100, g.tstam[ti(winner)] + 10); g.tstam[ti(-winner)] = 100;
     // 사이드아웃: 서브권을 가져온 팀만 로테이션(네트 앞 → 맨 뒤로 가서 서브)
     if (winner !== g.serveSide) {
       const r = g.rot[ti(winner)];
@@ -606,6 +623,7 @@
         if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
         g.touches = [0, 0]; g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
         for (const q of g.players) q.quickReq = false;
+        g.tstam = g.tstam.map((v) => Math.min(100, v + 1.5));
       }
       if (scoring && g.state === 'rally') contacts(g);
       if (g.state !== 'rally' && scoring) return;
@@ -632,7 +650,6 @@
   function step(g, inputs, dt) {
     dt *= C.SPEED;
     g.events = [];
-    g.tstam = g.tstam.map((v) => Math.min(100, v + dt * 1.5));
     g.stateT += dt; g.time += dt;
     if (g.state === 'over' || g.state === 'point') {
       ballStep(g, dt, false);
