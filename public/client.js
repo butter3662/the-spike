@@ -798,11 +798,12 @@
   }
   addEventListener('pointerdown', audio, { once: false, passive: true });
   // ===== 소리: 실제 체육관처럼(울림 + 공 타격 질감) + 경기 중 관중 응원·북소리 =====
-  let master = null, dryBus = null, wetBus = null, noiseBuf = null;
+  let master = null, dryBus = null, wetBus = null, noiseBuf = null, sfxIn = null, sfxWet = null, crowdIn = null, crowdWet = null, outD = null, outW = null;
+  let VOL = { all: 1, bgm: 0.6, sfx: 1, crowd: 1 }; // 설정의 음량(0~1)
   function bus() {
     const a = actx; if (!a || a.state !== 'running' || muted) return null;
     if (!master) {
-      master = a.createGain(); master.gain.value = 0.9; master.connect(a.destination);
+      master = a.createGain(); master.gain.value = 0.9 * VOL.all; master.connect(a.destination);
       const comp = a.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
       dryBus = a.createGain(); dryBus.connect(comp);
       // 체육관 울림: 짧게 감쇠하는 잡음으로 만든 잔향
@@ -810,6 +811,10 @@
       for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * (i < 200 ? i / 200 : 1); }
       const conv = a.createConvolver(); conv.buffer = ir;
       wetBus = a.createGain(); wetBus.gain.value = 0.32; wetBus.connect(conv); conv.connect(comp);
+      // 효과음 / 관중 소리를 따로 조절할 수 있게 갈래 나눔
+      sfxIn = a.createGain(); sfxIn.gain.value = VOL.sfx; sfxIn.connect(dryBus); sfxWet = a.createGain(); sfxWet.gain.value = VOL.sfx; sfxWet.connect(wetBus);
+      crowdIn = a.createGain(); crowdIn.gain.value = VOL.crowd; crowdIn.connect(dryBus); crowdWet = a.createGain(); crowdWet.gain.value = VOL.crowd; crowdWet.connect(wetBus);
+      outD = sfxIn; outW = sfxWet;
       noiseBuf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
       const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     }
@@ -820,14 +825,14 @@
     const a = actx, s = a.createBufferSource(); s.buffer = noiseBuf; s.playbackRate.value = 0.9 + Math.random() * 0.2;
     const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q || 0.8;
     const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(dryBus); if (wet) { const w = a.createGain(); w.gain.value = wet; g.connect(w); w.connect(wetBus); }
+    s.connect(f); f.connect(g); g.connect(outD); if (wet) { const w = a.createGain(); w.gain.value = wet; g.connect(w); w.connect(outW); }
     s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02);
   }
   function tone(t, dur, vol, f0, f1, type, wet) {
     const a = actx, o = a.createOscillator(); o.type = type || 'sine';
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
     const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(dryBus); if (wet) { const w = a.createGain(); w.gain.value = wet; g.connect(w); w.connect(wetBus); }
+    o.connect(g); g.connect(outD); if (wet) { const w = a.createGain(); w.gain.value = wet; g.connect(w); w.connect(outW); }
     o.start(t); o.stop(t + dur + 0.02);
   }
   const SFX = {
@@ -860,7 +865,7 @@
       const vib = a.createOscillator(); vib.frequency.value = 55; const vg = a.createGain(); vg.gain.value = 120; vib.connect(vg); vg.connect(o.frequency);
       const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 6;
       const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-      o.connect(f); f.connect(g); g.connect(dryBus); o.start(t); vib.start(t); o.stop(t + 0.18); vib.stop(t + 0.18); },
+      o.connect(f); f.connect(g); g.connect(outD); o.start(t); vib.start(t); o.stop(t + 0.18); vib.stop(t + 0.18); },
     // 액티브 스킬 발동: 반짝이는 상승음
     skill() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.25, 0.25, 660, 990, 'triangle', 0.6); tone(t + 0.08, 0.35, 0.2, 990, 1480, 'triangle', 0.6); },
     // 번개: 찢어지는 "콰직" + 낮은 우르릉
@@ -871,36 +876,42 @@
       const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.025); g.gain.setValueAtTime(0.16, t + d - 0.07); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
       const trem = a.createGain(); trem.gain.value = 0.6; const lfo = a.createOscillator(); lfo.frequency.value = 42; const lg = a.createGain(); lg.gain.value = 0.4; lfo.connect(lg); lg.connect(trem.gain);
       for (const fr of [2850, 3180]) { const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = fr; o.connect(trem); o.start(t); o.stop(t + d + 0.02); }
-      trem.connect(g); g.connect(dryBus); const w = a.createGain(); w.gain.value = 0.35; g.connect(w); w.connect(wetBus);
+      trem.connect(g); g.connect(outD); const w = a.createGain(); w.gain.value = 0.35; g.connect(w); w.connect(outW);
       lfo.start(t); lfo.stop(t + d + 0.02); nz(t, d, 0.05, 'bandpass', 3000, 2, 0.2); },
   };
   // ----- 관중 소리(경기 중에만): 웅성거림 + 북 + 박수, 득점 때 환호 -----
   let crowd = null;
+  const asCrowd = (fn) => { const d = outD, w = outW; outD = crowdIn; outW = crowdWet; try { fn(); } finally { outD = d; outW = w; } };
   function crowdStart() {
     const a = bus(); if (!a || crowd) return;
+    asCrowd(() => crowdStart0(a));
+  }
+  function crowdStart0(a) {
     const src = a.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
     const f1 = a.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.value = 650; f1.Q.value = 0.6;
     const f2 = a.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = 2200;
     const g = a.createGain(); g.gain.value = 0.0001;
-    src.connect(f1); f1.connect(f2); f2.connect(g); g.connect(dryBus); const w = a.createGain(); w.gain.value = 0.6; g.connect(w); w.connect(wetBus);
+    src.connect(f1); f1.connect(f2); f2.connect(g); g.connect(outD); const w = a.createGain(); w.gain.value = 0.6; g.connect(w); w.connect(outW);
     src.start();
     crowd = { src, g, f1, level: 0.05, next: 0, beat: 0, barT: a.currentTime + 0.3 };
   }
   function crowdStop() { if (!crowd) return; try { crowd.g.gain.setTargetAtTime(0.0001, actx.currentTime, 0.2); crowd.src.stop(actx.currentTime + 0.6); } catch (e) {} crowd = null; }
-  function cheer(big) { // 득점 환호: "와아" + 박수 소나기
-    const a = bus(); if (!a || !crowd) return; const t = a.currentTime;
+  function cheer(big) { const a = bus(); if (a && crowd) asCrowd(() => cheer0(a, big)); }
+  function cheer0(a, big) { // 득점 환호: "와아" + 박수 소나기
+    const t = a.currentTime;
     for (const [fr, q] of [[700, 3], [1150, 3], [2400, 2]]) {
       const s = a.createBufferSource(); s.buffer = noiseBuf; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr; f.Q.value = q;
       const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(big ? 0.5 : 0.3, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + (big ? 2.4 : 1.6));
-      s.connect(f); f.connect(g); g.connect(dryBus); const w = a.createGain(); w.gain.value = 0.5; g.connect(w); w.connect(wetBus); s.start(t, Math.random()); s.stop(t + 2.6);
+      s.connect(f); f.connect(g); g.connect(outD); const w = a.createGain(); w.gain.value = 0.5; g.connect(w); w.connect(outW); s.start(t, Math.random()); s.stop(t + 2.6);
     }
     for (let i = 0; i < (big ? 60 : 35); i++) nz(t + 0.1 + Math.random() * (big ? 2 : 1.4), 0.012, 0.12 + Math.random() * 0.12, 'bandpass', 1400 + Math.random() * 1200, 1.2, 0.5);
   }
-  function oooh() { // 큰 스파이크·블로킹 때 관중 "오!"
-    const a = bus(); if (!a || !crowd) return; const t = a.currentTime;
+  function oooh() { const a = bus(); if (a && crowd) asCrowd(() => oooh0(a)); }
+  function oooh0(a) { // 큰 스파이크·블로킹 때 관중 "오!"
+    const t = a.currentTime;
     const s = a.createBufferSource(); s.buffer = noiseBuf; const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = 4;
     const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-    s.connect(f); f.connect(g); g.connect(dryBus); s.start(t, Math.random()); s.stop(t + 1);
+    s.connect(f); f.connect(g); g.connect(outD); s.start(t, Math.random()); s.stop(t + 1);
   }
   function drum(t, v) { tone(t, 0.32, 0.5 * v, 78, 46, 'sine', 0.5); nz(t, 0.03, 0.22 * v, 'lowpass', 1100, 0.7, 0.4); }
   function clap(t, v) { for (let i = 0; i < 6; i++) nz(t + Math.random() * 0.03, 0.014, 0.07 * v, 'bandpass', 1500 + Math.random() * 1000, 1.1, 0.4); }
@@ -918,7 +929,7 @@
     const beat = 60 / 112, pat = [0, 1, 2, 2.5, 3];
     while (crowd.barT < t + 0.25) {
       const loud = v && v.st === 'serve' ? 1 : rally ? 0.55 : 0.4;
-      for (const b of pat) { drum(crowd.barT + b * beat, loud); clap(crowd.barT + b * beat + 0.01, loud); }
+      asCrowd(() => { for (const b of pat) { drum(crowd.barT + b * beat, loud); clap(crowd.barT + b * beat + 0.01, loud); } });
       crowd.barT += beat * 5;
     }
   }
@@ -1064,7 +1075,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1226,6 +1237,8 @@
     applyOptions() {
       const sv = window.LOBBY ? LOBBY.save : {};
       muted = sv.sound === false; showDiag = sv.diag !== false; hq = sv.hq !== false; resize();
+      const vv = sv.vol || {}; VOL = { all: (vv.all ?? 100) / 100, bgm: (vv.bgm ?? 60) / 100, sfx: (vv.sfx ?? 100) / 100, crowd: (vv.crowd ?? 100) / 100 };
+      if (master) { const t = actx.currentTime; master.gain.setTargetAtTime(0.9 * VOL.all, t, 0.05); for (const [n, v] of [[sfxIn, VOL.sfx], [sfxWet, VOL.sfx], [crowdIn, VOL.crowd], [crowdWet, VOL.crowd]]) n.gain.setTargetAtTime(v, t, 0.05); }
     },
   };
   $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(cpuOpts); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };

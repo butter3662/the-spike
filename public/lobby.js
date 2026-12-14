@@ -252,6 +252,14 @@
   // 설정
   $('name').value = S.name || '';
   $('name').addEventListener('input', () => { S.name = $('name').value.trim(); save(); });
+  // 음량: 전체 · 배경음악 · 효과음 · 관중
+  S.vol = Object.assign({ all: 100, bgm: 60, sfx: 100, crowd: 100 }, S.vol || {});
+  for (const k of ['all', 'bgm', 'sfx', 'crowd']) {
+    const el = $('vol_' + k), out = $('volv_' + k);
+    el.value = S.vol[k]; out.textContent = S.vol[k];
+    el.addEventListener('input', () => { S.vol[k] = Number(el.value); out.textContent = el.value; if (typeof bgmVol === 'function') bgmVol(); VB.applyOptions && VB.applyOptions(); });
+    el.addEventListener('change', () => save());
+  }
   for (const [id, key] of [['optSound', 'sound'], ['optDiag', 'diag'], ['optHQ', 'hq']]) {
     $(id).checked = !!S[key];
     $(id).addEventListener('change', () => { S[key] = $(id).checked; save(); VB.applyOptions && VB.applyOptions(); });
@@ -280,7 +288,9 @@
   // ---------- 메뉴 배경음악(경기 중에는 끔) ----------
   // 서버에 bgm.mp3가 있으면 그걸, 없으면 Suno 공개 주소에서 바로 재생
   const bgm = document.createElement('audio');
-  bgm.loop = true; bgm.preload = 'auto'; bgm.volume = 0.45;
+  bgm.loop = true; bgm.preload = 'auto';
+  const bgmVol = () => { const v = S.vol || {}; bgm.volume = Math.max(0, Math.min(1, 0.75 * ((v.all ?? 100) / 100) * ((v.bgm ?? 60) / 100))); };
+  bgmVol();
   for (const src of ['bgm.mp3', 'https://cdn1.suno.ai/7ea8098a-c241-42b9-8f1a-6ac076bf2f2d.mp3']) {
     const so = document.createElement('source'); so.src = src; so.type = 'audio/mpeg'; bgm.appendChild(so);
   }

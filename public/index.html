@@ -389,6 +389,9 @@
   .gc-sub { position: relative; z-index: 1; font-size: 11px; font-weight: 800; color: #ffd36a; }
   .gc-coin { width: 70px; height: 70px; border-radius: 50%; margin-bottom: 40px; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 55%, #b77a10); box-shadow: 0 0 20px rgba(255,190,60,.7); }
   .go-tip { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: .55; }
+  .vols { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 8px 16px; display: flex; flex-direction: column; gap: 4px; }
+  .vol { display: grid; grid-template-columns: 82px 1fr 34px; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
+  .vol input { width: 100%; accent-color: #ffb84d; } .vol b { text-align: right; font-size: 12px; color: #ffd36a; }
 </style>
 </head>
 <body>
@@ -502,9 +505,15 @@
    </div>
    <label>팀 이름 <input id="name" maxlength="8" placeholder="팀 이름 (예: 우리팀)"></label>
    <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
+   <div class="vols">
+    <div class="vol"><span>전체 음량</span><input type="range" id="vol_all" min="0" max="100" step="5"><b id="volv_all"></b></div>
+    <div class="vol"><span>배경음악</span><input type="range" id="vol_bgm" min="0" max="100" step="5"><b id="volv_bgm"></b></div>
+    <div class="vol"><span>효과음</span><input type="range" id="vol_sfx" min="0" max="100" step="5"><b id="volv_sfx"></b></div>
+    <div class="vol"><span>관중·응원</span><input type="range" id="vol_crowd" min="0" max="100" step="5"><b id="volv_crowd"></b></div>
+   </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.5.1</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.5.2</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
