@@ -195,26 +195,26 @@
     }
   }
 
-  // 2D 네트: 세로 그물 띠(선수 뒤) + 앞 기둥(선수 앞)
+  // 2D 네트: 선수가 서 있는 줄(z=0) 기준, 높이 1.43~2.43 m 그물 + 바닥까지 기둥
   function drawNet2D() {
-    const x = SX(0), w = Math.max(3, s * 0.06);
-    const top = SY(C.NET_H, -4.6), low = SY(C.NET_LOW, 4.6);
-    ctx.fillStyle = 'rgba(18,20,36,.8)'; ctx.fillRect(x - w, top, w * 2, low - top);
+    const x = SX(0), w = Math.max(3, s * 0.07), pw = Math.max(4, s * 0.09);
+    const top = SY(C.NET_H), low = SY(C.NET_LOW), bot = SY(0);
+    // 기둥
+    ctx.fillStyle = '#a7adb8'; ctx.fillRect(x - pw * 0.35, top - s * 0.05, pw * 0.7, bot - top + s * 0.05);
+    const pg = ctx.createLinearGradient(x - pw, 0, x + pw, 0);
+    pg.addColorStop(0, '#1c4096'); pg.addColorStop(0.45, '#5b8ff0'); pg.addColorStop(1, '#183a86');
+    ctx.fillStyle = pg; ctx.fillRect(x - pw, SY(1.2), pw * 2, bot - SY(1.2));
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, bot, pw * 1.8, pw * 0.45, 0, 0, TAU); ctx.fill();
+    // 그물
+    ctx.fillStyle = 'rgba(18,20,36,.82)'; ctx.fillRect(x - w, top, w * 2, low - top);
     ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1;
     for (let yy = top; yy < low; yy += Math.max(3, s * 0.07)) { ctx.beginPath(); ctx.moveTo(x - w, yy); ctx.lineTo(x + w, yy); ctx.stroke(); }
-    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - w * 1.15, top - s * 0.03, w * 2.3, s * 0.06);
-    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b'; ctx.fillRect(x - s * 0.012, SY(C.NET_H + 0.1 * (i + 1), -4.6), s * 0.024, s * 0.1); }
+    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - w * 1.2, top - s * 0.035, w * 2.4, s * 0.07);
+    ctx.fillRect(x - w * 1.1, low - s * 0.015, w * 2.2, s * 0.03);
+    // 안테나
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#e23b3b'; ctx.fillRect(x - s * 0.012, SY(C.NET_H + 0.1 * (i + 1)), s * 0.024, s * 0.1); }
   }
-  function drawNetPole() {
-    const x = SX(0), z = 4.9, pw = s * 0.08;
-    const top = SY(C.NET_H + 0.15, z), bot = SY(0, z);
-    ctx.fillStyle = '#a7adb8'; ctx.fillRect(x - pw * 0.45, top, pw * 0.9, bot - top);
-    const pg = ctx.createLinearGradient(x - pw * 1.5, 0, x + pw * 1.5, 0);
-    pg.addColorStop(0, '#1c4096'); pg.addColorStop(0.45, '#5b8ff0'); pg.addColorStop(1, '#183a86');
-    ctx.fillStyle = pg; ctx.fillRect(x - pw * 1.5, SY(1.3, z), pw * 3, bot - SY(1.3, z));
-    ctx.fillStyle = '#f6f6f6'; ctx.fillRect(x - pw * 1.2, top - 2, pw * 2.4, s * 0.05);
-    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, bot, pw * 2.2, pw * 0.5, 0, 0, TAU); ctx.fill();
-  }
+  function drawNetPole() {}
 
   // ---------- 선수 그리기 ----------
   const TEAM = [
