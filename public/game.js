@@ -651,7 +651,7 @@
     const b = g.ball;
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
     g.score[ti(winner)]++;
-    g.tstam[ti(winner)] = Math.min(100, g.tstam[ti(winner)] + 10); // 진 쪽: 마지막 공을 슬라이딩으로 받으려 했을 때만 100으로 회복, 아니면 그대로
+    g.tstam[ti(winner)] = Math.min(100, g.tstam[ti(winner)] + 20); // 진 쪽: 마지막 공을 슬라이딩으로 받으려 했을 때만 100으로 회복, 아니면 그대로
     if (g.slid && g.slid[ti(-winner)]) g.tstam[ti(-winner)] = 100;
     g.slid = [false, false];
     // 사이드아웃: 서브권을 가져온 팀만 로테이션(네트 앞 → 맨 뒤로 가서 서브)
