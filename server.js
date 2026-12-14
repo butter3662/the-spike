@@ -111,7 +111,7 @@ setInterval(() => {
       const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k]) : null);
       V.step(g, inputs, DT);
       room.evs = (room.evs || []).concat(g.events);
-      if (++room.tick % 1 === 0) {
+      if (++room.tick % 2 === 0) { // 30Hz 전송(클라이언트가 보간)
         const snap = V.snapshot(g);
         snap.t = 'snap'; snap.tk = room.tick; snap.ev = room.evs; room.evs = [];
         broadcast(room, snap);

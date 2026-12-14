@@ -737,7 +737,8 @@
   }
 
   // ---------- 모드·네트워크 ----------
-  let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0;
+  let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
+  const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
   function startCpu() {
     mySide = -1; audio();
@@ -747,7 +748,7 @@
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
-    snapBuf = [];
+    snapBuf = []; offs = []; evQ = []; delayTk = 6;
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -763,11 +764,16 @@
       } else if (m.t === 'snap') {
         const nowT = performance.now();
         view = m;
-        if (snapBuf.length && m.tk < snapBuf[snapBuf.length - 1].tk) snapBuf.length = 0; // 새 경기
-        snapBuf.push(m); if (snapBuf.length > 30) snapBuf.shift();
-        const est = nowT - m.tk * (1000 / 60);
-        if (snapBuf.length === 1 || est < tBase) tBase = est; else tBase += (est - tBase) * 0.02;
-        handleEvents(m.ev);
+        if (snapBuf.length && m.tk < snapBuf[snapBuf.length - 1].tk) { snapBuf.length = 0; offs = []; evQ = []; } // 새 경기
+        snapBuf.push(m); if (snapBuf.length > 60) snapBuf.shift();
+        // 도착 시각 흔들림(지터)을 재서, 그만큼 늦게 보여 주며 사이를 보간 → 끊김 없이
+        const off = nowT - m.tk * TK;
+        offs.push([nowT, off]); while (offs.length && nowT - offs[0][0] > 3000) offs.shift();
+        let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
+        tBase = mn;
+        const target = clamp((mx - mn) / TK + 2.5, 3, 18);
+        delayTk += (target - delayTk) * (target > delayTk ? 0.3 : 0.02);
+        if (m.ev && m.ev.length) evQ.push([m.tk, m.ev]);
       } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
     };
@@ -878,18 +884,24 @@
     // 보간: 로컬은 시뮬 사이(acc/DT), 온라인은 서버 틱 시각 기준 버퍼(약 60ms 지연)로 부드럽게
     let A = null, B = null, a = 0;
     if (mode === 'online' && snapBuf.length > 1) {
-      const rt = (now - tBase) / (1000 / 60) - 3.5;
+      const rt = (now - tBase) / TK - delayTk;
+      while (evQ.length && evQ[0][0] <= rt) handleEvents(evQ.shift()[1]); // 효과·소리도 화면 시각에 맞춰
       let i = snapBuf.length - 1;
       while (i > 0 && snapBuf[i - 1].tk > rt) i--;
-      if (i > 0) { A = snapBuf[i - 1]; B = snapBuf[i]; a = clamp((rt - A.tk) / Math.max(1, B.tk - A.tk), 0, 1); v = a < 0.5 ? A : B; }
+      if (i > 0) {
+        A = snapBuf[i - 1]; B = snapBuf[i];
+        const span = Math.max(1, B.tk - A.tk);
+        a = clamp((rt - A.tk) / span, 0, 1 + 6 / span); // 늦게 오면 최대 0.1초까지 이어서 예측
+        v = a < 0.5 ? A : B;
+      }
     } else if ((mode === 'cpu' || mode === 'menu') && prevView && prevView !== view) {
       A = prevView; B = view; a = clamp(acc / DT, 0, 1);
     }
     if (A && B && A !== B) {
       const L = (x, y) => (Math.abs(y - x) > 2.5 ? y : lerp(x, y, a));
       v = Object.assign({}, v, {
-        b: [L(A.b[0], B.b[0]), L(A.b[1], B.b[1])].concat(B.b.slice(2)),
-        p: B.p.map((p, i) => { const q = A.p[i]; return [L(q[0], p[0]), L(q[1], p[1])].concat((a < 0.5 ? q : p).slice(2)); }),
+        b: [L(A.b[0], B.b[0]), Math.max(0.1, L(A.b[1], B.b[1]))].concat(B.b.slice(2)),
+        p: B.p.map((p, i) => { const q = A.p[i]; return [L(q[0], p[0]), Math.max(0, L(q[1], p[1]))].concat((a < 0.5 ? q : p).slice(2)); }),
       });
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
