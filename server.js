@@ -83,6 +83,7 @@ function makeGame(room) {
     human: [room.clients[0] ? room.roles[0] : -1, room.clients[1] ? room.roles[1] : -1],
     lineup: [room.lineups[0], room.clients[1] ? room.lineups[1] : V.DEFAULT_LINEUP[1]],
     bt: [room.bts[0], room.clients[1] ? room.bts[1] : [0, 0, 0]],
+    ready: 4, // 시작 전 4초 카운트다운
   });
 }
 const roleOf = (r) => (Number(r) === 1 ? 1 : 0);

@@ -130,6 +130,9 @@
     g.bt = [[0, 1, 2].map((r) => btOf(0, r)), [0, 1, 2].map((r) => btOf(1, r))];
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r]));
     resetRally(g);
+    // 시작 카운트다운(초). 온라인은 서로 화면이 준비될 시간을 줌
+    g.readyT = opts.ready == null ? 0 : opts.ready;
+    if (g.readyT > 0) { g.state = 'ready'; g.stateT = 0; }
     return g;
   }
 
@@ -788,6 +791,11 @@
     dt *= C.SPEED;
     g.events = [];
     g.stateT += dt; g.time += dt;
+    // 경기 시작 전 카운트다운: 아무도 움직이지 않고 기다림
+    if (g.state === 'ready') {
+      if (g.stateT >= g.readyT) { g.state = 'serve'; g.stateT = 0; ev(g, 'start', 0, 0); }
+      return;
+    }
     if (g.state === 'over' || g.state === 'point') {
       ballStep(g, dt, false);
       for (const p of g.players) { tickTimers(p, dt); if (p.state === 'run') accelTo(p, 0, 30, dt); integratePlayer(g, p, dt); }
@@ -924,7 +932,7 @@
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      st: g.state, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
+      st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup, bt: g.bt,

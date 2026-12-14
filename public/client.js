@@ -861,6 +861,7 @@
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); popup('몸에 맞음', x, y + 0.5, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); }
+      else if (type === 'start') { SFX.whistle(true); }
       else if (type === 'point') { setTimeout(() => SFX.whistle(false), 120); setTimeout(() => cheer(true), 250); }
     }
   }
@@ -952,7 +953,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -962,7 +963,7 @@
     myRole = sv.main;
     // 상대 CPU 팀: 내 라인업에 없는 캐릭터 위주
     const opp = [0, 1, 2].map((r) => { const c = V.CHARS.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
-    game = V.createGame({ teamNames: [sv.name || '우리팀', 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], [0, 0, 0]] });
+    game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], [0, 0, 0]] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -1303,6 +1304,12 @@
         ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 70 + hudTop);
         ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 72 + hudTop);
       }
+    }
+    // 시작 카운트다운
+    if (v.st === 'ready') {
+      const n = Math.ceil(v.rw || 0);
+      centerText(n > 0 ? String(n) : '시작!', Math.max(48, s * 1.2), '#ffd36a', H * 0.42);
+      centerText('곧 경기가 시작됩니다', Math.max(14, s * 0.26), '#fff', H * 0.55);
     }
     // 서브 안내 + 타이밍 표시
     if (v.st === 'serve' && v.srv >= 0) {
