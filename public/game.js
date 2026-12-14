@@ -63,6 +63,10 @@
       trait: { id: 'guard', name: '수비 달인', desc: '이 선수가 리시브할 때 팀 체력이 25% 덜 줄어든다. 돌파할 때마다 3%씩 더 덜 줄어든다.' },
       bt: ['def', 'speed'], look: { hair: ['bob', '#c9a36a'], skin: 1 } },
   ];
+  // 등급별 공 최대 속도(km/h): C- ~ S+
+  const GRADES = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'];
+  const GRADE_KMH = [130, 132, 135, 137, 140, 142, 145, 147, 150, 165, 180, 200];
+  const gradeKmh = (gr) => GRADE_KMH[Math.max(0, GRADES.indexOf(gr))];
   const BT_MAX = 5;                                      // 돌파 최대 단계
   const BT_COST = [5, 10, 15, 20, 30];                   // 다음 단계로 가는 데 드는 조각 수
   const BT_STEP = 0.02;                                  // 돌파 한 단계마다 해당 능력치 +2%
@@ -96,7 +100,7 @@
     if (ch) for (const k of ch.bt) { if (k === 'def') def += BT_DEF * lv; else m[k] *= 1 + BT_STEP * lv; }
     const tr = ch ? ch.trait.id : '';
     return Object.assign({}, base, {
-      speed: base.speed * m.speed, jump: base.jump * m.jump, reach: base.reach * m.reach, power: base.power * m.power, def, bt: lv, trait: tr,
+      maxKmh: gradeKmh(ch ? ch.grade : 'C'), speed: base.speed * m.speed, jump: base.jump * m.jump, reach: base.reach * m.reach, power: base.power * m.power, def, bt: lv, trait: tr,
       // 특성 효과(돌파할수록 강해짐)
       smash: tr === 'smash' ? 1.08 + 0.01 * lv : 1, slideMul: tr === 'dash' ? 1.2 + 0.03 * lv : 1, wallMul: tr === 'wall' ? 1.15 + 0.02 * lv : 1,
       quickMul: tr === 'quick' ? 1.1 + 0.015 * lv : 1, setErr: tr === 'precise' ? 0.6 - 0.05 * lv : 1, recvCost: tr === 'guard' ? 0.75 - 0.03 * lv : 1,
@@ -424,7 +428,15 @@
     const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
-    aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
+    let Ts = (dist / speed) * 1.05;
+    const bx0 = b.x, by0 = b.y;
+    for (let i = 0; i < 12; i++) { // 등급 최대 속도를 넘지 않게
+      b.x = bx0; b.y = by0;
+      aimOver(b, tx, 0, Ts, gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
+      const vmax = p.R.maxKmh / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      if (vnow <= vmax) break;
+      Ts *= vnow / vmax * 1.01;
+    }
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true; b.seq = (b.seq || 0) + 1;
     g.touches = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
@@ -603,6 +615,8 @@
       const tx = -p.side * depth;
       const T = Math.hypot(tx - hx, hy) / speed * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T);
+      const vmax = R.maxKmh / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      if (vnow > vmax) { speed *= vmax / vnow * 0.99; i--; if (speed < 5) break; continue; } // 등급 최대 속도를 넘지 않게
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
       if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
     }
@@ -943,5 +957,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });

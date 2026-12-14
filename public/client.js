@@ -490,7 +490,9 @@
     const { jersey, shorts, skin, sock, sockB, shoe } = look, skinB = shade(skin, 0.88);
     const hip = Q(J.hip), shd = Q(J.sh), hd = Q(J.hd);
     const kF = Q(J.kF), fF = Q(J.fF), kB = Q(J.kB), fB = Q(J.fB);
-    const eF = Q(J.eF), hF = Q(J.hF), eB = Q(J.eB), hB = Q(J.hB);
+    // 팔은 화면에서 15% 짧게(관절 데이터는 타점 높이 때문에 길게 잡혀 있음)
+    const AR = 0.85, arm = (p) => [J.sh[0] + (p[0] - J.sh[0]) * AR, J.sh[1] + (p[1] - J.sh[1]) * AR];
+    const eF = Q(arm(J.eF)), hF = Q(arm(J.hF)), eB = Q(arm(J.eB)), hB = Q(arm(J.hB));
     // 다리: 엉덩이~무릎~발목(발목은 발 위로 살짝). 허벅지 굵게 → 무릎 가늘게 → 종아리 살짝 → 발목 가늘게
     const ankle = (kn, ft) => [ft[0] + (kn[0] - ft[0]) * 0.08, ft[1] + (kn[1] - ft[1]) * 0.08];
     const legW = lerpW([[0, 0.1 * m], [0.22, 0.092 * m], [0.5, 0.058 * m], [0.66, 0.064 * m], [1, 0.036 * m]]); // 졸라맨처럼 가늘지 않게
@@ -953,7 +955,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
