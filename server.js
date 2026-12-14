@@ -89,7 +89,7 @@ function makeGame(room) {
 const roleOf = (r) => (Number(r) === 1 ? 1 : 0);
 const cleanBt = (a) => [0, 1, 2].map((i) => Math.max(0, Math.min(V.BT_MAX, Math.round(Number(Array.isArray(a) ? a[i] : 0) || 0))));
 
-function newInputState() { return { l: 0, r: 0, rh: 0, jh: 0, sc: 0, rc: 0, jc: 0, lsc: 0, lrc: 0, ljc: 0 }; }
+function newInputState() { return { l: 0, r: 0, rh: 0, jh: 0, sc: 0, rc: 0, jc: 0, lsc: 0, lrc: 0, ljc: 0, k0: 0, k1: 0, k2: 0, lk0: 0, lk1: 0, lk2: 0 }; }
 
 wss.on('connection', (ws) => {
   ws.room = null; ws.slot = -1;
@@ -129,7 +129,7 @@ function onMsg(ws, raw) {
     } else if (m.t === 'in' && ws.room) {
       const s = ws.room.inputs[ws.slot];
       s.l = m.l ? 1 : 0; s.r = m.r ? 1 : 0; s.rh = m.rh ? 1 : 0; s.jh = m.jh ? 1 : 0;
-      for (const k of ['sc', 'rc', 'jc']) if (Number.isFinite(m[k])) s[k] = m[k];
+      for (const k of ['sc', 'rc', 'jc', 'k0', 'k1', 'k2']) if (Number.isFinite(m[k])) s[k] = m[k];
     } else if (m.t === 'ping') {
       sendFast(ws, JSON.stringify({ t: 'pong', c: m.c }));
     } else if (m.t === 'rematch' && ws.room && ws.room.game.state === 'over') {
@@ -150,6 +150,7 @@ function onClose(ws) {
 
 function takeInput(s) {
   const i = { l: s.l, r: s.r, rh: s.rh, jh: s.jh || 0, sp: s.sc > s.lsc ? 1 : 0, rp: s.rc > s.lrc ? 1 : 0, jp: s.jc > s.ljc ? 1 : 0 };
+  for (const q of ['k0', 'k1', 'k2']) { i[q] = (s[q] || 0) > (s['l' + q] || 0) ? 1 : 0; s['l' + q] = s[q] || 0; } // 액티브 스킬 버튼
   s.lsc = s.sc; s.lrc = s.rc; s.ljc = s.jc;
   return i;
 }

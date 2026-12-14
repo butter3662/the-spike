@@ -691,6 +691,7 @@
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; }
     const pi = g.players.indexOf(p);
+    if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi;
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
@@ -938,7 +939,7 @@
           b.spiked = false;
           // 절대방어 게이지: 우리 블로킹에 공이 닿을 때도 참
           for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.sa <= 0) q.sg = Math.min(1, q.sg + 0.12);
-          const absdef = wasSpike && skillOn(g, p.side, 'absdef'); // 절대방어 발동 중: 항상 킬블록
+          const absdef = skillOn(g, p.side, 'absdef'); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
           if (!absdef && Math.random() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
             b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
@@ -998,7 +999,7 @@
       }
       // 세터 자동 토스
       const setterRole = g.subSetter[k] >= 0 ? g.subSetter[k] : 2;
-      if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0) {
+      if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0 && !((g.tmask[k] >> p.role) & 1)) {
         const hx = p.x + f * 0.1, hy = p.y + R.reach - 0.1;
         if (Math.hypot(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
         // 손 높이를 놓친 공: 언더(팔)로 토스
@@ -1010,6 +1011,13 @@
     }
   }
 
+  function activateSkill(g, q) {
+    if (!q.sk || q.sa > 0 || q.sg < 1) return;
+    q.sg = 0;
+    if (q.sk === 'cheer') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + 30); }
+    else q.sa = 2;
+    ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
+  }
   function point(g, winner, why) {
     const b = g.ball;
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
@@ -1023,12 +1031,7 @@
       if (!q.sk) continue;
       if (q.sa > 0) { q.sa--; continue; }
       q.sg = Math.min(1, q.sg + (q.side === winner ? 0.2 : 0.34));
-      if (q.sg >= 1) {
-        q.sg = 0;
-        if (q.sk === 'cheer') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + 30); }
-        else q.sa = 2;
-        ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
-      }
+      if (q.sg >= 1 && g.human[ti(q.side)] < 0) activateSkill(g, q); // CPU 팀은 자동 발동, 사람 팀은 눌러서(U·I·O / 카드 터치)
     }
     g.slid = [false, false];
     // 사이드아웃: 서브권을 가져온 팀만 로테이션(네트 앞 → 맨 뒤로 가서 서브)
@@ -1108,6 +1111,8 @@
     }
     for (const side of [-1, 1]) {
       const k = ti(side);
+      const ik = inputs[k];
+      if (ik && g.human[k] >= 0) for (let r = 0; r < 3; r++) if (ik['k' + r]) activateSkill(g, P(g, side, r)); // 액티브 스킬 발동
       updateRoles(g, side);
       g.rescueR = g.rescueR || [-1, -1];
       g.rescueR[k] = rescueRole(g, side);

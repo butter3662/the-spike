@@ -972,13 +972,14 @@
 
   // ---------- 입력 ----------
   const keys = { l: 0, r: 0, kl: 0, kr: 0, rh: 0, rhKey: 0, rhBtn: 0, jh: 0, jhKey: 0, jhBtn: 0 };
-  const pend = { sp: 0, rp: 0, jp: 0 };
-  const cnt = { sc: 0, rc: 0, jc: 0 };
+  const pend = { sp: 0, rp: 0, jp: 0, k0: 0, k1: 0, k2: 0 };
+  const cnt = { sc: 0, rc: 0, jc: 0, k0: 0, k1: 0, k2: 0 };
   function press(b) {
     audio();
     if (b === 's') { pend.sp = 1; cnt.sc++; }
     if (b === 'r') { pend.rp = 1; cnt.rc++; }
     if (b === 'j') { pend.jp = 1; cnt.jc++; }
+    if (b === 'k0' || b === 'k1' || b === 'k2') { pend[b] = 1; cnt[b]++; } // 액티브 스킬(WS·MB·SE)
     sendInput();
   }
   function setHeld(src, v) { keys[src] = v; keys.rh = keys.rhKey || keys.rhBtn ? 1 : 0; keys.jh = keys.jhKey || keys.jhBtn ? 1 : 0; sendInput(); }
@@ -991,6 +992,9 @@
     else if (k === 'j') press('s');
     else if (k === 'k') { press('r'); setHeld('rhKey', 1); }
     else if (k === 'l' || k === ' ') { press('j'); setHeld('jhKey', 1); }
+    else if (k === 'u') press('k0');
+    else if (k === 'i') press('k1');
+    else if (k === 'o') press('k2');
     else return;
     e.preventDefault();
   });
@@ -1052,15 +1056,15 @@
   }
   function takeLocalInput() {
     const i = worldInput();
-    i.sp = pend.sp; i.rp = pend.rp; i.jp = pend.jp;
-    pend.sp = pend.rp = pend.jp = 0;
+    i.sp = pend.sp; i.rp = pend.rp; i.jp = pend.jp; i.k0 = pend.k0; i.k1 = pend.k1; i.k2 = pend.k2;
+    pend.sp = pend.rp = pend.jp = pend.k0 = pend.k1 = pend.k2 = 0;
     return i;
   }
 
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1160,7 +1164,7 @@
   function sendInput() {
     if (mode !== 'online' || !ws || ws.readyState !== 1) return;
     const i = worldInput();
-    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc });
+    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc, k0: cnt.k0, k1: cnt.k1, k2: cnt.k2 });
     const d = (i.r ? 1 : 0) - (i.l ? 1 : 0);
     if (!dirLog.length || dirLog[dirLog.length - 1][1] !== d) { dirLog.push([performance.now(), d]); if (dirLog.length > 200) dirLog.shift(); }
     if (str !== lastSent) { fastSend(str); lastSent = str; }
@@ -1227,14 +1231,28 @@
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   // 액티브 스킬(원작처럼 왼쪽에, 우리 팀만). 패시브는 표시하지 않음
   const skillFx = {};
+  // 스킬 카드 위에 겹치는 투명 버튼(터치로 발동). 캔버스 좌표 = #app 좌표라 회전 화면에서도 맞음
+  const skBtns = [0, 1, 2].map((r) => {
+    const el = document.createElement('button'); el.className = 'ui skbtn';
+    el.style.cssText = 'position:absolute;display:none;background:transparent;border:0;padding:0;z-index:6';
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); press('k' + r); });
+    $('app').appendChild(el); return el;
+  });
+  const skShown = [false, false, false];
+  function skBtn(r, show, x, y, w, h) {
+    const el = skBtns[r]; skShown[r] = show;
+    if (show) { el.style.display = 'block'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; }
+  }
   function drawSkills(v) {
-    if (!v.lu || !v.p) return;
+    for (let r = 0; r < 3; r++) skShown[r] = false;
+    if (!v.lu || !v.p) { skBtns.forEach((b) => (b.style.display = 'none')); return; }
     const k = mySide < 0 ? 0 : 1, now = performance.now();
     let y = hudTop + 70;
     for (let r = 0; r < 3; r++) {
       const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null || pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
-      const on = pp[15] > 0, w = 168, h = 40, x = 14;
+      const on = pp[15] > 0, ready = !on && pp[14] >= 100, w = 168, h = 40, x = 14;
+      skBtn(r, ready, x, y, w, h);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
       ctx.fillStyle = on ? 'rgba(60,30,8,.82)' : 'rgba(10,12,24,.7)'; rr(x, y, w, h, 10); ctx.fill();
@@ -1249,9 +1267,14 @@
       ctx.fillStyle = 'rgba(255,255,255,.15)'; rr(gx, gy, gw, 6, 3); ctx.fill();
       ctx.fillStyle = on ? '#ffb43a' : '#7fd3ff'; rr(gx, gy, on ? gw : gw * pp[14] / 100, 6, 3); ctx.fill();
       if (on) { ctx.font = '800 9px sans-serif'; ctx.fillStyle = '#ffd36a'; ctx.textAlign = 'right'; ctx.fillText(`발동 중 · ${pp[15]}랠리`, x + w - 10, y + 13); }
+      else if (ready) { // 사람 팀: 가득 차면 눌러서 발동(PC: U·I·O)
+        ctx.strokeStyle = `rgba(127,211,255,${0.55 + 0.45 * Math.sin(now / 140)})`; ctx.lineWidth = 2.5; rr(x, y, w, h, 10); ctx.stroke();
+        ctx.font = '800 9px sans-serif'; ctx.fillStyle = '#7fd3ff'; ctx.textAlign = 'right'; ctx.fillText(`누르기 · ${'UIO'[r]}`, x + w - 10, y + 13);
+      }
       ctx.restore();
       y += h + 6;
     }
+    for (let r = 0; r < 3; r++) if (!skShown[r]) skBtns[r].style.display = 'none';
   }
   function drawHud(v) {
     // 원작처럼 얇은 점수 띠: 가운데 노란 육각 VS, 양쪽 팀 이름, 아래 작은 점수 칸, 띠 아래 스태미나 선
