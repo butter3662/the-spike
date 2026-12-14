@@ -18,7 +18,7 @@
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     floorY = H * 0.72;
-    s = Math.min(W / 17.5, (floorY - 30) / 5.6); // px / m (반쪽 코트가 다 보이게)
+    s = Math.min(W / 21, (floorY - 30) / 6.2); // px / m (반쪽 코트가 다 보이게, 선수는 작게)
     ds = s * 0.17;                               // 깊이 1 m 당 화면 y
     cx = W / 2;
     buildWall();
@@ -409,14 +409,6 @@
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(fx - gw / 2, gy, gw, m * 0.07);
       ctx.fillStyle = '#ffd34d'; ctx.fillRect(fx - gw / 2, gy, gw * Math.min(1, chg / 45), m * 0.07);
     }
-    // 스태미나 막대
-    {
-      const stv = (pp[9] == null ? 100 : pp[9]) / 100;
-      const bw = m * 0.5, bh = Math.max(3, m * 0.035), bx = fx - bw / 2, by = SY(0) + Math.max(11, m * 0.19) * 2.35;
-      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
-      ctx.fillStyle = stv > 0.6 ? '#5be37d' : stv > 0.3 ? '#f2c230' : '#ef4f4f';
-      ctx.fillRect(bx, by, bw * stv, bh);
-    }
     if (isMe) {
       const ay = Math.min(hd[1], hF[1], hB[1]) - m * 0.28 + Math.sin(now / 160) * m * 0.03;
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
@@ -806,7 +798,17 @@
     const servLeft = (v.ss === -1) === (L === 0);
     ctx.font = '16px sans-serif'; ctx.fillText('🏐', servLeft ? x0 + 18 : x0 + bw - 18, y0 + bh / 2 + 1);
     ctx.font = '600 12px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.fillText(`터치 ${v.tc[L]}`, cx - 66, y0 + bh + 14); ctx.fillText(`터치 ${v.tc[Rt]}`, cx + 66, y0 + bh + 14);
+    ctx.fillText(`터치 ${v.tc[L]}`, cx - 66, y0 + bh + 26); ctx.fillText(`터치 ${v.tc[Rt]}`, cx + 66, y0 + bh + 26);
+    // 팀 스태미나
+    if (v.tst) for (const [k, dir] of [[L, -1], [Rt, 1]]) {
+      const stv = v.tst[k] / 100, w = bw / 2 - 110, h = 7;
+      const x = dir < 0 ? cx - 100 - w : cx + 100, y = y0 + bh + 6;
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+      ctx.fillStyle = stv > 0.6 ? '#5be37d' : stv > 0.3 ? '#f2c230' : '#ef4f4f';
+      if (dir < 0) ctx.fillRect(x + w * (1 - stv), y, w * stv, h); else ctx.fillRect(x, y, w * stv, h);
+      ctx.font = '700 10px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.textAlign = dir < 0 ? 'right' : 'left';
+      ctx.fillText('STAMINA', dir < 0 ? x - 6 : x + w + 6, y + 4); ctx.textAlign = 'center';
+    }
   }
   function centerText(text, size, col, yy) {
     ctx.font = `italic 900 ${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -890,10 +892,10 @@
     drawHud(v);
     // 공 속도·높이(원작처럼 상단)
     if (v.st === 'rally' || v.st === 'serve') {
-      const kmh = lastKmh && now - lastKmhAt < 2500 ? lastKmh : Math.round(Math.hypot(v.b[3] || 0, v.b[4] || 0) * 3.6);
+      const kmh = lastKmh && now - lastKmhAt < 2500 ? lastKmh : Math.round(Math.hypot(v.b[3] || 0, v.b[4] || 0) * 3.6 * C.SPEED);
       ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.fillText(`${kmh} km/h     ${v.b[1].toFixed(2)} m`, cx, 98);
+      ctx.fillText(`${kmh} km/h     ${v.b[1].toFixed(2)} m`, cx, 104);
     }
     // 서브 안내 + 타이밍 표시
     if (v.st === 'serve' && v.srv >= 0) {

@@ -18,7 +18,7 @@
     SERVE_X: 9.9,     // 서브 위치
     WIN: 15,
     SUB: 4,           // 공 충돌 계산 세분화
-    SPEED: 1.3,       // 게임 진행 배속
+    SPEED: 1.15,      // 게임 진행 배속
   };
 
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
@@ -61,7 +61,7 @@
       state: 'serve', stateT: 0, serveSide: -1, serveStage: 0, serveQ: 0,
       ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1], subSetter: [-1, -1],
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
-      msg: '', winner: 0, events: [], time: 0,
+      msg: '', winner: 0, events: [], time: 0, tstam: [100, 100],
     };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r));
     resetRally(g);
@@ -81,15 +81,15 @@
       p.x = p.side * SLOT_X[slot];
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0 });
-      p.stam = Math.min(100, p.stam + 12); // 랠리 사이 회복
     }
     g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
+    g.tstam = g.tstam.map((v) => Math.min(100, v + 10)); // 랠리 사이 회복
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false });
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
     }
-    g.state = 'serve'; g.stateT = 0; g.serveStage = 0; g.msg = '';
+    g.state = 'serve'; g.stateT = 0; g.serveStage = 0; g.msg = ''; b.ts = 0;
     holdBall(g);
   }
   function holdBall(g) {
@@ -98,33 +98,45 @@
   }
 
   // ---------- 탄도 계산(공기저항 포함) ----------
-  function flyTo(x, y, vx, vy, T) {
-    const dt = 1 / 120; let t = 0;
+  function flyTo(x, y, vx, vy, T, ts) {
+    const dt = 1 / 120; let t = 0; ts = ts || 0;
     while (t < T) {
       const h = Math.min(dt, T - t);
       const sp = Math.hypot(vx, vy);
-      vx -= C.DRAG * sp * vx * h; vy -= (C.G + C.DRAG * sp * vy) * h;
+      vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h;
       x += vx * h; y += vy * h; t += h;
     }
     return [x, y];
   }
   // T초 뒤 (tx, ty)에 도달하도록 공 속도 설정
   function aim(b, tx, ty, T) {
-    let vx = (tx - b.x) / T, vy = (ty - b.y + 0.5 * C.G * T * T) / T;
-    for (let i = 0; i < 5; i++) {
-      const [ex, ey] = flyTo(b.x, b.y, vx, vy, T);
+    const ts = b.ts || 0;
+    let vx = (tx - b.x) / T, vy = (ty - b.y + 0.5 * (C.G + ts) * T * T) / T;
+    for (let i = 0; i < 6; i++) {
+      const [ex, ey] = flyTo(b.x, b.y, vx, vy, T, ts);
       vx += (tx - ex) / T; vy += (ty - ey) / T;
     }
     b.vx = vx; b.vy = vy;
   }
+  // 공이 네트(x=0)를 지날 때 높이(공기저항 포함)
+  function crossY(x, y, vx, vy, ts) {
+    const dt = 1 / 240; ts = ts || 0;
+    for (let i = 0; i < 1200; i++) {
+      const sp = Math.hypot(vx, vy);
+      vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
+      const nx = x + vx * dt; y += vy * dt;
+      if ((nx < 0) !== (x < 0)) return y;
+      x = nx;
+      if (y < 0) return -1;
+    }
+    return -1;
+  }
   // 네트 위를 margin 이상 넘도록 시간 T를 늘려 가며 조준
   function aimOver(b, tx, ty, T, margin) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 16; i++) {
       aim(b, tx, ty, T);
       if ((b.x < 0) === (tx < 0)) return;
-      const tn = Math.abs(b.x) / Math.max(0.1, Math.abs(b.vx));
-      const [, yn] = flyTo(b.x, b.y, b.vx, b.vy, tn * 1.03);
-      if (yn > C.NET_H + C.BR + margin) return;
+      if (crossY(b.x, b.y, b.vx, b.vy, b.ts) > C.NET_H + C.BR + margin) return;
       T *= 1.1;
     }
   }
@@ -132,9 +144,10 @@
   function predict(b, h) {
     let x = b.x, y = b.y, vx = b.vx, vy = b.vy, t = 0;
     const dt = 1 / 60;
+    const ts = b.ts || 0;
     for (let i = 0; i < 300; i++) {
       const sp = Math.hypot(vx, vy);
-      vx -= C.DRAG * sp * vx * dt; vy -= (C.G + C.DRAG * sp * vy) * dt;
+      vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
       x += vx * dt; y += vy * dt; t += dt;
       if (vy < 0 && y <= h) return { t, x };
     }
@@ -178,7 +191,6 @@
   }
   function tickTimers(p, dt) {
     p.hitCd = Math.max(0, p.hitCd - dt);
-    p.stam = Math.min(100, p.stam + dt * 2.5);
     if (p.state === 'recv' || p.state === 'set' || p.state === 'land' || p.state === 'down') {
       p.t -= dt;
       if (p.state !== 'recv') accelTo(p, 0, 40, dt);
@@ -272,7 +284,7 @@
   }
   function toss(g, p) {
     const b = g.ball, f = front(p);
-    g.serveStage = 1; g.stateT = 0; b.held = false;
+    g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0;
     b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 1.2; b.vy = 7.4;
     ev(g, 'toss', b.x, b.y);
   }
@@ -288,14 +300,15 @@
     const q = clamp(1.15 - d / 0.55 - (Math.abs(p.vy) < 2.2 ? 0 : 0.15), 0, 1);
     const gq = grade(q);
     p.spiked = true; p.spikeT = 0;
-    const speed = (gq === 'PERFECT' ? 25 : gq === 'GOOD' ? 20 : 14) * (0.85 + 0.15 * ROLES[p.role].power);
+    const speed = (gq === 'PERFECT' ? 30 : gq === 'GOOD' ? 25 : 16) * (0.85 + 0.15 * ROLES[p.role].power);
     const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : rnd(3.5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
+    b.ts = gq === 'PERFECT' ? 9 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
     aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'GOOD' ? 0.3 : 0.02);
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true;
     g.touches = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
-    ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6));
+    ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
   }
 
   function autoMove(g, p, dt) {
@@ -342,7 +355,7 @@
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; }
-    g.touches[k]++;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
     p.hitCd = 0.25;
@@ -360,7 +373,8 @@
       const tx = p.side * SET_SPOT + errX;
       aim(b, tx, ROLES[2].reach + 0.1, dig ? 1.45 : 1.25);
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
-      const atk = p.role === 0 ? 1 : 0;
+      // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
+      const atk = p.role === 0 ? (Math.random() < 0.35 ? 1 : 0) : 0;
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? 1 : -1;
       g.setFor[k] = -1;
@@ -397,28 +411,28 @@
     if (p.feint) {
       // 페인트: 블로커 뒤 네트 앞으로 살짝
       const tx = -p.side * rnd(1.0, 2.8);
+      b.ts = 0;
       aimOver(b, tx, 0, 0.8, 0.3);
       b.spiked = false;
-      ev(g, 'feint', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6));
+      ev(g, 'feint', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
       return;
     }
     const fwd = (p.spikeDir || 0) * front(p);
     let depth = fwd > 0 ? rnd(2.0, 3.6) : fwd < 0 ? rnd(7.2, 8.7) : rnd(4.5, 6.5);
-    let speed = (gq === 'PERFECT' ? 29 : gq === 'GOOD' ? 23 : 15) * R.power;
+    let speed = (gq === 'PERFECT' ? 36 : gq === 'GOOD' ? 30 : 18) * R.power;
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
+    b.ts = gq === 'PERFECT' ? 9 : gq === 'GOOD' ? 6 : 0; // 탑스핀
     // 네트를 넘는 궤적이 될 때까지 깊게(약하게)
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const tx = -p.side * depth;
       const T = Math.hypot(tx - hx, hy) / speed * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T);
-      const tn = Math.abs(hx) / Math.abs(b.vx || 1);
-      const [, yn] = flyTo(hx, hy, b.vx, b.vy, tn);
-      if (yn > C.NET_H + C.BR + 0.05) break;
+      if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
       depth += 1.0; speed *= 0.9;
     }
     b.spiked = gq !== 'BAD';
-    ev(g, 'spike', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6));
+    ev(g, 'spike', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
   }
 
   // 원(손·팔)과 공 충돌 — 반발계수 e, 물체 속도(ovx, ovy)
@@ -459,7 +473,7 @@
             bounceCircle(b, hx - f * 0.05, top - 0.42, 0.2, 0.5, f * 2.0, p.vy)) {
           {
             // 블로킹은 터치 수에 안 셈
-            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
+            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false; b.ts = 0;
             g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
             p.hitCd = 0.3;
             const kill = b.vx * f > 0;
@@ -481,9 +495,9 @@
         const d = Math.hypot(b.x - px, (b.y - py) * 1.5);
         if (d < 0.6 && b.vy < 3) {
           const sp = Math.hypot(b.vx, b.vy);
-          let q = 1.05 - Math.max(0, d - 0.25) * 0.9 - Math.max(0, sp - 16) * 0.025;
-          q *= 0.5 + 0.5 * (p.stam / 100);
-          p.stam = Math.max(0, p.stam - (9 + sp * 0.55));
+          let q = 1.05 - Math.max(0, d - 0.25) * 0.9 - Math.max(0, sp - 22) * 0.02;
+          q *= 0.5 + 0.5 * (g.tstam[k] / 100);
+          g.tstam[k] = Math.max(0, g.tstam[k] - (6 + sp * 0.3));
           pass(g, p, clamp(q, 0.1, 1), false); return;
         }
       }
@@ -526,7 +540,7 @@
     for (let i = 0; i < C.SUB; i++) {
       const px = b.x, py = b.y;
       const sp = Math.hypot(b.vx, b.vy);
-      b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + C.DRAG * sp * b.vy) * h;
+      b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
       b.x += b.vx * h; b.y += b.vy * h;
       // 네트(상단 테이프 + 그물)
       let netHit = false;
@@ -567,6 +581,7 @@
   function step(g, inputs, dt) {
     dt *= C.SPEED;
     g.events = [];
+    g.tstam = g.tstam.map((v) => Math.min(100, v + dt * 1.5));
     g.stateT += dt; g.time += dt;
     if (g.state === 'over' || g.state === 'point') {
       ballStep(g, dt, false);
@@ -648,7 +663,10 @@
       return inp;
     }
     const incoming = (b.x * side > 0 || b.vx * side > 0) && !(mine && (t >= 1 || b.fromServe));
-    // 리시브 담당
+    // 리시브 담당(빠른 스파이크는 가끔 반응 실패)
+    const sp0 = Math.hypot(b.vx, b.vy);
+    const luck = ((Math.sin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
+    if (incoming && g.ctrl[k] === p.role && sp0 > 24 && luck < (sp0 - 22) * 0.03 + (1 - level) * 0.3) return inp;
     if (incoming && g.ctrl[k] === p.role) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
@@ -690,7 +708,7 @@
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      st: g.state, ss: g.serveSide, sst: g.serveStage, hu: g.human.slice(), sc: g.score.slice(), tc: g.touches.slice(),
+      st: g.state, ss: g.serveSide, sst: g.serveStage, hu: g.human.slice(), tst: g.tstam.map(Math.round), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
@@ -700,5 +718,5 @@
     };
   }
 
-  return { C, ROLES, NAMES, NUMBERS, createGame, step, snapshot, EMPTY };
+  return { C, ROLES, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo } };
 });
