@@ -10,10 +10,22 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   // ---------- 화면·카메라 ----------
-  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0;
+  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false;
+  const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = innerWidth; H = innerHeight;
+    // 세로로 들고 있으면 화면 전체를 90도 돌려서 항상 가로로 보이게
+    const vw0 = innerWidth, vh0 = innerHeight;
+    rotated = vh0 > vw0;
+    W = rotated ? vh0 : vw0; H = rotated ? vw0 : vh0;
+    const app = document.getElementById('app');
+    if (app) {
+      app.classList.toggle('rot', rotated);
+      app.classList.toggle('short', H < 560);
+      const st = document.documentElement.style;
+      st.setProperty('--gw', W + 'px'); st.setProperty('--gh', H + 'px');
+      st.setProperty('--u', H / 100 + 'px'); st.setProperty('--v', W / 100 + 'px');
+    }
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -698,11 +710,11 @@
   (function stick() {
     const el = $('stick'), knob = $('knob');
     let id = null, ox = 0;
-    el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); const r = el.getBoundingClientRect(); ox = r.left + r.width / 2; move(e); audio(); });
+    el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); const r = el.getBoundingClientRect(); ox = rotated ? r.top + r.height / 2 : r.left + r.width / 2; move(e); audio(); });
     const move = (e) => {
       if (e.pointerId !== id) return;
-      const r = el.getBoundingClientRect(), max = r.width / 2 - knob.offsetWidth / 2;
-      const dx = Math.max(-max, Math.min(max, e.clientX - ox));
+      const max = el.offsetWidth / 2 - knob.offsetWidth / 2;
+      const dx = Math.max(-max, Math.min(max, gx(e) - ox));
       knob.style.transform = `translate(calc(-50% + ${dx}px), -50%)`;
       const nd = dx > 12 ? 1 : dx < -12 ? -1 : 0;
       if (nd !== stickDir) { stickDir = nd; syncDir(); }
@@ -750,7 +762,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.8.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
