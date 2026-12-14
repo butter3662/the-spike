@@ -199,7 +199,6 @@
       const a = statNums(chId, lv), mx = statNums(chId, V.BT_MAX), nx = statNums(chId, Math.min(V.BT_MAX, lv + 1));
       const row = (k, nm, max) => `<div class="stt">${ICS[k]}<span>${nm}</span><div class="sb"><u style="width:${mx[k] / max * 100}%"></u><i style="width:${a[k] / max * 100}%"></i></div><div class="sv">${a[k]}${nx[k] > a[k] && lv < V.BT_MAX ? `<em>+${nx[k] - a[k]}</em>` : ''}</div></div>`;
       h += row('atk', '공격력', 150) + row('def', '수비력', 150) + row('spd', '스피드', 150) + row('jmp', '점프력', 150);
-      h += `<div style="font-size:12px;opacity:.8;margin:2px 0 4px">${ch.grade} 등급 · 공 최대 속도 <b style="color:#ffd36a">${V.GRADE_KMH[V.GRADES.indexOf(ch.grade)]} km/h</b></div>`;
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
       h += `<div class="bt-box"><div class="bt-row"><span class="shard"></span>${ch.name}의 노력의 조각 ×${cs.sh}` +
         (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${cs.sh >= cost ? '' : 'disabled'}>돌파 (조각 ${cost})</button>` : `<button class="bt-go" disabled>최대 돌파</button>`) + `</div>` +
