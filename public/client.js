@@ -18,7 +18,7 @@
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     floorY = H * 0.72;
-    s = Math.min(W / 14, (floorY - 30) / 5.0); // px / m
+    s = Math.min(W / 17.5, (floorY - 30) / 5.6); // px / m (반쪽 코트가 다 보이게)
     ds = s * 0.17;                               // 깊이 1 m 당 화면 y
     cx = W / 2;
     buildWall();
@@ -617,10 +617,12 @@
     o.connect(f); f.connect(g); o.start(t); lfo.start(t); o.stop(t + 0.46); lfo.stop(t + 0.46);
   }
 
+  let lastKmh = 0, lastKmhAt = 0;
   const QCOL = { PERFECT: '#ffd84a', GOOD: '#7ef0a0', BAD: '#c8c8d0' };
   function handleEvents(evs) {
     for (const e of evs || []) {
-      const [type, x, y, q] = e;
+      const [type, x, y, q, extra] = e;
+      if ((type === 'spike' || type === 'serve') && extra) { lastKmh = extra; lastKmhAt = performance.now(); popup(extra + ' km/h', x, y - 0.4, '#ffffff'); }
       if (type === 'spike') {
         burst(x, y, q === 'PERFECT' ? '#ff4fb8' : '#ffffff', q === 'PERFECT' ? 26 : 14, q === 'PERFECT' ? 6 : 3.5);
         popup(q === 'PERFECT' ? 'PERFECT SPIKE!' : q === 'GOOD' ? 'SPIKE!' : 'MISS HIT', x, y + 0.6, q === 'PERFECT' ? '#ff6fd0' : QCOL[q], q === 'PERFECT');
@@ -847,7 +849,7 @@
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
     const halfView = W / (2 * s);
     const lim = Math.max(0, 11.2 - halfView);
-    const tgt = clamp(v.b[0] * mir() * 0.85, -lim, lim);
+    const tgt = clamp(v.b[0] * mir() * 0.6, -lim, lim);
     camX += (tgt - camX) * (1 - Math.exp(-dt * 4));
     shake = Math.max(0, shake - dt * 2.2);
     ctx.save();
@@ -865,10 +867,28 @@
       const isResp = v.st === 'rally' && v.ctrl[k] === i % 3 && i % 3 !== 2;
       drawPlayer(v.p[i], i, v, now, dt, isMe, isResp && !isMe);
     }
+    // 공 떨어질 곳(우리 코트로 오는 공)
+    if (v.st === 'rally' && v.b[4] != null) {
+      let x = v.b[0], y = v.b[1], vx = v.b[3], vy = v.b[4];
+      for (let i = 0; i < 240 && y > 0.1; i++) { const sp = Math.hypot(vx, vy), h = 1 / 120; vx -= C.DRAG * sp * vx * h; vy -= (C.G + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h; }
+      if (x * mySide > 0 && Math.abs(x) < 12) {
+        const lx = SX(x), ly = SY(0), pulse = 1 + Math.sin(now / 120) * 0.08;
+        ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(2, s * 0.05);
+        ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.45 * pulse, s * 0.12 * pulse, 0, 0, TAU); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
+      }
+    }
     drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawEffects(dt);
     ctx.restore();
     drawHud(v);
+    // 공 속도·높이(원작처럼 상단)
+    if (v.st === 'rally' || v.st === 'serve') {
+      const kmh = lastKmh && now - lastKmhAt < 2500 ? lastKmh : Math.round(Math.hypot(v.b[3] || 0, v.b[4] || 0) * 3.6);
+      ctx.font = '700 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.fillText(`${kmh} km/h     ${v.b[1].toFixed(2)} m`, cx, 98);
+    }
     // 서브 안내 + 타이밍 표시
     if (v.st === 'serve' && v.srv >= 0) {
       const sv = v.srv, side = sv < 3 ? -1 : 1;
