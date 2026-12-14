@@ -4,6 +4,9 @@ const fs = require('fs');
 const path = require('path');
 const { WebSocketServer } = require('ws');
 const V = require('./public/game.js');
+// WebRTC(P2P 직접 연결): 없으면 웹소켓만 사용
+let RTC = null;
+try { RTC = require('werift'); } catch (e) { console.log('werift 없음 — 웹소켓만 사용:', e.message); }
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
@@ -36,6 +39,30 @@ function clean(name, fallback) {
 }
 function send(ws, m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 function broadcast(room, m) { const s = JSON.stringify(m); for (const c of room.clients) if (c && c.readyState === 1) c.send(s); }
+// 실시간 데이터: 직접 연결(DataChannel)이 열려 있으면 그쪽, 아니면 웹소켓
+function sendFast(ws, str) {
+  if (ws.dc && ws.dc.readyState === 'open') { try { ws.dc.send(str); return; } catch (e) {} }
+  if (ws.readyState === 1) ws.send(str);
+}
+async function setupRtc(ws, sdp) {
+  closeRtc(ws);
+  const pc = new RTC.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  ws.pc = pc;
+  pc.onIceCandidate.subscribe((c) => {
+    if (c) send(ws, { t: 'rtc-ice', c: { candidate: c.candidate, sdpMid: c.sdpMid, sdpMLineIndex: c.sdpMLineIndex } });
+  });
+  pc.onDataChannel.subscribe((ch) => {
+    const opened = () => { ws.dc = ch; console.log(`[${ws.room ? ws.room.code : '-'}] 직접 연결`); };
+    if (ch.readyState === 'open') opened();
+    ch.stateChanged.subscribe((st) => { if (st === 'open') opened(); else if (st === 'closed' && ws.dc === ch) ws.dc = null; });
+    ch.onMessage.subscribe((d) => onMsg(ws, d.toString()));
+  });
+  await pc.setRemoteDescription(sdp);
+  const ans = await pc.createAnswer();
+  await pc.setLocalDescription(ans);
+  send(ws, { t: 'rtc-answer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+}
+function closeRtc(ws) { if (ws.pc) { try { ws.pc.close(); } catch (e) {} } ws.pc = null; ws.dc = null; }
 
 function makeGame(room) {
   room.game = V.createGame({
@@ -49,9 +76,17 @@ function newInputState() { return { l: 0, r: 0, rh: 0, sc: 0, rc: 0, jc: 0, lsc:
 
 wss.on('connection', (ws) => {
   ws.room = null; ws.slot = -1;
-  ws.on('message', (raw) => {
+  ws.on('message', (raw) => onMsg(ws, raw));
+  ws.on('close', () => onClose(ws));
+});
+
+function onMsg(ws, raw) {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
-    if (m.t === 'create' && !ws.room) {
+    if (m.t === 'rtc-offer' && ws.room && RTC && m.sdp) {
+      setupRtc(ws, m.sdp).catch((e) => { console.log('rtc 실패', e.message); closeRtc(ws); });
+    } else if (m.t === 'rtc-ice' && ws.pc && m.c && m.c.candidate) {
+      Promise.resolve(ws.pc.addIceCandidate(m.c)).catch(() => {});
+    } else if (m.t === 'create' && !ws.room) {
       const code = newCode();
       if (!code) return send(ws, { t: 'err', msg: '방이 가득 찼습니다' });
       const room = { code, clients: [ws, null], names: [clean(m.name, '방장팀'), 'CPU'], roles: [roleOf(m.role), 0], inputs: [newInputState(), newInputState()], tick: 0 };
@@ -77,12 +112,13 @@ wss.on('connection', (ws) => {
       s.l = m.l ? 1 : 0; s.r = m.r ? 1 : 0; s.rh = m.rh ? 1 : 0;
       for (const k of ['sc', 'rc', 'jc']) if (Number.isFinite(m[k])) s[k] = m[k];
     } else if (m.t === 'ping') {
-      send(ws, { t: 'pong', c: m.c });
+      sendFast(ws, JSON.stringify({ t: 'pong', c: m.c }));
     } else if (m.t === 'rematch' && ws.room && ws.room.game.state === 'over') {
       makeGame(ws.room);
     }
-  });
-  ws.on('close', () => {
+}
+function onClose(ws) {
+    closeRtc(ws);
     const room = ws.room;
     if (!room) return;
     room.clients[ws.slot] = null;
@@ -91,8 +127,7 @@ wss.on('connection', (ws) => {
     room.game.teamNames[ws.slot] = 'CPU';
     room.game.human[ws.slot] = -1;
     broadcast(room, { t: 'info', msg: '상대가 나갔습니다 — CPU가 대신합니다' });
-  });
-});
+}
 
 function takeInput(s) {
   const i = { l: s.l, r: s.r, rh: s.rh, sp: s.sc > s.lsc ? 1 : 0, rp: s.rc > s.lrc ? 1 : 0, jp: s.jc > s.ljc ? 1 : 0 };
@@ -115,8 +150,11 @@ setInterval(() => {
       room.evs = (room.evs || []).concat(g.events);
       if (++room.tick % 2 === 0) { // 30Hz 전송(클라이언트가 보간)
         const snap = V.snapshot(g);
-        snap.t = 'snap'; snap.tk = room.tick; snap.ev = room.evs; room.evs = [];
-        broadcast(room, snap);
+        // 이벤트는 직접 연결에서 패킷이 빠질 수 있어 최근 4번 것을 겹쳐 보냄(클라이언트가 중복 제거)
+        room.evHist = (room.evHist || []).concat([[room.tick, room.evs]]).slice(-4); room.evs = [];
+        snap.t = 'snap'; snap.tk = room.tick; snap.evs = room.evHist.filter((e) => e[1].length);
+        const str = JSON.stringify(snap);
+        for (const c of room.clients) if (c) sendFast(c, str);
       }
     }
   }

@@ -749,23 +749,57 @@
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
-    snapBuf = []; offs = []; evQ = []; delayTk = 6; dirLog = [];
+    snapBuf = []; offs = []; evQ = []; delayTk = 6; dirLog = []; lastEvTk = -1;
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
     $('status').textContent = '서버 연결 중…';
     ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify(msg));
-    ws.onmessage = (e) => {
-      const m = JSON.parse(e.data);
+    ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+    ws.onclose = () => {
+      closeRtc();
+      if (mode === 'online') { info = '연결이 끊겼습니다'; infoAt = performance.now(); setTimeout(toMenu, 1500); }
+      else $('status').textContent = '서버에 연결할 수 없습니다';
+    };
+  }
+  // ---- 직접 연결(WebRTC P2P): 첫 연결 정보만 서버(웹소켓)로 주고받고, 게임 데이터는 파이와 UDP로 직접 ----
+  let pc = null, dc = null, link = '중계', lastEvTk = -1;
+  function wsSend(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+  function fastSend(str) {
+    if (dc && dc.readyState === 'open') { try { dc.send(str); return; } catch (e) {} }
+    if (ws && ws.readyState === 1) ws.send(str);
+  }
+  function closeRtc() { try { if (pc) pc.close(); } catch (e) {} pc = null; dc = null; link = '중계'; }
+  async function startRtc() {
+    closeRtc();
+    if (!window.RTCPeerConnection) return;
+    try {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] });
+      dc = pc.createDataChannel('g', { ordered: false, maxRetransmits: 0 }); // 늦게 온 건 버림(실시간용)
+      dc.onopen = () => { link = '직접'; info = '직접 연결됨'; infoAt = performance.now(); lastSent = ''; sendInput(); };
+      dc.onclose = () => { link = '중계'; };
+      dc.onmessage = (e) => { try { onMsg(JSON.parse(e.data)); } catch (er) {} };
+      pc.onicecandidate = (e) => { if (e.candidate) wsSend({ t: 'rtc-ice', c: e.candidate.toJSON() }); };
+      const o = await pc.createOffer(); await pc.setLocalDescription(o);
+      wsSend({ t: 'rtc-offer', sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+    } catch (e) { closeRtc(); }
+  }
+  // 입력은 유실될 수 있으니 직접 연결일 때 0.1초마다 다시 보냄
+  setInterval(() => { if (mode === 'online' && dc && dc.readyState === 'open') { lastSent = ''; sendInput(); } }, 100);
+  function onMsg(m) {
+      if (m.t === 'rtc-answer') { if (pc) pc.setRemoteDescription(m.sdp).catch(() => {}); return; }
+      if (m.t === 'rtc-ice') { if (pc && m.c) pc.addIceCandidate(m.c).catch(() => {}); return; }
       if (m.t === 'joined') {
         mySide = m.side; mode = 'online';
         $('menu').style.display = 'none'; $('over').style.display = 'none';
         info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오기 전까지 CPU와 경기` : `방 ${m.code} 참가`; infoAt = performance.now();
+        startRtc();
       } else if (m.t === 'snap') {
         const nowT = performance.now();
+        if (snapBuf.length && m.tk < snapBuf[snapBuf.length - 1].tk - 120) { snapBuf.length = 0; offs = []; evQ = []; lastEvTk = -1; } // 새 경기
+        if (snapBuf.length && m.tk <= snapBuf[snapBuf.length - 1].tk) return; // 순서 뒤바뀐 패킷 무시
         view = m;
-        if (snapBuf.length && m.tk < snapBuf[snapBuf.length - 1].tk) { snapBuf.length = 0; offs = []; evQ = []; } // 새 경기
         snapBuf.push(m); if (snapBuf.length > 60) snapBuf.shift();
         // 도착 시각 흔들림(지터)을 재서, 그만큼 늦게 보여 주며 사이를 보간 → 끊김 없이
         const off = nowT - m.tk * TK;
@@ -774,16 +808,12 @@
         tBase = mn;
         const target = clamp((mx - mn) / TK + 2.5, 3, 10);
         delayTk += (target - delayTk) * (target > delayTk ? 0.3 : 0.02);
-        if (m.ev && m.ev.length) evQ.push([m.tk, m.ev]);
+        // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
+        for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }
       } else if (m.t === 'pong') {
         const r = performance.now() - m.c; rtt = rtt * 0.7 + r * 0.3;
       } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
-    };
-    ws.onclose = () => {
-      if (mode === 'online') { info = '연결이 끊겼습니다'; infoAt = performance.now(); setTimeout(toMenu, 1500); }
-      else $('status').textContent = '서버에 연결할 수 없습니다';
-    };
   }
   let lastSent = '';
   function sendInput() {
@@ -792,10 +822,10 @@
     const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc });
     const d = (i.r ? 1 : 0) - (i.l ? 1 : 0);
     if (!dirLog.length || dirLog[dirLog.length - 1][1] !== d) { dirLog.push([performance.now(), d]); if (dirLog.length > 200) dirLog.shift(); }
-    if (str !== lastSent) { ws.send(str); lastSent = str; }
+    if (str !== lastSent) { fastSend(str); lastSent = str; }
   }
   function toMenu() {
-    mode = 'menu'; snapBuf = []; if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+    mode = 'menu'; snapBuf = []; closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
     mySide = -1;
     $('menu').style.display = 'flex'; $('over').style.display = 'none';
   }
@@ -911,7 +941,7 @@
     }
     // 내 선수는 지연 없이: 가장 최근 서버 위치 + 왕복 시간(RTT) 동안 내가 누른 방향만큼 미리 이동
     if (mode === 'online' && snapBuf.length && mySide !== 0) {
-      if (now - pingT > 1000 && ws && ws.readyState === 1) { pingT = now; ws.send(JSON.stringify({ t: 'ping', c: now })); }
+      if (now - pingT > 1000 && ws && ws.readyState === 1) { pingT = now; fastSend(JSON.stringify({ t: 'ping', c: now })); }
       const S = snapBuf[snapBuf.length - 1], kk = mySide < 0 ? 0 : 1, hr = S.hu ? S.hu[kk] : -1;
       if (hr >= 0) {
         const idx = kk * 3 + hr, sp = S.p[idx], st = sp[2];
@@ -1010,6 +1040,12 @@
       ctx.font = '700 14px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(10, H - 32, ctx.measureText(info).width + 16, 24);
       ctx.fillStyle = '#ffd36b'; ctx.fillText(info, 18, H - 15);
+    }
+    if (mode === 'online') { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
+      const s2 = `${link} ${Math.round(rtt)}ms`;
+      ctx.font = '700 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - ctx.measureText(s2).width - 20, H - 26, ctx.measureText(s2).width + 12, 20);
+      ctx.fillStyle = link === '직접' ? '#7dffa0' : '#ffd36b'; ctx.fillText(s2, W - 14, H - 11);
     }
     if (mode !== 'menu') updateButtons(v);
     if (v.st === 'over' && $('over').style.display === 'none' && mode !== 'menu') {
