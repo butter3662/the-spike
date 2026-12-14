@@ -470,6 +470,17 @@
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
       ctx.beginPath(); ctx.moveTo(fx - m * 0.08, ay - m * 0.11); ctx.lineTo(fx + m * 0.08, ay - m * 0.11); ctx.lineTo(fx, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+    // 번개 점프 게이지(점프를 누르고 있는 동안 선수 옆에)
+    if (pp[11] != null && pp[11] >= 0) {
+      const gv = pp[11] / 120, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
+      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
+      const zl = V.TH_LO / 1.2, zh = V.TH_HI / 1.2;
+      ctx.fillStyle = `rgba(255,230,90,${0.35 + 0.25 * Math.sin(now / 60)})`; ctx.fillRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+      const inZone = gv >= zl && gv <= zh;
+      ctx.fillStyle = inZone ? '#fff27a' : gv > zh ? '#ff6a6a' : '#7fd3ff';
+      ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+    }
     const fs = Math.max(9, m * 0.13);
     ctx.font = `700 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const nyy = SY(0) + fs * 1.4, nm = charName(v, team, role);
@@ -482,7 +493,7 @@
   function lookOf(v, team, role, cidOverride) {
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
     const skin = SKIN[ch ? ch.look.skin : 0];
-    return { jersey: role === 2 ? T.setter : T.main, shorts: T.shorts, skin, sock: '#f7f7fa', sockB: '#d9dae2', shoe: T.shoe, hair: ch ? ch.look.hair : HAIR[team * 3 + role] };
+    return { jersey: ch && ch.look.jersey ? ch.look.jersey : role === 2 ? T.setter : T.main, sleeveless: !!(ch && ch.look.sleeveless), shorts: T.shorts, skin, sock: '#f7f7fa', sockB: '#d9dae2', shoe: T.shoe, hair: ch ? ch.look.hair : HAIR[team * 3 + role] };
   }
   // 몸 전체 그리기(경기 화면·메뉴 초상화 공용). J: 관절(미터, 발 기준), (fx,fy): 발 위치, m: 1m 당 픽셀, f: 바라보는 방향
   function drawFigure(J, fx, fy, m, f, look, idx, now) {
@@ -516,7 +527,7 @@
       const A = armT(s0, el, hn);
       return [
         { col: sk, path: () => tubePath(A) },
-        { col: sleeve, noLine: true, path: () => tubePath(A, 0, 0.25, 0.012 * m, true, false) }, // 짧은 소매
+        ...(look.sleeveless ? [] : [{ col: sleeve, noLine: true, path: () => tubePath(A, 0, 0.25, 0.012 * m, true, false) }]), // 짧은 소매(나시면 없음)
       ];
     };
     // 몸통: 골반~허리~가슴~어깨를 매끈한 하나의 모양으로
@@ -673,7 +684,25 @@
   function popup(text, wx, wy, color, big) {
     pops.push({ text, x: SX(wx), y: SY(wy), t: 0, color, big });
   }
+  // 번개 효과: 하늘에서 선수에게 내리꽂는 지그재그 + 화면 번쩍
+  const bolts = [];
+  function drawBolts(dt) {
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const B = bolts[i]; B.t += dt; if (B.t > 0.45) { bolts.splice(i, 1); continue; }
+      const a = 1 - B.t / 0.45, x0 = SX(B.x), y1 = SY(B.y + 1.2);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (const [w, col] of [[s * 0.22, 'rgba(255,230,90,.25)'], [s * 0.09, 'rgba(255,240,150,.7)'], [s * 0.035, '#ffffff']]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w * a; ctx.lineJoin = 'miter'; ctx.beginPath();
+        let x = x0 + B.seed[0] * s, y = -20; ctx.moveTo(x, y);
+        for (let k2 = 1; k2 < B.seed.length; k2++) { y = lerp(-20, y1, k2 / (B.seed.length - 1)); x = x0 + B.seed[k2] * s * (1 - k2 / B.seed.length); ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      if (B.t < 0.12) { ctx.fillStyle = `rgba(255,248,200,${0.35 * (1 - B.t / 0.12)})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
+    }
+  }
   function drawEffects(dt) {
+    drawBolts(dt);
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i]; p.t += dt;
       if (p.t > p.life) { parts.splice(i, 1); continue; }
@@ -774,6 +803,9 @@
       const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = 6;
       const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
       o.connect(f); f.connect(g); g.connect(dryBus); o.start(t); vib.start(t); o.stop(t + 0.18); vib.stop(t + 0.18); },
+    // 번개: 찢어지는 "콰직" + 낮은 우르릉
+    thunder() { const a = bus(); if (!a) return; const t = a.currentTime;
+      nz(t, 0.12, 0.9, 'highpass', 2500, 0.7, 0.6); nz(t + 0.02, 0.25, 0.6, 'bandpass', 900, 0.8, 0.8); tone(t + 0.03, 0.8, 0.6, 70, 32, 'sine', 1); nz(t + 0.05, 0.9, 0.35, 'lowpass', 220, 0.7, 1); },
     // 심판 호루라기: 구슬이 굴러 떨리는 두 높은 음 + 숨소리
     whistle(long) { const a = bus(); if (!a) return; const t = a.currentTime, d = long ? 0.75 : 0.42;
       const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.025); g.gain.setValueAtTime(0.16, t + d - 0.07); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
@@ -864,12 +896,16 @@
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); }
       else if (type === 'start') { SFX.whistle(true); }
+      else if (type === 'thunder') {
+        bolts.push({ x, y, t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) });
+        burst(x, y + 0.3, '#ffe75a', 30, 6); popup('번개 점프!', x, y + 2.6, '#ffe75a', true); shake = Math.max(shake, 0.7); SFX.thunder();
+      }
       else if (type === 'point') { setTimeout(() => SFX.whistle(false), 120); setTimeout(() => cheer(true), 250); }
     }
   }
 
   // ---------- 입력 ----------
-  const keys = { l: 0, r: 0, kl: 0, kr: 0, rh: 0, rhKey: 0, rhBtn: 0 };
+  const keys = { l: 0, r: 0, kl: 0, kr: 0, rh: 0, rhKey: 0, rhBtn: 0, jh: 0, jhKey: 0, jhBtn: 0 };
   const pend = { sp: 0, rp: 0, jp: 0 };
   const cnt = { sc: 0, rc: 0, jc: 0 };
   function press(b) {
@@ -879,7 +915,7 @@
     if (b === 'j') { pend.jp = 1; cnt.jc++; }
     sendInput();
   }
-  function setHeld(src, v) { keys[src] = v; keys.rh = keys.rhKey || keys.rhBtn ? 1 : 0; sendInput(); }
+  function setHeld(src, v) { keys[src] = v; keys.rh = keys.rhKey || keys.rhBtn ? 1 : 0; keys.jh = keys.jhKey || keys.jhBtn ? 1 : 0; sendInput(); }
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
     const k = e.key.toLowerCase();
@@ -888,7 +924,7 @@
     else if (e.repeat) return;
     else if (k === 'j') press('s');
     else if (k === 'k') { press('r'); setHeld('rhKey', 1); }
-    else if (k === 'l' || k === ' ') press('j');
+    else if (k === 'l' || k === ' ') { press('j'); setHeld('jhKey', 1); }
     else return;
     e.preventDefault();
   });
@@ -897,6 +933,7 @@
     if (k === 'arrowleft' || k === 'a') { keys.kl = 0; syncDir(); }
     else if (k === 'arrowright' || k === 'd') { keys.kr = 0; syncDir(); }
     else if (k === 'k') setHeld('rhKey', 0);
+    else if (k === 'l' || k === ' ') setHeld('jhKey', 0);
   });
   let stickDir = 0;
   function syncDir() { keys.l = keys.kl || stickDir < 0 ? 1 : 0; keys.r = keys.kr || stickDir > 0 ? 1 : 0; sendInput(); }
@@ -917,8 +954,8 @@
   })();
   for (const [elId, b] of [['bSlide', 's'], ['bRecv', 'r'], ['bJump', 'j']]) {
     const el = $(elId);
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); press(b); if (b === 'r') setHeld('rhBtn', 1); });
-    const up = () => { el.classList.remove('on'); if (b === 'r') setHeld('rhBtn', 0); };
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); press(b); if (b === 'r') setHeld('rhBtn', 1); if (b === 'j') setHeld('jhBtn', 1); });
+    const up = () => { el.classList.remove('on'); if (b === 'r') setHeld('rhBtn', 0); if (b === 'j') setHeld('jhBtn', 0); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   }
   // 게임 나가기
@@ -943,7 +980,7 @@
   function worldInput() {
     let l = keys.l, r = keys.r;
     if (mySide === 1) [l, r] = [r, l];
-    return { l, r, rh: keys.rh };
+    return { l, r, rh: keys.rh, jh: keys.jh };
   }
   function takeLocalInput() {
     const i = worldInput();
@@ -955,7 +992,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -1053,7 +1090,7 @@
   function sendInput() {
     if (mode !== 'online' || !ws || ws.readyState !== 1) return;
     const i = worldInput();
-    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc });
+    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc });
     const d = (i.r ? 1 : 0) - (i.l ? 1 : 0);
     if (!dirLog.length || dirLog[dirLog.length - 1][1] !== d) { dirLog.push([performance.now(), d]); if (dirLog.length > 200) dirLog.shift(); }
     if (str !== lastSent) { fastSend(str); lastSent = str; }

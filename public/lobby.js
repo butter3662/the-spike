@@ -172,6 +172,7 @@
     quick: (R) => `현재: 속공 공 속도 +${((R.quickMul - 1) * 100).toFixed(1)}%`,
     precise: (R) => `현재: 토스 빗나감 -${Math.round((1 - R.setErr) * 100)}%`,
     guard: (R) => `현재: 리시브 체력 소모 -${Math.round((1 - R.recvCost) * 100)}%`,
+    thunder: (R) => `현재: 번개 점프 최고 타점 ${R.top.toFixed(1)} m · 보통 점프 ${(R.reach + R.jump).toFixed(2)} m`,
   };
   function btText(id, lv) {
     if (lv <= 0) return '<div style="opacity:.6">돌파 전</div>';
@@ -186,6 +187,7 @@
     $('chArtBox').className = 'ch-art r' + ch.role;
     $('chNum').textContent = ch.num;
     $('chGrade').textContent = ch.grade;
+    $('chGrade').className = 'grade g' + ch.grade[0];
     $('chName').textContent = ch.name;
     $('chSub').textContent = `${RN[ch.role]} / ${ch.cm} cm / ${ch.pers} / 돌파 ${lv}`;
     const inTeam = S.lineup[ch.role] === chId;

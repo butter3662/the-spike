@@ -62,11 +62,19 @@
       desc: '빠른 발 · 넓은 수비', mul: { speed: 1.05, jump: 1.0, reach: 0.98, power: 1.0 }, def: 108,
       trait: { id: 'guard', name: '수비 달인', desc: '이 선수가 리시브할 때 팀 체력이 25% 덜 줄어든다. 돌파할 때마다 3%씩 더 덜 줄어든다.' },
       bt: ['def', 'speed'], look: { hair: ['bob', '#c9a36a'], skin: 1 } },
+    { id: 6, name: '카미야 라이토', role: 0, grade: 'S+', cm: 192, pers: '번개', num: 11, bday: '12월 21일', motto: '번개는 두 번 치지 않는다',
+      quote: '"잠깐이면 돼. 하늘까지 올라갔다 올게."', story: '"번개의 스파이커"라 불리는 윙스파이커. 도약 직전 몸을 한껏 웅크렸다 터뜨리는 순간 코트에 번개가 친다고들 한다. 높은 곳에서 내리꽂는 서브는 몸을 날려서는 받을 수 없을 만큼 빠르게 떨어진다.',
+      desc: '번개 점프 · 높은 타점 서브', mul: { speed: 1.04, jump: 1.04, reach: 1.02, power: 1.12 }, def: 104,
+      trait: { id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 4 m보다 높은 곳에서 때린 서브는 슬라이딩으로 받을 수 없고 리시브로만 받아야 한다.' },
+      bt: ['power', 'speed'], look: { hair: ['spiky', '#f5d04a'], skin: 0, jersey: '#17171d', sleeveless: true } },
   ];
   // 등급별 공 최대 속도(km/h): C- ~ S+
   const GRADES = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'];
   const GRADE_KMH = [130, 132, 135, 137, 140, 142, 145, 147, 150, 165, 180, 200];
   const gradeKmh = (gr) => GRADE_KMH[Math.max(0, GRADES.indexOf(gr))];
+  // 등급별 최고 타점(서 있는 손끝 높이 + 점프, m)
+  const GRADE_TOP = [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9, 4.0, 4.1, 4.2];
+  const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
   const BT_MAX = 5;                                      // 돌파 최대 단계
   const BT_COST = [5, 10, 15, 20, 30];                   // 다음 단계로 가는 데 드는 조각 수
   const BT_STEP = 0.02;                                  // 돌파 한 단계마다 해당 능력치 +2%
@@ -89,7 +97,7 @@
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const ti = (side) => (side < 0 ? 0 : 1);
-  const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
+  const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0, jh: 0 };
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
 
   // 캐릭터 + 돌파 단계 → 실제 능력치(포지션 기본값 × 배율)
@@ -99,8 +107,12 @@
     let def = ch ? ch.def : 100;
     if (ch) for (const k of ch.bt) { if (k === 'def') def += BT_DEF * lv; else m[k] *= 1 + BT_STEP * lv; }
     const tr = ch ? ch.trait.id : '';
+    const top = gradeTop(ch ? ch.grade : 'C'), reach = base.reach * m.reach;
+    let jumpH = Math.min(base.jump * m.jump, top - reach);              // 등급 최고 타점까지
+    let thunderJ = 0;
+    if (tr === 'thunder') { thunderJ = top - reach; jumpH = Math.min(jumpH, top - 0.45 - reach); } // 번개 점프만 최고 타점, 보통 점프는 그보다 낮게
     return Object.assign({}, base, {
-      maxKmh: gradeKmh(ch ? ch.grade : 'C'), speed: base.speed * m.speed, jump: base.jump * m.jump, reach: base.reach * m.reach, power: base.power * m.power, def, bt: lv, trait: tr,
+      maxKmh: gradeKmh(ch ? ch.grade : 'C'), top, thunderJ, speed: base.speed * m.speed, jump: jumpH, reach, power: base.power * m.power, def, bt: lv, trait: tr,
       // 특성 효과(돌파할수록 강해짐)
       smash: tr === 'smash' ? 1.08 + 0.01 * lv : 1, slideMul: tr === 'dash' ? 1.2 + 0.03 * lv : 1, wallMul: tr === 'wall' ? 1.15 + 0.02 * lv : 1,
       quickMul: tr === 'quick' ? 1.1 + 0.015 * lv : 1, setErr: tr === 'precise' ? 0.6 - 0.05 * lv : 1, recvCost: tr === 'guard' ? 0.75 - 0.03 * lv : 1,
@@ -307,6 +319,7 @@
   }
 
   function jump(p, scale, keep) {
+    if (p.thunderNext) { p.thunderNext = false; p.thunder = true; scale *= p.R.thunderJ / p.R.jump; } // 번개 점프
     p.vy = jumpV(p.R.jump * scale); p.state = 'air';
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
@@ -320,6 +333,7 @@
     // 블로킹 점프 뒤 내려오는 중·착지 중에 누른 블로킹은 기억해 뒀다가 착지하면 바로 차징
     if (inp.rp && ((p.state === 'air' && p.blocking) || p.state === 'land' || p.state === 'getup')) p.blockBuf = true;
     if (!inp.rh) p.blockBuf = false;
+    inp = thunderCharge(g, p, inp, dt);
     switch (p.state) {
       case 'run': {
         if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0) {
@@ -382,8 +396,22 @@
   }
 
   // 스파이크 서브: 토스 → 도움닫기 → 점프 → 공중에서 스윙(타이밍 판정)
+  // 번개 점프: 사람 조작이면 점프를 누르고 있는 동안 게이지(0~1.2)가 차고, 떼는 순간 점프.
+  // 0.68~0.88 구역에서 떼면 번개 점프. CPU는 35% 확률로 바로 번개 점프
+  const TH_LO = 0.68, TH_HI = 0.88;
+  function thunderCharge(g, p, inp, dt) {
+    if (p.R.trait !== 'thunder' || p.state !== 'run') { p.jChg = false; return inp; }
+    if (g.human[ti(p.side)] !== p.role) { if (inp.jp && Math.random() < 0.35) p.thunderNext = true; return inp; }
+    if (inp.jp && !p.jChg) { p.jChg = true; p.jc = 0; }
+    if (!p.jChg) return inp;
+    if (inp.jh) { p.jc = Math.min(1.2, p.jc + dt / 0.55); return Object.assign({}, inp, { jp: 0 }); }
+    p.jChg = false;
+    p.thunderNext = p.jc >= TH_LO && p.jc <= TH_HI;
+    return Object.assign({}, inp, { jp: 1 });
+  }
   function serveInput(g, p, inp, dt, dir) {
     const R = p.R;
+    if (g.serveStage !== 0) inp = thunderCharge(g, p, inp, dt);
     if (g.serveStage === 0) {
       accelTo(p, dir * 2.0, 20, dt);
       if (inp.jp || inp.rp || inp.sp || g.stateT > 8) toss(g, p);
@@ -409,7 +437,7 @@
   }
   function toss(g, p) {
     const b = g.ball, f = front(p);
-    g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false;
+    g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 0.9; b.vy = 8.6;
     ev(g, 'toss', b.x, b.y);
   }
@@ -438,6 +466,7 @@
       Ts *= vnow / vmax * 1.01;
     }
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true; b.seq = (b.seq || 0) + 1;
+    b.noSlide = p.R.trait === 'thunder' && b.y > 4.0; // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
     g.touches = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
@@ -494,7 +523,7 @@
     b.lastT = pi;
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false; b.noSave = false;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
@@ -581,7 +610,8 @@
     const H = HIT[atk];
     const off = Math.abs(b.x - p.x);
     const err = (off > 0.35 ? rnd(-0.6, 0.6) : rnd(-0.15, 0.15)) * p.R.setErr; // 특성: 정밀 토스
-    aim(b, p.side * (H.x + err), H.y, H.T);
+    const ar = P(g, p.side, atk).R;
+    aim(b, p.side * (H.x + err), Math.min(H.y, ar.reach + ar.jump - 0.06), H.T); // 공격수 타점에 맞춰 토스 높이
     g.setFor[k] = atk;
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
     ev(g, 'set', b.x, b.y);
@@ -653,7 +683,8 @@
     for (const p of g.players) {
       if (p.hitCd > 0) continue;
       const R = p.R, k = ti(p.side), f = front(p);
-      if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue; // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
+      if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
+      if (b.noSlide && (p.state === 'slide' || p.state === 'down')) continue; // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
       // CPU는 같은 사람이 연속으로 공을 건드리지 않음(사람은 그대로 두고 더블 컨택 반칙)
       if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1 && g.human[k] !== p.role) continue;
       if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
@@ -673,7 +704,7 @@
           p.hitCd = 0.35;
           const sp = Math.hypot(b.vx, b.vy), wasSpike = b.spiked;
           b.spiked = false;
-          if (Math.random() < (wasSpike ? (part === 'tip' ? 0.88 : 0.75) : 0.9)) {
+          if (Math.random() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
             b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
             b.vx = -f * rnd(0.6, 2.2); b.vy = rnd(3.5, 5.5);
@@ -829,6 +860,7 @@
         else if (r !== 2 || isServerP || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else autoMove(g, p, dt);
         integratePlayer(g, p, dt);
+        if (p.thunder) { p.thunder = false; ev(g, 'thunder', p.x, p.y); }
       }
     }
     if (g.state === 'serve') {
@@ -910,7 +942,7 @@
       const dist = Math.abs(tx - p.x);
       if (p.state === 'run' || p.state === 'recv') {
         // 늦으면 슬라이드, 아니면 자리 잡고 리시브 자세 유지
-        if (p.state === 'run' && pr.t > 0 && pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
+        if (!b.noSlide && p.state === 'run' && pr.t > 0 && pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
         else {
           moveTo(tx, 0.04);
           if (pr.t > 0 && pr.t < 0.9 && dist < 0.7 && b.x * side > -3 && (Math.abs(p.x) >= C.NEAR_NET || ownLow(g, p))) { inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
@@ -931,7 +963,7 @@
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
           const late = ((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1; // 공마다 타이밍 편차
-          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < 0.5 && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < 0.38 && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
         }
         return inp;
       }
@@ -952,10 +984,10 @@
       ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup, bt: g.bt,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
-        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0]),
+        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1]),
       ev: g.events.slice(),
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
