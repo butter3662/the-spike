@@ -1064,17 +1064,21 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
-  function startCpu() {
+  let cpuOpts = null; // 리그 경기면 상대·실력 정보
+  function startCpu(o) {
     mySide = -1; audio();
+    cpuOpts = o && o.opp ? o : null;
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
     myRole = sv.main;
-    // 상대 CPU 팀: 내 라인업에 없는 캐릭터 위주
-    const opp = [0, 1, 2].map((r) => { const c = V.CHARS.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
-    game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], [0, 0, 0]] });
+    // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
+    const base = V.CHARS.filter((x) => x.grade === 'C');
+    const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
+    game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.8, cpuOpts ? cpuOpts.lv : 0.8],
+      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -1181,11 +1185,12 @@
     myRole = sv.main;
     return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
   }
-  $('btnCpu').onclick = startCpu;
+  $('btnCpu').onclick = () => startCpu();
   $('btnCreate').onclick = () => connect(myMsg('create'));
   $('btnJoin').onclick = () => connect(myMsg('join', { code: $('code').value.trim() }));
   // 메뉴에서 쓰는 기능
   window.VB = {
+    startCpu: (o) => startCpu(o),
     // 캐릭터 그림(메뉴 카드·홈 화면). 경기 화면과 같은 그리기 함수를 작은 캔버스에 씀
     drawPortrait(cnv, cid, o) {
       o = o || {};
@@ -1223,7 +1228,7 @@
       muted = sv.sound === false; showDiag = sv.diag !== false; hq = sv.hq !== false; resize();
     },
   };
-  $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };
+  $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(cpuOpts); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };
   $('btnMenu').onclick = toMenu;
   if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 라즈베리파이 서버 주소로 접속하면 열립니다.</div>';
 
@@ -1525,8 +1530,8 @@
     if (v.st === 'over' && $('over').style.display === 'none' && mode !== 'menu') {
       const won = v.w === mySide, L = mySide === 1 ? 1 : 0;
       $('overTitle').textContent = won ? '승리!' : '패배';
-      if (window.LOBBY) LOBBY.onMatchEnd(won, mode === 'online');
-      $('overScore').textContent = `${v.tn[L]} ${v.sc[L]} : ${v.sc[1 - L]} ${v.tn[1 - L]}`;
+      const extra = window.LOBBY ? LOBBY.onMatchEnd(won, mode === 'online', [v.sc[L], v.sc[1 - L]], mode === 'cpu' ? cpuOpts : null) : '';
+      $('overScore').textContent = `${v.tn[L]} ${v.sc[L]} : ${v.sc[1 - L]} ${v.tn[1 - L]}` + (extra ? `  ·  ${extra}` : '');
       $('over').style.display = 'flex';
     }
   }

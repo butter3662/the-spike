@@ -297,6 +297,98 @@
   .pc.pick { border-color: #ffd36a; box-shadow: 0 0 0 3px rgba(255,211,106,.5), 0 6px 16px rgba(0,0,0,.3); }
   .pc.dim { filter: brightness(.32) saturate(.4); cursor: default; }
   .pc.can:hover { transform: translateY(-3px); }
+
+  .c-ball { width: 20px; height: 20px; border-radius: 50%; display: inline-block; position: relative; z-index: 1; margin-top: 2px; background: radial-gradient(circle at 35% 30%, #fff, #f4f4f8 45%, #c9cbd6); box-shadow: 0 0 8px rgba(255,255,255,.5); }
+  .c-ball::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, #2a5bd7 0 60deg, transparent 60deg 120deg, #ffd23a 120deg 180deg, transparent 180deg 240deg, #2a5bd7 240deg 300deg, transparent 300deg); opacity: .85; mask: radial-gradient(circle, transparent 0 30%, #000 31%); -webkit-mask: radial-gradient(circle, transparent 0 30%, #000 31%); }
+  .lb-cards .c-league { background: linear-gradient(160deg, #ffcf5a, #c2721a); }
+  .pc .pno { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; font-weight: 900; color: #fff; background: rgba(8,10,20,.55); font-size: 13px; letter-spacing: 1px; }
+  /* 리그 */
+  .lg-wrap { display: flex; gap: 12px; padding: 6px 16px 14px; height: calc(100% - 52px); box-sizing: border-box; }
+  .lg-list { width: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
+  .lg-it { text-align: left; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.06); color: #fff; border-radius: 12px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+  .lg-it b { font-size: 13px; } .lg-it span { font-size: 11px; opacity: .7; text-align: right; } .lg-it i { grid-column: 1 / 3; font-style: normal; font-size: 11px; color: #ffd36a; }
+  .lg-it.on { background: linear-gradient(135deg, #ffb84d, #f08a24); color: #2a1606; } .lg-it.on i { color: #2a1606; }
+  .lg-it.lock { opacity: .4; } .lg-it.clr:not(.on) { border-color: rgba(255,211,106,.6); }
+  .lg-body { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .lg-head { display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.06); border-radius: 14px; padding: 10px 14px; }
+  .lg-head h3 { margin: 0; font-size: 17px; font-style: italic; } .lg-head small { font-size: 11px; opacity: .7; }
+  .lg-bar { flex: 1; height: 14px; border-radius: 99px; background: rgba(0,0,0,.35); position: relative; overflow: visible; }
+  .lg-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #ffd36a, #ff9a3a); }
+  .lg-bar em { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+  .lg-bar span { position: absolute; top: 16px; left: 0; font-size: 10px; opacity: .75; white-space: nowrap; }
+  .lg-claim { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 900; background: linear-gradient(#7dffb0, #22a06a); color: #06301c; }
+  .lg-claim:disabled { background: rgba(255,255,255,.12); color: rgba(255,255,255,.5); }
+  .lg-ms { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; min-height: 0; }
+  .lg-m { background: linear-gradient(170deg, #2a3366, #141936); border: 1px solid rgba(255,255,255,.1); border-radius: 14px; display: flex; flex-direction: column; padding: 8px; gap: 4px; min-height: 0; }
+  .lg-mt { font-size: 12px; font-weight: 900; }
+  .lg-art { flex: 1; display: flex; gap: 2px; min-height: 40px; max-height: 150px; margin: auto 0; position: relative; } #menu .lg-art canvas { position: relative; flex: 1; width: 0; height: auto; border-radius: 8px; background: rgba(255,255,255,.06); }
+  .lg-g { font-size: 10px; opacity: .7; text-align: center; }
+  .lg-st { text-align: center; color: #ffd36a; font-size: 16px; letter-spacing: 2px; } .lg-st .none { color: rgba(255,255,255,.2); font-size: 11px; letter-spacing: 0; }
+  .lg-st .none:not(:first-child) { font-size: 16px; letter-spacing: 2px; }
+  .lg-go { border: 0; border-radius: 10px; padding: 8px; font-weight: 900; background: linear-gradient(#ffb84d, #f08a24); color: #2a1606; }
+  /* 픽업 */
+  .ga-wrap { display: flex; gap: 12px; padding: 6px 16px 14px; height: calc(100% - 52px); box-sizing: border-box; }
+  .ga-list { width: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
+  .ga-it { position: relative; flex: 0 0 auto; display: flex; gap: 8px; align-items: center; text-align: left; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 6px; color: #fff; background: rgba(255,255,255,.06); }
+  .gi-t { display: flex; flex-direction: column; min-width: 0; } .gi-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menu .ga-it canvas { position: relative; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 8px; background: rgba(0,0,0,.25); }
+  .ga-it b { font-size: 13px; } .ga-it span { font-size: 11px; opacity: .7; } .ga-it em { position: absolute; right: 8px; top: 6px; font-style: normal; font-size: 9px; background: #7dffb0; color: #06301c; border-radius: 99px; padding: 1px 6px; font-weight: 900; }
+  .ga-it.on { border-color: #ffd36a; box-shadow: 0 0 0 2px rgba(255,211,106,.4); background: rgba(255,211,106,.12); }
+  .ga-it.gS b { color: #ffd36a; }
+  .ga-main { flex: 1; position: relative; border-radius: 20px; overflow: hidden; background: radial-gradient(circle at 30% 40%, #ffb84d55, transparent 60%), linear-gradient(135deg, #2b1640, #0f1230); display: flex; }
+  .ga-main::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, transparent 0 22px, rgba(255,255,255,.05) 22px 25px); }
+  #gaArt { position: absolute; right: 0; top: 0; width: 46%; height: 100%; }
+  .ga-info { position: relative; width: 54%; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 18px 10px 18px 22px; box-sizing: border-box; }
+  .ga-tag { align-self: flex-start; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #2a1606; background: linear-gradient(90deg, #ffd36a, #ff9a3a); padding: 3px 10px; border-radius: 99px; }
+  .ga-title { display: flex; align-items: center; gap: 10px; } .ga-title b { font-size: 28px; font-weight: 900; font-style: italic; text-shadow: 0 3px 12px rgba(0,0,0,.5); }
+  .ga-desc { font-size: 13px; opacity: .8; }
+  .ga-pity { font-size: 13px; } .ga-pity b { color: #ffd36a; font-size: 18px; } .ga-pity small { opacity: .6; }
+  .ga-pbar { height: 8px; border-radius: 99px; background: rgba(0,0,0,.4); overflow: hidden; } .ga-pbar i { display: block; height: 100%; background: linear-gradient(90deg, #c38bff, #ffd36a); }
+  .ga-own { display: flex; align-items: center; gap: 6px; font-weight: 900; }
+  .ga-btns { display: flex; gap: 10px; } .ga-btns button { flex: 1; border: 1px solid rgba(255,255,255,.25); border-radius: 14px; padding: 12px 8px; font-weight: 900; font-size: 15px; color: #fff; background: rgba(255,255,255,.1); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .ga-btns button small { font-size: 10px; font-weight: 700; opacity: .75; } .ga-btns button.hot { background: linear-gradient(#ffb84d, #f08a24); color: #2a1606; border-color: #ffc46b; }
+  .ga-btns button:disabled { opacity: .4; }
+  .ga-note { font-size: 10px; opacity: .55; }
+  /* 뽑기 연출 */
+  #gaOv { position: fixed; inset: 0; z-index: 80; display: none; overflow: hidden; background: radial-gradient(circle at 50% 60%, #1c1440, #05060f 70%); }
+  #gaOv.on { display: block; }
+  .go-rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 35%, transparent) 0 6deg, transparent 6deg 18deg); animation: goSpin 9s linear infinite; transition: opacity .6s; }
+  #gaOv.stage1 .go-rays { opacity: .5; } #gaOv.stage2 .go-rays, #gaOv.stage3 .go-rays { opacity: .8; }
+  @keyframes goSpin { to { transform: rotate(360deg); } }
+  .go-ball { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #eef0f6 45%, #b9bccb); box-shadow: 0 0 40px 8px var(--c), 0 0 120px 30px color-mix(in srgb, var(--c) 50%, transparent); animation: goRise 1.6s cubic-bezier(.2,.8,.3,1) both; }
+  .go-ball i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, #2a5bd7 0 60deg, transparent 60deg 120deg, #ffd23a 120deg 180deg, transparent 180deg 240deg, #2a5bd7 240deg 300deg, transparent 300deg); mask: radial-gradient(circle, transparent 0 28%, #000 29%); -webkit-mask: radial-gradient(circle, transparent 0 28%, #000 29%); animation: goRot .5s linear infinite; }
+  @keyframes goRot { to { transform: rotate(360deg); } }
+  @keyframes goRise { 0% { transform: translateY(60vh) scale(.4); } 55% { transform: translateY(0) scale(1); } 70% { transform: translate(-4px, 0) scale(1.05); } 78% { transform: translate(4px, 0) scale(1.08); } 86% { transform: translate(-3px, 0) scale(1.12); } 100% { transform: translate(0, 0) scale(1.16); } }
+  #gaOv.gold .go-ball { animation-duration: 1.9s; }
+  .go-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  #gaOv.stage2 .go-flash { animation: goFlash .55s ease-out both; }
+  @keyframes goFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+  #gaOv.stage2 .go-ball, #gaOv.stage3 .go-ball { transform: scale(3); opacity: 0; transition: transform .35s, opacity .35s; animation: none; }
+  .go-cards { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 30px; opacity: 0; pointer-events: none; }
+  .go-cards.many { max-width: 820px; margin: 0 auto; }
+  #gaOv.stage3 .go-cards { opacity: 1; }
+  .go-card { width: 200px; height: 270px; perspective: 900px; } .go-cards.many .go-card { width: 140px; height: 190px; }
+  .gc-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(180deg) translateY(40px); opacity: 0; transition: transform .6s cubic-bezier(.2,.8,.3,1.2), opacity .3s; transition-delay: var(--d); }
+  #gaOv.stage3 .gc-in { opacity: 1; transform: rotateY(180deg); }
+  #gaOv.stage3.done .gc-in, #gaOv.stage3 .go-card .gc-in { }
+  #gaOv.done .gc-in { transform: rotateY(0); }
+  .gc-back, .gc-front { position: absolute; inset: 0; border-radius: 16px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+  .gc-back { transform: rotateY(180deg); background: radial-gradient(circle at 50% 40%, #3a4a9a, #141936); border: 2px solid rgba(255,255,255,.25); }
+  .gc-back::after { content: ''; position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; margin: -30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c9cbd6); box-shadow: 0 0 20px rgba(255,255,255,.5); }
+  .go-card.r1 .gc-back { box-shadow: 0 0 18px #7fd3ff; } .go-card.r2 .gc-back { box-shadow: 0 0 24px #c38bff; border-color: #c38bff; } .go-card.r3 .gc-back { box-shadow: 0 0 34px #ffd36a; border-color: #ffd36a; }
+  .gc-front { background: linear-gradient(170deg, #2a3366, #121630); border: 2px solid rgba(255,255,255,.25); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 10px; }
+  .go-card.r2 .gc-front { background: linear-gradient(170deg, #6a3fd0, #1e1240); border-color: #c38bff; }
+  .go-card.r3 .gc-front { background: linear-gradient(170deg, #ffcf5a, #8a3a10); border-color: #fff1b0; box-shadow: 0 0 40px #ffd36a; }
+  .go-card.r3 .gc-front::after { content: ''; position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: goShine 2.2s ease-in-out infinite; }
+  @keyframes goShine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+  .gc-front canvas { position: absolute; left: 0; top: 0; width: 100%; height: 75%; }
+  .gc-gr { position: absolute; left: 8px; top: 8px; font-weight: 900; font-size: 15px; background: rgba(0,0,0,.45); border-radius: 99px; padding: 2px 9px; }
+  .gc-gr.gS { color: #ffd36a; } .gc-gr.gA { color: #e0c0ff; } .gc-gr.gB { color: #bfe0ff; }
+  .gc-nm { position: relative; z-index: 1; font-weight: 900; font-style: italic; font-size: 16px; text-shadow: 0 2px 6px #000; }
+  .go-cards.many .gc-nm { font-size: 13px; }
+  .gc-sub { position: relative; z-index: 1; font-size: 11px; font-weight: 800; color: #ffd36a; }
+  .gc-coin { width: 70px; height: 70px; border-radius: 50%; margin-bottom: 40px; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 55%, #b77a10); box-shadow: 0 0 20px rgba(255,190,60,.7); }
+  .go-tip { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: .55; }
 </style>
 </head>
 <body>
@@ -316,7 +408,7 @@
 
 <div id="menu">
  <div class="lb-top">
-  <div class="lb-cur"><span class="c-coin"></span><b id="lbCoins">0</b><span class="c-vp"></span><b id="lbVP">0</b></div>
+  <div class="lb-cur"><span class="c-coin"></span><b id="lbCoins">0</b><span class="c-vp"></span><b id="lbVP">0</b><span class="c-ball"></span><b id="lbBalls">0</b></div>
   <nav class="lb-nav">
    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z"/></svg><span>홈</span></button>
    <button data-tab="shop"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg><span>상점</span></button>
@@ -341,15 +433,41 @@
   <div class="lb-head"><button class="back" data-tab="home">‹</button><h2>경기</h2></div>
   <div class="lb-cards">
    <div class="mcard2 c-cpu" id="btnCpu"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg>연습 경기</div><div class="mart"><canvas class="mport" data-c="0"></canvas></div><div class="mft">CPU와 경기</div></div>
+   <div class="mcard2 c-league" data-tab="league"><div class="mt"><svg viewBox="0 0 24 24"><path d="M6 3 H18 V9 A6 6 0 0 1 6 9 Z M12 15 V19 M8 21 H16 M6 5 H3 V7 A3 3 0 0 0 6 10 M18 5 H21 V7 A3 3 0 0 1 18 10" fill="none" stroke-width="2"/></svg>리그</div><div class="mart"><canvas class="mport" data-c="1"></canvas></div><div class="mft">리그 20개 · 승점 보상</div></div>
    <div class="mcard2 c-room" id="btnCreate"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>방 만들기</div><div class="mart"><canvas class="mport" data-c="3"></canvas></div><div class="mft">친구 기다리는 동안 CPU와 경기</div></div>
    <div class="mcard2 c-join"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg>방 참가</div><div class="mart join"><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리"><button id="btnJoin">참가</button></div><div class="mft" id="status">친구에게 받은 번호 입력</div></div>
   </div>
   <div id="online"></div>
  </section>
 
+ <section class="lb-page" id="pg-league">
+  <div class="lb-head"><button class="back" data-tab="play">‹</button><h2>리그</h2></div>
+  <div class="lg-wrap"><div class="lg-list" id="lgList"></div><div class="lg-body" id="lgBody"></div></div>
+ </section>
+
+ <section class="lb-page" id="pg-gacha">
+  <div class="lb-head"><button class="back" data-tab="shop">‹</button><h2>선수 픽업</h2></div>
+  <div class="ga-wrap">
+   <div class="ga-list" id="gaList"></div>
+   <div class="ga-main">
+    <canvas id="gaArt"></canvas>
+    <div class="ga-info">
+     <div class="ga-tag">픽업 배너</div>
+     <div class="ga-title"><span class="grade" id="gaGrade">S</span><b id="gaName"></b></div>
+     <div class="ga-desc" id="gaDesc"></div>
+     <div class="ga-pity" id="gaPity"></div><div class="ga-pbar"><i id="gaPityBar"></i></div>
+     <div class="ga-own"><span class="c-ball"></span><b id="gaBalls">0</b></div>
+     <div class="ga-btns"><button id="ga1">1회 뽑기<small>배구공 100</small></button><button id="ga10" class="hot">10회 뽑기<small>배구공 1,000</small></button></div>
+     <div class="ga-note">천장: S- 60회 · S 100회 · S+ 150회 (배너마다 따로 셈). 대부분 천장 10회 전부터 나옵니다.</div>
+    </div>
+   </div>
+  </div>
+  <div id="gaOv"></div>
+ </section>
+
  <section class="lb-page" id="pg-shop">
   <div class="lb-cards shop">
-   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>모집</div><div class="mdesc">새 선수를 모집할 수 있습니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg></div><div class="mft">준비 중</div></div>
+   <div class="mcard2" data-tab="gacha"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>선수 픽업</div><div class="mdesc">배구공으로 원하는 선수를 뽑습니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg></div><div class="mft">열기</div></div>
    <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg>상점</div><div class="mdesc">코인으로 아이템을 삽니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg></div><div class="mft">준비 중</div></div>
    <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg>스킨 상점</div><div class="mdesc">유니폼·머리 모양을 바꿉니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg></div><div class="mft">준비 중</div></div>
    <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg>선수 스카우트</div><div class="mdesc">원하는 선수를 지정해 데려옵니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg></div><div class="mft">준비 중</div></div>
@@ -386,7 +504,7 @@
    <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.5.0</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.5.1</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

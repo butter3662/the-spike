@@ -66,17 +66,18 @@
       if (byMe) add('myPts', 1);
     },
     onSpike(grade, mine) { if (mine && grade === 'PERFECT') add('perfect', 1); },
-    onMatchEnd(won, online) {
+    onMatchEnd(won, online, sc, lg) {
       for (const id of S.lineup) CS(id).sh += won ? 2 : 1; // 경기한 선수에게 노력의 조각
       S.games++; if (won) { S.wins++; add('win', 1); add(S.main === 1 ? 'winMB' : 'winWS', 1); }
       if (online) add('online', 1);
       S.coins += won ? 120 : 40; save(); renderTop();
+      return lg && sc ? leagueResult(lg, won, sc) : '';
     },
   };
 
   // ---------- 화면 ----------
   function renderTop() {
-    $('lbCoins').textContent = tester ? '∞' : S.coins.toLocaleString(); $('lbVP').textContent = tester ? '∞' : S.vp.toLocaleString();
+    $('lbCoins').textContent = tester ? '∞' : S.coins.toLocaleString(); $('lbVP').textContent = tester ? '∞' : S.vp.toLocaleString(); $('lbBalls').textContent = tester ? '∞' : (S.balls || 0).toLocaleString();
     $('lbMisDot').classList.toggle('on', hasClaimable());
   }
   const tiers = [[0, '루키'], [5, '브론즈'], [15, '실버'], [30, '골드'], [60, '다이아몬드'], [100, '마스터']];
@@ -131,7 +132,7 @@
   function pcard(id, extra) {
     const ch = V.CHARS[id];
     const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.min(1, (ch.mul[k] - 0.9) / 0.2) * 100)}%"></b></i>`;
-    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${ch.grade} · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div><div class="pd">${ch.desc}</div>` +
+    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${ch.grade} · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div><div class="pd">${ch.desc}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
       `<div class="stats">${st('speed', '속도')}${st('jump', '점프')}${st('power', '파워')}${st('reach', '키')}</div><div class="pn">${ch.name}</div></div>`;
   }
   function renderTeam() {
@@ -139,7 +140,7 @@
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(c.grade);
-    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (pick >= 0 ? (c.role === pick ? ' can' : ' dim') : ''))).join('');
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
     $('tmHint').textContent = pick >= 0 ? `${RK[pick]} 자리에 넣을 선수를 고르세요 (다시 누르면 취소)` : '';
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id), slot = el.dataset.slot;
@@ -158,7 +159,7 @@
     const el = e.target.closest('.pc'); if (!el) return;
     const id = Number(el.dataset.id);
     if (pick >= 0) {
-      if (V.CHARS[id].role !== pick) return; // 어두운 선수는 못 고름
+      if (V.CHARS[id].role !== pick || !owns(id)) return; // 어두운 선수(다른 포지션·미보유)는 못 고름
       S.lineup[pick] = id; pick = -1; save(); renderTeam(); renderTop && renderTop(); return;
     }
     openChar(id);
@@ -203,7 +204,7 @@
     $('chName').textContent = ch.name;
     $('chSub').textContent = `${RN[ch.role]} / ${ch.cm} cm / ${ch.pers} / 돌파 ${lv}`;
     const inTeam = S.lineup[ch.role] === chId;
-    $('chJoin').textContent = inTeam ? '내 팀 선수' : `${V.CHARS[S.lineup[ch.role]].name} 대신 넣기`; $('chJoin').disabled = inTeam; $('chJoin').classList.toggle('on', inTeam);
+    $('chJoin').textContent = inTeam ? '내 팀 선수' : !owns(chId) ? '미보유 (상점 › 선수 픽업)' : `${V.CHARS[S.lineup[ch.role]].name} 대신 넣기`; $('chJoin').disabled = inTeam || !owns(chId); $('chJoin').classList.toggle('on', inTeam);
     const isMain = inTeam && S.main === ch.role;
     // 내 팀에 넣기 = 같은 포지션 자리 교체 / 주전으로 = 이미 내 팀인 선수를 조작할 선수로(세터는 조작 불가라 없음)
     $('chMain').style.display = ch.role === 2 || !inTeam ? 'none' : '';
@@ -244,7 +245,7 @@
     if (cs.bt < V.BT_MAX && tester) { cs.bt++; save(); renderChar(); }
     else if (cs.bt < V.BT_MAX && cs.sh >= cost) { cs.sh -= cost; cs.bt++; save(); renderChar(); }
   });
-  $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; S.lineup[ch.role] = chId; save(); renderChar(); });
+  $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; if (!owns(chId)) return; S.lineup[ch.role] = chId; save(); renderChar(); });
   $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2 || S.lineup[ch.role] !== chId) return; S.main = ch.role; save(); renderChar(); });
   $('chBack').addEventListener('click', () => go('team'));
 
@@ -268,7 +269,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }
@@ -303,6 +304,168 @@
   VB.applyOptions && VB.applyOptions();
   go('home');
   updateBgm();
+
+  // ---------- 보유 선수 · 배구공 ----------
+  // 처음엔 기본 C급 6명(+ 지금 라인업)만 보유. 테스트 계정은 전부 보유
+  if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C').map((c) => c.id).concat(S.lineup))];
+  S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
+  const ensureOwn = () => { if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C').map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
+  const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
+  const BALL_PER = 100; // 1뽑 = 배구공 100개
+  const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
+
+  // ---------- 리그 ----------
+  // 리그 20개 × 경기 5개. 승점: 승리 3(듀스 승 2), 듀스 패 1, 패 0. 경기마다 가장 좋은 결과만. 9점 넘으면 보상(배구공)
+  const LG_NAMES = ['새싹', '봄바람', '푸른물결', '햇살', '은방울', '별빛', '바람개비', '붉은노을', '은빛날개', '파도소리', '강철벽', '번개구름', '흰매', '모래폭풍', '불꽃', '설원', '용오름', '천둥', '태양', '전설'];
+  const TEAM_NAMES = ['참새', '다람쥐', '토끼', '여우', '늑대', '수달', '올빼미', '사슴', '곰', '독수리', '표범', '코뿔소', '들소', '매', '호랑이', '사자', '흑표', '청룡', '불사조', '백호'];
+  const BANDS = [ // [리그 범위, 등급, CPU 실력, 보상(뽑기 수)]
+    { from: 1, to: 5, grades: ['C'], lv: [0.3, 0.62], pulls: 5, tip: 'C급 선수로도 가능' },
+    { from: 6, to: 7, grades: ['B-', 'B', 'B+'], lv: [0.66, 0.72], pulls: 10, tip: 'B급 추천' },
+    { from: 8, to: 10, grades: ['A-', 'A'], lv: [0.74, 0.8], pulls: 15, tip: 'A-·A급 추천' },
+    { from: 11, to: 13, grades: ['A+'], lv: [0.82, 0.86], pulls: 20, tip: 'A+급 추천' },
+    { from: 14, to: 15, grades: ['S-'], lv: [0.88, 0.9], pulls: 20, tip: 'S-급 추천' },
+    { from: 16, to: 18, grades: ['S'], lv: [0.92, 0.96], pulls: 25, tip: 'S급 추천' },
+    { from: 19, to: 20, grades: ['S+'], lv: [0.98, 1.0], pulls: 30, tip: 'S+급 추천' },
+  ];
+  const bandOf = (L) => BANDS.find((b) => L >= b.from && L <= b.to);
+  // 등급에 맞는 선수가 없으면 가까운 등급에서(아래 먼저)
+  function pickFor(role, grades, seed) {
+    const gi = grades.map((g) => V.GRADES.indexOf(g));
+    for (let d = 0; d < 12; d++) {
+      for (const s of [-1, 1]) {
+        const want = new Set(gi.map((x) => x + s * d));
+        const c = V.CHARS.filter((ch) => ch.role === role && want.has(V.GRADES.indexOf(ch.grade)));
+        if (c.length) return c[seed % c.length].id;
+      }
+    }
+    return V.DEFAULT_LINEUP[1][role];
+  }
+  function leagueMatch(L, m) {
+    const b = bandOf(L), span = b.to - b.from + 1, step = (L - b.from) / Math.max(1, span - 1 || 1);
+    const lv = b.lv[0] + (b.lv[1] - b.lv[0]) * Math.min(1, step) + m * 0.008;
+    const opp = [0, 1, 2].map((r) => pickFor(r, b.grades, L * 7 + m * 3 + r));
+    const bt = [0, 1, 2].map(() => Math.min(5, Math.floor(m / 2) + (L - b.from)));
+    return { L, m, opp, lv: Math.min(1, lv), bt, name: `${TEAM_NAMES[(L * 3 + m) % TEAM_NAMES.length]}팀` };
+  }
+  const LG = (L) => (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false });
+  const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
+  const LG_NEED = 9;
+  const lgOpen = (L) => tester || L === 1 || lgPts(L - 1) >= LG_NEED;
+  let lgSel = 1;
+  function renderLeague() {
+    while (lgSel > 1 && !lgOpen(lgSel)) lgSel--;
+    $('lgList').innerHTML = Array.from({ length: 20 }, (_, i) => {
+      const L = i + 1, b = bandOf(L), p = lgPts(L), open = lgOpen(L);
+      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= LG_NEED ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${LG_NAMES[i]}</span><i>${open ? `${p}/15` : '잠김'}</i></button>`;
+    }).join('');
+    const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
+    let h = `<div class="lg-head"><div><h3>리그 ${L} · ${LG_NAMES[L - 1]}</h3><small>${b.tip} · 보상: 배구공 ${(b.pulls * BALL_PER).toLocaleString()}개 (${b.pulls}회 뽑기)</small></div>` +
+      `<div class="lg-bar"><i style="width:${p / 15 * 100}%"></i><em style="left:${LG_NEED / 15 * 100}%"></em><span>승점 ${p} / 15 · ${LG_NEED}점 이상 보상</span></div>` +
+      (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${p >= LG_NEED ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
+    for (let m = 0; m < 5; m++) {
+      const mt = leagueMatch(L, m), r = st.r[m];
+      const grades = mt.opp.map((id) => V.CHARS[id].grade).join(' · ');
+      h += `<div class="lg-m"><div class="lg-mt">${m + 1}경기 · ${mt.name}</div><div class="lg-art">${mt.opp.map((id) => `<canvas data-c="${id}"></canvas>`).join('')}</div>` +
+        `<div class="lg-g">${grades}</div><div class="lg-st">${r < 0 ? '<span class="none">기록 없음</span>' : '★'.repeat(r) + '<span class="none">' + '★'.repeat(3 - r) + '</span>'}</div>` +
+        `<button class="lg-go" data-m="${m}">${r < 0 ? '도전' : '다시 도전'}</button></div>`;
+    }
+    $('lgBody').innerHTML = h + '</div>';
+    requestAnimationFrame(() => document.querySelectorAll('#lgBody canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 1 }))); // 화면 배치가 끝난 뒤 그림
+  }
+  $('lgList').addEventListener('click', (e) => { const el = e.target.closest('.lg-it'); if (!el || el.classList.contains('lock')) return; lgSel = Number(el.dataset.l); renderLeague(); });
+  $('lgBody').addEventListener('click', (e) => {
+    if (e.target.id === 'lgClaim') { const st = LG(lgSel); if (st.got || lgPts(lgSel) < LG_NEED) return; st.got = true; S.balls += bandOf(lgSel).pulls * BALL_PER; save(); renderLeague(); renderTop(); return; }
+    const g = e.target.closest('.lg-go'); if (!g) return;
+    VB.startCpu(leagueMatch(lgSel, Number(g.dataset.m)));
+  });
+  // 경기 결과 → 승점
+  function leagueResult(o, won, sc) {
+    const deuce = Math.min(sc[0], sc[1]) >= 14, pt = won ? (deuce ? 2 : 3) : deuce ? 1 : 0;
+    const st = LG(o.L), before = st.r[o.m];
+    st.r[o.m] = Math.max(before, pt); save();
+    return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/15`;
+  }
+
+  // ---------- 선수 픽업(뽑기) ----------
+  // 배너: S- 이상 선수 중 하나를 골라서 뽑음. 천장 S- 60 · S 100 · S+ 150. 확률은 천장 10회 전부터 급격히 올라감(대부분 그 안에서 나옴)
+  const CEIL = { 'S-': 60, S: 100, 'S+': 150 };
+  const BANNERS = V.CHARS.filter((c) => CEIL[c.grade]).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
+  let gaSel = BANNERS[0] ? BANNERS[0].id : 0, gaBusy = false;
+  const hitP = (n, ceil) => (n >= ceil ? 1 : n > ceil - 10 ? 0.06 + (n - (ceil - 10)) * 0.1 : 0.001);
+  function pullOnce(tid) {
+    const ch = V.CHARS[tid], ceil = CEIL[ch.grade];
+    const n = (S.pity[tid] || 0) + 1;
+    if (Math.random() < hitP(n, ceil)) {
+      S.pity[tid] = 0;
+      const isNew = gain(tid); if (!isNew) CS(tid).sh += 20;
+      return { kind: 'target', id: tid, isNew, rare: 3 };
+    }
+    S.pity[tid] = n;
+    const r = Math.random();
+    const pool = (gs) => V.CHARS.filter((c) => gs.includes(c.grade));
+    if (r < 0.03 || r < 0.15) {
+      const list = pool(r < 0.03 ? ['A-', 'A', 'A+'] : ['C', 'C+', 'B-', 'B', 'B+']), c = list[Math.floor(Math.random() * list.length)];
+      const isNew = gain(c.id); if (!isNew) CS(c.id).sh += 5;
+      return { kind: 'char', id: c.id, isNew, rare: r < 0.03 ? 2 : 1 };
+    }
+    if (r < 0.45) { const ids = S.owned, id = ids[Math.floor(Math.random() * ids.length)]; CS(id).sh += 3; return { kind: 'shard', id, n: 3, rare: 0 }; }
+    const coins = 30 + Math.floor(Math.random() * 6) * 10; S.coins += coins; return { kind: 'coin', n: coins, rare: 0 };
+  }
+  function renderGacha() {
+    $('gaList').innerHTML = BANNERS.map((c) => `<button class="ga-it g${c.grade[0]} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
+    requestAnimationFrame(() => document.querySelectorAll('#gaList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
+    const ch = V.CHARS[gaSel], ceil = CEIL[ch.grade], n = S.pity[gaSel] || 0;
+    $('gaName').textContent = ch.name; $('gaGrade').textContent = ch.grade; $('gaGrade').className = 'grade g' + ch.grade[0];
+    $('gaDesc').textContent = ch.desc;
+    $('gaPity').innerHTML = `천장까지 <b>${ceil - n}</b>회 <small>(${n} / ${ceil})</small>`;
+    $('gaPityBar').style.width = (n / ceil * 100) + '%';
+    $('gaBalls').textContent = tester ? '∞' : S.balls.toLocaleString();
+    $('ga1').disabled = !tester && S.balls < BALL_PER; $('ga10').disabled = !tester && S.balls < BALL_PER * 10;
+    requestAnimationFrame(() => VB.drawPortrait($('gaArt'), gaSel, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true }));
+  }
+  $('gaList').addEventListener('click', (e) => { const el = e.target.closest('.ga-it'); if (!el) return; gaSel = Number(el.dataset.id); renderGacha(); });
+  function doPull(k) {
+    if (gaBusy) return;
+    if (!tester && S.balls < BALL_PER * k) return;
+    if (!tester) S.balls -= BALL_PER * k;
+    const res = Array.from({ length: k }, () => pullOnce(gaSel));
+    save(); renderTop(); playGacha(res);
+  }
+  $('ga1').addEventListener('click', () => doPull(1));
+  $('ga10').addEventListener('click', () => doPull(10));
+
+  // 뽑기 연출: 배구공이 솟아오르며 빛남(가장 좋은 결과 색) → 빛 터짐 → 카드가 한 장씩 뒤집힘
+  function playGacha(res) {
+    gaBusy = true;
+    const best = Math.max(...res.map((r) => r.rare));
+    const col = ['#7fd3ff', '#7fd3ff', '#c38bff', '#ffd36a'][best];
+    const ov = $('gaOv');
+    ov.innerHTML = `<div class="go-rays" style="--c:${col}"></div><div class="go-ball" style="--c:${col}"><i></i></div><div class="go-flash"></div><div class="go-cards ${res.length > 1 ? 'many' : ''}"></div><div class="go-tip">화면을 누르면 넘어갑니다</div>`;
+    ov.className = 'on stage1'; if (best >= 3) ov.classList.add('gold');
+    const cards = ov.querySelector('.go-cards');
+    res.forEach((r, i) => {
+      const c = r.id != null ? V.CHARS[r.id] : null;
+      const el = document.createElement('div'); el.className = `go-card r${r.rare}`; el.style.setProperty('--d', (i * 0.12) + 's');
+      el.innerHTML = `<div class="gc-in"><div class="gc-back"></div><div class="gc-front">` +
+        (c ? `<canvas></canvas><div class="gc-gr g${c.grade[0]}">${c.grade}</div><div class="gc-nm">${c.name}</div><div class="gc-sub">${r.kind === 'shard' ? `노력의 조각 ×${r.n}` : r.isNew ? 'NEW!' : '중복 → 노력의 조각'}</div>`
+          : `<div class="gc-coin"></div><div class="gc-nm">코인 ${r.n}</div>`) + `</div></div>`;
+      cards.appendChild(el);
+      if (c) requestAnimationFrame(() => VB.drawPortrait(el.querySelector('canvas'), r.id, { bust: true, team: 0 }));
+    });
+    let stage = 1;
+    const set = (s) => { ov.classList.remove('stage1', 'stage2', 'stage3'); ov.classList.add('stage' + Math.min(3, s)); if (s >= 4) ov.classList.add('done'); };
+    const to = (s) => {
+      if (s <= stage) return; stage = s; set(s);
+      if (s === 2) setTimeout(() => to(3), 450);
+      if (s === 3) setTimeout(() => to(4), 500);
+    };
+    const next = () => {
+      if (stage < 4) { to(stage === 1 ? 2 : 4); return; }
+      ov.className = ''; ov.innerHTML = ''; gaBusy = false; renderGacha();
+    };
+    ov.onclick = next;
+    setTimeout(() => to(2), 1700);
+  }
 
   // ---------- 계정 (Supabase) ----------
   // 로그인하면 저장 데이터를 spike_saves 표에 올리고, 다른 기기에서도 불러온다.

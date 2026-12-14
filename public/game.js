@@ -242,7 +242,7 @@
       state: 'serve', stateT: 0, serveSide: -1, serveStage: 0, serveQ: 0,
       ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1], subSetter: [-1, -1],
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
-      msg: '', winner: 0, events: [], time: 0, tstam: [100, 100], tmax: [100, 100], aceRun: [0, 0], mark: [-1, -1], firstR: [-1, -1],
+      msg: '', winner: 0, events: [], time: 0, tstam: [100, 100], tmax: [100, 100], ailv: opts.ailv ? opts.ailv.slice() : [0.8, 0.8], aceRun: [0, 0], mark: [-1, -1], firstR: [-1, -1],
     };
     g.lineup = [cleanLineup(opts.lineup && opts.lineup[0], 0), cleanLineup(opts.lineup && opts.lineup[1], 1)];
     const btOf = (k, r) => { const a = opts.bt && opts.bt[k]; return a ? Number(a[r]) || 0 : 0; };
@@ -1158,7 +1158,7 @@
 
   // ---------- CPU(선수 한 명씩) ----------
   function aiPlayer(g, p, level) {
-    level = level == null ? 0.8 : level;
+    level = level == null ? (g.ailv ? g.ailv[ti(p.side)] : 0.8) : level; // 리그: 팀별 CPU 실력
     const side = p.side, k = ti(side), b = g.ball, R = p.R, f = front(p);
     const inp = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
     const moveTo = (tx, tol) => {
