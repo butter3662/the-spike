@@ -574,7 +574,7 @@
       }
       if (Math.random() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
-        b.vx = -front(p) * rnd(0.5, 2); b.vy = rnd(1.0, 2.5); b.spiked = false;
+        b.vx = -front(p) * rnd(0.3, 1.2); b.vy = rnd(-1.5, 0.3); b.spiked = false; // 팔에 맞고 바로 떨어짐(위로 뜨지 않음)
         g.attacker[k] = -1;
         b.noSave = true; b.saveOK = Math.random() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
         ev(g, 'fail', b.x, b.y);
