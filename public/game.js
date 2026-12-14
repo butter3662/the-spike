@@ -354,7 +354,7 @@
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
     aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-    b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true;
+    b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true; b.seq = (b.seq || 0) + 1;
     g.touches = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
@@ -801,7 +801,14 @@
     const sp0 = Math.hypot(b.vx, b.vy);
     const luck = ((Math.sin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
     if (!rescueMe && incoming && g.ctrl[k] === p.role && !b.fromServe && sp0 > 18 && luck < Math.max(0, sp0 - 26) * 0.015 + (1 - level) * 0.08) return inp;
-    if (((incoming && g.ctrl[k] === p.role) || rescueMe) && !(b.noSave && !b.saveOK)) {
+    // 아웃될 공은 받지 않고 흘려보냄(가끔 10%는 착각해서 받음)
+    let letGo = false;
+    if (incoming && !rescueMe && b.lastSide !== side) {
+      if (b.outSeq !== b.seq) { b.outSeq = b.seq; b.outMis = Math.random() < 0.1; }
+      const land = predict(b, C.BR);
+      if (land.t > 0 && Math.abs(land.x) > C.HALF + 0.2 && land.x * side > 0 && !b.outMis) letGo = true;
+    }
+    if (((incoming && g.ctrl[k] === p.role) || rescueMe) && !(b.noSave && !b.saveOK) && !letGo) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
       const dist = Math.abs(tx - p.x);
@@ -854,5 +861,5 @@
     };
   }
 
-  return { C, ROLES, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo } };
+  return { C, ROLES, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
