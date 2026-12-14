@@ -643,8 +643,10 @@
     if (p.feint) {
       // 페인트: 블로커 뒤 네트 앞으로 살짝
       const tx = -p.side * rnd(1.2, 3.0);
-      b.ts = 0;
-      aimOver(b, tx, 0, 1.35, 0.9); // 높이 띄워 블로커 위로 넘김
+      // 라이토(번개): 같은 궤적을 3배 빠르게(중력 9배 = 낙하 속도 3배, 비행 시간 1/3)
+      const fast = p.R.trait === 'thunder';
+      b.ts = fast ? C.G * 8 : 0;
+      aimOver(b, tx, 0, fast ? 0.45 : 1.35, 0.9); // 높이 띄워 블로커 위로 넘김
       b.spiked = false; b.feint = true;
       ev(g, 'feint', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
       return;
