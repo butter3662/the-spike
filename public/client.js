@@ -318,6 +318,7 @@
   const JOINTS = Object.keys(POSE.ready);
   const pstate = []; // 선수별 부드러운 관절 상태
 
+  const runSpd = []; window.__runSpd = runSpd;
   function targetPose(pp, idx, v, now) {
     const [x, y, st, blk, spk, chg, sdir, spiked, vx] = pp;
     let name = 'ready';
@@ -329,14 +330,15 @@
     else if (st === 'land' || st === 'getup') name = 'land';
     else if (st === 'set') name = 'set';
     const servingMe = v.st === 'serve' && v.srv === idx;
-    const moving0 = Math.abs(vx || 0) > 0.4 && st === 'run';
+    const spdS = runSpd[idx] || 0; // 부드럽게 만든 속도(멈춤↔달리기가 매 프레임 바뀌며 발을 떠는 것 방지)
+    const moving0 = spdS > 0.4 && st === 'run';
     if (servingMe && !moving0 && st !== 'air') name = v.sst === 0 ? 'serve0' : 'serve1';
     const base = POSE[name];
     const out = {};
     for (const j of JOINTS) out[j] = base[j].slice();
     const holdBall = servingMe && v.sst === 0;
     // 달리기
-    const speed = Math.abs(vx || 0);
+    const speed = spdS;
     if (name === 'ready' && speed > 0.4) {
       const ph = now / 1000 * (6 + speed * 1.6);
       const a = Math.min(1, speed / 5);
@@ -441,6 +443,9 @@
     const T = TEAM[team];
     let f = (x * mir() < 0) ? 1 : -1;
     if (st === 'slide' || st === 'down') f = sdir * mir();
+    // 달리기 동작용 속도: 빠르게 따라가되(상승 0.08초) 멈춤은 천천히(0.2초), 0.3 m/s 아래는 0
+    { const sp0 = st === 'run' ? Math.abs(pp[8] || 0) : 0, cur = runSpd[idx] || 0, k2 = 1 - Math.exp(-dt / (sp0 > cur ? 0.08 : 0.2));
+      runSpd[idx] = cur + (sp0 - cur) * k2; if (runSpd[idx] < 0.3 && sp0 < 0.3) runSpd[idx] = Math.max(0, runSpd[idx] - dt * 3); }
     const tgt = targetPose(pp, idx, v, now);
     let ps = pstate[idx];
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
@@ -1020,7 +1025,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;

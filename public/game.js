@@ -918,7 +918,9 @@
     const inp = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
     const moveTo = (tx, tol) => {
       const dx = tx - p.x, brake = (p.vx * p.vx) / (2 * R.acc) * (Math.sign(p.vx) === Math.sign(dx) ? 1 : 0);
-      if (Math.abs(dx) <= Math.max(tol || 0.1, R.speed * C.SPEED / 60) + brake) return; // 한 틱 이동거리 안이면 멈춤(떨림 방지)
+      const stop = Math.max(tol || 0.1, R.speed * C.SPEED / 60) + brake;
+      // 멈춰 있으면 목표가 조금 더 멀어질 때까지(+0.15 m) 기다림: 멈춤↔출발을 매 틱 반복하며 떠는 것 방지
+      if (Math.abs(dx) <= stop + (Math.abs(p.vx) < 0.05 ? 0.15 : 0)) return;
       if (dx > 0) inp.r = 1; else inp.l = 1;
     };
     const tUp = jumpV(R.jump) / C.G;
