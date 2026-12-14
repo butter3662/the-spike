@@ -310,6 +310,9 @@
     p.moveDir = dir;
     const k = ti(p.side);
     if (g.state === 'serve' && p === server(g)) { serveInput(g, p, inp, dt, dir); return; }
+    // 블로킹 점프 뒤 내려오는 중·착지 중에 누른 블로킹은 기억해 뒀다가 착지하면 바로 차징
+    if (inp.rp && ((p.state === 'air' && p.blocking) || p.state === 'land' || p.state === 'getup')) p.blockBuf = true;
+    if (!inp.rh) p.blockBuf = false;
     switch (p.state) {
       case 'run': {
         if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0) {
@@ -336,7 +339,7 @@
           }
           break;
         }
-        if (inp.rp && near) { p.state = 'blockCharge'; p.charge = 0; break; }
+        if ((inp.rp || (p.blockBuf && inp.rh)) && near) { p.blockBuf = false; p.state = 'blockCharge'; p.charge = 0; break; }
         if ((inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
         if (inp.sp) {
           p.state = 'slide'; p.t = 0.45; p.act = g.time;
