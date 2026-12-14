@@ -17,16 +17,16 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    floorY = H * 0.72;
-    s = Math.min(W / 21, (floorY - 30) / 6.2); // px / m (반쪽 코트가 다 보이게, 선수는 작게)
-    ds = s * 0.17;                               // 깊이 1 m 당 화면 y
+    floorY = H * 0.66;
+    s = Math.min(W / 18, (floorY - 30) / 6.0); // px / m
+    ds = s * 0.3;                               // 깊이 1 m 당 화면 y(원근 코트가 넓게 보이게)
     cx = W / 2;
     buildWall();
   }
   addEventListener('resize', resize);
   if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
-  let mySide = -1;
+  let mySide = -1, zoomK = 1, tilt = 0;
   const mir = () => (mySide === 1 ? -1 : 1);
   // 세계 좌표(x, 높이 y, 깊이 z: +가 화면 앞쪽) → 화면
   const kz = (z) => 1 + z * 0.028;
@@ -36,7 +36,7 @@
   // ---------- 배경(벽) ----------
   function buildWall() {
     const span = 26; // 벽 폭(m)
-    const wpx = Math.ceil(span * s * 0.75 + W), top = 0, base = Math.round(floorY - 4.6 * ds - 0.9 * ds);
+    const wpx = Math.ceil(span * s * 0.75 + W), top = 0, base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2);
     wallCv = document.createElement('canvas');
     wallCv.width = Math.round(wpx * dpr); wallCv.height = Math.round(base * dpr);
     const b = wallCv.getContext('2d');
@@ -234,8 +234,8 @@
     jump: { hip: [0, 0.98], sh: [-0.04, 1.5], hd: [0.0, 1.72], kF: [0.18, 0.62], fF: [-0.02, 0.24], kB: [-0.04, 0.56], fB: [-0.26, 0.28], eF: [-0.2, 1.84], hF: [-0.06, 2.12], eB: [0.18, 1.78], hB: [0.32, 2.08] },
     swing: { hip: [0, 0.98], sh: [0.06, 1.5], hd: [0.1, 1.72], kF: [0.16, 0.6], fF: [-0.04, 0.22], kB: [-0.04, 0.56], fB: [-0.24, 0.26], eF: [0.12, 2.02], hF: [0.22, 2.47], eB: [0.06, 1.28], hB: [0.16, 1.06] },
     follow: { hip: [0, 0.96], sh: [0.14, 1.46], hd: [0.2, 1.66], kF: [0.22, 0.56], fF: [0.06, 0.12], kB: [-0.02, 0.52], fB: [-0.2, 0.18], eF: [0.32, 1.3], hF: [0.3, 0.96], eB: [-0.02, 1.22], hB: [-0.06, 1.0] },
-    slide: { hip: [-0.45, 0.24], sh: [0.14, 0.3], hd: [0.38, 0.34], kF: [-0.85, 0.18], fF: [-1.2, 0.12], kB: [-0.8, 0.28], fB: [-1.15, 0.32], eF: [0.45, 0.22], hF: [0.78, 0.2], eB: [0.42, 0.28], hB: [0.74, 0.26] },
-    down: { hip: [-0.2, 0.22], sh: [0.3, 0.3], hd: [0.52, 0.32], kF: [-0.55, 0.16], fF: [-0.9, 0.1], kB: [-0.5, 0.26], fB: [-0.85, 0.3], eF: [0.55, 0.14], hF: [0.7, 0.05], eB: [0.5, 0.2], hB: [0.66, 0.08] },
+    slide: { hip: [0.0, 0.26], sh: [0.58, 0.32], hd: [0.82, 0.36], kF: [-0.4, 0.2], fF: [-0.75, 0.14], kB: [-0.36, 0.3], fB: [-0.7, 0.34], eF: [0.9, 0.24], hF: [1.22, 0.2], eB: [0.86, 0.3], hB: [1.18, 0.26] },
+    down: { hip: [0.1, 0.22], sh: [0.62, 0.28], hd: [0.86, 0.3], kF: [-0.3, 0.16], fF: [-0.65, 0.1], kB: [-0.26, 0.26], fB: [-0.6, 0.3], eF: [0.9, 0.14], hF: [1.08, 0.05], eB: [0.84, 0.2], hB: [1.02, 0.08] },
     land: { hip: [0, 0.66], sh: [0.12, 1.16], hd: [0.18, 1.37], kF: [0.26, 0.38], fF: [0.24, 0], kB: [-0.14, 0.35], fB: [-0.2, 0], eF: [0.22, 0.9], hF: [0.34, 0.74], eB: [0.06, 0.92], hB: [0.16, 0.74] },
     set: { hip: [0, 0.9], sh: [0.04, 1.42], hd: [0.06, 1.64], kF: [0.14, 0.48], fF: [0.12, 0], kB: [-0.06, 0.48], fB: [-0.14, 0], eF: [0.18, 1.72], hF: [0.16, 2.0], eB: [0.1, 1.72], hB: [0.08, 2.0] },
     serve0: { hip: [0, 0.9], sh: [0.04, 1.42], hd: [0.06, 1.64], kF: [0.16, 0.47], fF: [0.18, 0], kB: [-0.06, 0.47], fB: [-0.18, 0], eF: [0.2, 1.12], hF: [0.34, 1.12], eB: [-0.16, 1.18], hB: [-0.24, 0.96] },
@@ -614,15 +614,16 @@
   }
 
   let lastKmh = 0, lastKmhAt = 0;
-  const QCOL = { PERFECT: '#ffd84a', GOOD: '#7ef0a0', BAD: '#c8c8d0' };
+  const QCOL = { PERFECT: '#ffd84a', GREAT: '#7fd3ff', GOOD: '#7ef0a0', BAD: '#c8c8d0' };
   function handleEvents(evs) {
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra; lastKmhAt = performance.now(); popup(extra + ' km/h', x, y - 0.4, '#ffffff'); }
       if (type === 'spike') {
         burst(x, y, q === 'PERFECT' ? '#ff4fb8' : '#ffffff', q === 'PERFECT' ? 26 : 14, q === 'PERFECT' ? 6 : 3.5);
-        popup(q === 'PERFECT' ? 'PERFECT SPIKE!' : q === 'GOOD' ? 'SPIKE!' : 'MISS HIT', x, y + 0.6, q === 'PERFECT' ? '#ff6fd0' : QCOL[q], q === 'PERFECT');
-        shake = q === 'PERFECT' ? 1 : q === 'GOOD' ? 0.55 : 0.15;
+        popup(q, x, y + 0.6, q === 'PERFECT' ? '#ff6fd0' : QCOL[q], q === 'PERFECT' || q === 'GREAT');
+        shake = q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.75 : q === 'GOOD' ? 0.5 : 0.15;
+        if (q === 'PERFECT' || q === 'GREAT') { zoomK = q === 'PERFECT' ? 1.28 : 1.15; tilt = (Math.random() < 0.5 ? -1 : 1) * (q === 'PERFECT' ? 0.07 : 0.04); }
         thud(140, 0.22, 0.5, 1800);
       } else if (type === 'feint') {
         burst(x, y, '#9fe8ff', 8, 1.5); popup('FEINT', x, y + 0.6, '#9fe8ff'); thud(300, 0.08, 0.25, 1500);
@@ -632,7 +633,8 @@
         thud(220, 0.12, 0.35, 900);
       } else if (type === 'set') { thud(330, 0.08, 0.22, 1200); }
       else if (type === 'serve') {
-        burst(x, y, '#ffffff', 8, 2.5); popup('SERVE ' + q, x, y + 0.6, QCOL[q]); thud(180, 0.16, 0.4, 1400);
+        burst(x, y, '#ffffff', 10, 3); popup('SERVE ' + q, x, y + 0.6, QCOL[q]); thud(180, 0.16, 0.4, 1400);
+        if (q === 'PERFECT') { zoomK = 1.18; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.05; shake = 0.6; }
       } else if (type === 'toss') { thud(400, 0.05, 0.12); }
       else if (type === 'block') { burst(x, y, '#7fd3ff', 22, 4.5); popup('BLOCK!', x, y + 0.5, '#7fd3ff', true); shake = 0.8; thud(110, 0.25, 0.55, 700); }
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 8, 2); popup('원터치', x, y + 0.5, '#bfe8ff'); thud(200, 0.1, 0.3, 900); }
@@ -854,13 +856,18 @@
       });
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
+    // 카메라: 공을 바짝 따라감(서브 땐 서버 쪽), 스파이크 때 확대·기울임
     const halfView = W / (2 * s);
-    const lim = Math.max(0, 11.2 - halfView);
-    const tgt = clamp(v.b[0] * mir() * 0.6, -lim, lim);
-    camX += (tgt - camX) * (1 - Math.exp(-dt * 4));
+    const lim = Math.max(0, 12.5 - halfView);
+    let focus = v.b[0] + (v.b[3] || 0) * 0.12;
+    if (v.st === 'serve' && v.srv >= 0) focus = v.p[v.srv][0] * 0.8;
+    const tgt = clamp(focus * mir() * 0.9, -lim, lim);
+    camX += (tgt - camX) * (1 - Math.exp(-dt * 5));
     shake = Math.max(0, shake - dt * 2.2);
+    zoomK += (1 - zoomK) * (1 - Math.exp(-dt * 3)); tilt += (0 - tilt) * (1 - Math.exp(-dt * 3));
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * s * 0.18, (Math.random() - 0.5) * shake * s * 0.18);
+    ctx.translate(cx, floorY - s * 1.5); ctx.rotate(tilt); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -(floorY - s * 1.5));
     ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40);
     drawWall();
     drawFloor();
@@ -882,7 +889,8 @@
       if (x * mySide > 0 && Math.abs(x) < 12) {
         const lx = SX(x), ly = SY(0), pulse = 1 + Math.sin(now / 120) * 0.08;
         ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(2, s * 0.05);
-        ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.45 * pulse, s * 0.12 * pulse, 0, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.85 * pulse, s * 0.25 * pulse, 0, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(lx, ly, s * 0.2, s * 0.06, 0, 0, TAU); ctx.stroke();
         ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fill();
       }
     }

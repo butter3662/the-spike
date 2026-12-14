@@ -197,7 +197,7 @@
       if (p.t <= 0) { p.state = p.state === 'down' ? 'getup' : 'run'; p.t = 0.25; }
     } else if (p.state === 'getup') { accelTo(p, 0, 40, dt); p.t -= dt; if (p.t <= 0) p.state = 'run'; }
     else if (p.state === 'slide') {
-      p.vx = p.slideDir * 7.5 * Math.max(0.15, p.t / 0.45);
+      p.vx = p.slideDir * 8.5 * Math.pow(Math.max(0.1, p.t / 0.45), 1.5); // 처음에 확 튀어 나감
       p.t -= dt; if (p.t <= 0) { p.state = 'down'; p.t = 0.45; }
     }
   }
@@ -285,7 +285,7 @@
   function toss(g, p) {
     const b = g.ball, f = front(p);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0;
-    b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 1.2; b.vy = 7.4;
+    b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 0.9; b.vy = 8.6;
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
@@ -297,14 +297,13 @@
   }
   function serveHit(g, p, d) {
     const b = g.ball, s = p.side;
-    const q = clamp(1.15 - d / 0.55 - (Math.abs(p.vy) < 2.2 ? 0 : 0.15), 0, 1);
-    const gq = grade(q);
+    const gq = hitGrade(p);
     p.spiked = true; p.spikeT = 0;
-    const speed = (gq === 'PERFECT' ? 30 : gq === 'GOOD' ? 25 : 16) * (0.85 + 0.15 * ROLES[p.role].power);
-    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : gq === 'PERFECT' ? rnd(5, 8.6) : rnd(3.5, 8.6));
+    const speed = (gq === 'PERFECT' ? 30 : gq === 'GREAT' ? 28 : gq === 'GOOD' ? 24 : 16) * (0.85 + 0.15 * ROLES[p.role].power);
+    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
-    b.ts = gq === 'PERFECT' ? 9 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
-    aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'GOOD' ? 0.3 : 0.02);
+    b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
+    aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true;
     g.touches = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
@@ -321,7 +320,8 @@
       if (b.lastSide === p.side && g.touches[k] === 1 && !b.held && g.subSetter[k] < 0) {
         const pr = predict(b, R.reach - 0.05);
         tx = pr.t > 0 ? pr.x : b.x;
-      } else tx = p.side * R.home;
+      } else if (g.state === 'rally' && b.lastSide === -p.side && g.setFor[ti(-p.side)] >= 0) tx = p.side * 3.0; // 상대 공격 대비
+      else tx = p.side * R.home;
     } else {
       // 공격 안 하는 공격수: 기본 위치
       tx = p.side * R.home;
@@ -363,6 +363,8 @@
     return true;
   }
   const grade = (q) => (q >= 0.85 ? 'PERFECT' : q >= 0.55 ? 'GOOD' : 'BAD');
+  // 공격 판정: 내 점프 정점에 얼마나 가까운 높이에서 때렸나
+  const hitGrade = (p) => { const r = p.y / ROLES[p.role].jump; return r >= 0.88 ? 'PERFECT' : r >= 0.7 ? 'GREAT' : r >= 0.45 ? 'GOOD' : 'BAD'; };
 
   // 리시브·디그: q(0~1)가 정확도
   function pass(g, p, q, dig) {
@@ -404,12 +406,10 @@
   function spike(g, p, d, dy) {
     const R = ROLES[p.role];
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
-    const apex = Math.abs(p.vy) < 2.0 ? 0 : 0.15;
-    const q = clamp(1.15 - d / 0.55 - apex, 0, 1);
     if (!touch(g, p)) return;
     const b = g.ball;
     p.spiked = true; p.spikeT = 0;
-    const gq = grade(q);
+    const gq = hitGrade(p);
     if (p.feint) {
       // 페인트: 블로커 뒤 네트 앞으로 살짝
       const tx = -p.side * rnd(1.0, 2.8);
@@ -421,10 +421,10 @@
     }
     const fwd = (p.spikeDir || 0) * front(p);
     let depth = fwd > 0 ? rnd(2.0, 3.6) : fwd < 0 ? rnd(7.2, 8.7) : rnd(4.5, 6.5);
-    let speed = (gq === 'PERFECT' ? 36 : gq === 'GOOD' ? 30 : 18) * R.power;
+    let speed = (gq === 'PERFECT' ? 36 : gq === 'GREAT' ? 33 : gq === 'GOOD' ? 28 : 18) * R.power;
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
-    b.ts = gq === 'PERFECT' ? 9 : gq === 'GOOD' ? 6 : 0; // 탑스핀
+    b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 탑스핀
     // 네트를 넘는 궤적이 될 때까지 깊게(약하게)
     for (let i = 0; i < 8; i++) {
       const tx = -p.side * depth;
@@ -519,7 +519,7 @@
       }
       // 슬라이딩 디그: 낮은 공을 손끝으로
       if (p.state === 'slide' || (p.state === 'down' && p.t > 0.25)) {
-        const px = p.x + p.slideDir * 0.85, py = 0.3;
+        const px = p.x + p.slideDir * 1.1, py = 0.3;
         if (Math.hypot(b.x - px, b.y - py) < 0.5) {
           const dt = g.time - p.act;
           pass(g, p, dt < 0.35 ? 0.65 : 0.4, true); return;
@@ -715,7 +715,7 @@
         return inp;
       }
       // 수비: 뒤로 빠져서 리시브 자세
-      if (p.state === 'run' || p.state === 'recv') { moveTo(side * 5.2, 0.2); if (Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
+      if (p.state === 'run' || p.state === 'recv') { moveTo(side * 5.5, 0.2); if (Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
     if (p.state === 'run') moveTo(side * R.home);
