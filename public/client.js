@@ -409,6 +409,14 @@
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(fx - gw / 2, gy, gw, m * 0.07);
       ctx.fillStyle = '#ffd34d'; ctx.fillRect(fx - gw / 2, gy, gw * Math.min(1, chg / 45), m * 0.07);
     }
+    // 스태미나 막대
+    {
+      const stv = (pp[9] == null ? 100 : pp[9]) / 100;
+      const bw = m * 0.5, bh = Math.max(3, m * 0.035), bx = fx - bw / 2, by = SY(0) + Math.max(11, m * 0.19) * 2.35;
+      ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillStyle = stv > 0.6 ? '#5be37d' : stv > 0.3 ? '#f2c230' : '#ef4f4f';
+      ctx.fillRect(bx, by, bw * stv, bh);
+    }
     if (isMe) {
       const ay = Math.min(hd[1], hF[1], hB[1]) - m * 0.28 + Math.sin(now / 160) * m * 0.03;
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;

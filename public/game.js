@@ -46,7 +46,7 @@
     return {
       side, role, x: side * ROLES[role].home, y: 0, vx: 0, vy: 0,
       state: 'run', t: 0, charge: 0, spikeT: 0, spiked: false, blocking: false,
-      slideDir: -side, moveDir: 0, hitCd: 0, act: 0,
+      slideDir: -side, moveDir: 0, hitCd: 0, act: 0, stam: 100,
     };
   }
 
@@ -59,7 +59,7 @@
       teamNames: opts.teamNames || ['우리팀', '상대팀'],
       rot: [START_ROT.slice(), START_ROT.slice()],
       state: 'serve', stateT: 0, serveSide: -1, serveStage: 0, serveQ: 0,
-      ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1],
+      ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1], subSetter: [-1, -1],
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
       msg: '', winner: 0, events: [], time: 0,
     };
@@ -81,9 +81,10 @@
       p.x = p.side * SLOT_X[slot];
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0 });
+      p.stam = Math.min(100, p.stam + 12); // 랠리 사이 회복
     }
-    g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1];
-    Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true });
+    g.touches = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
+    Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false });
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -149,9 +150,13 @@
     const incoming = b.x * side > 0 || b.vx * side > 0;
     if (!incoming) return;
     const lx = predict(b, 0.8).x;
-    const cur = P(g, side, g.ctrl[k]), oth = P(g, side, 1 - g.ctrl[k]);
-    if (cur.state !== 'run') return;
-    if (Math.abs(oth.x - lx) + 0.8 < Math.abs(cur.x - lx)) g.ctrl[k] = 1 - g.ctrl[k];
+    const free = (q) => q.state === 'run' || q.state === 'recv' || q.state === 'land';
+    const cur = P(g, side, g.ctrl[k]);
+    if (cur.state === 'slide' || cur.state === 'down') return; // 이미 몸 날린 중
+    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 ? 1.2 : 0) : 99; };
+    let best = g.ctrl[k];
+    for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
+    g.ctrl[k] = best;
   }
 
   // ---------- 선수 ----------
@@ -173,6 +178,7 @@
   }
   function tickTimers(p, dt) {
     p.hitCd = Math.max(0, p.hitCd - dt);
+    p.stam = Math.min(100, p.stam + dt * 2.5);
     if (p.state === 'recv' || p.state === 'set' || p.state === 'land' || p.state === 'down') {
       p.t -= dt;
       if (p.state !== 'recv') accelTo(p, 0, 40, dt);
@@ -203,18 +209,15 @@
         if (g.state !== 'rally') break;
         const near = Math.abs(p.x) < C.NEAR_NET;
         if (inp.jp) { jump(p, 1); break; }
-        if (inp.rp) {
-          if (near) { p.state = 'blockCharge'; p.charge = 0; }
-          else { p.state = 'recv'; p.t = 0.55; p.act = g.time; }
-          break;
-        }
+        if (inp.rp && near) { p.state = 'blockCharge'; p.charge = 0; break; }
+        if ((inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
         if (inp.sp) {
           p.state = 'slide'; p.t = 0.45; p.act = g.time;
           p.slideDir = dir || sgn(predict(g.ball, 0.3).x - p.x);
         }
         break;
       }
-      case 'recv': accelTo(p, dir * R.speed * 0.3, R.acc, dt); break;
+      case 'recv': accelTo(p, dir * R.speed * 0.45, R.acc, dt); if (inp.rh) p.t = Math.max(p.t, 0.15); break;
       case 'blockCharge':
         accelTo(p, 0, 50, dt);
         p.x += (p.side * 0.45 - p.x) * Math.min(1, dt * 10);
@@ -271,7 +274,7 @@
     const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : rnd(3.5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     aimOver(b, tx, 0, (dist / speed) * 1.05, gq === 'PERFECT' ? 0.12 : gq === 'GOOD' ? 0.3 : 0.02);
-    b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD';
+    b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD'; b.fromServe = true;
     g.touches = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     ev(g, 'serve', b.x, b.y, gq);
@@ -281,9 +284,10 @@
     const R = ROLES[p.role], k = ti(p.side), b = g.ball;
     if (p.state !== 'run') return;
     let tx;
-    if (g.state === 'serve' || g.state === 'point' || g.state === 'over') tx = p.x;
+    if (g.state === 'serve') tx = (p.side !== g.serveSide && g.serveStage >= 1) ? p.side * R.home : p.x;
+    else if (g.state === 'point' || g.state === 'over') tx = p.x;
     else if (p.role === 2) {
-      if (b.lastSide === p.side && g.touches[k] === 1 && !b.held) {
+      if (b.lastSide === p.side && g.touches[k] === 1 && !b.held && g.subSetter[k] < 0) {
         const pr = predict(b, R.reach - 0.05);
         tx = pr.t > 0 ? pr.x : b.x;
       } else tx = p.side * R.home;
@@ -321,7 +325,7 @@
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; }
     g.touches[k]++;
-    b.lastSide = p.side; b.lastRole = p.role; b.spiked = false;
+    b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
     p.hitCd = 0.25;
     if (g.touches[k] > 3) { point(g, -p.side, '포 히트'); return false; }
@@ -340,6 +344,8 @@
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       const atk = p.role === 0 ? 1 : 0;
       g.attacker[k] = atk; g.ctrl[k] = atk;
+      g.subSetter[k] = p.role === 2 ? 1 : -1;
+      if (p.role === 2) aim(b, p.side * 2.2, ROLES[1].reach - 0.1, dig ? 1.45 : 1.25); // 미들 쪽으로
     } else {
       // 두 번째·세 번째 터치는 상대 코트로 넘김
       aimOver(b, -p.side * rnd(3, 7.5), 0, 1.4, 0.4);
@@ -356,7 +362,7 @@
     const err = off > 0.35 ? rnd(-0.6, 0.6) : rnd(-0.15, 0.15);
     aim(b, p.side * (H.x + err), H.y, H.T);
     g.setFor[k] = atk;
-    p.state = p.state === 'air' ? 'air' : 'set'; p.t = 0.35;
+    if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
     ev(g, 'set', b.x, b.y);
   }
 
@@ -421,8 +427,8 @@
             bounceCircle(b, hx - f * 0.05, top - 0.42, 0.2, 0.5, f * 2.0, p.vy)) {
           if (vxBefore * p.side > 0 || b.lastSide !== p.side) {
             // 블로킹은 터치 수에 안 셈
-            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false;
-            g.attacker = [-1, -1];
+            g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
+            g.attacker = [-1, -1]; g.subSetter = [-1, -1];
             p.hitCd = 0.3;
             const kill = b.vx * f > 0;
             if (kill) b.vy = Math.min(b.vy, -1.5);
@@ -443,11 +449,11 @@
       if (p.state === 'recv') {
         const px = p.x + f * 0.42, py = p.y + clamp(b.y - p.y, 0.45, 1.45);
         const d = Math.hypot(b.x - px, (b.y - py) * 1.5);
-        if (d < 0.55 && b.vy < 3) {
-          const dt = g.time - p.act;
-          let q = dt >= 0.05 && dt <= 0.33 ? 1 : dt <= 0.42 ? 0.7 : 0.45;
-          q -= Math.max(0, d - 0.3) * 0.8;
-          q -= Math.max(0, Math.hypot(b.vx, b.vy) - 20) * 0.03;
+        if (d < 0.6 && b.vy < 3) {
+          const sp = Math.hypot(b.vx, b.vy);
+          let q = 1.05 - Math.max(0, d - 0.25) * 0.9 - Math.max(0, sp - 16) * 0.025;
+          q *= 0.5 + 0.5 * (p.stam / 100);
+          p.stam = Math.max(0, p.stam - (9 + sp * 0.55));
           pass(g, p, clamp(q, 0.1, 1), false); return;
         }
       }
@@ -460,12 +466,13 @@
         }
       }
       // 세터 자동 토스
-      if (p.role === 2 && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0) {
+      const setterRole = g.subSetter[k] >= 0 ? g.subSetter[k] : 2;
+      if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0) {
         const hx = p.x + f * 0.1, hy = p.y + R.reach - 0.1;
         if (Math.hypot(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
       }
       // 아무 동작 없이 몸에 맞음 → 튕김(터치로 셈). 조작 안 하는 동료는 피함
-      if (p.role !== g.ctrl[k] && p.state !== 'air') continue;
+      if ((p.role !== g.ctrl[k] && p.state !== 'air') || p.state === 'slide' || p.state === 'down') continue;
       const sc = R.h / 1.9;
       const hit = bounceSeg(b, p.x, p.y + 0.35 * sc, p.x + f * 0.06, p.y + 1.62 * sc, 0.2, 0.4, p.vx, p.vy) ||
                   bounceCircle(b, p.x + f * 0.1, p.y + 1.75 * sc, 0.13, 0.45, p.vx, p.vy);
@@ -504,14 +511,18 @@
       b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + C.DRAG * sp * b.vy) * h;
       b.x += b.vx * h; b.y += b.vy * h;
       // 네트(상단 테이프 + 그물)
-      if (bounceCircle(b, 0, C.NET_H, 0.03, 0.35, 0, 0)) { if (scoring) ev(g, 'net', b.x, b.y); }
+      let netHit = false;
+      if (bounceCircle(b, 0, C.NET_H, 0.03, 0.35, 0, 0)) netHit = true;
       else if (b.y > C.NET_LOW && b.y < C.NET_H && Math.abs(b.x) < C.BR) {
-        b.x = sgn(px || -b.vx) * C.BR; b.vx = -b.vx * 0.15; b.vy *= 0.6;
-        if (scoring) ev(g, 'net', b.x, b.y);
+        b.x = sgn(px || -b.vx) * C.BR; b.vx = -b.vx * 0.15; b.vy *= 0.6; netHit = true;
+      }
+      if (netHit && scoring) {
+        ev(g, 'net', b.x, b.y);
+        if (b.fromServe && b.vx * b.lastSide >= 0) { point(g, -b.lastSide, '서브 네트'); return; }
       }
       if (scoring && (px < 0) !== (b.x < 0)) {
         if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
-        g.touches = [0, 0]; g.attacker = [-1, -1];
+        g.touches = [0, 0]; g.attacker = [-1, -1]; g.subSetter = [-1, -1];
       }
       if (scoring && g.state === 'rally') contacts(g);
       if (g.state !== 'rally' && scoring) return;
@@ -523,7 +534,7 @@
           const lx = b.x;
           ev(g, 'floor', lx, 0);
           if (Math.abs(lx) > C.HALF + C.BR) point(g, b.lastSide ? -b.lastSide : -sgn(lx), '아웃');
-          else point(g, -sgn(lx), b.spiked ? '스파이크 득점' : '득점');
+          else point(g, -sgn(lx), b.fromServe ? '서브 에이스' : b.spiked ? '스파이크 득점' : '득점');
           b.vy = Math.abs(b.vy) * 0.5; b.vx *= 0.6;
           return;
         }
@@ -553,7 +564,7 @@
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
         if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
-        else if (r !== 2 || isServerP) applyInput(g, p, aiPlayer(g, p), dt);
+        else if (r !== 2 || isServerP || (g.state === 'rally' && g.ctrl[k] === 2 && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else autoMove(g, p, dt);
         integratePlayer(g, p, dt);
       }
@@ -592,7 +603,10 @@
     };
     // 서브
     if (g.state === 'serve') {
-      if (p !== server(g)) return inp;
+      if (p !== server(g)) {
+        if (p.side !== g.serveSide && g.serveStage >= 1 && p.state === 'run') moveTo(side * R.home);
+        return inp;
+      }
       if (g.serveStage === 0) { if (g.stateT > 1.0) inp.jp = 1; return inp; }
       if (p.state === 'run') {
         const pr = predict(b, R.reach + R.jump - 0.05);
@@ -610,19 +624,24 @@
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
       return inp;
     }
+    if (mine && t === 1 && g.subSetter[k] === p.role) {
+      const pr = predict(b, R.reach - 0.1);
+      if (p.state === 'run') moveTo(ownClamp(side, pr.t > 0 ? pr.x - f * 0.1 : b.x), 0.05);
+      return inp;
+    }
     const incoming = (b.x * side > 0 || b.vx * side > 0) && !(mine && t >= 1);
     // 리시브 담당
     if (incoming && g.ctrl[k] === p.role) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
-      if (p.state === 'run') {
-        const dist = Math.abs(tx - p.x);
-        const zx = p.x + f * 0.42, zy = clamp(b.y, 0.45, 1.45);
-        const closing = (b.x - zx) * b.vx < 0;
-        const dz = Math.hypot(b.x - zx, b.y - zy), sp = Math.hypot(b.vx, b.vy);
-        if (b.x * side > 0 && closing && dz < sp * (0.1 + (1 - level) * 0.14) + 0.2 && dist < 0.6) inp.rp = 1;
-        else if (pr.t > 0 && pr.t < 0.4 && dist > 0.6 && dist < 3.2 && dist > pr.t * R.speed * 0.8) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
-        else moveTo(tx, 0.05);
+      const dist = Math.abs(tx - p.x);
+      if (p.state === 'run' || p.state === 'recv') {
+        // 늦으면 슬라이드, 아니면 자리 잡고 리시브 자세 유지
+        if (p.state === 'run' && pr.t > 0 && pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
+        else {
+          moveTo(tx, 0.04);
+          if (pr.t > 0 && pr.t < 0.9 && dist < 0.7 && b.x * side > -3 && Math.abs(p.x) >= C.NEAR_NET) { inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
+        }
       }
       return inp;
     }
@@ -649,7 +668,7 @@
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
-        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx)]),
+        Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam)]),
       ev: g.events.slice(),
     };
   }
