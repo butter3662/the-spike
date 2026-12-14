@@ -508,7 +508,7 @@
     // 서브 토스 포물선(점프를 누르고 있는 동안: 지금 떼면 공이 날아갈 길)
     if (pp[12] != null && pp[12] >= 0) {
       const chT = view && view.lu ? V.CHARS[view.lu[team][role]] : null, tmx = chT && chT.traits.some((q) => q.id === 'longtoss') ? V.TOSS_LONG : V.TOSS_MAX;
-      const cc = pp[12] / 100, fr = x < 0 ? 1 : -1, vy0 = 8.6 + (tmx - 8.6) * cc;
+      const cc = pp[12] / 100, fr = x < 0 ? 1 : -1, vy0 = V.TOSS_MIN + (tmx - V.TOSS_MIN) * cc;
       let bx = x + fr * 0.3, by = 1.9, bvx = fr * 0.9 * 8.6 / vy0, bvy = vy0, apx = bx, apy = by;
       ctx.save(); ctx.setLineDash([Math.max(3, s * 0.12), Math.max(3, s * 0.1)]); ctx.lineWidth = Math.max(1.5, s * 0.045); ctx.strokeStyle = 'rgba(255,255,255,.85)';
       ctx.beginPath(); ctx.moveTo(SX(bx), SY(by));
@@ -1077,7 +1077,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

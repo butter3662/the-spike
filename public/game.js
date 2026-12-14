@@ -581,10 +581,14 @@
       const isHuman = g.human[ti(p.side)] === p.role;
       if (isHuman && inp.jp && !p.tossChg) { p.tossChg = true; p.tc = 0; }
       if (p.tossChg) {
-        if (inp.jh && g.stateT <= 8) { p.tc = Math.min(1, p.tc + dt); return; }
+        if (inp.jh && g.stateT <= 8) { p.tc = Math.min(1, p.tc + dt / 1.8); return; } // 1.8초에 걸쳐 천천히 높아짐
         p.tossChg = false; toss(g, p, p.tc); return;
       }
-      if (inp.rp || inp.sp || g.stateT > 8 || (!isHuman && inp.jp)) toss(g, p, 0);
+      if (inp.rp || inp.sp || g.stateT > 8 || (!isHuman && inp.jp)) {
+        // CPU(또는 바로 토스): 자기 최고 타점보다 0.7 m 높이 올라가게
+        const need = Math.sqrt(2 * C.G * Math.max(0.5, p.R.reach + p.R.jump + 0.7 - 1.9)), mx = p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX;
+        toss(g, p, isHuman && !inp.jp ? 0 : clamp((need - TOSS_MIN) / (mx - TOSS_MIN), 0, 1));
+      }
       return;
     }
     if (p.state === 'run') {
@@ -613,9 +617,9 @@
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
-  const TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 긴 서브 토스: 정점 약 11 m // 가장 높은 토스 초속(기본 8.6 → 정점 약 3.8 m에서 최대 약 8.3 m)
+  const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
   function toss(g, p, c) {
-    const b = g.ball, f = front(p), vy = 8.6 + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - 8.6) * (c || 0);
+    const b = g.ball, f = front(p), vy = TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     b.x = p.x + f * 0.3; b.y = 1.9; b.vx = f * 0.9 * 8.6 / vy; b.vy = vy; p.tc = 0; p.tossChg = false;
     ev(g, 'toss', b.x, b.y);
@@ -1273,5 +1277,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
