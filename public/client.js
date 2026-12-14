@@ -848,7 +848,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
@@ -982,11 +982,19 @@
         const look = lookOf(null, o.team || 0, ch.role, cid);
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
-        else if (o.big) { m = h / 1.75; fx = w * 0.5; fy = h + m * 0.3; } // 홈 화면: 무릎 위로 크게
-        else { m = h / 2.25; fx = w * 0.52; fy = h * 0.97; }
+        else if (o.big) { m = h / 2.25; fx = w * 0.5; fy = h * 0.94; } // 홈 화면: 조명 아래 서 있는 전신
+        else { m = h / 2.05; fx = w * 0.52; fy = h * 0.93; }
         LW = Math.max(0.8, m * 0.0085);
         if (!o.bust) { c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(fx, fy, m * 0.36, m * 0.06, 0, 0, TAU); c2.fill(); }
         drawFigure(J, fx, fy, m, 1, look, cid, 0);
+        if (o.ball) { // 손에 든 공
+          const bx = fx + (J.hF[0] + 0.12) * m, by = fy - (J.hF[1] + 0.04) * m, br = m * 0.11;
+          c2.fillStyle = '#fdfdfd'; c2.strokeStyle = OUT; c2.lineWidth = LW * 1.5;
+          c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.fill(); c2.stroke();
+          c2.save(); c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.clip();
+          c2.fillStyle = '#2a63d6'; c2.beginPath(); c2.ellipse(bx - br * 0.4, by, br * 0.45, br * 1.1, 0.5, 0, TAU); c2.fill();
+          c2.fillStyle = '#f2c230'; c2.beginPath(); c2.ellipse(bx + br * 0.55, by - br * 0.2, br * 0.35, br * 1.1, -0.4, 0, TAU); c2.fill(); c2.restore();
+        }
       } finally { ctx = keep; LW = keepLW; }
     },
     applyOptions() {

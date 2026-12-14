@@ -82,7 +82,7 @@
     const tips = ['상대 수비수의 위치를 살펴보세요. 비어 있는 곳이 공격 목표가 됩니다.', '진 뒤 체력 100일 때 서브는 슬라이딩으로 받아야 체력을 아낄 수 있습니다.', '세터에게 공이 가는 중에 점프를 미리 누르면 속공 토스가 옵니다.', '네트 앞에서 리시브 버튼을 누르고 있다 떼면 블로킹합니다.'];
     $('homeTip').textContent = tips[(new Date().getDate() + S.games) % tips.length];
     const mainId = S.lineup[S.main];
-    VB.drawPortrait($('homeArt'), mainId, { pose: 'set', team: 0, big: true });
+    VB.drawPortrait($('homeArt'), mainId, { pose: 'serve0', team: 0, big: true, ball: true });
     VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
   }
   function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => VB.drawPortrait(c, S.lineup[Number(c.dataset.c) === 3 ? 1 : 0], { pose: Number(c.dataset.c) === 3 ? 'swing' : 'ready', team: 0 })); }
@@ -125,10 +125,13 @@
   const RK = ['WS', 'MB', 'Se'];
   function pcard(id, extra) {
     const ch = V.CHARS[id];
-    return `<div class="pc ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${RK[ch.role]}</div><div class="pd">${ch.desc}</div><div class="pn">${ch.name}</div></div>`;
+    const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.min(1, (ch.mul[k] - 0.9) / 0.2) * 100)}%"></b></i>`;
+    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${RK[ch.role]}</div><div class="pd">${ch.desc}</div>` +
+      `<div class="stats">${st('speed', '속도')}${st('jump', '점프')}${st('power', '파워')}${st('reach', '키')}</div><div class="pn">${ch.name}</div></div>`;
   }
   function renderTeam() {
     $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">')).join('');
+    // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).map((c) => pcard(c.id, S.lineup.includes(c.id) ? 'sel' : '')).join('');
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
