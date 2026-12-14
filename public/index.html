@@ -276,6 +276,13 @@
   .tr-now { margin-top: 10px; font-size: 12px; color: #7dffb0; font-weight: 700; }
   .grade.gS { border-color: #ffb43a; color: #ffd36a; background: radial-gradient(circle, #5a3a10, #2a1a06); box-shadow: 0 0 16px rgba(255,180,60,.6); }
   .grade.gA { border-color: #c07cff; color: #e0c0ff; } .grade.gB { border-color: #5ab0ff; color: #bfe0ff; }
+  .acct { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); padding: 12px 16px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .acct-h { font-size: 14px; font-weight: 800; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .acct-h span { font-size: 12px; font-weight: 600; opacity: .7; }
+  .acct input { width: 100%; box-sizing: border-box; margin-bottom: 6px; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.2); }
+  .acct-b { display: flex; gap: 8px; } .acct-b button { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.1); color: #fff; font-weight: 800; font-size: 14px; }
+  .acct-b button.ok { background: linear-gradient(#ffb84d, #f08a24); border-color: #ffc46b; color: #2a1606; }
+  .tester-tag { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #ffb43a; color: #2a1a06; font-size: 11px; font-weight: 900; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -354,11 +361,17 @@
  <section class="lb-page" id="pg-settings">
   <div class="lb-head"><button class="back" data-tab="home">‹</button><h2>설정</h2></div>
   <div class="st-list">
+   <div class="acct" id="acct">
+    <div class="acct-h">계정 <span id="acStat">로그인하면 진행 상황이 서버에 저장됩니다</span></div>
+    <div id="acForm"><input id="acEmail" type="email" placeholder="이메일" autocomplete="username"><input id="acPw" type="password" placeholder="비밀번호" autocomplete="current-password">
+     <div class="acct-b"><button id="acLogin" class="ok">로그인</button><button id="acSignup">가입</button></div></div>
+    <div id="acIn" style="display:none"><div class="acct-b"><button id="acSync">지금 저장</button><button id="acOut">로그아웃</button></div></div>
+   </div>
    <label>팀 이름 <input id="name" maxlength="8" placeholder="팀 이름 (예: 우리팀)"></label>
    <label class="tg">소리 <input type="checkbox" id="optSound" checked></label>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.3.0</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.3.1</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 15점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
@@ -387,6 +400,7 @@
 </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="game.js"></script>
 <script src="client.js"></script>
 <script src="lobby.js"></script>

@@ -14,7 +14,8 @@
   S.lineup = V.cleanLineup(S.lineup, 0);
   S.chars = S.chars || {};
   const CS = (id) => (S.chars[id] = S.chars[id] || { bt: 0, sh: 0 }); // 캐릭터별 돌파 단계·노력의 조각
-  const save = () => { try { localStorage.setItem('vb-save', JSON.stringify(S)); } catch (e) {} };
+  let tester = false; // 테스트 계정: 재화 무한 (서버 spike_testers 표로 판정)
+  const save = () => { try { localStorage.setItem('vb-save', JSON.stringify(S)); } catch (e) {} if (typeof cloudSave === 'function') cloudSave(); };
   function rollDays() {
     const t = today(), w = weekKey();
     if (S.lastDay !== t) { S.lastDay = t; S.attend = (S.attend || 0) + 1; }
@@ -55,7 +56,7 @@
 
   // ---------- 경기에서 오는 소식 ----------
   window.LOBBY = {
-    save: S,
+    get save() { return S; },
     bt: () => S.lineup.map((id) => CS(id).bt), // 경기에 넘길 돌파 단계
     onPoint(mine, reason, byMe) {
       if (!mine) return;
@@ -75,7 +76,7 @@
 
   // ---------- 화면 ----------
   function renderTop() {
-    $('lbCoins').textContent = S.coins.toLocaleString(); $('lbVP').textContent = S.vp.toLocaleString();
+    $('lbCoins').textContent = tester ? '∞' : S.coins.toLocaleString(); $('lbVP').textContent = tester ? '∞' : S.vp.toLocaleString();
     $('lbMisDot').classList.toggle('on', hasClaimable());
   }
   const tiers = [[0, '루키'], [5, '브론즈'], [15, '실버'], [30, '골드'], [60, '다이아몬드'], [100, '마스터']];
@@ -202,8 +203,9 @@
       const row = (k, nm, max) => `<div class="stt">${ICS[k]}<span>${nm}</span><div class="sb"><u style="width:${mx[k] / max * 100}%"></u><i style="width:${a[k] / max * 100}%"></i></div><div class="sv">${a[k]}${nx[k] > a[k] && lv < V.BT_MAX ? `<em>+${nx[k] - a[k]}</em>` : ''}</div></div>`;
       h += row('atk', '공격력', 150) + row('def', '수비력', 150) + row('spd', '스피드', 150) + row('jmp', '점프력', 150);
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
-      h += `<div class="bt-box"><div class="bt-row"><span class="shard"></span>${ch.name}의 노력의 조각 ×${cs.sh}` +
-        (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${cs.sh >= cost ? '' : 'disabled'}>돌파 (조각 ${cost})</button>` : `<button class="bt-go" disabled>최대 돌파</button>`) + `</div>` +
+      h += `<div class="bt-box"><div class="bt-row"><span class="shard"></span>${ch.name}의 노력의 조각 ×${tester ? '∞' : cs.sh}` +
+        (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${tester || cs.sh >= cost ? '' : 'disabled'}>돌파 (조각 ${cost})</button>` : `<button class="bt-go" disabled>최대 돌파</button>`) +
+        (tester && lv > 0 ? `<button class="bt-go" id="btReset" style="background:#555">돌파 초기화</button>` : '') + `</div>` +
         `<div class="bt-seg">${Array.from({ length: V.BT_MAX }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div>` +
         `<div class="bt-cmp"><div><h4>돌파 ${lv}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">❯❯❯</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
         `<div style="font-size:11px;opacity:.6;margin-top:10px">노력의 조각은 이 선수를 내 팀에 넣고 경기하면 모입니다(승리 2개, 패배 1개).</div></div>`;
@@ -219,9 +221,11 @@
   }
   document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));
   $('chBody').addEventListener('click', (e) => {
+    if (e.target.id === 'btReset' && tester) { CS(chId).bt = 0; save(); renderChar(); return; }
     if (e.target.id !== 'btGo') return;
     const cs = CS(chId), cost = V.BT_COST[cs.bt];
-    if (cs.bt < V.BT_MAX && cs.sh >= cost) { cs.sh -= cost; cs.bt++; save(); renderChar(); }
+    if (cs.bt < V.BT_MAX && tester) { cs.bt++; save(); renderChar(); }
+    else if (cs.bt < V.BT_MAX && cs.sh >= cost) { cs.sh -= cost; cs.bt++; save(); renderChar(); }
   });
   $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; S.lineup[ch.role] = chId; save(); renderChar(); });
   $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2) return; S.lineup[ch.role] = chId; S.main = ch.role; save(); renderChar(); });
@@ -235,6 +239,12 @@
     $(id).addEventListener('change', () => { S[key] = $(id).checked; save(); VB.applyOptions && VB.applyOptions(); });
   }
 
+  function applyAll() { // 서버 저장 데이터를 불러온 뒤 화면 반영
+    S.lineup = V.cleanLineup(S.lineup, 0); S.chars = S.chars || {};
+    $('name').value = S.name || '';
+    for (const [id, key] of [['optSound', 'sound'], ['optDiag', 'diag'], ['optHQ', 'hq']]) $(id).checked = !!S[key];
+    VB.applyOptions && VB.applyOptions(); window.LOBBY.refresh();
+  }
   // 탭 이동
   function go(tab) {
     rollDays();
@@ -271,4 +281,51 @@
   addEventListener('pagehide', off); addEventListener('blur', off); addEventListener('focus', on); addEventListener('pageshow', on);
   VB.applyOptions && VB.applyOptions();
   go('home');
+
+  // ---------- 계정 (Supabase) ----------
+  // 로그인하면 저장 데이터를 spike_saves 표에 올리고, 다른 기기에서도 불러온다.
+  const SB_URL = 'https://ictjkqbbcaigdvlysdaw.supabase.co', SB_KEY = 'sb_publishable_C7jZEKJn_nF2Y3Ngq5f80Q_RA5Wrfux';
+  var sb = null, user = null, cloudT = 0; // var: 위쪽 save()가 먼저 불려도 안전
+  try { if (window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'spike-auth' } }); } catch (e) {}
+  function cloudSave(now) {
+    if (!sb || !user) return;
+    clearTimeout(cloudT);
+    cloudT = setTimeout(async () => {
+      const { error } = await sb.from('spike_saves').upsert({ user_id: user.id, data: S, updated_at: new Date().toISOString() });
+      if (now) acMsg(error ? '저장 실패: ' + error.message : '서버에 저장했습니다');
+    }, now ? 0 : 1500);
+  }
+  window.cloudSave = cloudSave;
+  const acMsg = (m) => { $('acStat').innerHTML = m; };
+  function renderAcct() {
+    $('acForm').style.display = user ? 'none' : ''; $('acIn').style.display = user ? '' : 'none';
+    if (user) acMsg(`${user.email}${tester ? '<span class="tester-tag">테스트 계정 · 재화 무한</span>' : ''}`);
+    renderTop(); if ($('pg-char').classList.contains('on')) renderChar();
+  }
+  async function onUser(u) {
+    user = u; tester = false;
+    if (user) {
+      try { const r = await sb.rpc('spike_is_tester'); tester = r.data === true; } catch (e) {}
+      const { data } = await sb.from('spike_saves').select('data').eq('user_id', user.id).maybeSingle();
+      if (data && data.data && Object.keys(data.data).length) { S = Object.assign({}, DEF, data.data); try { localStorage.setItem('vb-save', JSON.stringify(S)); } catch (e) {} if (typeof applyAll === 'function') applyAll(); }
+      else cloudSave(true); // 서버에 없으면 이 기기 기록을 올림
+    }
+    renderAcct();
+  }
+  if (sb) {
+    sb.auth.getSession().then(({ data }) => onUser(data.session ? data.session.user : null));
+    sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_IN' && (!user || user.id !== ses.user.id)) onUser(ses.user); if (ev === 'SIGNED_OUT') onUser(null); });
+  } else acMsg('계정 서버에 연결할 수 없습니다');
+  $('acLogin').addEventListener('click', async () => {
+    if (!sb) return; acMsg('로그인 중…');
+    const { error } = await sb.auth.signInWithPassword({ email: $('acEmail').value.trim(), password: $('acPw').value });
+    if (error) acMsg('로그인 실패: ' + (error.message === 'Invalid login credentials' ? '이메일 또는 비밀번호가 틀립니다' : error.message)); else $('acPw').value = '';
+  });
+  $('acSignup').addEventListener('click', async () => {
+    if (!sb) return; acMsg('가입 중…');
+    const { data, error } = await sb.auth.signUp({ email: $('acEmail').value.trim(), password: $('acPw').value });
+    acMsg(error ? '가입 실패: ' + error.message : data.session ? '가입 완료' : '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요');
+  });
+  $('acOut').addEventListener('click', async () => { await sb.auth.signOut(); });
+  $('acSync').addEventListener('click', () => cloudSave(true));
 })();
