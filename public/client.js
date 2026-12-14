@@ -346,27 +346,30 @@
     const h = (v) => clamp(Math.round(v * f), 0, 255).toString(16).padStart(2, '0');
     return '#' + h(r) + h(g) + h(b);
   }
-  const OUT = 'rgba(38,20,14,.9)';
+  const OUT = 'rgba(30,22,34,.7)';
   let LW = 1;
   // 굴곡 있는 신체 부위: a→b, 시작 폭 w1, 가운데(볼록한 곳 t0) 폭 wm, 끝 폭 w2. 셀 음영 + 외곽선
-  function part(a, b, w1, wm, w2, col, t0 = 0.4) {
+  // 여러 마디를 한 덩어리로(관절에 외곽선 고리가 안 생기게): 외곽선 전부 → 채우기 전부
+  function limb(segs, col) {
+    ctx.beginPath();
+    for (const s2 of segs) partPath(...s2);
+    ctx.lineWidth = LW * 1.3; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = col;
+    for (const s2 of segs) { ctx.beginPath(); partPath(...s2); ctx.fill(); } // 마디마다 따로 채움(겹친 곳 구멍 방지)
+  }
+  function partPath(a, b, w1, wm, w2, t0 = 0.4) {
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const mx = a[0] + dx * t0, my = a[1] + dy * t0;
-    ctx.beginPath();
     ctx.moveTo(a[0] + nx * w1, a[1] + ny * w1);
     ctx.quadraticCurveTo(mx + nx * wm * 1.12, my + ny * wm * 1.12, b[0] + nx * w2, b[1] + ny * w2);
-    ctx.arc(b[0], b[1], w2, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+    ctx.arc(b[0], b[1], w2, Math.atan2(ny, nx), Math.atan2(-ny, -nx), true); // 끝 둥근 부분이 바깥쪽으로
     ctx.quadraticCurveTo(mx - nx * wm * 1.12, my - ny * wm * 1.12, a[0] - nx * w1, a[1] - ny * w1);
-    ctx.arc(a[0], a[1], w1, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+    ctx.arc(a[0], a[1], w1, Math.atan2(-ny, -nx), Math.atan2(ny, nx), true);
     ctx.closePath();
-    ctx.lineWidth = LW * 2; ctx.strokeStyle = OUT; ctx.stroke();
-    // 위쪽(빛) → 아래쪽(그늘) 2단 셀 음영
-    const up = ny < 0 ? 1 : -1;
-    const g = ctx.createLinearGradient(mx + nx * wm * up, my + ny * wm * up, mx - nx * wm * up, my - ny * wm * up);
-    g.addColorStop(0, shade(col, 1.08)); g.addColorStop(0.55, col); g.addColorStop(0.56, shade(col, 0.8)); g.addColorStop(1, shade(col, 0.74));
-    ctx.fillStyle = g; ctx.fill();
   }
+  // 원작처럼 단순하게: 단색 + 얇은 외곽선
+  function part(a, b, w1, wm, w2, col, t0 = 0.4) { limb([[a, b, w1, wm, w2, t0]], col); }
   const at = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
   function drawPlayer(pp, idx, v, now, dt, isMe, isResp) {
@@ -402,40 +405,31 @@
     const eF = Q(J.eF), hF = Q(J.hF), eB = Q(J.eB), hB = Q(J.hB);
     const skinB = shade(skin, 0.86);
     const leg = (hp, kn, ft, sk, sock, pad) => {
-      part(hp, kn, m * 0.105, m * 0.11, m * 0.072, sk, 0.35);             // 허벅지
-      part(kn, ft, m * 0.07, m * 0.08, m * 0.042, sk, 0.3);              // 종아리
-      part(at(kn, ft, 0.62), at(kn, ft, 0.97), m * 0.055, m * 0.055, m * 0.046, sock, 0.5); // 양말
-      part(at(kn, hp, 0.1), at(kn, ft, 0.14), m * 0.082, m * 0.086, m * 0.078, pad, 0.5);   // 무릎보호대
-      // 신발
-      const dirx = f, sx0 = ft[0] - dirx * m * 0.05, sx1 = ft[0] + dirx * m * 0.14, sy = ft[1] + m * 0.012;
-      ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.quadraticCurveTo(sx0 - dirx * m * 0.02, sy - m * 0.09, ft[0] + dirx * m * 0.02, sy - m * 0.075);
-      ctx.quadraticCurveTo(sx1, sy - m * 0.06, sx1, sy); ctx.closePath();
-      ctx.lineWidth = LW * 2; ctx.strokeStyle = OUT; ctx.stroke();
-      ctx.fillStyle = '#f2f2f6'; ctx.fill();
-      ctx.fillStyle = T.main; ctx.fillRect(Math.min(sx0, sx1) + m * 0.03, sy - m * 0.05, m * 0.09, m * 0.018);
-      ctx.fillStyle = '#3a3d48'; ctx.fillRect(Math.min(sx0, sx1), sy - m * 0.012, Math.abs(sx1 - sx0), m * 0.014);
+      limb([[hp, kn, m * 0.085, m * 0.088, m * 0.058, 0.35], [kn, ft, m * 0.056, m * 0.062, m * 0.036, 0.3]], sk); // 허벅지+종아리
+      // 신발(단순한 둥근 모양)
+      const dirx = f, sx0 = ft[0] - dirx * m * 0.045, sx1 = ft[0] + dirx * m * 0.12, sy = ft[1] + m * 0.01;
+      ctx.beginPath(); ctx.moveTo(sx0, sy); ctx.quadraticCurveTo(sx0, sy - m * 0.07, ft[0] + dirx * m * 0.03, sy - m * 0.06);
+      ctx.quadraticCurveTo(sx1, sy - m * 0.04, sx1, sy); ctx.closePath();
+      ctx.lineWidth = LW * 1.3; ctx.strokeStyle = OUT; ctx.stroke();
+      ctx.fillStyle = sock; ctx.fill();
     };
     const arm = (sh, el, hn, sk, sleeve) => {
-      part(sh, el, m * 0.068, m * 0.072, m * 0.05, sk, 0.4);
-      part(el, hn, m * 0.052, m * 0.058, m * 0.038, sk, 0.35);
-      part(sh, at(sh, el, 0.45), m * 0.085, m * 0.084, m * 0.075, sleeve, 0.5);  // 소매
-      const ux = hn[0] - el[0], uy = hn[1] - el[1], L = Math.hypot(ux, uy) || 1;
-      ctx.beginPath(); ctx.ellipse(hn[0] + ux / L * m * 0.06, hn[1] + uy / L * m * 0.06, m * 0.062, m * 0.044, Math.atan2(uy, ux), 0, TAU);
-      ctx.lineWidth = LW * 2; ctx.strokeStyle = OUT; ctx.stroke(); ctx.fillStyle = sk; ctx.fill();
+      limb([[sh, el, m * 0.052, m * 0.054, m * 0.04, 0.4], [el, hn, m * 0.04, m * 0.044, m * 0.034, 0.35]], sk); // 팔 한 덩어리(손 포함)
+      part(sh, at(sh, el, 0.38), m * 0.068, m * 0.066, m * 0.06, sleeve, 0.5);  // 소매
     };
     // 뒤쪽 팔·다리(조금 어둡게)
-    leg(hip, kB, fB, skinB, '#dcdce4', '#c9c9d2');
+    leg(hip, kB, fB, skinB, '#d8dae2', '');
     arm(shd, eB, hB, skinB, shade(jersey, 0.78));
     // 반바지(뒤)
-    part(hip, at(hip, kB, 0.42), m * 0.15, m * 0.14, m * 0.12, '#1e2030', 0.5);
+    part(hip, at(hip, kB, 0.38), m * 0.12, m * 0.115, m * 0.1, '#1e2030', 0.5);
     // 몸통: 엉덩이 → 허리 → 가슴 → 어깨
     {
       const dx = shd[0] - hip[0], dy = shd[1] - hip[1], L = Math.hypot(dx, dy) || 1;
       const nx = -dy / L * f, ny = dx / L * f; // 앞쪽 법선
       const P = (t, w) => [hip[0] + dx * t + nx * w * m, hip[1] + dy * t + ny * w * m];
       ctx.beginPath();
-      const front0 = P(0, 0.14), frontW = P(0.38, 0.13), frontC = P(0.72, 0.19), frontS = P(1, 0.13);
-      const back0 = P(0, -0.16), backW = P(0.4, -0.15), backC = P(0.78, -0.18), backS = P(1, -0.15);
+      const front0 = P(0, 0.12), frontW = P(0.38, 0.11), frontC = P(0.72, 0.15), frontS = P(1, 0.11);
+      const back0 = P(0, -0.13), backW = P(0.4, -0.12), backC = P(0.78, -0.14), backS = P(1, -0.12);
       ctx.moveTo(front0[0], front0[1]);
       ctx.quadraticCurveTo(frontW[0], frontW[1], at(frontW, frontC, 0.5)[0], at(frontW, frontC, 0.5)[1]);
       ctx.quadraticCurveTo(frontC[0], frontC[1], frontS[0], frontS[1]);
@@ -443,27 +437,18 @@
       ctx.quadraticCurveTo(backC[0], backC[1], at(backC, backW, 0.5)[0], at(backC, backW, 0.5)[1]);
       ctx.quadraticCurveTo(backW[0], backW[1], back0[0], back0[1]);
       ctx.closePath();
-      ctx.lineWidth = LW * 2; ctx.strokeStyle = OUT; ctx.stroke();
-      const g = ctx.createLinearGradient(P(0.5, 0.15)[0], P(0.5, 0.15)[1], P(0.5, -0.15)[0], P(0.5, -0.15)[1]);
-      g.addColorStop(0, shade(jersey, 1.1)); g.addColorStop(0.5, jersey); g.addColorStop(0.51, shade(jersey, 0.82)); g.addColorStop(1, shade(jersey, 0.72));
-      ctx.fillStyle = g; ctx.fill();
-      // 옆선·밑단 장식
-      ctx.strokeStyle = T.trim; ctx.lineWidth = Math.max(1, m * 0.018);
-      ctx.beginPath(); const s0 = P(0.05, -0.02), s1 = P(0.95, -0.03); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke();
-      // 등번호
-      const mid = P(0.58, -0.02);
-      ctx.save(); ctx.translate(mid[0], mid[1]); ctx.rotate(Math.atan2(dy, dx) + Math.PI / 2);
-      ctx.font = `900 ${Math.max(7, m * 0.15)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = Math.max(1, m * 0.02); ctx.strokeStyle = shade(jersey, 0.5); ctx.strokeText(V.NUMBERS[team][role], 0, 0);
-      ctx.fillStyle = T.trim; ctx.fillText(V.NUMBERS[team][role], 0, 0); ctx.restore();
+      ctx.lineWidth = LW * 1.3; ctx.strokeStyle = OUT; ctx.stroke();
+      ctx.fillStyle = jersey; ctx.fill();
+      // 작은 등번호만
+      const mid = P(0.55, -0.02);
+      ctx.font = `800 ${Math.max(6, m * 0.11)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(V.NUMBERS[team][role], mid[0], mid[1]);
     }
     // 앞다리 + 반바지(앞)
-    leg(hip, kF, fF, skin, '#ffffff', '#ececf2');
-    part(hip, at(hip, kF, 0.42), m * 0.155, m * 0.145, m * 0.125, '#262838', 0.5);
-    ctx.strokeStyle = T.main; ctx.lineWidth = Math.max(1, m * 0.016);
-    { const a1 = at(hip, kF, 0.05), a2 = at(hip, kF, 0.38); ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke(); }
+    leg(hip, kF, fF, skin, '#f6f7fb', '');
+    part(hip, at(hip, kF, 0.38), m * 0.125, m * 0.12, m * 0.105, '#262838', 0.5);
     // 목·머리
-    part(at(shd, hd, 0.15), at(shd, hd, 0.62), m * 0.055, m * 0.055, m * 0.05, skinB, 0.5);
+    part(at(shd, hd, 0.15), at(shd, hd, 0.62), m * 0.042, m * 0.042, m * 0.04, skinB, 0.5);
     drawHead(hd, m, f, skin, HAIR[team * 3 + role], idx, now);
     // 앞팔
     arm(shd, eF, hF, skin, jersey);
@@ -472,7 +457,7 @@
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
       ctx.beginPath(); ctx.moveTo(fx - m * 0.1, ay - m * 0.13); ctx.lineTo(fx + m * 0.1, ay - m * 0.13); ctx.lineTo(fx, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
-    const fs = Math.max(11, m * 0.19);
+    const fs = Math.max(9, m * 0.14);
     ctx.font = `800 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const ny = SY(0) + fs * 1.45;
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(V.NAMES[team][role], fx, ny);
@@ -483,74 +468,36 @@
   }
 
   function drawHead(hd, m, f, skin, [style, hairCol], idx, now) {
-    const r = m * 0.122;
-    const cxh = hd[0], cyh = hd[1];
-    // 뒷머리(머리 뒤로 삐져나온 부분)
-    ctx.fillStyle = hairCol; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 2;
+    // 원작처럼 단순하게: 둥근 얼굴 + 머리 실루엣 + 점 눈
+    const r = m * 0.1, cxh = hd[0], cyh = hd[1];
+    ctx.lineWidth = LW * 1.3; ctx.strokeStyle = OUT; ctx.fillStyle = hairCol;
     if (style === 'pony') {
-      const sw = Math.sin(now / 140 + idx) * 0.15;
-      ctx.beginPath(); ctx.moveTo(cxh - f * r * 0.8, cyh - r * 0.5);
-      ctx.quadraticCurveTo(cxh - f * r * (2.0 + sw), cyh - r * 0.2, cxh - f * r * (1.7 + sw), cyh + r * 1.3);
-      ctx.quadraticCurveTo(cxh - f * r * 1.2, cyh + r * 0.3, cxh - f * r * 0.7, cyh + r * 0.1); ctx.closePath(); ctx.stroke(); ctx.fill();
+      const sw = Math.sin(now / 140 + idx) * 0.12;
+      ctx.beginPath(); ctx.moveTo(cxh - f * r * 0.7, cyh - r * 0.6);
+      ctx.quadraticCurveTo(cxh - f * r * (1.9 + sw), cyh - r * 0.3, cxh - f * r * (1.6 + sw), cyh + r * 1.1);
+      ctx.quadraticCurveTo(cxh - f * r * 1.1, cyh + r * 0.2, cxh - f * r * 0.6, cyh); ctx.closePath(); ctx.stroke(); ctx.fill();
     } else if (style === 'bob') {
-      ctx.beginPath(); ctx.ellipse(cxh - f * r * 0.25, cyh + r * 0.15, r * 1.05, r * 1.0, 0, 0, TAU); ctx.stroke(); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cxh - f * r * 0.2, cyh + r * 0.2, r * 1.05, r * 1.0, 0, 0, TAU); ctx.stroke(); ctx.fill();
     }
-    // 얼굴(앞쪽으로 살짝 튀어나온 턱)
-    ctx.beginPath();
-    ctx.moveTo(cxh - f * r * 0.95, cyh);
-    ctx.arc(cxh, cyh, r, f > 0 ? Math.PI : 0, f > 0 ? Math.PI * 1.75 : -Math.PI * 0.75, f < 0);
-    ctx.quadraticCurveTo(cxh + f * r * 1.15, cyh - r * 0.1, cxh + f * r * 1.02, cyh + r * 0.35);
-    ctx.quadraticCurveTo(cxh + f * r * 0.85, cyh + r * 1.05, cxh + f * r * 0.15, cyh + r * 1.0);
-    ctx.quadraticCurveTo(cxh - f * r * 0.7, cyh + r * 0.95, cxh - f * r * 0.95, cyh);
-    ctx.closePath();
-    ctx.lineWidth = LW * 2; ctx.strokeStyle = OUT; ctx.stroke();
-    const g = ctx.createLinearGradient(cxh + f * r, cyh, cxh - f * r, cyh);
-    g.addColorStop(0, shade(skin, 1.05)); g.addColorStop(0.6, skin); g.addColorStop(0.61, shade(skin, 0.88)); g.addColorStop(1, shade(skin, 0.85));
-    ctx.fillStyle = g; ctx.fill();
-    // 귀
-    ctx.beginPath(); ctx.ellipse(cxh - f * r * 0.15, cyh + r * 0.12, r * 0.17, r * 0.24, 0, 0, TAU);
-    ctx.fillStyle = shade(skin, 0.9); ctx.fill(); ctx.lineWidth = LW; ctx.stroke();
-    // 눈(애니 스타일: 흰자 + 큰 눈동자 + 하이라이트)
-    const ex = cxh + f * r * 0.62, ey = cyh + r * 0.1;
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(ex, ey, r * 0.2, r * 0.26, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#2a1a14'; ctx.beginPath(); ctx.ellipse(ex + f * r * 0.06, ey + r * 0.02, r * 0.13, r * 0.21, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex + f * r * 0.1, ey - r * 0.08, r * 0.05, 0, TAU); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.6;
-    ctx.beginPath(); ctx.moveTo(ex - f * r * 0.22, ey - r * 0.3); ctx.quadraticCurveTo(ex, ey - r * 0.36, ex + f * r * 0.25, ey - r * 0.26); ctx.stroke();
-    ctx.lineWidth = LW * 1.4; ctx.beginPath(); ctx.moveTo(ex - f * r * 0.15, ey - r * 0.46); ctx.lineTo(ex + f * r * 0.25, ey - r * 0.48); ctx.stroke();
-    // 입
-    ctx.lineWidth = LW; ctx.beginPath(); ctx.moveTo(cxh + f * r * 0.62, cyh + r * 0.68); ctx.lineTo(cxh + f * r * 0.82, cyh + r * 0.64); ctx.stroke();
-    // 앞머리(가닥)
-    ctx.fillStyle = hairCol; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 2;
-    const tufts = style === 'spiky' ? 6 : style === 'short' ? 4 : 5;
-    ctx.beginPath();
-    ctx.moveTo(cxh - f * r * 1.02, cyh + r * 0.25);
-    ctx.quadraticCurveTo(cxh - f * r * 1.15, cyh - r * 1.0, cxh, cyh - r * 1.12);
-    ctx.quadraticCurveTo(cxh + f * r * 1.0, cyh - r * 1.05, cxh + f * r * 1.08, cyh - r * 0.2);
-    // 앞머리 끝 들쭉날쭉
-    for (let i = 0; i < tufts; i++) {
-      const t = i / (tufts - 1);
-      const bx = cxh + f * r * lerp(1.05, -0.2, t), by = cyh + r * lerp(-0.2, -0.55, t);
-      const len = style === 'spiky' ? 0.45 : 0.28;
-      ctx.lineTo(bx + f * r * 0.08, by + r * len * (i % 2 ? 0.6 : 1));
-      ctx.lineTo(bx - f * r * 0.12, by);
-    }
-    ctx.lineTo(cxh - f * r * 0.35, cyh + r * 0.05);
-    ctx.quadraticCurveTo(cxh - f * r * 0.65, cyh + r * 0.5, cxh - f * r * 0.85, cyh + r * 0.55);
+    // 얼굴
+    ctx.beginPath(); ctx.ellipse(cxh + f * r * 0.06, cyh + r * 0.08, r * 0.95, r * 1.02, 0, 0, TAU);
+    ctx.stroke(); ctx.fillStyle = skin; ctx.fill();
+    // 머리(위·뒤를 덮는 실루엣)
+    ctx.fillStyle = hairCol; ctx.beginPath();
+    ctx.moveTo(cxh - f * r * 1.05, cyh + r * 0.45);
+    ctx.quadraticCurveTo(cxh - f * r * 1.2, cyh - r * 1.1, cxh + f * r * 0.1, cyh - r * 1.12);
+    ctx.quadraticCurveTo(cxh + f * r * 1.05, cyh - r * 1.0, cxh + f * r * 1.02, cyh - r * 0.15);
+    ctx.lineTo(cxh + f * r * 0.7, cyh - r * 0.35); ctx.lineTo(cxh + f * r * 0.5, cyh - r * 0.05);
+    ctx.lineTo(cxh + f * r * 0.25, cyh - r * 0.4); ctx.lineTo(cxh - f * r * 0.1, cyh - r * 0.2);
+    ctx.quadraticCurveTo(cxh - f * r * 0.45, cyh + r * 0.1, cxh - f * r * 0.55, cyh + r * 0.6);
     ctx.closePath(); ctx.stroke(); ctx.fill();
     if (style === 'spiky') {
-      for (let i = 0; i < 4; i++) {
-        const a0 = Math.PI * (1.15 + i * 0.22);
-        const bx = cxh + Math.cos(a0) * r * 0.9 * f, by = cyh + Math.sin(a0) * r * 0.95;
-        ctx.beginPath(); ctx.moveTo(bx - r * 0.22, by + r * 0.15);
-        ctx.lineTo(bx - f * r * 0.35 + Math.cos(a0) * r * 0.45 * f, by + Math.sin(a0) * r * 0.5);
-        ctx.lineTo(bx + r * 0.22, by + r * 0.15); ctx.closePath(); ctx.stroke(); ctx.fill();
-      }
+      ctx.beginPath(); ctx.moveTo(cxh - f * r * 0.6, cyh - r * 0.9); ctx.lineTo(cxh - f * r * 1.5, cyh - r * 1.25); ctx.lineTo(cxh - f * r * 0.95, cyh - r * 0.45); ctx.closePath(); ctx.stroke(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cxh - f * r * 0.1, cyh - r * 1.05); ctx.lineTo(cxh - f * r * 0.6, cyh - r * 1.7); ctx.lineTo(cxh - f * r * 0.55, cyh - r * 0.95); ctx.closePath(); ctx.stroke(); ctx.fill();
     }
-    // 머리 하이라이트
-    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = Math.max(1, r * 0.12);
-    ctx.beginPath(); ctx.arc(cxh, cyh - r * 0.1, r * 0.75, Math.PI * 1.25, Math.PI * 1.55); ctx.stroke();
-    if (style === 'pony') { ctx.fillStyle = '#f0f0f6'; ctx.beginPath(); ctx.arc(cxh - f * r * 0.85, cyh - r * 0.45, r * 0.12, 0, TAU); ctx.fill(); }
+    // 점 눈
+    ctx.fillStyle = '#2a1a1e'; ctx.beginPath(); ctx.ellipse(cxh + f * r * 0.6, cyh + r * 0.15, r * 0.11, r * 0.17, 0, 0, TAU); ctx.fill();
+    if (style === 'pony') { ctx.fillStyle = '#f0f0f6'; ctx.beginPath(); ctx.arc(cxh - f * r * 0.75, cyh - r * 0.55, r * 0.1, 0, TAU); ctx.fill(); }
   }
 
   // ---------- 공 ----------
@@ -789,7 +736,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '0.9.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0;
