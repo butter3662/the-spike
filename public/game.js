@@ -1229,10 +1229,17 @@
       const dist = Math.abs(tx - p.x);
       if (p.state === 'run' || p.state === 'recv') {
         // 늦으면 슬라이드, 아니면 자리 잡고 리시브 자세 유지
-        if (!b.noSlide && p.state === 'run' && pr.t > 0 && pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
+        // 사람이 블로킹 준비 중이면: 어택 라인(3 m) 앞은 리시브, 4 m 뒤는 슬라이딩, 그 사이는 평소대로
+        const hp = g.human[k] >= 0 ? P(g, side, g.human[k]) : null;
+        const hBlock = hp && hp !== p && (hp.state === 'blockCharge' || (hp.state === 'air' && hp.blocking));
+        const zx = Math.abs(pr.x), front3 = hBlock && zx < 3, back4 = hBlock && zx > 4;
+        const slideOK = !b.noSlide && !front3 && p.state === 'run' && pr.t > 0 &&
+          (back4 ? pr.t < 0.5 && dist > 0.4 && dist < 3.4 : pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8);
+        if (slideOK) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
         else {
           moveTo(tx, 0.04);
-          if (pr.t > 0 && pr.t < 0.9 && dist < 0.7 && b.x * side > -3 && (Math.abs(p.x) >= C.NEAR_NET || ownLow(g, p))) { inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
+          const near = front3 ? 1.2 : 0.7; // 앞쪽 공은 조금 멀어도 리시브 자세로
+          if (pr.t > 0 && pr.t < 0.9 && dist < near && b.x * side > -3 && (Math.abs(p.x) >= C.NEAR_NET || ownLow(g, p) || front3)) { inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
         }
       }
       return inp;
