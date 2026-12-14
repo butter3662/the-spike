@@ -270,6 +270,7 @@
         if ((inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
         if (inp.sp) {
           p.state = 'slide'; p.t = 0.45; p.act = g.time;
+          g.slid = g.slid || [false, false]; g.slid[ti(p.side)] = true;
           p.slideDir = dir || sgn(predict(g.ball, 0.3).x - p.x);
         }
         break;
@@ -650,7 +651,9 @@
     const b = g.ball;
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
     g.score[ti(winner)]++;
-    g.tstam[ti(winner)] = Math.min(100, g.tstam[ti(winner)] + 10); g.tstam[ti(-winner)] = 100;
+    g.tstam[ti(winner)] = Math.min(100, g.tstam[ti(winner)] + 10); // 진 쪽: 마지막 공을 슬라이딩으로 받으려 했을 때만 100으로 회복, 아니면 그대로
+    if (g.slid && g.slid[ti(-winner)]) g.tstam[ti(-winner)] = 100;
+    g.slid = [false, false];
     // 사이드아웃: 서브권을 가져온 팀만 로테이션(네트 앞 → 맨 뒤로 가서 서브)
     if (winner !== g.serveSide) {
       const r = g.rot[ti(winner)];
@@ -686,6 +689,7 @@
         if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
         g.touches = [0, 0]; g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
         for (const q of g.players) q.quickReq = false;
+        g.slid = [false, false]; // 공이 넘어올 때마다 슬라이딩 기록 초기화
         g.tstam = g.tstam.map((v) => Math.min(100, v + 1.5));
       }
       if (scoring && g.state === 'rally') contacts(g);
