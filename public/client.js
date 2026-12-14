@@ -703,23 +703,7 @@
     // 머리카락 결(어두운 가는 선 몇 개)
     ctx.strokeStyle = shade(hairCol, 0.7); ctx.lineWidth = Math.max(0.6, r * 0.06);
     for (const [a0, a1] of [[-0.5, 0.05], [-0.1, 0.4]]) { ctx.beginPath(); ctx.moveTo(cxh - f * r * 0.55, cyh - r * 0.8); ctx.quadraticCurveTo(cxh + f * r * a0, cyh - r * 0.88, cxh + f * r * a1, cyh - r * 0.45); ctx.stroke(); }
-    // 귀
-    ctx.fillStyle = shade(skin, 0.9); ctx.beginPath(); ctx.ellipse(cxh - f * r * 0.18, cyh + r * 0.18, r * 0.14, r * 0.2, 0, 0, TAU); ctx.fill();
-    if (r > 5) { // 얼굴이 어느 정도 클 때만 눈·눈썹·입(작으면 뭉개짐)
-      const ex = cxh + f * r * 0.58, ey = cyh + r * 0.12, ew = r * 0.2, eh = r * 0.27;
-      ctx.fillStyle = '#1a1418'; ctx.beginPath(); ctx.ellipse(ex, ey, ew * 0.75, eh, 0, 0, TAU); ctx.fill(); // 눈(세로로 긴 애니 눈)
-      ctx.fillStyle = eyeCol || '#3a2a22'; ctx.beginPath(); ctx.ellipse(ex + f * ew * 0.08, ey + eh * 0.22, ew * 0.55, eh * 0.62, 0, 0, TAU); ctx.fill(); // 눈동자
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex - f * ew * 0.18, ey - eh * 0.35, Math.max(0.6, ew * 0.28), 0, TAU); ctx.fill(); // 반짝임
-      ctx.strokeStyle = '#1a1418'; ctx.lineWidth = Math.max(0.8, r * 0.09); ctx.lineCap = 'round'; // 속눈썹 윗선
-      ctx.beginPath(); ctx.moveTo(ex - f * ew * 0.9, ey - eh * 0.75); ctx.quadraticCurveTo(ex, ey - eh * 1.15, ex + f * ew * 1.0, ey - eh * 0.85); ctx.stroke();
-      ctx.strokeStyle = shade(hairCol, 0.75); ctx.lineWidth = Math.max(0.6, r * 0.07); // 눈썹
-      ctx.beginPath(); ctx.moveTo(ex - f * ew * 0.8, ey - eh * 1.6); ctx.quadraticCurveTo(ex, ey - eh * 1.85, ex + f * ew * 0.9, ey - eh * 1.55); ctx.stroke();
-      ctx.strokeStyle = 'rgba(120,60,60,.7)'; ctx.lineWidth = Math.max(0.6, r * 0.06); // 입
-      ctx.beginPath(); ctx.moveTo(cxh + f * r * 0.55, cyh + r * 0.72); ctx.lineTo(cxh + f * r * 0.74, cyh + r * 0.7); ctx.stroke();
-    } else {
-      ctx.strokeStyle = 'rgba(40,24,30,.85)'; ctx.lineWidth = Math.max(0.8, r * 0.16);
-      ctx.beginPath(); ctx.moveTo(cxh + f * r * 0.5, cyh + r * 0.15); ctx.lineTo(cxh + f * r * 0.7, cyh + r * 0.12); ctx.stroke();
-    }
+    // 얼굴은 그리지 않음(원작처럼 이목구비 없음)
     if (style === 'pony') { ctx.fillStyle = '#f2f2f6'; ctx.beginPath(); ctx.arc(cxh - f * r * 0.62, cyh - r * 0.72, r * 0.1, 0, TAU); ctx.fill(); }
     if (band) { // 머리띠
       ctx.strokeStyle = band; ctx.lineWidth = Math.max(1.5, r * 0.32); ctx.lineCap = 'round';
@@ -1101,7 +1085,18 @@
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   // 확대·화면 끌림은 막되, 메뉴의 스크롤 되는 칸(설정·선수 목록·미션·리그·픽업 등)은 손가락으로 넘길 수 있게
   const SCROLLERS = '.card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 || (e.target.tagName !== 'INPUT' && !(e.target.closest && e.target.closest(SCROLLERS)))) e.preventDefault(); }, { passive: false });
+  // 화면을 돌려 보여 줄 때(세로 폰)는 브라우저 기본 스크롤 방향이 어긋나므로 직접 스크롤: 손가락 이동을 돌린 좌표로 바꿔 적용
+  let scEl = null, scX = 0, scY = 0;
+  const scrollerOf = (t) => { let el = t && t.closest ? t.closest(SCROLLERS) : null; while (el && !(el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)) el = el.parentElement && el.parentElement.closest ? el.parentElement.closest(SCROLLERS) : null; return el; };
+  document.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { scEl = null; return; } scEl = scrollerOf(e.target); scX = e.touches[0].clientX; scY = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 1) { e.preventDefault(); return; }
+    if (rotated && scEl) { // 돌린 화면: 화면의 아래쪽 = 원래 화면의 오른쪽, 화면의 왼쪽 = 원래 화면의 아래쪽
+      const t = e.touches[0], sx = t.clientX - scX, sy = t.clientY - scY; scX = t.clientX; scY = t.clientY;
+      scEl.scrollTop -= -sx; scEl.scrollLeft -= sy; e.preventDefault(); return;
+    }
+    if (e.target.tagName !== 'INPUT' && !(e.target.closest && e.target.closest(SCROLLERS))) e.preventDefault();
+  }, { passive: false });
   let lastTap = 0;
   document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTap < 350 && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') e.preventDefault(); lastTap = n; }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
@@ -1121,7 +1116,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1250,7 +1245,7 @@
     startCpu: (o) => startCpu(o),
     // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
     drawGymBg(cnv) {
-      const r = cnv.getBoundingClientRect(), w = Math.max(10, Math.round(r.width)), h = Math.max(10, Math.round(r.height));
+      const w = Math.max(10, Math.round(cnv.offsetWidth || cnv.width)), h = Math.max(10, Math.round(cnv.offsetHeight || cnv.height)); // 화면을 돌린 상태에서도 실제 크기
       cnv.width = w; cnv.height = h;
       const sm = document.createElement('canvas'), k = 8; sm.width = Math.ceil(w / k); sm.height = Math.ceil(h / k);
       const b = sm.getContext('2d'), bw = sm.width, bh = sm.height, horizon = bh * 0.62;
@@ -1266,7 +1261,7 @@
     // 캐릭터 그림(메뉴 카드·홈 화면). 경기 화면과 같은 그리기 함수를 작은 캔버스에 씀
     drawPortrait(cnv, cid, o) {
       o = o || {};
-      const r = cnv.getBoundingClientRect(), w = Math.max(10, Math.round(r.width || cnv.width)), h = Math.max(10, Math.round(r.height || cnv.height));
+      const w = Math.max(10, Math.round(cnv.offsetWidth || cnv.width)), h = Math.max(10, Math.round(cnv.offsetHeight || cnv.height)); // getBoundingClientRect는 화면을 돌리면 가로세로가 바뀌어 그림이 옆으로 늘어났음
       const d = Math.min(3, window.devicePixelRatio || 1);
       cnv.width = Math.round(w * d); cnv.height = Math.round(h * d);
       const c2 = cnv.getContext('2d'); c2.setTransform(d, 0, 0, d, 0, 0); c2.clearRect(0, 0, w, h);
