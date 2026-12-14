@@ -279,10 +279,13 @@
     if (p.state === 'run') {
       accelTo(p, dir * R.speed * 0.85, R.acc, dt);
       if (inp.jp) {
-        jump(p, 1, 0);
-        // 도움닫기 점프: 정점에서 타점에 닿도록 앞으로 날아감
-        const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = jumpV(R.jump) / C.G;
-        if (pr.t > 0) p.vx = clamp((pr.x - front(p) * 0.22 - p.x) / Math.max(0.25, Math.min(pr.t, tUp)), -5, 5);
+        const isHuman = g.human[ti(p.side)] === p.role;
+        jump(p, 1, isHuman ? 0.7 : 0); // 사람은 도움닫기 속도 그대로(자동 이동 없음)
+        if (!isHuman) {
+          // CPU만: 정점에서 타점에 닿도록 보정
+          const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = jumpV(R.jump) / C.G;
+          if (pr.t > 0) p.vx = clamp((pr.x - front(p) * 0.22 - p.x) / Math.max(0.25, Math.min(pr.t, tUp)), -5, 5);
+        }
         g.serveStage = 2;
       }
     } else if (p.state === 'air') {
