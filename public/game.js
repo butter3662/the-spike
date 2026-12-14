@@ -439,7 +439,12 @@
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
       if (killNoSave) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림
-      else g.tstam[k] = Math.max(0, st - (incomingSpike ? 40 : incomingServe ? 20 : 10));
+      else {
+        // 져서 100으로 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
+        const slid = p.state === 'slide' || p.state === 'down';
+        const cost = incomingServe && st >= 99.9 && !slid ? 60 : incomingSpike ? 40 : incomingServe ? 20 : 10;
+        g.tstam[k] = Math.max(0, st - cost);
+      }
       if (Math.random() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
         b.vx = -front(p) * rnd(0.5, 2); b.vy = rnd(1.0, 2.5); b.spiked = false;
