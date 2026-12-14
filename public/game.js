@@ -245,11 +245,15 @@
     if (g.attacker[k] >= 0) { g.ctrl[k] = g.attacker[k]; return; }
     const incoming = (b.x * side > 0 || b.vx * side > 0) && !(b.lastSide === side && b.fromServe);
     if (!incoming) return;
-    const lx = predict(b, 0.8).x;
+    const pr0 = predict(b, 0.8), lx = pr0.x, tt = Math.max(0, pr0.t);
     const free = (q) => q.state === 'run' || q.state === 'recv' || q.state === 'land';
     const cur = P(g, side, g.ctrl[k]);
     if (cur.state === 'slide' || cur.state === 'down') return; // 이미 몸 날린 중
-    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 ? 2.8 : 0) : 99; }; // 세터는 첫 터치를 웬만하면 양보(토스해야 하니까)
+    // 제때 갈 수 있는지(달리기 + 슬라이딩 약 2.5 m). 못 가는 사람은 맡지 않음
+    const late = (q) => Math.abs(q.x - lx) > q.R.speed * tt + 2.5;
+    const anyOther = [0, 1].some((r) => free(P(g, side, r)) && !late(P(g, side, r)));
+    // 세터는 첫 터치를 웬만하면 양보(토스해야 하니까). 단 다른 사람이 제때 못 가면 세터가 받음
+    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? 2.8 : 0) : 99; };
     let best = g.ctrl[k];
     for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
     g.ctrl[k] = best;
@@ -489,6 +493,7 @@
 
   function autoMove(g, p, dt) {
     const R = p.R, k = ti(p.side), b = g.ball;
+    if (p.state === 'recv' && p.bump) { if (p.t > 0) return; p.bump = false; } // 언더 토스 자세 유지
     if (p.state === 'blockCharge' || p.state === 'recv') p.state = 'run'; // AI 조작에서 넘어올 때 남은 자세 정리
     if (p.state !== 'run') return;
     let tx;
@@ -496,8 +501,10 @@
     else if (g.state === 'point' || g.state === 'over') tx = p.x;
     else if (p.role === 2) {
       if (b.lastSide === p.side && g.touches[k] === 1 && !b.held && g.subSetter[k] < 0) {
-        const pr = predict(b, R.reach - 0.05);
-        tx = pr.t > 0 ? pr.x : b.x;
+        let pr = predict(b, R.reach - 0.05), low = false;
+        // 손 높이에서 못 받을 것 같으면 낮은 곳(언더)으로 받으러 감
+        if (!(pr.t > 0) || Math.abs(pr.x - p.x) > R.speed * pr.t + 0.15) { const pl = predict(b, 0.55); if (pl.t > 0) { pr = pl; low = true; } }
+        tx = pr.t > 0 ? pr.x - (low ? front(p) * 0.3 : 0) : b.x;
       } else if (g.state === 'rally' && b.lastSide === -p.side && g.setFor[ti(-p.side)] >= 0) tx = p.side * 3.0; // 상대 공격 대비
       else tx = p.side * R.home;
     } else {
@@ -603,13 +610,13 @@
     ev(g, dig ? 'dig' : 'receive', b.x, b.y, grade(q));
   }
 
-  function setBall(g, p) {
+  function setBall(g, p, under) {
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side);
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
     const hr = g.human[k], hp = hr >= 0 ? P(g, p.side, hr) : null;
     const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
-    if (hp && hp.quickReq && hp !== p && p.role === 2 && tA > 0.12) { // 속공은 세터만
+    if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > 0.12) { // 속공은 세터만
       hp.quickReq = false;
       const R = hp.R;
       const apexY = hp.y + hp.vy * tA - 0.5 * C.G * tA * tA;
@@ -624,7 +631,7 @@
     const atk = g.attacker[k] >= 0 ? g.attacker[k] : 0;
     const H = HIT[atk];
     const off = Math.abs(b.x - p.x);
-    const err = (off > 0.35 ? rnd(-0.6, 0.6) : rnd(-0.15, 0.15)) * p.R.setErr; // 특성: 정밀 토스
+    const err = (under ? rnd(-0.7, 0.7) : off > 0.35 ? rnd(-0.6, 0.6) : rnd(-0.15, 0.15)) * p.R.setErr; // 특성: 정밀 토스(언더는 덜 정확)
     const ap = P(g, p.side, atk), ar = ap.R;
     // 사람이 공격수면 지금 서 있는 자리로(블로킹 직후 네트 앞에 있어도 빈 자리로 올리지 않게)
     const hx = g.human[k] === atk ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
@@ -781,6 +788,11 @@
       if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0) {
         const hx = p.x + f * 0.1, hy = p.y + R.reach - 0.1;
         if (Math.hypot(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
+        // 손 높이를 놓친 공: 언더(팔)로 토스
+        if (g.human[k] !== p.role && (p.state === 'run' || p.state === 'land' || p.state === 'getup' || p.state === 'set') &&
+            b.y > 0.12 && b.y < R.reach - 0.3 && Math.abs(b.x - (p.x + f * 0.3)) < 0.6) {
+          p.state = 'recv'; p.t = 0.35; p.bump = true; setBall(g, p, true); return;
+        }
       }
     }
   }
