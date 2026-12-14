@@ -162,6 +162,7 @@
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
         { id: 'pounce', name: '와일드 파운스', desc: '달리는 방향으로 가속을 받으며 점프한다(공중에서 방향을 바꿀 수 없어 위치 잡기가 어렵다).' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
+        { id: 'lowstrike', name: '로우 스트라이크', desc: '점프 정점보다 낮은 곳에서 때릴수록 스파이크 공 속도가 빨라진다(가장 낮을 때 +10%).' },
       ], bt: ['power', 'jump'], look: { hair: ['spiky', '#2b1810'], skin: 3, band: '#111114', wrist: '#111114', jersey: '#3a0d14', sleeveless: true } },
   ];
   // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
@@ -844,6 +845,7 @@
     let speed = (gq === 'PERFECT' ? 36 * R.smash : gq === 'GREAT' ? 33 : gq === 'GOOD' ? 28 : 18) * R.power * (wasQuick ? R.quickMul : 1); // 특성: 강타·번개 속공
     const bc = R.T.beast ? p.bc || 0 : 0; p.bc = 0;
     if (bc > 0) speed *= 1 + 0.25 * bc; // 비스트 스파이커: 게이지 비례
+    if (R.T.lowstrike) speed *= 1 + 0.1 * clamp(1 - p.y / Math.max(0.1, R.jump), 0, 1); // 로우 스트라이크: 타점이 낮을수록 최대 +10%
     if (skillOn(g, p.side, 'fury') && P(g, p.side, p.role).sk === 'fury') speed *= 1.08; // 투지
     if (whirl && gq !== 'BAD') speed *= 1.1;
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
