@@ -17,8 +17,8 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    floorY = H * 0.73;
-    s = Math.min(W / 11, (floorY - 30) / 4.4); // px / m (원작처럼 가까이)
+    floorY = H * 0.72;
+    s = Math.min(W / 14, (floorY - 30) / 5.0); // px / m
     ds = s * 0.17;                               // 깊이 1 m 당 화면 y
     cx = W / 2;
     buildWall();

@@ -24,9 +24,9 @@
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
   // speed 최고 속도(m/s), acc 가속(m/s²), jump 점프 높이(m), reach 선 채로 손 끝 높이(m), h 키(m)
   const ROLES = [
-    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 36, jump: 1.2, reach: 2.42, h: 1.90, power: 1.12, home: 6.0 },
-    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 32, jump: 1.12, reach: 2.58, h: 2.02, power: 1.0, home: 2.6 },
-    { key: 'S', label: '세터', speed: 6.8, acc: 38, jump: 0.95, reach: 2.36, h: 1.84, power: 0.8, home: 1.6 },
+    { key: 'WS', label: '윙스파이커', speed: 7.0, acc: 65, jump: 1.2, reach: 2.42, h: 1.90, power: 1.12, home: 6.0 },
+    { key: 'MB', label: '미들블로커', speed: 6.4, acc: 60, jump: 1.12, reach: 2.58, h: 2.02, power: 1.0, home: 2.6 },
+    { key: 'S', label: '세터', speed: 6.8, acc: 65, jump: 0.95, reach: 2.36, h: 1.84, power: 0.8, home: 1.6 },
   ];
   const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
@@ -208,7 +208,15 @@
         } else accelTo(p, dir * R.speed, R.acc, dt);
         if (g.state !== 'rally') break;
         const near = Math.abs(p.x) < C.NEAR_NET;
-        if (inp.jp) { jump(p, 1); break; }
+        if (inp.jp) {
+          jump(p, 1);
+          // 토스 받은 공격수: 점프 정점에서 타점에 닿도록 보정
+          if (g.setFor[k] === p.role && g.ball.lastSide === p.side) {
+            const ax = attackX(g, p), tUp = jumpV(R.jump) / C.G;
+            if (ax.t > 0) p.vx = clamp((ax.x - p.x) / Math.max(0.25, Math.min(ax.t, tUp)), -4, 4);
+          }
+          break;
+        }
         if (inp.rp && near) { p.state = 'blockCharge'; p.charge = 0; break; }
         if ((inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
         if (inp.sp) {
@@ -225,7 +233,7 @@
         if (!inp.rh) { jump(p, 0.75 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
         break;
       case 'air':
-        if (inp.jp && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.25; p.spikeDir = dir; p.act = g.time; }
+        if (inp.jp && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
         break;
     }
   }
@@ -248,7 +256,7 @@
         g.serveStage = 2;
       }
     } else if (p.state === 'air') {
-      if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.25; p.spikeDir = dir; p.act = g.time; }
+      if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
   function toss(g, p) {
@@ -261,13 +269,12 @@
   function serveContact(g) {
     const p = server(g), b = g.ball, R = ROLES[p.role];
     if (p.state !== 'air' || p.spikeT <= 0 || p.spiked) return;
-    const age = g.time - p.act;
     const d = Math.hypot(b.x - (p.x + front(p) * 0.22), b.y - (p.y + R.reach + 0.05));
-    if (age >= 0.08 && age <= 0.11 && d < 0.65) serveHit(g, p, d);
+    if (swingHit(p, d)) serveHit(g, p, p.best);
   }
   function serveHit(g, p, d) {
     const b = g.ball, s = p.side;
-    const q = clamp(1.2 - d / 0.5 - (Math.abs(p.vy) < 2.2 ? 0 : 0.15), 0, 1);
+    const q = clamp(1.15 - d / 0.55 - (Math.abs(p.vy) < 2.2 ? 0 : 0.15), 0, 1);
     const gq = grade(q);
     p.spiked = true; p.spikeT = 0;
     const speed = (gq === 'PERFECT' ? 25 : gq === 'GOOD' ? 20 : 14) * (0.85 + 0.15 * ROLES[p.role].power);
@@ -370,7 +377,7 @@
     const R = ROLES[p.role];
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
     const apex = Math.abs(p.vy) < 2.0 ? 0 : 0.15;
-    const q = clamp(1.2 - d / 0.5 - apex, 0, 1);
+    const q = clamp(1.15 - d / 0.55 - apex, 0, 1);
     if (!touch(g, p)) return;
     const b = g.ball;
     p.spiked = true; p.spikeT = 0;
@@ -412,6 +419,12 @@
     return bounceCircle(b, x1 + vx * t, y1 + vy * t, r, e, ovx, ovy);
   }
 
+  // 스윙 중 공이 손에 가장 가까워진 순간(멀어지기 시작하거나 스윙 끝)에 타격
+  function swingHit(p, d) {
+    if (p.best == null || p.bestAct !== p.act) { p.best = 9; p.bestAct = p.act; }
+    if (d < p.best) { p.best = d; return p.spikeT < 0.02 && d < 0.62; }
+    return p.best < 0.62;
+  }
   function contacts(g) {
     const b = g.ball;
     for (const p of g.players) {
@@ -422,10 +435,9 @@
       if (p.state === 'air' && p.blocking) {
         const top = p.y + R.reach + 0.05;
         const hx = p.x + f * 0.32;
-        const vxBefore = b.vx;
         if (bounceCircle(b, hx, top - 0.12, 0.2, 0.5, f * 2.5, p.vy) ||
             bounceCircle(b, hx - f * 0.05, top - 0.42, 0.2, 0.5, f * 2.0, p.vy)) {
-          if (vxBefore * p.side > 0 || b.lastSide !== p.side) {
+          {
             // 블로킹은 터치 수에 안 셈
             g.touches = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
             g.attacker = [-1, -1]; g.subSetter = [-1, -1];
@@ -439,10 +451,8 @@
       }
       // 스파이크: 스윙 중에 손 근처
       if (p.state === 'air' && p.spikeT > 0 && !p.spiked && mySide) {
-        const age = g.time - p.act;
-        const hx = p.x + f * 0.22, hy = p.y + R.reach + 0.05;
-        const d = Math.hypot(b.x - hx, b.y - hy);
-        if (age >= 0.08 && age <= 0.11 && d < 0.65) { spike(g, p, d); return; }
+        const d = Math.hypot(b.x - (p.x + f * 0.22), b.y - (p.y + R.reach + 0.05));
+        if (swingHit(p, d)) { spike(g, p, p.best); return; }
       }
       if (!mySide) continue;
       // 리시브: 앞쪽으로 모은 팔(플랫폼)
@@ -470,18 +480,6 @@
       if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0) {
         const hx = p.x + f * 0.1, hy = p.y + R.reach - 0.1;
         if (Math.hypot(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
-      }
-      // 아무 동작 없이 몸에 맞음 → 튕김(터치로 셈). 조작 안 하는 동료는 피함
-      if ((p.role !== g.ctrl[k] && p.state !== 'air') || p.state === 'slide' || p.state === 'down') continue;
-      const sc = R.h / 1.9;
-      const hit = bounceSeg(b, p.x, p.y + 0.35 * sc, p.x + f * 0.06, p.y + 1.62 * sc, 0.2, 0.4, p.vx, p.vy) ||
-                  bounceCircle(b, p.x + f * 0.1, p.y + 1.75 * sc, 0.13, 0.45, p.vx, p.vy);
-      if (hit) {
-        if (touch(g, p)) {
-          g.attacker[k] = -1;
-          ev(g, 'body', b.x, b.y);
-        }
-        return;
       }
     }
   }
@@ -593,9 +591,9 @@
     };
     const tUp = jumpV(R.jump) / C.G;
     const swing = () => {
-      const la = 0.09, err = (1 - level) * 0.5;
+      const la = 0.1, err = (1 - level) * 0.5;
       const d = Math.hypot(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
-      if (d < 0.22 + err * Math.random()) {
+      if (d < 0.3 + err * Math.random()) {
         inp.jp = 1;
         const r = Math.random();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
