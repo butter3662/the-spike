@@ -246,6 +246,24 @@
   window.LOBBY.go = go;
   window.LOBBY.refresh = () => { const on = document.querySelector('.lb-page.on'); go(on ? on.id.slice(3) : 'home'); };
   addEventListener('resize', () => setTimeout(window.LOBBY.refresh, 60));
+  // ---------- 메뉴 배경음악(경기 중에는 끔) ----------
+  // 서버에 bgm.mp3가 있으면 그걸, 없으면 Suno 공개 주소에서 바로 재생
+  const bgm = document.createElement('audio');
+  bgm.loop = true; bgm.preload = 'auto'; bgm.volume = 0.45;
+  for (const src of ['bgm.mp3', 'https://cdn1.suno.ai/7ea8098a-c241-42b9-8f1a-6ac076bf2f2d.mp3']) {
+    const so = document.createElement('source'); so.src = src; so.type = 'audio/mpeg'; bgm.appendChild(so);
+  }
+  document.body.appendChild(bgm);
+  let unlocked = false;
+  function updateBgm() {
+    const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
+    if (inMenu && S.sound && unlocked) { if (bgm.paused) bgm.play().catch(() => {}); }
+    else if (!bgm.paused) bgm.pause();
+  }
+  // 아이폰은 화면을 한 번 터치해야 소리가 나므로 첫 터치 때 시작
+  addEventListener('pointerdown', () => { unlocked = true; updateBgm(); }, { passive: true });
+  setInterval(updateBgm, 400);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) bgm.pause(); else updateBgm(); });
   VB.applyOptions && VB.applyOptions();
   go('home');
 })();
