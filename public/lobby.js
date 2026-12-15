@@ -322,47 +322,35 @@
   window.LOBBY.refresh = () => { const on = document.querySelector('.lb-page.on'); go(on ? on.id.slice(3) : 'home'); };
   addEventListener('resize', () => setTimeout(window.LOBBY.refresh, 60));
   // ---------- 메뉴 배경음악(경기 중에는 끔) ----------
-  // 서버에 bgm.mp3가 있으면 그걸, 없으면 Suno 공개 주소에서 바로 재생
-  const bgm = document.createElement('audio');
-  bgm.loop = true; bgm.preload = 'auto';
-  // 아이폰·아이패드 사파리는 audio.volume을 무시함 → 웹 오디오(GainNode)로 크기 조절(첫 터치 뒤 연결)
-  let bgmGain = null;
+  // <audio> 태그를 쓰면 아이폰·아이패드 잠금화면에 「배구 온라인」 재생기가 뜸 → 웹 오디오(버퍼)로만 재생해서 재생기가 안 뜨게
+  let bgmGain = null, bgmAC = null, bgmBuf = null, bgmSrc = null, bgmOn = false;
   const bgmLevel = () => { const v = S.vol || {}; return Math.max(0, Math.min(1, 0.75 * ((v.all ?? 100) / 100) * ((v.bgm ?? 60) / 100))); };
-  const bgmVol = () => { const lv = bgmLevel(); if (bgmGain) { bgmGain.gain.value = lv; bgm.volume = 1; } else bgm.volume = lv; };
-  // 웹 오디오는 실제로 소리가 나는 상태(running)가 확인된 뒤에만 노래를 연결(아이폰에서 연결만 되고 멈춰 있으면 노래가 아예 안 나왔음)
-  let bgmAC = null;
-  function bgmRoute() {
-    try {
-      if (!bgmAC) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; bgmAC = new AC(); }
-      const ac = bgmAC;
-      const hook = () => {
-        if (bgmGain || ac.state !== 'running') return;
-        try { const src = ac.createMediaElementSource(bgm); bgmGain = ac.createGain(); src.connect(bgmGain); bgmGain.connect(ac.destination); bgmVol(); } catch (e) { bgmGain = null; }
-      };
-      if (ac.state !== 'running') ac.resume().then(hook).catch(() => {}); else hook();
-    } catch (e) {}
+  const bgmVol = () => { if (bgmGain) bgmGain.gain.value = bgmLevel(); };
+  function bgmCtx() {
+    if (bgmAC) return bgmAC;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    bgmAC = new AC(); bgmGain = bgmAC.createGain(); bgmGain.connect(bgmAC.destination); bgmVol();
+    fetch('bgm.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => bgmAC.decodeAudioData(ab, ok, no))).then((buf) => { bgmBuf = buf; updateBgm(); }).catch(() => {});
+    return bgmAC;
   }
-  // 터치·클릭마다: 웹 오디오를 깨우고(멈춰 있으면) 연결 시도
-  for (const ev of ['touchend', 'click', 'pointerup', 'keydown']) addEventListener(ev, bgmRoute, { passive: true, capture: true });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && bgmAC && bgmAC.state !== 'running') bgmAC.resume().catch(() => {}); });
-  bgmVol();
-  for (const src of ['bgm.mp3', 'https://cdn1.suno.ai/7ea8098a-c241-42b9-8f1a-6ac076bf2f2d.mp3']) {
-    const so = document.createElement('source'); so.src = src; so.type = 'audio/mpeg'; bgm.appendChild(so);
+  function bgmStart() { // 버퍼가 준비되면 한 번만 무한 반복으로 시작(멈춤·재개는 컨텍스트 suspend/resume)
+    if (bgmSrc || !bgmBuf || !bgmAC) return;
+    bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; bgmSrc.connect(bgmGain); bgmSrc.start(0);
   }
-  document.body.appendChild(bgm);
-  // 브라우저는 사용자가 화면을 건드리기 전엔 소리 재생을 막을 수 있음: 바로 시도하고, 막히면 첫 터치·클릭·키 입력 때 재생
-  let blocked = false, focused = true;
+  try { if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) {}
+  let focused = true;
   function updateBgm() {
+    const ac = bgmCtx(); if (!ac) return;
     const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
-    if (inMenu && S.sound && !blocked && !document.hidden && focused) {
-      if (bgm.paused) bgm.play().then(() => { tapHint(false); }).catch((e) => { if (e && e.name === 'NotAllowedError') { blocked = true; tapHint(true); } });
-    } else if (!bgm.paused) bgm.pause(); // 앱을 나가면(홈 화면) 멈춤
+    const want = inMenu && S.sound && !document.hidden && focused;
+    if (want) { bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
+    else if (ac.state === 'running') ac.suspend().catch(() => {}); // 경기 중·앱 나가면 멈춤
+    bgmOn = want;
   }
-  function tapHint() {}
-  const unlock = () => { if (!blocked) return; blocked = false; updateBgm(); };
-  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { passive: true, capture: true });
+  // 브라우저가 첫 터치 전엔 소리를 막을 수 있음: 바로 시도하고, 막혀 있으면 터치·클릭·키 입력 때마다 다시 깨움
+  for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { if (bgmAC && bgmOn && bgmAC.state !== 'running') bgmAC.resume().catch(() => {}); updateBgm(); }, { passive: true, capture: true });
   setInterval(updateBgm, 400);
-  const off = () => { focused = false; bgm.pause(); VB.suspendAudio && VB.suspendAudio(true); };
+  const off = () => { focused = false; if (bgmAC && bgmAC.state === 'running') bgmAC.suspend().catch(() => {}); VB.suspendAudio && VB.suspendAudio(true); };
   const on = () => { focused = true; VB.suspendAudio && VB.suspendAudio(false); updateBgm(); };
   document.addEventListener('visibilitychange', () => (document.hidden ? off() : on()));
   addEventListener('pagehide', off); addEventListener('blur', off); addEventListener('focus', on); addEventListener('pageshow', on);

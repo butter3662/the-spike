@@ -56,6 +56,17 @@
   }
   addEventListener('resize', resize);
   if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+  // 앱을 닫았다 다시 열거나 화면을 돌리면 iOS가 잠깐 옛 화면 크기를 알려줘서(그때 맞춰 그리면 화면이 크게 확대돼 잘림)
+  // 몇 번 다시 재고, 0.5초마다 화면 크기가 바뀌었는지 확인해서 다시 맞춤
+  const reSize = () => { for (const t of [60, 250, 600, 1200, 2000]) setTimeout(resize, t); };
+  for (const ev of ['orientationchange', 'pageshow', 'focus']) addEventListener(ev, reSize);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reSize(); });
+  let sizeKey = '';
+  setInterval(() => {
+    const vv = window.visualViewport, ap = document.getElementById('app');
+    const k = [innerWidth, innerHeight, vv ? Math.round(vv.width) : 0, vv ? Math.round(vv.height) : 0, document.documentElement.clientHeight, screen.width, screen.height, ap && !rotated ? ap.clientWidth + 'x' + ap.clientHeight : ''].join(',');
+    if (k !== sizeKey) { if (sizeKey) resize(); sizeKey = k; }
+  }, 500);
 
   let mySide = -1, zoomK = 1, tilt = 0;
   const mir = () => (mySide === 1 ? -1 : 1);
@@ -1168,7 +1179,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
