@@ -1167,8 +1167,13 @@
     const el = $(elId);
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); press(b); if (b === 'r') setHeld('rhBtn', 1); if (b === 'j') setHeld('jhBtn', 1); });
     const up = () => { el.classList.remove('on'); if (b === 'r') setHeld('rhBtn', 0); if (b === 'j') setHeld('jhBtn', 0); };
-    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   }
+  // 안전장치: 손을 떼면(어디서든) 버튼 누름 상태를 풀어 줌(버튼이 바뀌거나 숨겨져도 계속 눌린 걸로 남던 문제)
+  const btnPtr = new Set();
+  for (const id of ['bSlide', 'bRecv', 'bJump']) { const el = $(id); el.addEventListener('pointerdown', (e) => btnPtr.add(e.pointerId)); }
+  const relAll = (e) => { if (!btnPtr.delete(e.pointerId)) return; if (keys.rhBtn) setHeld('rhBtn', 0); if (keys.jhBtn) setHeld('jhBtn', 0); for (const id of ['bSlide', 'bRecv', 'bJump']) $(id).classList.remove('on'); };
+  addEventListener('pointerup', relAll, true); addEventListener('pointercancel', relAll, true);
   // 게임 나가기
   // 일시정지: 버튼을 누르면 경기가 멈추고 재개 / 메뉴로 돌아가기 (온라인은 상대가 있어 멈출 수 없음)
   let paused = false;
@@ -1220,7 +1225,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1580,6 +1585,7 @@
     const quickWin = v.st === 'rally' && v.ls === mySide && v.tc[k] === 1 && v.sf && v.sf[k] < 0 && p[2] === 'run';
     // 원작처럼 상황마다 버튼이 바뀜: 서브 직전엔 서브 종류 3개, 공중에선 페인트·스파이크 2개
     if (serving && v.sst === 0 && !(v.svn >= 0)) { setBtn('bSlide', '기본 서브'); setBtn('bRecv', '스파이크 서브'); setBtn('bJump', '플로터 서브'); return; }
+    if (serving && v.sst === 0 && v.svn === 2) { setBtn('bSlide', '기본 서브', false); setBtn('bRecv', '스파이크 서브'); setBtn('bJump', '플로터 서브', false); return; } // 토스 충전 중: 누르고 있는 버튼은 그대로 둠
     if (serving) {
       const sv = v.svn >= 0 ? v.svn : 2;
       setBtn('bSlide', '슬라이드', false); setBtn('bRecv', '리시브', false);
