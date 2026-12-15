@@ -502,7 +502,7 @@
   function jump(p, scale, keep) {
     p.thunderFull = false;
     p.jTop = null;
-    p.thChg = !!p.thunderNext; // 번개 게이지를 모아서 뛴 점프인지(라이토 공 속도)
+    p.thClose = p.thunderNext ? (p.thunderNext === true || p.thunderNext.full ? 1 : p.thunderNext.close || 0) : 0; // 번개 구간에 얼마나 가깝게 뛰었나(0~1, 라이토 공 속도)
     if (p.thunderNext) { // 번개 점프: 게이지 위치에 따른 손끝 높이(2.4~4.3 m), 구역 안이면 4.3 m + 번개
       const tn = p.thunderNext; p.thunderNext = null;
       const full = tn === true || tn.full, top = tn === true ? TH_TOP : tn.top;
@@ -627,7 +627,8 @@
     if (inp.jh) { p.jc = Math.min(1, p.jc + dt / 0.7); return Object.assign({}, inp, { jp: 0 }); }
     p.jChg = false;
     const full = Math.abs(p.jc - p.jz) <= TH_W / 2;
-    p.thunderNext = { top: thunderTop(p.jc, p.jz), full };
+    const edge = Math.max(0, Math.abs(p.jc - p.jz) - TH_W / 2); // 번개 구간 가장자리까지 거리(게이지 0~1)
+    p.thunderNext = { top: thunderTop(p.jc, p.jz), full, close: Math.pow(clamp(1 - edge / 0.25, 0, 1), 2) };
     return Object.assign({}, inp, { jp: 1 });
   }
   // 서브 종류: 사람이 조작하면 서브 직전에 버튼으로 고름(g.svNow), 아니면 경기 전 설정
@@ -1146,9 +1147,9 @@
   // 비스트: 게이지 0이면 최대 시속 130 km, 가득이면 등급 최대(S+ 200 km)까지
   const beastKmh = (R, bc) => 130 + (R.maxKmh - 130) * clamp(bc, 0, 1);
   // 라이토: 이번 점프 손끝 높이가 번개 점프(4.3 m)에 가까울수록 빠르게 — 2.4 m면 최대 시속 140, 4.3 m면 등급 최대(200)
-  // 라이토: 게이지를 모아 뛴 점프는 번개 구역에 가까울수록(타점이 높을수록) 120→최고 속도(200), 모으지 않은 보통 점프는 퍼펙트 120 km/h(등급별로 낮아짐)
+  // 라이토: 번개 구간에 가깝게 뛸수록 120→최고 속도(200). 구간 가장자리에서 게이지 0.25 이상 떨어지면 120(가까울수록 급하게 빨라짐), 모으지 않은 보통 점프는 퍼펙트 120 km/h(등급별로 낮아짐)
   const TH_PLAIN = { PERFECT: 120, GREAT: 112, GOOD: 98, BAD: 72 };
-  const thunderKmh = (R, p, gq) => (!p.thChg ? TH_PLAIN[gq || 'PERFECT'] : 120 + (R.maxKmh - 120) * clamp(((p.jTop || R.reach + R.jump) - TH_BOT) / (TH_TOP - TH_BOT), 0, 1));
+  const thunderKmh = (R, p, gq) => (p.thClose > 0 ? 120 + (R.maxKmh - 120) * p.thClose : TH_PLAIN[gq || 'PERFECT']);
   const TH_SERVE = { PERFECT: 190, GREAT: 176, GOOD: 155, BAD: 100 }; // 라이토 스파이크 서브
   // 빈 곳 찾기: 상대 코트(네트에서 lo~hi m)에서 상대 선수들(블로킹·공중 제외)과 가장 먼 곳
   function gapDepth(g, oppSide, lo, hi) {
