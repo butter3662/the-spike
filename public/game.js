@@ -511,8 +511,8 @@
         if (inp.jp) {
           jump(p, 1);
           p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && Math.random() < 0.3; p.bc = 0; p.bChg = false;
-          // 토스 받은 공격수: 점프 정점에서 타점에 닿도록 보정
-          if (g.setFor[k] === p.role && g.ball.lastSide === p.side) {
+          // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
+          if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
             const ax = attackX(g, p), tUp = jumpV(R.jump) / C.G;
             if (ax.t > 0) p.vx = clamp((ax.x - p.x) / Math.max(0.25, Math.min(ax.t, tUp)), -4, 4);
           }
@@ -1294,7 +1294,7 @@
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
           const late = (((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1) * (p.R0.T.solid ? 0.4 : 1); // 공마다 타이밍 편차(솔리드 블로킹: 작게)
-          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < 0.38 && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < 0.6 && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }
         return inp;
       }
