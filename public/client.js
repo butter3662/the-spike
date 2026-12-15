@@ -309,8 +309,8 @@
     const q = (h, z) => [NX(z), NY(h, z)];
     // 그물 면
     poly([q(C.NET_H, z0), q(C.NET_H, z1), q(C.NET_LOW, z1), q(C.NET_LOW, z0)], 'rgba(14,16,30,.32)'); // 앞·뒤 반쪽 같은 진하기
-    ctx.strokeStyle = 'rgba(10,10,20,.6)'; ctx.lineWidth = 1;
-    for (let i = 0; i <= 20; i++) { const z = lerp(z0, z1, i / 20), A = q(C.NET_H, z), B = q(C.NET_LOW, z); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(10,10,20,.6)'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; // 둥근 끝이면 두 반쪽이 만나는 곳에서 겹쳐 까만 줄이 생겼음
+    for (let i = front ? 1 : 0; i <= 20; i++) { const z = lerp(z0, z1, i / 20), A = q(C.NET_H, z), B = q(C.NET_LOW, z); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); } // 가운데(z=0) 세로줄은 한 번만
     for (let h = C.NET_LOW; h <= C.NET_H + 1e-6; h += 0.1) { const A = q(h, z0), B = q(h, z1); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
     // 위 흰 테이프·아래 줄
     const tA = q(C.NET_H, z0), tB = q(C.NET_H, z1), bA = q(C.NET_LOW, z0), bB = q(C.NET_LOW, z1);
@@ -1226,7 +1226,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
