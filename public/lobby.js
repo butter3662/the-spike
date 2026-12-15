@@ -547,9 +547,44 @@
   }
   window.cloudSave = cloudSave;
   const acMsg = (m) => { $('acStat').innerHTML = m; };
+  // ---- 계정 전환: 이 기기에서 로그인했던 계정들의 세션을 기억해 두고 눌러서 바꿈 ----
+  const ACK = 'spike-accts';
+  const accts = () => { const a = readLocal(ACK); return Array.isArray(a) ? a.filter((x) => x && x.id && x.rt) : []; };
+  const setAccts = (a) => { try { localStorage.setItem(ACK, JSON.stringify(a)); } catch (e) {} };
+  function rememberSes(ses) { // 토큰이 갱신될 때마다 최신으로(옛 토큰은 못 씀)
+    if (!ses || !ses.user) return;
+    const a = accts().filter((x) => x.id !== ses.user.id);
+    a.unshift({ id: ses.user.id, email: ses.user.email, rt: ses.refresh_token, at: ses.access_token }); setAccts(a.slice(0, 8));
+  }
+  const forget = (id) => setAccts(accts().filter((x) => x.id !== id));
+  let adding = false;
+  async function flushSave() { // 바꾸기 전에 지금 계정 기록을 서버에 확실히 올림
+    clearTimeout(cloudT);
+    if (sb && user && !syncing) { try { await sb.from('spike_saves').upsert({ user_id: user.id, data: S, updated_at: new Date().toISOString() }); } catch (e) {} }
+  }
+  function renderAccts() {
+    const a = accts();
+    $('acList').innerHTML = a.length ? '<div class="ac-lab">이 기기에 저장된 계정 (누르면 전환)</div>' + a.map((x) => `<div class="ac-row ${user && user.id === x.id ? 'cur' : ''}" data-id="${x.id}"><span class="ac-e">${String(x.email || '').replace(/[<>&"]/g, '')}</span><button class="ac-x" data-x="${x.id}">지우기</button></div>`).join('') : '';
+  }
+  async function switchTo(id) {
+    if (user && user.id === id) return;
+    const t = accts().find((x) => x.id === id); if (!t) return;
+    acMsg('계정 전환 중…'); await flushSave();
+    const { error } = await sb.auth.setSession({ access_token: t.at, refresh_token: t.rt });
+    if (error) { forget(id); renderAccts(); acMsg('이 계정은 로그인이 만료됐습니다. 다시 로그인해 주세요'); $('acEmail').value = t.email || ''; adding = true; renderAcct(); }
+  }
+  $('acList').addEventListener('click', (e) => {
+    const x = e.target.closest('.ac-x');
+    if (x) { const id = x.dataset.x; if (user && user.id === id) { $('acOut').click(); return; } forget(id); renderAccts(); return; }
+    const r = e.target.closest('.ac-row'); if (r) switchTo(r.dataset.id);
+  });
+  $('acAdd').addEventListener('click', () => { adding = true; $('acEmail').value = ''; $('acPw').value = ''; renderAcct(); acMsg('추가할 계정으로 로그인하세요'); });
+  $('acCancel').addEventListener('click', () => { adding = false; renderAcct(); });
   function renderAcct() {
-    $('acForm').style.display = user ? 'none' : ''; $('acIn').style.display = user ? '' : 'none';
-    if (user) acMsg(`${user.email}${tester ? '<span class="tester-tag">테스트 계정 · 재화 무한</span>' : ''}`);
+    renderAccts();
+    $('acForm').style.display = user && !adding ? 'none' : ''; $('acIn').style.display = user && !adding ? '' : 'none';
+    $('acCancel').style.display = user && adding ? '' : 'none';
+    if (user && !adding) acMsg(`${user.email}${tester ? '<span class="tester-tag">테스트 계정 · 재화 무한</span>' : ''}`);
     renderTop(); if ($('pg-char').classList.contains('on')) renderChar();
   }
   const readLocal = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -580,10 +615,14 @@
   }
   if (sb) {
     sb.auth.getSession().then(({ data }) => onUser(data.session ? data.session.user : null));
-    sb.auth.onAuthStateChange((ev, ses) => { if (ev === 'SIGNED_IN' && (!user || user.id !== ses.user.id)) onUser(ses.user); if (ev === 'SIGNED_OUT') onUser(null); });
+    sb.auth.onAuthStateChange((ev, ses) => {
+      if (ses) rememberSes(ses);
+      if (ev === 'SIGNED_IN' && (!user || user.id !== ses.user.id)) { adding = false; onUser(ses.user); }
+      if (ev === 'SIGNED_OUT') onUser(null);
+    });
   } else acMsg('계정 서버에 연결할 수 없습니다');
   $('acLogin').addEventListener('click', async () => {
-    if (!sb) return; acMsg('로그인 중…');
+    if (!sb) return; acMsg('로그인 중…'); await flushSave(); // 계정 추가 시 지금 계정 기록 먼저 저장
     const { error } = await sb.auth.signInWithPassword({ email: $('acEmail').value.trim(), password: $('acPw').value });
     if (error) acMsg('로그인 실패: ' + (error.message === 'Invalid login credentials' ? '이메일 또는 비밀번호가 틀립니다' : error.message)); else $('acPw').value = '';
   });
@@ -592,6 +631,7 @@
     const { data, error } = await sb.auth.signUp({ email: $('acEmail').value.trim(), password: $('acPw').value });
     acMsg(error ? '가입 실패: ' + error.message : data.session ? '가입 완료' : '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요');
   });
-  $('acOut').addEventListener('click', async () => { await sb.auth.signOut(); });
+  // 로그아웃: 이 기기에서만(scope local) — 다른 기기·저장된 다른 계정 세션은 그대로
+  $('acOut').addEventListener('click', async () => { if (!user) return; const id = user.id; await flushSave(); forget(id); await sb.auth.signOut({ scope: 'local' }); renderAccts(); });
   $('acSync').addEventListener('click', () => cloudSave(true));
 })();
