@@ -388,7 +388,8 @@
     const late = (q) => Math.abs(q.x - lx) > q.R.speed * tt + 2.5;
     const anyOther = [0, 1].some((r) => free(P(g, side, r)) && !late(P(g, side, r)));
     // 세터는 첫 터치를 웬만하면 양보(토스해야 하니까). 단 다른 사람이 제때 못 가면 세터가 받음
-    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? 2.8 : 0) : 99; };
+    const hq = g.human[k] === 1 ? P(g, side, 1) : null, mbBlock = hq && (hq.state === 'blockCharge' || (hq.state === 'air' && hq.blocking));
+    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? 2.8 : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
     let best = g.ctrl[k];
     for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
     g.ctrl[k] = best;
@@ -486,7 +487,7 @@
     inp = thunderCharge(g, p, inp, dt);
     switch (p.state) {
       case 'run': {
-        if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0) {
+        if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0 && g.human[k] !== p.role) { // CPU만 자동 접근(사람은 직접)
           steerTo(p, ownClamp(p.side, attackX(g, p).x), dt);
         } else accelTo(p, dir * R.speed, R.acc, dt);
         // 서브 전: 네트 앞에서 블로킹 버튼을 누르고 있으면 미리 차징
@@ -800,10 +801,13 @@
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
       const light = mb.R0.T.lightstep;
-      const mbReady = p.role !== 1 && mb.state === 'run' && Math.abs(mb.x) < (light ? 5 : 3.5);
-      const atk = p.role !== 2 && mbReady && Math.random() < (light ? 0.45 : 0.25) ? 1 : 0; // 세터가 받으면 미들이 토스하므로 윙 공격
+      const humanMB = g.human[k] === 1;
+      const mbReady = p.role !== 1 && (humanMB || (mb.state === 'run' && Math.abs(mb.x) < (light ? 5 : 3.5)));
+      // 사람이 미들이면 미들에게도 토스가 자주 감(50%). 세터가 받았을 때는 사람 미들 대신 윙(CPU)이 토스하고 미들이 공격
+      let atk = p.role !== 2 && mbReady && Math.random() < (humanMB ? 0.5 : light ? 0.45 : 0.25) ? 1 : 0;
+      if (p.role === 2 && humanMB) atk = 1;
       g.attacker[k] = atk; g.ctrl[k] = atk;
-      g.subSetter[k] = p.role === 2 ? 1 : -1;
+      g.subSetter[k] = p.role === 2 ? (humanMB ? 0 : 1) : -1;
       g.setFor[k] = -1;
       if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
     } else {
@@ -1313,7 +1317,7 @@
         return inp;
       }
       // 수비: 뒤로 빠져서 리시브 자세
-      const dx1 = DEF_X[p.role];
+      const dx1 = hr === 1 && humanAtNet && p.role === 0 ? 5.0 : DEF_X[p.role]; // 미들(사람)이 블로킹 중이면 윙은 코트 가운데에서 다 받으러
       if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * dx1 - p.x) > 0.6; if (far && p.state === 'recv') { inp.sp = 0; } moveTo(side * dx1, 0.2); if (!far && Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
