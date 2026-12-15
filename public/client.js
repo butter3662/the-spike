@@ -1225,7 +1225,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1249,7 +1249,7 @@
     const base = V.CHARS.filter((x) => x.grade === 'C');
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], svt: [sv.svt, null] });
+      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -1355,7 +1355,7 @@
   function myMsg(t, extra) {
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
     myRole = sv.main;
-    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, rot: sv.rot, svt: sv.svt, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
+    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, rot: sv.rot, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
   }
   // 경기 전: 조작할 선수·로테이션 고르기(로비가 있으면)
   const pre = (f) => (window.LOBBY && LOBBY.pre ? LOBBY.pre(f) : f());
@@ -1666,8 +1666,7 @@
     const tgt = clamp(focus * mir() * 0.7, -lim, lim);
     camX += (tgt - camX) * (1 - Math.exp(-dt * 2.5));
     // 공이 높이 뜨면(토스·스파이크 서브·높은 공) 카메라가 위로 따라감(원작처럼 관중석이 보임). 바닥은 화면 안에 남게
-    const tY = (v.st === 'rally' || v.st === 'serve') ? clamp((v.b[1] - 3.3) * s * 0.55, 0, H * 0.15) : 0;
-    camYp += (tY - camYp) * (1 - Math.exp(-dt * 3));
+    camYp = 0; // 위아래 카메라 이동 없음(원작처럼 고정)
     shake = Math.max(0, shake - dt * 2.2);
     zoomK += (1 - zoomK) * (1 - Math.exp(-dt * 3)); tilt += (0 - tilt) * (1 - Math.exp(-dt * 3));
     ctx.save();

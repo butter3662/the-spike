@@ -633,6 +633,10 @@
   const svtOf = (g, p) => (g.svNow >= 0 ? g.svNow : g.svt ? g.svt[ti(p.side)][p.role] : 2);
   function serveInput(g, p, inp, dt, dir) {
     const isH = g.human[ti(p.side)] === p.role;
+    if (!isH && !(g.svNow >= 0)) { // CPU: 서브 종류는 알아서(서브 특성 있으면 스파이크, 아니면 포지션별 확률)
+      const T = p.R0.T, r = Math.random();
+      g.svNow = T.thunder || T.beast || T.longtoss ? 2 : p.role === 0 ? (r < 0.7 ? 2 : 1) : p.role === 1 ? (r < 0.4 ? 2 : r < 0.9 ? 1 : 0) : (r < 0.2 ? 2 : r < 0.8 ? 1 : 0);
+    }
     // 사람: 원작처럼 서브 버튼 3개 — 슬라이드 자리 = 기본 서브, 리시브 자리 = 스파이크 서브(누르고 있으면 토스가 높아짐), 점프 자리 = 플로터 서브
     if (isH && g.serveStage === 0 && !(g.svNow >= 0)) {
       if (inp.sp) g.svNow = 0; else if (inp.rp) { g.svNow = 2; p.tossChg = true; p.tc = 0; } else if (inp.jp) g.svNow = 1;
