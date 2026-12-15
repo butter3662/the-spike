@@ -166,6 +166,29 @@
       ], bt: ['power', 'jump'], look: { hair: ['spiky', '#2b1810'], skin: 3, band: '#111114', wrist: '#111114', jersey: '#3a0d14', sleeveless: true } },
   ];
   // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
+  // 생김새 개성: 머리 모양(short 짧은머리·spiky 뻗친·bob 단발·pony 포니테일·long 긴 생머리·twin 양갈래·bun 똥머리·buzz 까까·mohawk 닭벼슬·curly 곱슬·swept 넘긴·side 옆으로 내린 앞머리·messy 부스스·mane 갈기),
+  // bw 체격(어깨·팔다리 굵기), sleeve 팔토시 색, padCol 무릎 보호대 색 — 특히 A급 이상은 한눈에 구별되게
+  const LOOKS = {
+    0: { hair: ['messy', '#b8463a'] }, 1: { hair: ['short', '#2a2230'], bw: 1.05 }, 2: { hair: ['swept', '#3a2a22'] }, 3: { hair: ['spiky', '#1e1a24'], bw: 0.95 },
+    6: { hair: ['spiky', '#f5d04a'], bw: 0.96 },
+    7: { hair: ['buzz', '#121016'], bw: 1.14, padCol: '#d8343a' },
+    8: { hair: ['curly', '#17100c'], bw: 1.1, sleeve: '#2a5bd7' },
+    9: { hair: ['side', '#232a4a'], bw: 0.9 },
+    10: { hair: ['swept', '#e0b050'], sleeve: '#f4f4f8' },
+    11: { hair: ['messy', '#0e0e12'], bw: 1.06 },
+    12: { hair: ['mohawk', '#0f0c0c'], bw: 1.08 },
+    13: { hair: ['spiky', '#4a2c1c'], sleeve: '#16161c' },
+    14: { hair: ['bun', '#3a2a50'], bw: 0.93 },
+    15: { hair: ['buzz', '#121010'], bw: 1.04, padCol: '#f4f4f8' },
+    16: { hair: ['curly', '#8a5a32'], bw: 1.16 },
+    17: { hair: ['twin', '#1c1c28'], bw: 0.88 },
+    18: { hair: ['long', '#151218'], bw: 0.9 },
+    19: { hair: ['swept', '#2a1a12'], sleeve: '#e0405a' },
+    20: { hair: ['short', '#141010'] }, 21: { hair: ['side', '#20181a'], bw: 1.05 }, 22: { hair: ['bun', '#2c2433'], bw: 1.02 },
+    23: { hair: ['bob', '#100c0c'], bw: 0.9 }, 24: { hair: ['short', '#b57a3a'] },
+    25: { hair: ['mane', '#2b1810'], bw: 1.12, padCol: '#5a0f18' },
+  };
+  for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
   for (const ch of CHARS) { ch.traits = ch.traits || (ch.trait ? [ch.trait] : []); ch.trait = ch.traits[0] || null; ch.active = ch.traits.find((x) => x.active) || null; }
   // 등급별 공 최대 속도(km/h): C- ~ S+
   const GRADES = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'];

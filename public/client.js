@@ -543,11 +543,13 @@
     const skin = SKIN[ch ? ch.look.skin : 0];
     const jersey = ch && ch.look.jersey ? ch.look.jersey : role === 2 ? T.setter : T.main;
     return { band: ch && ch.look.band, wrist: ch && ch.look.wrist, jersey, sleeveless: !!(ch && ch.look.sleeveless), shorts: T.shorts, skin, sock: '#f7f7fa', sockB: '#d9dae2',
-      shoe: team ? '#2b2b33' : '#f4f4f8', shoeAcc: team ? '#e0405a' : '#e85aa8', trim: role === 2 ? '#ffffff' : T.trim, pad: '#1c1c22',
+      shoe: team ? '#2b2b33' : '#f4f4f8', shoeAcc: team ? '#e0405a' : '#e85aa8', trim: role === 2 ? '#ffffff' : T.trim, pad: ch && ch.look.padCol || '#1c1c22',
+      bw: ch && ch.look.bw || 1, armSleeve: ch && ch.look.sleeve, hs: ch ? clamp(ch.cm / 185, 0.9, 1.1) : 1,
       eye: ch && ch.look.eye || ['#3a2a22', '#2a3a6a', '#2e5a3a', '#5a2a4a'][(cidOverride != null ? cidOverride : role + team * 3) % 4], hair: ch ? ch.look.hair : HAIR[team * 3 + role] };
   }
   // 몸 전체 그리기(경기 화면·메뉴 초상화 공용). J: 관절(미터, 발 기준), (fx,fy): 발 위치, m: 1m 당 픽셀, f: 바라보는 방향
-  function drawFigure(J, fx, fy, m, f, look, idx, now) {
+  function drawFigure(J, fx, fy, m0, f, look, idx, now) {
+    const m = m0 * (look.hs || 1), bw = look.bw || 1; // 키(cm)만큼 크게·작게, 체격만큼 굵게
     const Q = (p) => [fx + p[0] * f * m, fy - p[1] * m];
     const { jersey, shorts, skin, sock, sockB, shoe } = look, skinB = shade(skin, 0.88);
     const hip = Q(J.hip), shd = Q(J.sh), hd = Q(J.hd);
@@ -560,8 +562,8 @@
     const eF = Q(aeF), hF = Q(ahF), eB = Q(aeB), hB = Q(ahB);
     // 다리: 엉덩이~무릎~발목(발목은 발 위로 살짝). 허벅지 굵게 → 무릎 가늘게 → 종아리 살짝 → 발목 가늘게
     const ankle = (kn, ft) => [ft[0] + (kn[0] - ft[0]) * 0.08, ft[1] + (kn[1] - ft[1]) * 0.08];
-    const legW = lerpW([[0, 0.1 * m], [0.22, 0.092 * m], [0.5, 0.058 * m], [0.66, 0.064 * m], [1, 0.036 * m]]); // 졸라맨처럼 가늘지 않게
-    const armW = lerpW([[0, 0.066 * m], [0.25, 0.058 * m], [0.5, 0.044 * m], [0.62, 0.046 * m], [0.9, 0.033 * m], [1, 0.04 * m]]); // 끝은 손(살짝 넓게)
+    const wm = m * bw, legW = lerpW([[0, 0.1 * wm], [0.22, 0.092 * wm], [0.5, 0.058 * wm], [0.66, 0.064 * wm], [1, 0.036 * m]]); // 졸라맨처럼 가늘지 않게
+    const armW = lerpW([[0, 0.066 * wm], [0.25, 0.058 * wm], [0.5, 0.044 * wm], [0.62, 0.046 * wm], [0.9, 0.033 * m], [1, 0.04 * m]]); // 끝은 손(살짝 넓게)
     const legT = (hp, kn, ft) => tube(hp, kn, ankle(kn, ft), legW);
     const armT = (s0, el, hn) => tube(s0, el, hn, armW);
     const foot = (kn, ft, col) => ({ col, path: () => {
@@ -589,12 +591,13 @@
         { col: sk, path: () => tubePath(A) },
         ...(look.sleeveless ? [] : [{ col: sleeve, noLine: true, path: () => tubePath(A, 0, 0.25, 0.012 * m, true, false) },
           { col: look.trim, noLine: true, path: () => tubePath(A, 0.21, 0.25, 0.013 * m, true, true) }]), // 짧은 소매 + 소매 끝 줄
+        ...(look.armSleeve ? [{ col: look.armSleeve, noLine: true, path: () => tubePath(A, 0.42, 0.86, 0.004 * m, true, true) }] : []), // 팔토시
       ];
     };
     // 몸통: 골반~허리~가슴~어깨를 매끈한 하나의 모양으로
     const dx = shd[0] - hip[0], dy = shd[1] - hip[1], TL = Math.hypot(dx, dy) || 1;
     const nx = -dy / TL * f, ny = dx / TL * f; // 앞쪽 법선
-    const TP = (t, w) => [hip[0] + dx * t + nx * w * m, hip[1] + dy * t + ny * w * m];
+    const TP = (t, w) => [hip[0] + dx * t + nx * w * wm, hip[1] + dy * t + ny * w * wm];
     const torsoPath = () => {
       const pf = [TP(-0.04, 0.125), TP(0.3, 0.11), TP(0.62, 0.135), TP(0.86, 0.125), TP(1.0, 0.08)];
       const pb = [TP(1.02, -0.1), TP(0.8, -0.13), TP(0.45, -0.115), TP(0.1, -0.135), TP(-0.06, -0.125)];
@@ -665,6 +668,26 @@
         ctx.moveTo(cxh - f * r * 1.05, cyh - r * 0.2);
         ctx.quadraticCurveTo(cxh - f * r * 1.15, cyh + r * 1.05, cxh - f * r * 0.1, cyh + r * 1.0);
         ctx.lineTo(cxh + f * r * 0.1, cyh + r * 0.3); ctx.closePath();
+      } else if (style === 'long' || style === 'mane') { // 어깨까지 내려오는 긴 머리(갈기는 끝이 뾰족뾰족)
+        const sw = Math.sin(now / 200 + idx) * 0.06;
+        ctx.moveTo(cxh + f * r * 0.2, cyh - r * 0.9);
+        ctx.quadraticCurveTo(cxh - f * r * (1.35 + sw), cyh - r * 0.9, cxh - f * r * (1.25 + sw), cyh + r * 2.3);
+        if (style === 'mane') for (let i = 0; i < 4; i++) { ctx.lineTo(cxh - f * r * (1.0 - i * 0.22), cyh + r * (1.75 + (i % 2) * 0.55)); }
+        else ctx.quadraticCurveTo(cxh - f * r * 0.6, cyh + r * 2.4, cxh - f * r * 0.25, cyh + r * 1.9);
+        ctx.lineTo(cxh - f * r * 0.1, cyh + r * 0.3); ctx.closePath();
+      } else if (style === 'twin') { // 양갈래: 뒤쪽 아래로 두 가닥
+        const sw = Math.sin(now / 160 + idx) * 0.08;
+        for (const [ox, oy] of [[0.55, 0.1], [0.2, 0.25]]) {
+          ctx.moveTo(cxh - f * r * ox, cyh + r * oy - r * 0.3);
+          ctx.quadraticCurveTo(cxh - f * r * (ox + 0.95 + sw), cyh + r * (oy + 0.4), cxh - f * r * (ox + 0.6 + sw), cyh + r * (oy + 1.6));
+          ctx.quadraticCurveTo(cxh - f * r * (ox + 0.35), cyh + r * (oy + 0.7), cxh - f * r * (ox - 0.05), cyh + r * (oy + 0.15)); ctx.closePath();
+        }
+      } else if (style === 'bun') { // 뒤통수 위 똥머리
+        ctx.moveTo(cxh - f * r * 0.55 + r * 0.45, cyh - r * 1.05); ctx.arc(cxh - f * r * 0.55, cyh - r * 1.05, r * 0.45, 0, TAU);
+      } else if (style === 'curly') { // 곱슬: 머리 둘레가 동글동글 부풀어 있음
+        for (const [ax, ay, rr] of [[-0.9, -0.55, 0.5], [-0.45, -1.05, 0.52], [0.15, -1.15, 0.5], [0.7, -0.9, 0.42], [-1.05, 0.05, 0.42]]) {
+          ctx.moveTo(cxh + f * r * ax + r * rr, cyh + r * ay); ctx.arc(cxh + f * r * ax, cyh + r * ay, r * rr, 0, TAU);
+        }
       } else {
         ctx.moveTo(cxh, cyh);
       }
@@ -678,6 +701,19 @@
       ctx.closePath();
     };
     const hair = () => {
+      if (style === 'buzz' || style === 'mohawk') { // 아주 짧은 머리: 머리통에 붙은 얇은 덮개(옆은 낮게)
+        ctx.moveTo(cxh - f * r * 0.9, cyh + r * 0.2);
+        ctx.quadraticCurveTo(cxh - f * r * 1.02, cyh - r * 1.06, cxh + f * r * 0.1, cyh - r * 1.06);
+        ctx.quadraticCurveTo(cxh + f * r * 0.92, cyh - r * 1.0, cxh + f * r * 0.92, cyh - r * 0.35);
+        ctx.quadraticCurveTo(cxh + f * r * 0.4, cyh - r * 0.62, cxh - f * r * 0.35, cyh - r * 0.3);
+        ctx.quadraticCurveTo(cxh - f * r * 0.55, cyh - r * 0.05, cxh - f * r * 0.6, cyh + r * 0.25); ctx.closePath();
+        if (style === 'mohawk') { // 가운데만 높게 솟은 닭벼슬
+          ctx.moveTo(cxh + f * r * 0.75, cyh - r * 0.95);
+          for (let i = 0; i <= 5; i++) { const u = i / 5; ctx.lineTo(cxh + f * r * (0.75 - u * 1.75) + f * r * 0.1, cyh - r * (1.55 + (i % 2) * 0.2 - u * 0.2)); }
+          ctx.lineTo(cxh - f * r * 1.0, cyh - r * 0.6); ctx.quadraticCurveTo(cxh, cyh - r * 1.25, cxh + f * r * 0.75, cyh - r * 0.95); ctx.closePath();
+        }
+        return;
+      }
       // 위·뒤 머리 덩어리 + 앞머리(이마를 덮는 갈래)
       ctx.moveTo(cxh - f * r * 0.98, cyh + r * 0.55);
       ctx.quadraticCurveTo(cxh - f * r * 1.22, cyh - r * 1.15, cxh + f * r * 0.1, cyh - r * 1.18);
@@ -687,13 +723,24 @@
       ctx.quadraticCurveTo(cxh + f * r * 0.05, cyh - r * 0.5, cxh - f * r * 0.2, cyh - r * 0.25);
       ctx.quadraticCurveTo(cxh - f * r * 0.42, cyh + r * 0.05, cxh - f * r * 0.5, cyh + r * 0.6);
       ctx.closePath();
-      // 앞머리: 이마로 내려오는 뾰족한 갈래 3개 + 귀 앞 옆머리
-      for (const [x0, x1, x2, yb] of [[0.95, 0.78, 0.6, 0.12], [0.62, 0.48, 0.3, 0.05], [0.32, 0.16, 0.0, -0.02]]) {
-        ctx.moveTo(cxh + f * r * x0, cyh - r * 0.55); ctx.quadraticCurveTo(cxh + f * r * (x1 + 0.08), cyh - r * 0.2, cxh + f * r * x1, cyh + r * yb);
-        ctx.quadraticCurveTo(cxh + f * r * (x1 - 0.02), cyh - r * 0.25, cxh + f * r * x2, cyh - r * 0.6); ctx.closePath();
+      if (style === 'swept') { // 앞머리 없이 뒤로 넘긴 머리: 뒤쪽으로 뻗은 끝
+        ctx.moveTo(cxh - f * r * 0.6, cyh - r * 1.0); ctx.quadraticCurveTo(cxh - f * r * 1.5, cyh - r * 1.0, cxh - f * r * 1.55, cyh - r * 0.35);
+        ctx.quadraticCurveTo(cxh - f * r * 1.1, cyh - r * 0.6, cxh - f * r * 0.9, cyh - r * 0.3); ctx.closePath();
+      } else if (style === 'side') { // 한쪽으로 길게 내린 앞머리(눈 쪽을 덮음)
+        ctx.moveTo(cxh - f * r * 0.1, cyh - r * 1.0); ctx.quadraticCurveTo(cxh + f * r * 1.2, cyh - r * 0.9, cxh + f * r * 0.98, cyh + r * 0.55);
+        ctx.quadraticCurveTo(cxh + f * r * 0.7, cyh - r * 0.05, cxh + f * r * 0.1, cyh - r * 0.45); ctx.closePath();
+      } else {
+        // 앞머리: 이마로 내려오는 뾰족한 갈래 3개(머리 덩어리에 붙어 있음)
+        for (const [x0, x1, x2, yb] of [[0.95, 0.78, 0.6, 0.12], [0.62, 0.48, 0.3, 0.05], [0.32, 0.16, 0.0, -0.02]]) {
+          ctx.moveTo(cxh + f * r * x0, cyh - r * 0.7); ctx.quadraticCurveTo(cxh + f * r * (x1 + 0.08), cyh - r * 0.2, cxh + f * r * x1, cyh + r * yb);
+          ctx.quadraticCurveTo(cxh + f * r * (x1 - 0.02), cyh - r * 0.25, cxh + f * r * x2, cyh - r * 0.75); ctx.closePath();
+        }
       }
-      ctx.moveTo(cxh - f * r * 0.05, cyh - r * 0.3); ctx.quadraticCurveTo(cxh + f * r * 0.12, cyh + r * 0.3, cxh + f * r * 0.02, cyh + r * 0.8);
-      ctx.quadraticCurveTo(cxh - f * r * 0.12, cyh + r * 0.35, cxh - f * r * 0.3, cyh - r * 0.2); ctx.closePath();
+      if (style === 'messy' || style === 'mane') { // 사방으로 뻗친 부스스한 끝
+        for (const [ax, ay, bx2, by2, cx2, cy2] of [[-0.95, -0.7, -1.55, -0.95, -1.0, -0.2], [-0.3, -1.1, -0.55, -1.7, 0.05, -1.15], [0.4, -1.12, 0.6, -1.65, 0.8, -0.95], [0.95, -0.6, 1.4, -0.7, 1.0, -0.2]]) {
+          ctx.moveTo(cxh + f * r * ax, cyh + r * ay); ctx.lineTo(cxh + f * r * bx2, cyh + r * by2); ctx.lineTo(cxh + f * r * cx2, cyh + r * cy2); ctx.closePath();
+        }
+      }
       if (style === 'spiky') {
         ctx.moveTo(cxh - f * r * 0.7, cyh - r * 0.85); ctx.lineTo(cxh - f * r * 1.45, cyh - r * 1.15); ctx.lineTo(cxh - f * r * 1.0, cyh - r * 0.35); ctx.closePath();
         ctx.moveTo(cxh - f * r * 0.1, cyh - r * 1.1); ctx.lineTo(cxh - f * r * 0.55, cyh - r * 1.6); ctx.lineTo(cxh - f * r * 0.62, cyh - r * 0.95); ctx.closePath();
@@ -1119,7 +1166,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1272,7 +1319,7 @@
       const keep = ctx, keepLW = LW; ctx = c2;
       try {
         const J = JSON.parse(JSON.stringify(POSE[o.pose || 'ready']));
-        const look = lookOf(null, o.team || 0, ch.role, cid);
+        const look = lookOf(null, o.team || 0, ch.role, cid); if (o.bust) look.hs = 1; // 상반신 그림은 키와 상관없이 같은 크기(머리 잘림 방지)
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
         else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
