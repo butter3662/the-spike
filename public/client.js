@@ -1179,12 +1179,22 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
   let cpuOpts = null; // 리그 경기면 상대·실력 정보
+  // 경기 기록 올리기(CPU 경기: 끝날 때·나갈 때·다시 시작할 때·앱을 내릴 때). 길어진 만큼만 다시 보냄
+  function sendLog(why) {
+    const g = game;
+    if (!g || mode !== 'cpu' || !g.log || g.log.length <= (g.logSentN || 0) || !window.LOBBY || !LOBBY.sendLog) return;
+    g.logSentN = g.log.length;
+    LOBBY.sendLog({ ver: VER, mode: cpuOpts ? 'league' : 'cpu', info: Object.assign(V.logInfo(g), { why, league: cpuOpts ? { L: cpuOpts.L, m: cpuOpts.m, name: cpuOpts.name } : null, ua: navigator.userAgent.slice(0, 160) }), log: g.log });
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sendLog('hidden'); });
+  addEventListener('pagehide', () => sendLog('pagehide'));
   function startCpu(o) {
+    sendLog('restart');
     mySide = -1; audio();
     cpuOpts = o && o.opp ? o : null;
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
@@ -1289,6 +1299,7 @@
     if (str !== lastSent) { fastSend(str); lastSent = str; }
   }
   function toMenu() {
+    sendLog('menu');
     mode = 'menu'; snapBuf = []; closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
     mySide = -1;
     $('menu').style.display = 'block'; $('over').style.display = 'none';
@@ -1665,6 +1676,7 @@
     $('quit').style.display = mode === 'menu' ? 'none' : 'block';
     if (mode !== 'menu') updateButtons(v);
     if (v.st === 'over' && $('over').style.display === 'none' && mode !== 'menu') {
+      sendLog('over');
       const won = v.w === mySide, L = mySide === 1 ? 1 : 0;
       $('overTitle').textContent = won ? '승리!' : '패배';
       const extra = window.LOBBY ? LOBBY.onMatchEnd(won, mode === 'online', [v.sc[L], v.sc[1 - L]], mode === 'cpu' ? cpuOpts : null) : '';

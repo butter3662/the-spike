@@ -77,7 +77,19 @@ async function setupRtc(ws, sdp) {
 }
 function closeRtc(ws) { if (ws.pc) { try { ws.pc.close(); } catch (e) {} } ws.pc = null; ws.dc = null; }
 
+// 경기 기록(버그 추적용)을 Supabase spike_logs 표에 올림
+const SB_URL = 'https://ictjkqbbcaigdvlysdaw.supabase.co', SB_KEY = 'sb_publishable_C7jZEKJn_nF2Y3Ngq5f80Q_RA5Wrfux';
+const SVER = (() => { try { return require('./package.json').version; } catch (e) { return ''; } })();
+function sendLog(room, why) {
+  const g = room && room.game;
+  if (!g || !g.log || g.log.length <= (g.logSentN || 0) || typeof fetch !== 'function') return;
+  g.logSentN = g.log.length;
+  const body = JSON.stringify({ ver: SVER, mode: 'online', info: Object.assign(V.logInfo(g), { why, code: room.code, humans: room.clients.map((c) => !!c) }), log: g.log });
+  fetch(SB_URL + '/rest/v1/spike_logs', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body })
+    .then((r) => { if (!r.ok) r.text().then((t) => console.log('기록 올리기 실패', r.status, t.slice(0, 120))); }).catch((e) => console.log('기록 올리기 실패', e.message));
+}
 function makeGame(room) {
+  sendLog(room, 'newgame');
   room.game = V.createGame({
     teamNames: [room.names[0], room.clients[1] ? room.names[1] : 'CPU'],
     human: [room.clients[0] ? room.roles[0] : -1, room.clients[1] ? room.roles[1] : -1],
@@ -143,7 +155,7 @@ function onClose(ws) {
     const room = ws.room;
     if (!room) return;
     room.clients[ws.slot] = null;
-    if (!room.clients[0] && !room.clients[1]) { rooms.delete(room.code); console.log(`[${room.code}] 방 삭제`); return; }
+    if (!room.clients[0] && !room.clients[1]) { sendLog(room, 'closed'); rooms.delete(room.code); console.log(`[${room.code}] 방 삭제`); return; }
     room.names[ws.slot] = 'CPU';
     room.game.teamNames[ws.slot] = 'CPU';
     room.game.human[ws.slot] = -1;
@@ -169,6 +181,7 @@ setInterval(() => {
       const g = room.game;
       const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k]) : null);
       V.step(g, inputs, DT);
+      if (g.state === 'over' && !g.overLogged) { g.overLogged = true; sendLog(room, 'over'); }
       room.evs = (room.evs || []).concat(g.events);
       ++room.tick;
       const anyDc = room.clients.some((c) => c && c.dc && c.dc.readyState === 'open');

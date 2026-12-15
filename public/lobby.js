@@ -536,6 +536,8 @@
     }, now ? 0 : 1500);
   }
   window.cloudSave = cloudSave;
+  // 경기 기록(버그 추적용) 올리기
+  window.LOBBY.sendLog = (rec) => { if (!sb) return; try { sb.from('spike_logs').insert(Object.assign({ user_id: user ? user.id : null }, rec)).then(() => {}, () => {}); } catch (e) {} };
   const acMsg = (m) => { $('acStat').innerHTML = m; };
   // ---- 계정 전환: 이 기기에서 로그인했던 계정들의 세션을 기억해 두고 눌러서 바꿈 ----
   const ACK = 'spike-accts';

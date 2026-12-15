@@ -274,7 +274,7 @@
       state: 'serve', stateT: 0, serveSide: -1, serveStage: 0, serveQ: 0,
       ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1], subSetter: [-1, -1],
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
-      msg: '', winner: 0, events: [], time: 0, tstam: [100, 100], tmax: [100, 100], ailv: opts.ailv ? opts.ailv.slice() : [0.8, 0.8], aceRun: [0, 0], mark: [-1, -1], firstR: [-1, -1],
+      msg: '', winner: 0, events: [], log: [], time: 0, tstam: [100, 100], tmax: [100, 100], ailv: opts.ailv ? opts.ailv.slice() : [0.8, 0.8], aceRun: [0, 0], mark: [-1, -1], firstR: [-1, -1],
     };
     g.lineup = [cleanLineup(opts.lineup && opts.lineup[0], 0), cleanLineup(opts.lineup && opts.lineup[1], 1)];
     const btOf = (k, r) => { const a = opts.bt && opts.bt[k]; return a ? Number(a[r]) || 0 : 0; };
@@ -285,6 +285,7 @@
     // 시작 카운트다운(초). 온라인은 서로 화면이 준비될 시간을 줌
     g.readyT = opts.ready == null ? 0 : opts.ready;
     if (g.readyT > 0) { g.state = 'ready'; g.stateT = 0; }
+    g.rot0 = g.rot.map((r) => r.slice()); g.t0 = Date.now();
     return g;
   }
 
@@ -292,7 +293,12 @@
   const server = (g) => P(g, g.serveSide, g.rot[ti(g.serveSide)][0]);
   const front = (p) => -p.side; // 네트를 향하는 방향(+x 또는 -x)
 
-  function ev(g, type, x, y, q, extra) { g.events.push([type, Math.round(x * 100) / 100, Math.round(y * 100) / 100, q || '', extra == null ? '' : extra]); }
+  // 경기 기록(버그 추적용): [경기 시각(초), 종류, ...]. 공 터치는 누가(팀·역할·캐릭터·상태) 몇 번째로, 그때 6명 위치
+  const r2_ = (v) => Math.round(v * 100) / 100;
+  function L(g, ...a) { if (g.log && g.log.length < 30000) g.log.push([r2_(g.time)].concat(a)); }
+  function ev(g, type, x, y, q, extra) {
+    if (g.log && type !== 'start') L(g, 'E', type, g.ball.lastSide, g.ball.lastRole, r2_(x), r2_(y), q || '', extra == null ? '' : extra, g.score.join(':'));
+    g.events.push([type, Math.round(x * 100) / 100, Math.round(y * 100) / 100, q || '', extra == null ? '' : extra]); }
 
   function resetRally(g) {
     const b = g.ball;
@@ -512,6 +518,7 @@
     const R = p.R;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     p.moveDir = dir;
+    if (g.human[ti(p.side)] === p.role && (inp.jp || inp.rp || inp.sp)) L(g, 'I', p.side, p.role, (inp.jp ? 'J' : '') + (inp.rp ? 'R' : '') + (inp.sp ? 'S' : '') + (dir ? (dir > 0 ? '>' : '<') : ''), p.state, r2_(p.x), r2_(g.ball.x), r2_(g.ball.y));
     const k = ti(p.side);
     if (g.state === 'serve' && p === server(g)) { serveInput(g, p, inp, dt, dir); return; }
     // 블로킹 점프 뒤 내려오는 중·착지 중에 누른 블로킹은 기억해 뒀다가 착지하면 바로 차징
@@ -797,6 +804,7 @@
     if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi;
+    L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
@@ -1409,6 +1417,11 @@
     return inp;
   }
 
+  // 기록과 함께 올릴 경기 정보
+  function logInfo(g) {
+    return { names: g.teamNames, lineup: g.lineup, bt: g.bt, svt: g.svt, rot0: g.rot0, human: g.human, ailv: g.ailv, score: g.score, state: g.state, winner: g.winner, time: r2_(g.time), started: g.t0 ? new Date(g.t0).toISOString() : null,
+      legend: 'T=터치[시각,T,팀(-1왼/1오),역할(0WS1MB2SE),캐릭터id,상태,팀내 몇번째,공x,공y,6명 x/y/상태] E=이벤트[시각,E,종류,마지막팀,마지막역할,x,y,등급,값,점수] I=사람 입력[시각,I,팀,역할,J점프R리시브S슬라이드,상태,선수x,공x,공y]' };
+  }
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
@@ -1424,5 +1437,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
