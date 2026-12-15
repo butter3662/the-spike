@@ -235,11 +235,12 @@
     ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'butt';
     const ln = (a, b, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
     const lw = Math.max(2.5, s * 0.09);
-    ln(P(-9.05, -4.5), P(9.05, -4.5), lw); ln(P(-9.05, 4.5), P(9.05, 4.5), lw * 1.4);
-    for (const x of [-9, 9]) ln(P(x, -4.5), P(x, 4.5), lw * 1.2);
+    // 바깥 테두리는 한 번에 이어서 그려 모서리가 깔끔하게(따로 그리면 모서리가 계단처럼 튀어나왔음)
+    const q0 = P(-9, -4.5), q1 = P(9, -4.5), q2 = P(9, 4.5), q3 = P(-9, 4.5);
+    ctx.lineJoin = 'miter'; ctx.miterLimit = 10; ctx.lineWidth = lw * 1.15;
+    ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q3[0], q3[1]); ctx.closePath(); ctx.stroke();
     for (const x of [-3, 3]) ln(P(x, -4.5), P(x, 4.5), lw);
-    // 바닥에 비친 그림자(네트 기둥 쪽)
-    ctx.fillStyle = 'rgba(20,40,90,.18)'; poly([P(-0.25, -5.2), P(0.25, -5.2), P(0.25, 6), P(-0.25, 6)], 'rgba(20,40,90,.18)');
+    ln(P(0, -4.5), P(0, 4.5), lw * 0.8); // 가운데 선(네트 밑)
   }
 
   // ---------- 네트 ----------
@@ -1225,7 +1226,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
