@@ -289,6 +289,28 @@
   .tester-tag { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #ffb43a; color: #2a1a06; font-size: 11px; font-weight: 900; margin-left: 4px; }
   #pauseOv { position: absolute; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(6,8,20,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
   #pauseOv.on { display: flex; }
+  #preOv { position: fixed; inset: 0; z-index: 85; display: none; align-items: center; justify-content: center; background: rgba(6,8,20,.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  #preOv.on { display: flex; }
+  #menu #preOv canvas { position: relative; display: block; }
+  .pre-box { width: min(760px, 94%); max-height: 94%; overflow: auto; padding: 16px 18px; border-radius: 18px; background: #161a30; border: 1px solid rgba(255,255,255,.12); color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 12px; }
+  .pre-h { display: flex; align-items: center; justify-content: space-between; } .pre-h h2 { margin: 0; font-size: 20px; font-style: italic; }
+  .pre-x { background: transparent; border: 1px solid rgba(255,255,255,.25); color: #fff; border-radius: 10px; padding: 6px 12px; font-size: 13px; }
+  .pre-cols { display: flex; gap: 14px; } .pre-col { flex: 1; min-width: 0; } .pre-col.wide { flex: 2.2; }
+  .pre-lab { font-size: 12px; font-weight: 700; opacity: .75; margin-bottom: 6px; } .pre-lab small { font-weight: 400; opacity: .7; }
+  #preMain { display: flex; flex-direction: column; gap: 8px; }
+  .pre-mb { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 12px; background: #20253f; border: 2px solid transparent; color: #fff; text-align: left; }
+  .pre-mb canvas { width: 52px; height: 52px; border-radius: 10px; background: #2b3154; flex: none; }
+  .pre-mb b { display: block; font-size: 14px; } .pre-mb span { font-size: 11px; opacity: .65; }
+  .pre-mb.on { border-color: #ffcf3a; background: #2d2a20; } .pre-mb.on span::after { content: ' · 조작'; color: #ffcf3a; opacity: 1; }
+  #preRot { display: flex; gap: 8px; }
+  .pre-slot { flex: 1; min-width: 0; padding: 6px; border-radius: 12px; background: #20253f; border: 2px solid transparent; color: #fff; display: flex; flex-direction: column; gap: 4px; }
+  .pre-slot canvas { width: 100%; height: 86px; border-radius: 10px; background: #2b3154; }
+  .pre-slot.r0 canvas { background: linear-gradient(#e86a3a, #7a2a1a); } .pre-slot.r1 canvas { background: linear-gradient(#3a7ae8, #1a2a7a); } .pre-slot.r2 canvas { background: linear-gradient(#3ac88a, #1a6a4a); }
+  .pre-slot.pick { border-color: #ffcf3a; transform: translateY(-3px); }
+  .ps-t { font-size: 11px; font-weight: 700; opacity: .8; } .ps-n b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ps-n span { font-size: 11px; opacity: .6; }
+  #preHint { font-size: 11px; opacity: .6; margin-top: 6px; line-height: 1.4; }
+  #preGo { align-self: center; min-width: 200px; padding: 11px 20px; border: 0; border-radius: 12px; background: linear-gradient(#ffd84a, #f0a020); color: #2a1800; font-size: 16px; font-weight: 800; }
+  @media (max-height: 430px) { .pre-slot canvas { height: 60px; } .pre-box { padding: 10px 14px; gap: 8px; } }
   .pv-box { min-width: 260px; padding: 22px 26px; border-radius: 18px; background: #161a30; border: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 10px; text-align: center; color: #fff; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
   .pv-box h2 { margin: 0 0 2px; font-size: 20px; font-style: italic; } .pv-box p { margin: 0 0 6px; font-size: 12px; opacity: .7; }
   .pv-box p:empty { display: none; }
@@ -468,6 +490,14 @@
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
+<div id="preOv"><div class="pre-box">
+ <div class="pre-h"><h2>경기 준비</h2><button id="preNo" class="pre-x">취소</button></div>
+ <div class="pre-cols">
+  <div class="pre-col"><div class="pre-lab">조작할 선수</div><div id="preMain"></div></div>
+  <div class="pre-col wide"><div class="pre-lab">로테이션 <small>(서브 순서)</small></div><div id="preRot"></div><div id="preHint"></div></div>
+ </div>
+ <button id="preGo">경기 시작</button>
+</div></div>
  <div class="lb-top">
   <div class="lb-cur"><span class="c-coin"></span><b id="lbCoins">0</b><span class="c-vp"></span><b id="lbVP">0</b><span class="c-ball"></span><b id="lbBalls">0</b></div>
   <nav class="lb-nav">
@@ -571,7 +601,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.7.3</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.7.4</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

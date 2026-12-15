@@ -60,6 +60,7 @@
   window.LOBBY = {
     get save() { return S; },
     bt: () => S.lineup.map((id) => CS(id).bt), // 경기에 넘길 돌파 단계
+    pre: (f) => pre(f), // 경기 전 준비 화면
     onPoint(mine, reason, byMe) {
       if (!mine) return;
       if (reason === '블로킹') add('block', 1);
@@ -211,7 +212,7 @@
     $('chJoin').querySelector('span').textContent = inTeam ? '내 팀' : !owns(chId) ? '미보유' : '교체'; $('chJoin').disabled = inTeam || !owns(chId); $('chJoin').classList.toggle('on', inTeam);
     const isMain = inTeam && S.main === ch.role;
     // 내 팀에 넣기 = 같은 포지션 자리 교체 / 주전으로 = 이미 내 팀인 선수를 조작할 선수로(세터는 조작 불가라 없음)
-    $('chMain').style.display = ch.role === 2 || !inTeam ? 'none' : '';
+    $('chMain').style.display = 'none'; // 주전(조작 선수)은 경기 시작 전 준비 화면에서 고름
     $('chMain').querySelector('span').textContent = isMain ? '주전' : '주전으로'; $('chMain').disabled = isMain; $('chMain').classList.toggle('on', isMain);
     $('chJoin').title = inTeam ? '' : `지금 ${RN[ch.role]} 자리의 ${V.CHARS[S.lineup[ch.role]].name} 대신 들어갑니다`;
     document.querySelectorAll('.ch-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.ct === chTab));
@@ -253,6 +254,28 @@
     if (cs.bt < V.BT_MAX && tester) { cs.bt++; save(); renderChar(); }
     else if (cs.bt < V.BT_MAX && cs.sh >= cost) { cs.sh -= cost; cs.bt++; save(); renderChar(); }
   });
+  // ---------- 경기 전 준비: 조작할 선수 + 로테이션 ----------
+  let preCb = null, preSel = -1;
+  const RFULL = ['윙스파이커', '미들블로커', '세터'];
+  const SLOTN = ['맨 뒤 · 첫 서브', '가운데', '네트 앞'];
+  function renderPre() {
+    S.rot = V.cleanRot(S.rot);
+    $('preRot').innerHTML = S.rot.map((r, i) => { const id = S.lineup[r], ch = V.CHARS[id];
+      return `<button class="pre-slot r${r} ${i === preSel ? 'pick' : ''}" data-i="${i}"><div class="ps-t">${SLOTN[i]}</div><canvas data-c="${id}"></canvas><div class="ps-n"><b>${ch.name}</b><span>${ch.grade} · ${RK[r]}</span></div></button>`; }).join('');
+    $('preMain').innerHTML = [0, 1].map((r) => { const ch = V.CHARS[S.lineup[r]];
+      return `<button class="pre-mb ${S.main === r ? 'on' : ''}" data-r="${r}"><canvas data-c="${ch.id}"></canvas><div><b>${ch.name}</b><span>${RFULL[r]}</span></div></button>`; }).join('');
+    $('preHint').textContent = preSel < 0 ? '자리를 하나 누르고 바꿀 자리를 누르면 서로 바뀝니다. 서브권을 가져오면 네트 앞 선수가 맨 뒤로 가서 서브합니다.' : `${SLOTN[preSel]} 자리와 바꿀 자리를 누르세요`;
+    requestAnimationFrame(() => document.querySelectorAll('#preOv canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 0 })));
+  }
+  function pre(cb) { preCb = cb; preSel = -1; $('preOv').classList.add('on'); renderPre(); }
+  $('preRot').addEventListener('click', (e) => {
+    const el = e.target.closest('.pre-slot'); if (!el) return; const i = Number(el.dataset.i);
+    if (preSel < 0) preSel = i; else { if (preSel !== i) { const r = S.rot.slice(); [r[preSel], r[i]] = [r[i], r[preSel]]; S.rot = r; save(); } preSel = -1; }
+    renderPre();
+  });
+  $('preMain').addEventListener('click', (e) => { const el = e.target.closest('.pre-mb'); if (!el) return; S.main = Number(el.dataset.r); save(); renderPre(); renderTop && renderTop(); });
+  $('preGo').addEventListener('click', () => { $('preOv').classList.remove('on'); const f = preCb; preCb = null; if (f) f(); });
+  $('preNo').addEventListener('click', () => { $('preOv').classList.remove('on'); preCb = null; });
   $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; if (!owns(chId)) return; S.lineup[ch.role] = chId; save(); renderChar(); });
   $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2 || S.lineup[ch.role] !== chId) return; S.main = ch.role; save(); renderChar(); });
   $('chBack').addEventListener('click', () => go('team'));
@@ -417,7 +440,7 @@
   $('lgBody').addEventListener('click', (e) => {
     if (e.target.id === 'lgClaim') { const st = LG(lgSel); if (st.got || lgPts(lgSel) < LG_NEED) return; st.got = true; S.balls += bandOf(lgSel).pulls * BALL_PER; save(); renderLeague(); renderTop(); return; }
     const g = e.target.closest('.lg-go'); if (!g) return;
-    VB.startCpu(leagueMatch(lgSel, Number(g.dataset.m)));
+    const lm = leagueMatch(lgSel, Number(g.dataset.m)); pre(() => VB.startCpu(lm));
   });
   // 경기 결과 → 승점
   function leagueResult(o, won, sc) {

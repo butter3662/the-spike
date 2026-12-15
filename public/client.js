@@ -1134,7 +1134,7 @@
   // 확대 막기
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   // 확대·화면 끌림은 막되, 메뉴의 스크롤 되는 칸(설정·선수 목록·미션·리그·픽업 등)은 손가락으로 넘길 수 있게
-  const SCROLLERS = '.card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
+  const SCROLLERS = '.pre-box, .card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
   // 화면을 돌려 보여 줄 때(세로 폰)는 브라우저 기본 스크롤 방향이 어긋나므로 직접 스크롤: 손가락 이동을 돌린 좌표로 바꿔 적용
   let scEl = null, scX = 0, scY = 0;
   const scrollerOf = (t) => { let el = t && t.closest ? t.closest(SCROLLERS) : null; while (el && !(el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)) el = el.parentElement && el.parentElement.closest ? el.parentElement.closest(SCROLLERS) : null; return el; };
@@ -1166,7 +1166,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1180,7 +1180,7 @@
     const base = V.CHARS.filter((x) => x.grade === 'C');
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]] });
+      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -1285,11 +1285,13 @@
   function myMsg(t, extra) {
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
     myRole = sv.main;
-    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
+    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, rot: sv.rot, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
   }
-  $('btnCpu').onclick = () => startCpu();
-  $('btnCreate').onclick = () => connect(myMsg('create'));
-  $('btnJoin').onclick = () => connect(myMsg('join', { code: $('code').value.trim() }));
+  // 경기 전: 조작할 선수·로테이션 고르기(로비가 있으면)
+  const pre = (f) => (window.LOBBY && LOBBY.pre ? LOBBY.pre(f) : f());
+  $('btnCpu').onclick = () => pre(() => startCpu());
+  $('btnCreate').onclick = () => pre(() => connect(myMsg('create')));
+  $('btnJoin').onclick = () => { const code = $('code').value.trim(); pre(() => connect(myMsg('join', { code }))); };
   // 메뉴에서 쓰는 기능
   window.VB = {
     startCpu: (o) => startCpu(o),

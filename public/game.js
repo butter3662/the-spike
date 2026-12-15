@@ -254,6 +254,8 @@
     };
   }
 
+  // 로테이션: [맨 뒤(첫 서브), 가운데, 네트 앞] 역할 순서. 0·1·2가 한 번씩 있어야 함
+  function cleanRot(a) { return Array.isArray(a) && a.length === 3 && [0, 1, 2].every((r) => a.map(Number).includes(r)) ? a.map(Number) : START_ROT.slice(); }
   function createGame(opts) {
     opts = opts || {};
     const g = {
@@ -261,7 +263,7 @@
       ball: { x: 0, y: 0, vx: 0, vy: 0, lastSide: 0, lastRole: -1, spiked: false, held: true },
       touches: [0, 0], score: [0, 0],
       teamNames: opts.teamNames || ['우리팀', '상대팀'],
-      rot: [START_ROT.slice(), START_ROT.slice()],
+      rot: [cleanRot(opts.rot && opts.rot[0]), cleanRot(opts.rot && opts.rot[1])],
       state: 'serve', stateT: 0, serveSide: -1, serveStage: 0, serveQ: 0,
       ctrl: [0, 0], attacker: [-1, -1], setFor: [-1, -1], subSetter: [-1, -1],
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
@@ -1363,5 +1365,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
