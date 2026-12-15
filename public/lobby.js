@@ -265,7 +265,7 @@
         `<div class="pre-sv">${V.SV_NAMES.map((n, t) => `<button class="${S.svt[r] === t ? 'on' : ''}" data-r="${r}" data-t="${t}">${n}</button>`).join('')}</div></div>`; }).join('');
     $('preMain').innerHTML = [0, 1].map((r) => { const ch = V.CHARS[S.lineup[r]];
       return `<button class="pre-mb ${S.main === r ? 'on' : ''}" data-r="${r}"><canvas data-c="${ch.id}"></canvas><div><b>${ch.name}</b><span>${RFULL[r]}</span></div></button>`; }).join('');
-    $('preHint').textContent = preSel < 0 ? '자리를 하나 누르고 바꿀 자리를 누르면 서로 바뀝니다. 서브권을 가져오면 네트 앞 선수가 맨 뒤로 가서 서브합니다. 기본: 서서 때려 약하지만 실수 없음 · 플로터: 회전 없이 흔들리며 떨어짐 · 스파이크: 가장 강하지만 타이밍이 어려움' : `${SLOTN[preSel]} 자리와 바꿀 자리를 누르세요`;
+    $('preHint').textContent = preSel < 0 ? '자리를 하나 누르고 바꿀 자리를 누르면 서로 바뀝니다. 서브권을 가져오면 네트 앞 선수가 맨 뒤로 가서 서브합니다. 내가 조작하는 선수는 서브할 때 버튼(기본·스파이크·플로터 서브)으로 고르고, 여기 설정은 나머지 선수에게 쓰입니다. 기본: 서서 때려 약하지만 실수 없음 · 플로터: 회전 없이 흔들리며 떨어짐 · 스파이크: 가장 강하지만 타이밍이 어려움' : `${SLOTN[preSel]} 자리와 바꿀 자리를 누르세요`;
     requestAnimationFrame(() => document.querySelectorAll('#preOv canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 0 })));
   }
   function pre(cb) { preCb = cb; preSel = -1; $('preOv').classList.add('on'); renderPre(); }

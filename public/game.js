@@ -314,7 +314,7 @@
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
     }
-    g.state = 'serve'; g.stateT = 0; g.serveStage = 0; g.msg = ''; b.ts = 0; b.float = false;
+    g.state = 'serve'; g.stateT = 0; g.serveStage = 0; g.msg = ''; b.ts = 0; b.float = false; g.svNow = -1;
     holdBall(g);
   }
   function holdBall(g) {
@@ -629,9 +629,18 @@
     p.thunderNext = { top: thunderTop(p.jc, p.jz), full };
     return Object.assign({}, inp, { jp: 1 });
   }
-  const svtOf = (g, p) => (g.svt ? g.svt[ti(p.side)][p.role] : 2);
+  // 서브 종류: 사람이 조작하면 서브 직전에 버튼으로 고름(g.svNow), 아니면 경기 전 설정
+  const svtOf = (g, p) => (g.svNow >= 0 ? g.svNow : g.svt ? g.svt[ti(p.side)][p.role] : 2);
   function serveInput(g, p, inp, dt, dir) {
-    const R = p.R, sv = svtOf(g, p), isH = g.human[ti(p.side)] === p.role;
+    const isH = g.human[ti(p.side)] === p.role;
+    // 사람: 원작처럼 서브 버튼 3개 — 슬라이드 자리 = 기본 서브, 리시브 자리 = 스파이크 서브(누르고 있으면 토스가 높아짐), 점프 자리 = 플로터 서브
+    if (isH && g.serveStage === 0 && !(g.svNow >= 0)) {
+      if (inp.sp) g.svNow = 0; else if (inp.rp) { g.svNow = 2; p.tossChg = true; p.tc = 0; } else if (inp.jp) g.svNow = 1;
+      else if (g.stateT > 8) g.svNow = svtOf(g, p);
+      else { accelTo(p, dir * 2.0, 20, dt); return; }
+      if (g.svNow !== 2) inp = Object.assign({}, inp, { jp: 1 }); // 기본·플로터는 바로 토스
+    }
+    const R = p.R, sv = svtOf(g, p);
     if (sv !== 2) { // 기본·플로터: 토스 높이는 자동(누르면 바로 토스)
       if (g.serveStage === 0) {
         accelTo(p, dir * 2.0, 20, dt);
@@ -667,9 +676,8 @@
       accelTo(p, dir * 2.0, 20, dt);
       // 사람: 점프 버튼을 누르고 있으면 토스가 점점 높아짐(최대 1초 충전), 떼면 토스
       const isHuman = g.human[ti(p.side)] === p.role;
-      if (isHuman && inp.jp && !p.tossChg) { p.tossChg = true; p.tc = 0; }
       if (p.tossChg) {
-        if (inp.jh && g.stateT <= 8) { p.tc = Math.min(1, p.tc + dt / 1.8); return; } // 1.8초에 걸쳐 천천히 높아짐
+        if ((inp.rh || inp.jh) && g.stateT <= 8) { p.tc = Math.min(1, p.tc + dt / 1.8); return; } // 1.8초에 걸쳐 천천히 높아짐
         p.tossChg = false; toss(g, p, p.tc); return;
       }
       if (inp.rp || inp.sp || g.stateT > 8 || (!isHuman && inp.jp)) {
@@ -710,7 +718,7 @@
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
-    b.x = p.x + f * (sv0 === 0 ? 0.24 : 0.3); b.y = 1.9; b.vx = sv0 === 0 ? 0 : f * 0.9 * 8.6 / vy; b.vy = vy; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로
+    b.x = p.x + f * (sv0 === 0 ? 0.24 : 0.3); b.y = 1.9; b.vx = sv0 === 0 ? 0 : f * (sv0 === 1 ? 0.45 : 0.9) * 8.6 / vy; b.vy = vy; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
@@ -1428,7 +1436,7 @@
       st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), tmx: g.tmax.slice(), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
-      ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup, bt: g.bt, svt: g.svt,
+      ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup, bt: g.bt, svt: g.svt, svn: g.svNow,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
