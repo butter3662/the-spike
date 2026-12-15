@@ -82,7 +82,7 @@
       quote: '"한 번 받은 공격은 다시 안 통해."', story: '미국에서 온 장신 미들블로커. 상대 공격수의 버릇을 한 번 보면 잊지 않는다. 늘 성조기 색 손목 밴드를 찬다.',
       desc: '록 · 가벼운 속공', mul: { speed: 1.03, jump: 1.06, reach: 1.07, power: 1.06 }, def: 108,
       traits: [
-        { id: 'lock', name: '록', desc: '블로킹에 막히지 않은 상대 공격을 이 선수가 리시브하면, 공격한 선수에게 7초 동안 록을 건다. 록에 걸린 선수는 슬라이딩을 못 하고 스피드가 20%, 점프력이 15% 줄어든다.' },
+        { id: 'lock', name: '록', desc: '블로킹에 막히지 않은 상대 공격을 이 선수가 리시브하면, 공격한 선수에게 약 6초 동안(상대가 다음 토스를 할 무렵까지) 록을 건다. 록에 걸린 선수는 슬라이딩을 못 하고 스피드가 55%, 점프력이 80% 줄어든다(사실상 못 쓰는 수준).' },
         { id: 'lightstep', name: '가벼운 움직임', desc: '가벼운 도움닫기로 속공을 한다. 늦게 뛰어도 속공 토스를 받을 수 있고, 세터가 이 선수에게 속공을 더 자주 올린다.' },
         { id: 'reinforce', name: '강화', desc: '상대 팀이 서브 에이스를 연속으로 성공한 횟수만큼 우리 팀 수비력이 15씩 오른다(연속이 끊기면 사라짐).' },
       ], bt: ['reach', 'def'], look: { hair: ['short', '#1a120e'], skin: 4, wrist: '#2a5bd7' } },
@@ -397,7 +397,7 @@
   function refreshR(g, p) {
     const k = ti(p.side), R0 = p.R0;
     let sp = 1, jp = 1, pw = 1;
-    if (p.lockT > 0) { sp *= 0.8; jp *= 0.85; }
+    if (p.lockT > 0) { sp *= 0.45; jp *= 0.2; } // 록: 걸린 동안은 사실상 못 쓰는 수준(점프 거의 못 함, 매우 느림)
     if (g.mark && g.mark[k] === p.role) jp *= 0.9;
     if (R0.T.tiger) { // 맹호: 수비력이 가장 낮은 상대에게 자국이 있으면 +5%
       const ok = ti(-p.side), m = g.mark ? g.mark[ok] : -1;
@@ -546,7 +546,7 @@
         if (g.state === 'serve' && Math.abs(p.x) < C.NEAR_NET && (inp.rp || inp.rh)) { p.state = 'blockCharge'; p.charge = 0; break; }
         if (g.state !== 'rally') {
           // 서브 전에도 슬라이딩은 됨(위치 잡기)
-          if (inp.sp && g.state === 'serve' && !(p.lockT > 0)) { p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideX0 = p.x; p.slideDir = dir || front(p); }
+          if (inp.sp && g.state === 'serve' && !(p.lockT > 0)) { p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideAt = g.time; p.slideX0 = p.x; p.slideDir = dir || front(p); }
           break;
         }
         const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p); // 우리 코트에 낮게 떨어지는 공은 네트 앞이라도 리시브
@@ -575,7 +575,7 @@
         if ((inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
         if (inp.sp && p.lockT > 0) { /* 록: 슬라이딩 불가 */ }
         else if (inp.sp) {
-          p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideX0 = p.x;
+          p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideX0 = p.x; p.slideAt = g.time;
           g.slid = g.slid || [false, false]; g.slid[ti(p.side)] = true;
           p.slideDir = dir || sgn(predict(g.ball, 0.3).x - p.x);
         }
@@ -863,7 +863,7 @@
     const st = g.tstam[k0];
     const killNoSave = b0.blockKill && !b0.saveOK;
     const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, incomingBlock = !!b0.fromBlock && b0.lastSide === p.side; // 우리 블로커에 맞고 우리 코트로 온 공만 무료(상대 블로킹 공은 소모)
-    const slid = p.state === 'slide' || p.state === 'down';
+    const slid = p.state === 'slide' || p.state === 'down' || (p.slideAt != null && g.time - p.slideAt < 0.9); // 슬라이딩 직후(일어나는 중)에 받은 공도 슬라이딩으로 침
     // 상대 공격을 직접 받는 첫 터치인지(블로킹에 안 막힌 공격)
     const atkSide = b0.lastSide, atkRole = b0.lastRole, oppAtk = incomingSpike && atkSide === -p.side && !b0.fromBlock;
     const atkP = oppAtk ? P(g, atkSide, atkRole) : null;
@@ -887,7 +887,8 @@
         g.tstam[k] = Math.max(0, st - (b0.whirlAtk && oppAtk ? cost : cost * p.R.recvCost)); // 특성: 수비 달인
       }
       // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
-      if (oppAtk && p.R0.T.lock && atkP) { atkP.lockT = 7; ev(g, 'lock', atkP.x, atkP.y); }
+      // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
+      if (oppAtk && p.R0.T.lock && atkP) { atkP.lockT = 6.3; ev(g, 'lock', atkP.x, atkP.y); }
       // 맹호: 받은 선수에게 발톱 자국(팀에 한 명)
       if (oppAtk && atkP && atkP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
       g.firstR[k] = p.role;
