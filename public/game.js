@@ -655,7 +655,8 @@
     const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul * (1 + 0.25 * sbc); // 특성: 강서브·비스트
     const cpu = g.human[ti(s)] !== p.role;
     // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
-    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
+    const smart = cpu && Math.random() < clamp((aiLv(g, p) - 0.6) * 1.5, 0, 0.8); // 실력 높은 CPU는 리시브하는 선수 사이 빈 곳으로
+    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브 탑스핀
     let Ts = (dist / speed) * 1.05;
@@ -877,6 +878,8 @@
     if (bc > 0) speed *= 1 + 0.25 * bc; // 비스트 스파이커: 게이지 비례
     if (skillOn(g, p.side, 'fury') && P(g, p.side, p.role).sk === 'fury') speed *= 1.08; // 투지
     if (whirl && gq !== 'BAD') speed *= 1.1;
+    // CPU(실력 높을수록): 상대 수비수가 없는 곳으로
+    if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && Math.random() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 탑스핀
@@ -1048,6 +1051,14 @@
   const beastKmh = (R, bc) => 130 + (R.maxKmh - 130) * clamp(bc, 0, 1);
   // 라이토: 이번 점프 손끝 높이가 번개 점프(4.3 m)에 가까울수록 빠르게 — 2.4 m면 최대 시속 140, 4.3 m면 등급 최대(200)
   const thunderKmh = (R, p) => 140 + (R.maxKmh - 140) * clamp(((p.jTop || R.reach + R.jump) - TH_BOT) / (TH_TOP - TH_BOT), 0, 1);
+  // 빈 곳 찾기: 상대 코트(네트에서 lo~hi m)에서 상대 선수들(블로킹·공중 제외)과 가장 먼 곳
+  function gapDepth(g, oppSide, lo, hi) {
+    const def = g.players.filter((q) => q.side === oppSide && !(q.state === 'air' && q.blocking) && q.state !== 'blockCharge').map((q) => Math.abs(q.x));
+    let best = (lo + hi) / 2, bd = -1;
+    for (let x = lo; x <= hi + 1e-6; x += 0.25) { const d = def.length ? Math.min(...def.map((dx) => Math.abs(dx - x))) : 9; if (d > bd) { bd = d; best = x; } }
+    return best;
+  }
+  const aiLv = (g, p) => (g.ailv ? g.ailv[ti(p.side)] : 0.8);
   function activateSkill(g, q) {
     if (!q.sk || q.sa > 0 || q.sg < 1) return;
     q.sg = 0;
@@ -1192,10 +1203,13 @@
     };
     const tUp = jumpV(R.jump) / C.G;
     const swing = () => {
-      const la = 0.1, err = (1 - level) * 0.5;
+      const la = 0.1, err = Math.max(0, (1 - level) * 0.5);
       const d = Math.hypot(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
       if (d < 0.3 + err * Math.random()) {
-        if (g.state === 'rally' && Math.random() < 0.15) inp.rp = 1; else inp.jp = 1;
+        // 페인트: 보통 15%. 실력 높은 CPU는 상대 수비가 모두 뒤에 있을 때 노려서 페인트
+        const oppFront = g.players.some((q) => q.side === -side && !(q.state === 'air' && q.blocking) && Math.abs(q.x) < 3.2);
+        const fp = level > 0.9 && !oppFront ? 0.45 : 0.15;
+        if (g.state === 'rally' && Math.random() < fp) inp.rp = 1; else inp.jp = 1;
         const r = Math.random();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
       }
@@ -1220,7 +1234,7 @@
     if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
       if (g.setFor[k] !== p.role) { moveTo(side * (HIT[p.role].x + 1.6)); return inp; }
       const ax = attackX(g, p);
-      if (p.state === 'run' && ax.t > 0 && ax.t <= tUp + 0.03 + (Math.random() - 0.5) * (1 - level) * 0.15) inp.jp = 1;
+      if (p.state === 'run' && ax.t > 0 && ax.t <= tUp + 0.03 + (Math.random() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
       return inp;
     }
@@ -1243,7 +1257,7 @@
     // 리시브 담당(빠른 스파이크는 가끔 반응 실패)
     const sp0 = Math.hypot(b.vx, b.vy);
     const luck = ((Math.sin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
-    if (!rescueMe && incoming && g.ctrl[k] === p.role && !b.fromServe && sp0 > 18 && luck < Math.max(0, sp0 - 26) * 0.015 + (1 - level) * 0.08) return inp;
+    if (!rescueMe && incoming && g.ctrl[k] === p.role && !b.fromServe && sp0 > 18 && luck < Math.max(0, sp0 - 26) * 0.015 * clamp(1.6 - level, 0.25, 1) + Math.max(0, 1 - level) * 0.08) return inp; // 실력 높을수록 강타도 잘 받음
     // 아웃될 공은 받지 않고 흘려보냄(가끔 10%는 착각해서 받음)
     let letGo = false;
     if (incoming && !rescueMe && b.lastSide !== side) {
@@ -1294,7 +1308,7 @@
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
           const late = (((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1) * (p.R0.T.solid ? 0.4 : 1); // 공마다 타이밍 편차(솔리드 블로킹: 작게)
-          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < 0.6 && opp.vy < 3.6 - late * 3.5 * (1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 - late * 3.5 * Math.max(0, 1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }
         return inp;
       }

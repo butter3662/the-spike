@@ -358,14 +358,14 @@
   // 리그 20개 × 경기 5개. 승점: 승리 3(듀스 승 2), 듀스 패 1, 패 0. 경기마다 가장 좋은 결과만. 9점 넘으면 보상(배구공)
   const LG_NAMES = ['새싹', '봄바람', '푸른물결', '햇살', '은방울', '별빛', '바람개비', '붉은노을', '은빛날개', '파도소리', '강철벽', '번개구름', '흰매', '모래폭풍', '불꽃', '설원', '용오름', '천둥', '태양', '전설'];
   const TEAM_NAMES = ['참새', '다람쥐', '토끼', '여우', '늑대', '수달', '올빼미', '사슴', '곰', '독수리', '표범', '코뿔소', '들소', '매', '호랑이', '사자', '흑표', '청룡', '불사조', '백호'];
-  const BANDS = [ // [리그 범위, 등급, CPU 실력, 보상(뽑기 수)]
-    { from: 1, to: 5, grades: ['C'], lv: [0.3, 0.62], pulls: 5, tip: 'C급 선수로도 가능' },
-    { from: 6, to: 7, grades: ['B-', 'B', 'B+'], lv: [0.66, 0.72], pulls: 10, tip: 'B급 추천' },
-    { from: 8, to: 10, grades: ['A-', 'A'], lv: [0.74, 0.8], pulls: 15, tip: 'A-·A급 추천' },
-    { from: 11, to: 13, grades: ['A+'], lv: [0.82, 0.86], pulls: 20, tip: 'A+급 추천' },
-    { from: 14, to: 15, grades: ['S-'], lv: [0.88, 0.9], pulls: 20, tip: 'S-급 추천' },
-    { from: 16, to: 18, grades: ['S'], lv: [0.92, 0.96], pulls: 25, tip: 'S급 추천' },
-    { from: 19, to: 20, grades: ['S+'], lv: [0.98, 1.0], pulls: 30, tip: 'S+급 추천' },
+  const BANDS = [ // [리그 범위, 등급, CPU 실력(1 = 실수 거의 없음, 1 넘으면 더 정교), 보상(뽑기 수)] — 뒤로 갈수록 엔드 콘텐츠
+    { from: 1, to: 5, grades: ['C'], lv: [0.62, 0.85], pulls: 5, tip: 'C급 선수로도 가능' },
+    { from: 6, to: 7, grades: ['B-', 'B', 'B+'], lv: [0.9, 0.95], pulls: 10, tip: 'B급 추천' },
+    { from: 8, to: 10, grades: ['A-', 'A'], lv: [1.0, 1.06], pulls: 15, tip: 'A-·A급 추천' },
+    { from: 11, to: 13, grades: ['A+'], lv: [1.1, 1.16], pulls: 20, tip: 'A+급 추천' },
+    { from: 14, to: 15, grades: ['S-'], lv: [1.2, 1.24], pulls: 20, tip: 'S-급 추천' },
+    { from: 16, to: 18, grades: ['S'], lv: [1.28, 1.36], pulls: 25, tip: 'S급 추천' },
+    { from: 19, to: 20, grades: ['S+'], lv: [1.42, 1.5], pulls: 30, tip: 'S+급 추천' },
   ];
   const bandOf = (L) => BANDS.find((b) => L >= b.from && L <= b.to);
   // 등급에 맞는 선수가 없으면 가까운 등급에서(아래 먼저)
@@ -384,8 +384,8 @@
     const b = bandOf(L), span = b.to - b.from + 1, step = (L - b.from) / Math.max(1, span - 1 || 1);
     const lv = b.lv[0] + (b.lv[1] - b.lv[0]) * Math.min(1, step) + m * 0.008;
     const opp = [0, 1, 2].map((r) => pickFor(r, b.grades, L * 7 + m * 3 + r));
-    const bt = [0, 1, 2].map(() => Math.min(5, Math.floor(m / 2) + (L - b.from)));
-    return { L, m, opp, lv: Math.min(1, lv), bt, name: `${TEAM_NAMES[(L * 3 + m) % TEAM_NAMES.length]}팀` };
+    const bt = [0, 1, 2].map(() => Math.min(5, Math.floor(m / 2) + (L - b.from) + (L >= 8 ? 2 : 0))); // 상대 돌파 단계(뒤 리그일수록 높음)
+    return { L, m, opp, lv: Math.min(1.5, lv), bt, name: `${TEAM_NAMES[(L * 3 + m) % TEAM_NAMES.length]}팀` };
   }
   const LG = (L) => (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false });
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
