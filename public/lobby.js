@@ -389,8 +389,8 @@
   }
   const LG = (L) => (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false });
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
-  // 승점 = 이긴 경기의 점수 차(진 경기 0). 경기당 최대 12(12:0), 리그 만점 60. 20점 넘으면 보상
-  const LG_MAX = V.C.WIN * 5, LG_NEED = 20;
+  // 승점 = 이긴 경기의 점수 차(진 경기 0). 경기당 최대 12(12:0), 리그 만점 60. 9점 넘으면 보상·다음 리그
+  const LG_MAX = V.C.WIN * 5, LG_NEED = 9;
   const lgOpen = (L) => tester || L === 1 || lgPts(L - 1) >= LG_NEED;
   let lgSel = 1;
   function renderLeague() {
