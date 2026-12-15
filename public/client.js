@@ -335,10 +335,12 @@
     const servingMe = v.st === 'serve' && v.srv === idx;
     const spdS = runSpd[idx] || 0; // 부드럽게 만든 속도(멈춤↔달리기가 매 프레임 바뀌며 발을 떠는 것 방지)
     const moving0 = spdS > 0.4 && st === 'run';
-    if (servingMe && !moving0 && st !== 'air') name = v.sst === 0 ? 'serve0' : 'serve1';
+    if (servingMe && !moving0 && st !== 'air') name = v.sst === 0 ? 'serve0' : spk || spiked ? 'swing' : 'serve1';
+    const groundSwing = name === 'swing' && st !== 'air'; // 기본 서브: 서서 때림(다리는 서 있는 자세)
     const base = POSE[name];
     const out = {};
     for (const j of JOINTS) out[j] = base[j].slice();
+    if (groundSwing) for (const j of ['hip', 'kF', 'fF', 'kB', 'fB']) out[j] = POSE.serve1[j].slice();
     const holdBall = servingMe && v.sst === 0;
     // 달리기
     const speed = spdS;
@@ -1166,7 +1168,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1180,7 +1182,7 @@
     const base = V.CHARS.filter((x) => x.grade === 'C');
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null] });
+      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], svt: [sv.svt, null] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -1285,7 +1287,7 @@
   function myMsg(t, extra) {
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
     myRole = sv.main;
-    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, rot: sv.rot, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
+    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, rot: sv.rot, svt: sv.svt, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
   }
   // 경기 전: 조작할 선수·로테이션 고르기(로비가 있으면)
   const pre = (f) => (window.LOBBY && LOBBY.pre ? LOBBY.pre(f) : f());
@@ -1464,7 +1466,8 @@
     const recvL = serving ? '리시브' : (p[2] === 'blockCharge' || (near && p[2] === 'run')) ? '블로킹' : '리시브';
     const inAir = p[2] === 'air' && !p[3] && !p[7];
     const quickWin = v.st === 'rally' && v.ls === mySide && v.tc[k] === 1 && v.sf && v.sf[k] < 0 && p[2] === 'run';
-    const jumpL = serving ? (v.sst === 0 ? '토스' : inAir ? '서브' : '점프') : inAir ? '스파이크' : quickWin ? (p[10] ? '속공 대기' : '속공') : '점프';
+    const mySv = v.svt ? v.svt[k][pIdx % 3] : 2;
+    const jumpL = serving ? (v.sst === 0 ? '토스' : mySv === 0 || inAir ? '서브' : '점프') : inAir ? '스파이크' : quickWin ? (p[10] ? '속공 대기' : '속공') : '점프';
     const recvL2 = (!serving && inAir) ? '페인트' : recvL;
     const slideL = (!serving && inAir) ? '취소' : '슬라이드';
     const key = recvL2 + jumpL + slideL;
@@ -1603,7 +1606,8 @@
       const sv = v.srv, side = sv < 3 ? -1 : 1;
       if (side === mySide && v.hu && sv % 3 === v.hu[side < 0 ? 0 : 1]) {
         const p = v.p[sv];
-        const msg = v.sst === 0 ? '토스 버튼으로 공을 높이 띄우세요' : p[2] !== 'air' ? '공이 떨어질 때 점프!' : '공중에서 서브 버튼으로 때리기!';
+        const svT = v.svt ? v.svt[side < 0 ? 0 : 1][sv % 3] : 2, svN = ['기본', '플로터', '스파이크'][svT];
+        const msg = v.sst === 0 ? (svT === 2 ? '토스 버튼으로 공을 높이 띄우세요' : `${svN} 서브 · 토스 버튼으로 공 띄우기`) : svT === 0 ? '공이 손 높이로 내려올 때 서브 버튼!' : p[2] !== 'air' ? (svT === 1 ? '공이 떨어질 때 살짝 점프!' : '공이 떨어질 때 점프!') : '공중에서 서브 버튼으로 때리기!';
         centerText(msg, Math.max(16, s * 0.34), '#fff', H * 0.3);
       }
     }
