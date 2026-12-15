@@ -356,6 +356,17 @@
     }
     return -1;
   }
+  // 공이 바닥에 떨어지는 x(서브 각도 찾기용)
+  function landX(x, y, vx, vy, ts) {
+    const dt = 1 / 240; ts = ts || 0;
+    for (let i = 0; i < 2400; i++) {
+      const sp = Math.hypot(vx, vy);
+      vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
+      x += vx * dt; y += vy * dt;
+      if (y <= C.BR) return x;
+    }
+    return null;
+  }
   // 네트 위를 margin 이상 넘도록 시간 T를 늘려 가며 조준
   function aimOver(b, tx, ty, T, margin) {
     for (let i = 0; i < 16; i++) {
@@ -752,7 +763,18 @@
     const thS = p.R0.T.thunder && sv === 2 ? TH_SERVE[gq] / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
     let Ts = (dist / (thS || speed)) * 1.05;
     const bx0 = b.x, by0 = b.y;
-    for (let i = 0; i < 12; i++) { // 등급 최대 속도를 넘지 않게
+    let thDone = false;
+    if (thS) { // 라이토: 속도는 고정하고 각도만 찾아서 코트 안(원하는 깊이에 가장 가깝게)으로
+      let best = null;
+      for (let ang = -0.9; ang <= 0.5; ang += 0.01) {
+        const vx = -s * Math.cos(ang) * thS, vy = Math.sin(ang) * thS;
+        if (crossY(bx0, by0, vx, vy, b.ts) < C.NET_H + C.BR + 0.05) continue;
+        const lx = landX(bx0, by0, vx, vy, b.ts); if (lx == null || lx * -s < 1.2 || lx * -s > 8.85) continue;
+        const d = Math.abs(lx - tx); if (!best || d < best.d) best = { d, vx, vy };
+      }
+      if (best) { b.x = bx0; b.y = by0; b.vx = best.vx; b.vy = best.vy; thDone = true; }
+    }
+    for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
       const vmax = (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? TH_SERVE[gq] : p.R.maxKmh) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
