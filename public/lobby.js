@@ -389,24 +389,25 @@
   }
   const LG = (L) => (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false });
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
-  const LG_NEED = 9;
+  // 승점 = 이긴 경기의 점수 차(진 경기 0). 경기당 최대 12(12:0), 리그 만점 60. 20점 넘으면 보상
+  const LG_MAX = V.C.WIN * 5, LG_NEED = 20;
   const lgOpen = (L) => tester || L === 1 || lgPts(L - 1) >= LG_NEED;
   let lgSel = 1;
   function renderLeague() {
     while (lgSel > 1 && !lgOpen(lgSel)) lgSel--;
     $('lgList').innerHTML = Array.from({ length: 20 }, (_, i) => {
       const L = i + 1, b = bandOf(L), p = lgPts(L), open = lgOpen(L);
-      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= LG_NEED ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${LG_NAMES[i]}</span><i>${open ? `${p}/15` : '잠김'}</i></button>`;
+      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= LG_NEED ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${LG_NAMES[i]}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
     }).join('');
     const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
     let h = `<div class="lg-head"><div><h3>리그 ${L} · ${LG_NAMES[L - 1]}</h3><small>${b.tip} · 보상: 배구공 ${(b.pulls * BALL_PER).toLocaleString()}개 (${b.pulls}회 뽑기)</small></div>` +
-      `<div class="lg-bar"><i style="width:${p / 15 * 100}%"></i><em style="left:${LG_NEED / 15 * 100}%"></em><span>승점 ${p} / 15 · ${LG_NEED}점 이상 보상</span></div>` +
+      `<div class="lg-bar"><i style="width:${Math.min(1, p / LG_MAX) * 100}%"></i><em style="left:${LG_NEED / LG_MAX * 100}%"></em><span>승점(점수 차 합) ${p} / ${LG_MAX} · ${LG_NEED}점 이상 보상</span></div>` +
       (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${p >= LG_NEED ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
     for (let m = 0; m < 5; m++) {
       const mt = leagueMatch(L, m), r = st.r[m];
       const grades = mt.opp.map((id) => V.CHARS[id].grade).join(' · ');
       h += `<div class="lg-m"><div class="lg-mt">${m + 1}경기 · ${mt.name}</div><div class="lg-art">${mt.opp.map((id) => `<canvas data-c="${id}"></canvas>`).join('')}</div>` +
-        `<div class="lg-g">${grades}</div><div class="lg-st">${r < 0 ? '<span class="none">기록 없음</span>' : '★'.repeat(r) + '<span class="none">' + '★'.repeat(3 - r) + '</span>'}</div>` +
+        `<div class="lg-g">${grades}</div><div class="lg-st">${r < 0 ? '<span class="none">기록 없음</span>' : `승점 ${r}`}</div>` +
         `<button class="lg-go" data-m="${m}">${r < 0 ? '도전' : '다시 도전'}</button></div>`;
     }
     $('lgBody').innerHTML = h + '</div>';
@@ -420,10 +421,10 @@
   });
   // 경기 결과 → 승점
   function leagueResult(o, won, sc) {
-    const deuce = Math.min(sc[0], sc[1]) >= V.C.WIN - 1, pt = won ? (deuce ? 2 : 3) : deuce ? 1 : 0;
+    const pt = won ? Math.max(0, sc[0] - sc[1]) : 0; // 이긴 경기의 점수 차
     const st = LG(o.L), before = st.r[o.m];
     st.r[o.m] = Math.max(before, pt); save();
-    return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/15`;
+    return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/${LG_MAX}`;
   }
 
   // ---------- 선수 픽업(뽑기) ----------
