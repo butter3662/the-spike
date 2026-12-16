@@ -195,7 +195,7 @@
   const GRADE_KMH = [130, 132, 135, 137, 140, 142, 145, 147, 150, 165, 180, 200];
   const gradeKmh = (gr) => GRADE_KMH[Math.max(0, GRADES.indexOf(gr))];
   // 등급별 최고 타점(서 있는 손끝 높이 + 점프, m)
-  const TH_PLAIN_MIN = 3.8, TH_PLAIN_MAX = 4.1; // 라이토 보통(번개 아닌) 점프 손끝 높이: 잘 뛰어야 4.1 m
+  const TH_PLAIN_MIN = 3.8, TH_PLAIN_MAX = 4.0; // 라이토 보통(번개 아닌) 점프 손끝 높이: 구간 바로 앞이면 S- 수준(4.0 m)
   const GRADE_TOP = [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9, 4.0, 4.1, 4.2];
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
   const BT_MAX = 5;                                      // 돌파 최대 단계
@@ -235,7 +235,7 @@
     const top = Math.min(gradeTop(ch ? ch.grade : 'C'), ch && ch.topCap ? ch.topCap : 9), reach = base.reach * m.reach;
     let jumpH = Math.min(base.jump * m.jump, top - reach);              // 등급 최고 타점까지
     let thunderJ = 0;
-    if (T.thunder) { thunderJ = TH_TOP - reach; jumpH = TH_PLAIN_MAX - reach; } // 번개 점프만 4.3 m, 번개가 안 뜬 점프는 잘 뛰어야 손끝 4.1 m
+    if (T.thunder) { thunderJ = TH_TOP - reach; jumpH = TH_PLAIN_MAX - reach; } // 번개 점프는 손끝 4.1 m, 번개가 안 뜬 점프는 최고 S- 수준(4.0 m)
     return Object.assign({}, base, {
       maxKmh: gradeKmh(ch ? ch.grade : 'C'), top, thunderJ, speed: base.speed * m.speed, jump: jumpH, reach, power: base.power * m.power, def, bt: lv, trait: tr, T, TV,
       // 특성 효과(돌파할수록 강해짐)
@@ -515,10 +515,10 @@
     p.thunderFull = false;
     p.jTop = null;
     p.thFull = !!(p.thunderNext && (p.thunderNext === true || p.thunderNext.full));
-    if (p.thunderNext) { // 번개 점프: 게이지 위치에 따른 손끝 높이(2.4~4.3 m), 구역 안이면 4.3 m + 번개
+    if (p.thunderNext) { // 번개 점프
       const tn = p.thunderNext; p.thunderNext = null;
       const full = tn === true || tn.full;
-      // 번개 점프(구간 안): 손끝 4.3 m + 번개. 구간 밖: 구간에 가깝게 뗄수록 높이(3.8 → 최고 4.1 m)
+      // 번개 점프(구간 안): 손끝 4.1 m + 번개. 구간 밖: 구간에 가깝게 뗄수록 높이(3.8 → 바로 앞이면 4.0 m, S- 수준)
       const top = full ? TH_TOP : TH_PLAIN_MIN + (TH_PLAIN_MAX - TH_PLAIN_MIN) * (tn.close || 0);
       const jm = (p.R.jump / p.R0.jump) || 1; // 록·자국으로 줄어든 비율은 그대로
       scale *= Math.max(0.12, (top - p.R.reach) * jm) / p.R.jump;
@@ -626,7 +626,7 @@
   // 0.68~0.88 구역에서 떼면 번개 점프. CPU는 35% 확률로 바로 번개 점프
   // 게이지 0~1(0.7초에 가득). 번개 구역은 폭 0.16, 가운데가 매번 0.4~0.6 사이 무작위.
   // 높이(손끝): 0 → 2.4 m, 구역 시작까지 4.3 m로 올라가고, 구역 안 4.3 m(번개), 구역 끝 → 1에서 2.4 m로 내려감
-  const TH_LO = 0.4, TH_HI = 0.6, TH_W = 0.16, TH_TOP = 4.3, TH_BOT = 2.4;
+  const TH_LO = 0.4, TH_HI = 0.6, TH_W = 0.16, TH_TOP = 4.1, TH_BOT = 2.4; // 번개 점프(구간 안) 손끝 4.1 m
   function thunderTop(jc, z) {
     const a = z - TH_W / 2, b2 = z + TH_W / 2;
     if (jc < a) return TH_BOT + (TH_TOP - TH_BOT) * (jc / a);
