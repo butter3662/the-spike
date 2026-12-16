@@ -529,6 +529,8 @@
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
 
+  // 지금 공이 우리 팀 것인지(우리가 한 번 이상 만졌고 아직 상대에게 안 넘김)
+  const ourBall = (g, p) => g.ball.lastSide === p.side && g.touches[ti(p.side)] >= 1 && !g.ball.fromServe;
   function applyInput(g, p, inp, dt) {
     const R = p.R;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
@@ -552,7 +554,8 @@
           if (inp.sp && g.state === 'serve' && !(p.lockT > 0)) { p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideAt = g.time; p.slideX0 = p.x; p.slideDir = dir || front(p); }
           break;
         }
-        const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p); // 우리 코트에 낮게 떨어지는 공은 네트 앞이라도 리시브
+        // 우리 팀이 이미 공을 만졌으면(첫 터치 뒤 ~ 상대에게 넘기기 전) 네트 앞이라도 블로킹 대신 리시브(못 받은 토스를 넘길 수 있게)
+        const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p) && !ourBall(g, p);
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
         if (inp.jp && (g.human[k] === p.role || p.wantQuick) && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
           p.wantQuick = false;
@@ -598,6 +601,7 @@
         break;
       }
       case 'blockCharge':
+        if (g.state === 'rally' && ourBall(g, p)) { p.state = inp.rh ? 'recv' : 'run'; p.t = 0.45; p.act = g.time; p.charge = 0; break; } // 차징 중에 우리 팀이 받으면 리시브로
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1)); // 재빠른 준비
