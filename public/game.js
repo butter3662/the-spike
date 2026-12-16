@@ -195,6 +195,7 @@
   const GRADE_KMH = [130, 132, 135, 137, 140, 142, 145, 147, 150, 165, 180, 200];
   const gradeKmh = (gr) => GRADE_KMH[Math.max(0, GRADES.indexOf(gr))];
   // 등급별 최고 타점(서 있는 손끝 높이 + 점프, m)
+  const TH_PLAIN_MIN = 3.8, TH_PLAIN_MAX = 4.1; // 라이토 보통(번개 아닌) 점프 손끝 높이: 잘 뛰어야 4.1 m
   const GRADE_TOP = [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9, 4.0, 4.1, 4.2];
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
   const BT_MAX = 5;                                      // 돌파 최대 단계
@@ -234,7 +235,7 @@
     const top = Math.min(gradeTop(ch ? ch.grade : 'C'), ch && ch.topCap ? ch.topCap : 9), reach = base.reach * m.reach;
     let jumpH = Math.min(base.jump * m.jump, top - reach);              // 등급 최고 타점까지
     let thunderJ = 0;
-    if (T.thunder) { thunderJ = TH_TOP - reach; jumpH = gradeTop('S-') - reach; } // 번개 점프만 4.3 m, 번개가 안 뜬 점프는 S- 수준(손끝 4.0 m)
+    if (T.thunder) { thunderJ = TH_TOP - reach; jumpH = TH_PLAIN_MAX - reach; } // 번개 점프만 4.3 m, 번개가 안 뜬 점프는 잘 뛰어야 손끝 4.1 m
     return Object.assign({}, base, {
       maxKmh: gradeKmh(ch ? ch.grade : 'C'), top, thunderJ, speed: base.speed * m.speed, jump: jumpH, reach, power: base.power * m.power, def, bt: lv, trait: tr, T, TV,
       // 특성 효과(돌파할수록 강해짐)
@@ -517,11 +518,11 @@
     if (p.thunderNext) { // 번개 점프: 게이지 위치에 따른 손끝 높이(2.4~4.3 m), 구역 안이면 4.3 m + 번개
       const tn = p.thunderNext; p.thunderNext = null;
       const full = tn === true || tn.full;
-      if (full) { // 번개 점프(구간 안): 손끝 4.3 m + 번개. 구간 밖이면 보통(S- 수준) 점프 그대로
-        const jm = (p.R.jump / p.R0.jump) || 1; // 록·자국으로 줄어든 비율은 그대로
-        scale *= Math.max(0.12, (TH_TOP - p.R.reach) * jm) / p.R.jump;
-        p.thunder = true; p.thunderFull = true;
-      }
+      // 번개 점프(구간 안): 손끝 4.3 m + 번개. 구간 밖: 구간에 가깝게 뗄수록 높이(3.8 → 최고 4.1 m)
+      const top = full ? TH_TOP : TH_PLAIN_MIN + (TH_PLAIN_MAX - TH_PLAIN_MIN) * (tn.close || 0);
+      const jm = (p.R.jump / p.R0.jump) || 1; // 록·자국으로 줄어든 비율은 그대로
+      scale *= Math.max(0.12, (top - p.R.reach) * jm) / p.R.jump;
+      if (full) { p.thunder = true; p.thunderFull = true; }
     }
     p.vy = jumpV(p.R.jump * scale); p.state = 'air';
     p.jTop = p.R.reach + p.R.jump * scale; // 이번 점프 손끝 최고 높이(라이토 공 속도)
@@ -634,7 +635,7 @@
   }
   function thunderCharge(g, p, inp, dt) {
     if (!p.R0.T.thunder || p.state !== 'run') { p.jChg = false; return inp; }
-    if (g.human[ti(p.side)] !== p.role) { if (inp.jp && Math.random() < 0.35) p.thunderNext = true; return inp; }
+    if (g.human[ti(p.side)] !== p.role) { if (inp.jp) p.thunderNext = Math.random() < 0.35 ? true : { full: false, close: rnd(0.3, 1) }; return inp; }
     if (inp.jp && !p.jChg) { p.jChg = true; p.jc = 0; p.jz = rnd(TH_LO, TH_HI); }
     if (!p.jChg) return inp;
     if (inp.jh) { p.jc = Math.min(1, p.jc + dt / 0.7); return Object.assign({}, inp, { jp: 0 }); }
