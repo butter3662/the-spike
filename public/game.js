@@ -762,8 +762,9 @@
     const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
-    const hiMul = b.y > 4.0 && gq !== 'BAD' ? 1.1 : 1; // 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
-    const thS = p.R0.T.thunder && sv === 2 ? TH_SERVE[gq] * hiMul / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
+    const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
+    const thTab = p.thunderFull ? TH_SERVE : TH_SERVE_S; // 번개가 안 뜬 서브는 S- 수준
+    const thS = p.R0.T.thunder && sv === 2 ? thTab[gq] * hiMul / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
     let Ts = (dist / (thS || speed * hiMul)) * 1.05;
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
@@ -780,7 +781,7 @@
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? TH_SERVE[gq] : p.R.maxKmh) * hiMul / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      const vmax = (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thTab[gq] : p.R.maxKmh) * hiMul / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
       if (vnow <= vmax) break;
       Ts *= vnow / vmax * 1.01;
     }
@@ -1005,7 +1006,7 @@
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && Math.random() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
-    const hiMul = hy > 4.0 && gq !== 'BAD' ? 1.1 : 1; // 높은 타점: 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
+    const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' ? 1.1 : 1; // 높은 타점: 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
     speed *= hiMul;
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 탑스핀
     // 네트를 넘는 궤적이 될 때까지 깊게(약하게)
@@ -1178,7 +1179,8 @@
   // 라이토: 번개 구간에 가깝게 뛸수록 120→최고 속도(200). 구간 가장자리에서 게이지 0.25 이상 떨어지면 120(가까울수록 급하게 빨라짐), 모으지 않은 보통 점프는 퍼펙트 120 km/h(등급별로 낮아짐)
   // 라이토: 번개 점프(구간 안)가 뜨면 최고 속도(200), 안 뜨면 S- 선수 스파이크 수준(최고 165)
   const thunderKmh = (R, p) => (p.thFull ? R.maxKmh : gradeKmh('S-'));
-  const TH_SERVE = { PERFECT: 190, GREAT: 176, GOOD: 155, BAD: 100 }; // 라이토 스파이크 서브
+  const TH_SERVE = { PERFECT: 190, GREAT: 176, GOOD: 155, BAD: 100 }; // 라이토 스파이크 서브(번개)
+  const TH_SERVE_S = { PERFECT: 165, GREAT: 153, GOOD: 135, BAD: 90 }; // 번개가 안 뜬 서브(S- 수준)
   // 빈 곳 찾기: 상대 코트(네트에서 lo~hi m)에서 상대 선수들(블로킹·공중 제외)과 가장 먼 곳
   function gapDepth(g, oppSide, lo, hi) {
     const def = g.players.filter((q) => q.side === oppSide && !(q.state === 'air' && q.blocking) && q.state !== 'blockCharge').map((q) => Math.abs(q.x));
