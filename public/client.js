@@ -325,7 +325,7 @@
     for (let h = C.NET_LOW; h <= C.NET_H + 1e-6; h += 0.1) { const A = q(h, z0), B = q(h, z1); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke(); }
     // 위 흰 테이프·아래 줄
     const tA = q(C.NET_H, z0), tB = q(C.NET_H, z1), bA = q(C.NET_LOW, z0), bB = q(C.NET_LOW, z1);
-    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = Math.max(2.5, s * 0.07);
+    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = Math.max(2.5, s * 0.07); ctx.lineCap = 'round'; // 흰 테이프는 두 반쪽이 만나는 곳이 끊겨 까만 점처럼 보였음 → 끝을 둥글게 겹침
     ctx.beginPath(); ctx.moveTo(tA[0], tA[1]); ctx.lineTo(tB[0], tB[1]); ctx.stroke();
     ctx.lineWidth = Math.max(1.2, s * 0.03);
     ctx.beginPath(); ctx.moveTo(bA[0], bA[1]); ctx.lineTo(bB[0], bB[1]); ctx.stroke();
@@ -535,9 +535,17 @@
         ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = z * 0.28; ctx.beginPath(); ctx.arc(ix, iy - z * 0.55, z * 0.55, Math.PI, 0); ctx.stroke();
         ctx.fillStyle = '#8a6cff'; ctx.fillRect(ix - z * 0.8, iy - z * 0.55, z * 1.6, z * 1.2);
       }
-      if (pp[16] & 2) {
-        const ox = (pp[16] & 1) ? z * 1.8 : 0; ctx.strokeStyle = '#ff4a4a'; ctx.lineWidth = z * 0.22; ctx.lineCap = 'round';
-        for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(ix + ox + i * z * 0.5 - z * 0.3, iy - z * 0.7); ctx.lineTo(ix + ox + i * z * 0.5 + z * 0.3, iy + z * 0.6); ctx.stroke(); }
+      if (pp[16] & 2) { // 발톱 자국: 크게, 깜빡이는 빨간 원 배지 + 굵은 세 줄 + 발밑 빨간 고리
+        const ox = (pp[16] & 1) ? z * 2.6 : 0, cx2 = ix + ox, R2 = z * 1.25, pul = 0.5 + 0.5 * Math.sin(now / 150);
+        ctx.save();
+        ctx.shadowColor = 'rgba(255,40,40,.9)'; ctx.shadowBlur = 8 + 8 * pul;
+        ctx.fillStyle = '#7a0d12'; ctx.beginPath(); ctx.arc(cx2, iy, R2, 0, TAU); ctx.fill();
+        ctx.shadowBlur = 0; ctx.lineWidth = Math.max(2, z * 0.16); ctx.strokeStyle = `rgba(255,${120 + 100 * pul},${120 + 100 * pul},1)`; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = z * 0.24; ctx.lineCap = 'round';
+        for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(cx2 + i * z * 0.45 - z * 0.3, iy - z * 0.7); ctx.lineTo(cx2 + i * z * 0.45 + z * 0.3, iy + z * 0.65); ctx.stroke(); }
+        ctx.strokeStyle = `rgba(255,50,50,${0.55 + 0.35 * pul})`; ctx.lineWidth = Math.max(2, m * 0.03);
+        ctx.beginPath(); ctx.ellipse(fx, fy, m * 0.42, m * 0.11, 0, 0, TAU); ctx.stroke();
+        ctx.restore();
       }
     }
     // 비스트 게이지(공중에서 점프를 누르고 있는 동안): 가득 차면 하얗게. 프론트 차징 중이면 테두리가 빨갛게
@@ -1059,7 +1067,7 @@
     const g = a.createGain(); g.gain.value = 0.0001;
     src.connect(f1); f1.connect(f2); f2.connect(g); g.connect(outD); const w = a.createGain(); w.gain.value = 0.6; g.connect(w); w.connect(outW);
     src.start();
-    crowd = { src, g, f1, level: 0.05, next: 0, beat: 0, barT: a.currentTime + 0.3 };
+    crowd = { src, g, f1, level: 0.05, next: 0, beat: 0, barT: a.currentTime + 4 + Math.random() * 6 };
   }
   function crowdStop() { if (!crowd) return; try { crowd.g.gain.setTargetAtTime(0.0001, actx.currentTime, 0.2); crowd.src.stop(actx.currentTime + 0.6); } catch (e) {} crowd = null; }
   function cheer(big) { const a = bus(); if (a && crowd) asCrowd(() => cheer0(a, big)); }
@@ -1079,6 +1087,43 @@
     const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.15); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
     s.connect(f); f.connect(g); g.connect(outD); s.start(t, Math.random()); s.stop(t + 1);
   }
+  // 사람 목소리 무리(관중): 여러 사람 목소리(톱니파, 음높이 제각각·떨림) + 숨소리(잡음)를 모음(오·아) 공명으로 걸러 냄
+  // shape 'rise' = 점점 커지며 음도 살짝 올라감(서브 토스 "오오오오"), 'burst' = 확 터졌다 잦아듦(환호 "와아아")
+  const VOWEL = { o: [[430, 5], [820, 6]], a: [[760, 4], [1240, 5]], e: [[560, 5], [1750, 6]] };
+  function voices(a, t, dur, vowel, vol, shape) {
+    const out = a.createGain(), fm = VOWEL[vowel] || VOWEL.o;
+    const env = out.gain; env.setValueAtTime(0.0001, t);
+    if (shape === 'rise') { env.exponentialRampToValueAtTime(vol * 0.35, t + dur * 0.3); env.exponentialRampToValueAtTime(vol, t + dur); }
+    else { env.exponentialRampToValueAtTime(vol, t + 0.18); env.setTargetAtTime(vol * 0.55, t + 0.5, 0.4); env.exponentialRampToValueAtTime(0.0001, t + dur); }
+    const mix = a.createGain(); mix.gain.value = 1;
+    for (const [f, q] of fm) { const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f * (0.95 + Math.random() * 0.1); bp.Q.value = q; mix.connect(bp); bp.connect(out); }
+    const nodes = [];
+    for (let i = 0; i < 12; i++) { // 사람 12명 정도
+      const o = a.createOscillator(); o.type = 'sawtooth';
+      const f0 = (i % 3 === 0 ? 210 : 120) + Math.random() * 110;
+      o.frequency.setValueAtTime(f0, t);
+      if (shape === 'rise') o.frequency.linearRampToValueAtTime(f0 * (1.12 + Math.random() * 0.1), t + dur); else o.frequency.linearRampToValueAtTime(f0 * 0.9, t + dur);
+      const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 4 + Math.random() * 3; lg.gain.value = f0 * 0.02; lfo.connect(lg); lg.connect(o.frequency);
+      const g = a.createGain(); g.gain.value = 0.05 * (0.6 + Math.random() * 0.8); o.connect(g); g.connect(mix);
+      const st = t + Math.random() * 0.15; o.start(st); lfo.start(st); o.stop(t + dur + 0.1); lfo.stop(t + dur + 0.1); nodes.push(o);
+    }
+    const s = a.createBufferSource(); s.buffer = noiseBuf; const ng = a.createGain(); ng.gain.value = 0.35; s.connect(ng); ng.connect(mix); s.start(t, Math.random()); s.stop(t + dur + 0.1);
+    out.connect(outD); const w = a.createGain(); w.gain.value = 0.7; out.connect(w); w.connect(outW);
+    return { out, stop: (at) => { try { env.cancelScheduledValues(at); env.setTargetAtTime(0.0001, at, 0.08); } catch (e) {} } };
+  }
+  let oooV = null;
+  function serveOoo() { const a = bus(); if (!a || !crowd) return; asCrowd(() => { oooV = voices(a, a.currentTime, 1.8, 'o', 0.32, 'rise'); }); } // 서브 토스: "오오오오"
+  function serveHitCrowd() { if (oooV && actx) { oooV.stop(actx.currentTime); oooV = null; } }
+  function bigCheer(big) { // 득점 환호: "와아아" + 박수 + 휘파람
+    const a = bus(); if (!a || !crowd) return;
+    asCrowd(() => {
+      const t = a.currentTime;
+      voices(a, t, big ? 2.8 : 1.8, 'a', big ? 0.42 : 0.25, 'burst');
+      if (big) voices(a, t + 0.1, 2.2, 'e', 0.2, 'burst');
+      for (let i = 0; i < (big ? 70 : 30); i++) nz(t + 0.15 + Math.random() * (big ? 2.4 : 1.4), 0.012, 0.1 + Math.random() * 0.12, 'bandpass', 1400 + Math.random() * 1200, 1.2, 0.5);
+      if (big) for (let i = 0; i < 2; i++) { const t2 = t + 0.3 + Math.random() * 0.8; tone(t2, 0.5, 0.05, 2200 + Math.random() * 500, 2900 + Math.random() * 400, 'sine', 0.6); }
+    });
+  }
   function drum(t, v) { tone(t, 0.32, 0.5 * v, 78, 46, 'sine', 0.5); nz(t, 0.03, 0.22 * v, 'lowpass', 1100, 0.7, 0.4); }
   function clap(t, v) { for (let i = 0; i < 6; i++) nz(t + Math.random() * 0.03, 0.014, 0.07 * v, 'bandpass', 1500 + Math.random() * 1000, 1.1, 0.4); }
   // 매 프레임: 웅성거림 크기를 천천히 흔들고, 응원 북 박자를 미리 예약
@@ -1091,12 +1136,10 @@
       const lv = (rally ? 0.1 : 0.065) * (0.75 + Math.random() * 0.5);
       crowd.g.gain.setTargetAtTime(lv, t, 0.35); crowd.f1.frequency.setTargetAtTime(560 + Math.random() * 220, t, 0.4);
     }
-    // 응원 북: "둥 둥 둥둥둥 (쉼)" 112 BPM, 서브 기다릴 때 더 크게 + 박수
-    const beat = 60 / 112, pat = [0, 1, 2, 2.5, 3];
-    while (crowd.barT < t + 0.25) {
-      const loud = v && v.st === 'serve' ? 1 : rally ? 0.55 : 0.4;
-      asCrowd(() => { for (const b of pat) { drum(crowd.barT + b * beat, loud); clap(crowd.barT + b * beat + 0.01, loud); } });
-      crowd.barT += beat * 5;
+    // 북: 가끔 한 번씩만 "둥"(7~16초 간격)
+    if (crowd.barT < t) {
+      if (crowd.barT > 0.5) { const loud = 0.5 + Math.random() * 0.4; asCrowd(() => drum(t + 0.02, loud)); }
+      crowd.barT = t + 7 + Math.random() * 9;
     }
   }
 
@@ -1126,9 +1169,9 @@
       } else if (type === 'set') { SFX.set(); }
       else if (type === 'quick') { SFX.set(); popup('QUICK!', x, y + 0.5, '#ffe14d'); }
       else if (type === 'serve') {
-        burst(x, y, '#ffffff', 8, 2.5); hitRing(x, y, q === 'PERFECT'); if (q === 'PERFECT') popup('CRITICAL!', x, y + 0.9, '#ffffff'); SFX.serve(q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.7 : 0.4);
+        serveHitCrowd(); burst(x, y, '#ffffff', 8, 2.5); hitRing(x, y, q === 'PERFECT'); if (q === 'PERFECT') popup('CRITICAL!', x, y + 0.9, '#ffffff'); SFX.serve(q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.7 : 0.4);
         if (q === 'PERFECT') { shake = 0.5; }
-      } else if (type === 'toss') { SFX.toss(); }
+      } else if (type === 'toss') { SFX.toss(); serveOoo(); }
       else if (type === 'gust') { burst(x, 0.3, '#aeeaff', 18, 4); SFX.serve && SFX.serve(0.6); } // 돌풍 도약
       else if (type === 'block') { burst(x, y, '#ffb040', 26, 5); blockFx = { x, y, t: 0 }; shake = 0.8; SFX.block(true); oooh(); } // 원작처럼 화면이 잠깐 어두워지고 주황 섬광
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 16, 3); popup(q === 'through' ? '블록 터치' : '원터치', x, y + 0.5, '#bfe8ff', true); SFX.block(false); shake = Math.max(shake, 0.35); }
@@ -1146,7 +1189,7 @@
         bolts.push({ x, y, t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) });
         burst(x, y + 0.3, '#ffe75a', 30, 6); shake = Math.max(shake, 0.7); SFX.thunder();
       }
-      else if (type === 'point') { setTimeout(() => SFX.whistle(false), 120); setTimeout(() => cheer(true), 250); }
+      else if (type === 'point') { serveHitCrowd(); setTimeout(() => SFX.whistle(false), 120); const big = /스파이크|블로킹|에이스|페인트|득점/.test(q || ''); setTimeout(() => bigCheer(big), 200); }
     }
   }
 

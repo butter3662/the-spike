@@ -498,7 +498,11 @@
     }
   }
   // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
+  // 로테이션 자리(0 맨 뒤 · 1 가운데 · 2 네트 앞)에 따라 서는 곳이 바뀜(세터가 뒤에 있으면 리시브도 함 — 아연 같은 첫 터치 특성이 살아남)
   const RECV_X = [7.0, 4.2, 1.8];
+  const slotOf = (g, p) => { const s = g.rot ? g.rot[ti(p.side)].indexOf(p.role) : p.role; return s < 0 ? p.role : s; };
+  const HOME_S = [6.0, 3.6, 1.6];
+  const recvX = (g, p) => RECV_X[slotOf(g, p)], defX = (g, p) => DEF_X[slotOf(g, p)], homeX = (g, p) => HOME_S[slotOf(g, p)];
   // 상대 공격 수비 자리(블로커 아닌 선수): 윙 6.8, 미들 4.6, 세터 2.4
   const DEF_X = [6.8, 4.6, 2.4];
   const ownClamp = (side, x) => (side < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT));
@@ -918,7 +922,7 @@
     if (p.state === 'blockCharge' || p.state === 'recv') p.state = 'run'; // AI 조작에서 넘어올 때 남은 자세 정리
     if (p.state !== 'run') return;
     let tx;
-    if (g.state === 'serve') tx = (p.side !== g.serveSide && g.serveStage >= 1) ? p.side * RECV_X[p.role] : p.x;
+    if (g.state === 'serve') tx = (p.side !== g.serveSide && g.serveStage >= 1) ? p.side * recvX(g, p) : p.x;
     else if (g.state === 'point' || g.state === 'over') tx = p.x;
     else if (p.role === 2) {
       if (b.lastSide === p.side && g.touches[k] === 1 && !b.held && g.subSetter[k] < 0) {
@@ -926,11 +930,11 @@
         // 손 높이에서 못 받을 것 같으면 낮은 곳(언더)으로 받으러 감
         if (!(pr.t > 0) || Math.abs(pr.x - p.x) > R.speed * pr.t + 0.15) { const pl = predict(b, 0.55); if (pl.t > 0) { pr = pl; low = true; } }
         tx = pr.t > 0 ? pr.x - (low ? front(p) * 0.3 : 0) : b.x;
-      } else if (g.state === 'rally' && b.lastSide === -p.side && g.setFor[ti(-p.side)] >= 0) tx = p.side * DEF_X[2]; // 상대 공격 대비
-      else tx = p.side * R.home;
+      } else if (g.state === 'rally' && b.lastSide === -p.side && g.setFor[ti(-p.side)] >= 0) tx = p.side * defX(g, p); // 상대 공격 대비
+      else tx = p.side * homeX(g, p);
     } else {
-      // 공격 안 하는 공격수: 기본 위치
-      tx = p.side * R.home;
+      // 공격 안 하는 공격수: 기본 위치(로테이션 자리)
+      tx = p.side * homeX(g, p);
     }
     tx = ownClamp(p.side, tx);
     steerTo(p, tx, dt);
@@ -991,7 +995,9 @@
     // 상대 공격을 직접 받는 첫 터치인지(블로킹에 안 막힌 공격)
     const atkSide = b0.lastSide, atkRole = b0.lastRole, oppAtk = incomingSpike && atkSide === -p.side && !b0.fromBlock;
     const atkP = oppAtk ? P(g, atkSide, atkRole) : null;
-    const forceFail = oppAtk && (b0.whirlAtk || b0.pbFail || (atkP && atkP.R0.T.tiger && g.mark[ti(p.side)] === p.role));
+    // 페인트도 공격: 맹호 자국을 남기고, 자국 있는 선수가 받으면 실패
+    const oppHit = (incomingSpike || incomingFeint) && atkSide === -p.side && !b0.fromBlock, hitP = oppHit ? P(g, atkSide, atkRole) : null;
+    const forceFail = (oppAtk && (b0.whirlAtk || b0.pbFail)) || (hitP && hitP.R0.T.tiger && g.mark[ti(p.side)] === p.role);
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side), t = g.touches[k];
     b.whirl = false;
@@ -1014,7 +1020,7 @@
       // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
       if (oppAtk && p.R0.T.lock && atkP) { atkP.lockT = 6.3; ev(g, 'lock', atkP.x, atkP.y); }
       // 맹호: 받은 선수에게 발톱 자국(팀에 한 명)
-      if (oppAtk && atkP && atkP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
+      if (hitP && hitP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
       g.firstR[k] = p.role;
       if (b0.knock && oppAtk) { // 백차징: 받아도 공이 크게 튕겨 나감
         b.vx = -front(p) * rnd(5, 9); b.vy = rnd(4, 7); b.spiked = false; g.attacker[k] = -1;
@@ -1470,7 +1476,7 @@
     // 서브
     if (g.state === 'serve') {
       if (p !== server(g)) {
-        if (p.side !== g.serveSide && g.serveStage >= 1 && p.state === 'run') moveTo(side * RECV_X[p.role]); // 서브 리시브 자리
+        if (p.side !== g.serveSide && g.serveStage >= 1 && p.state === 'run') moveTo(side * recvX(g, p)); // 서브 리시브 자리(로테이션 따라)
         return inp;
       }
       if (g.serveStage === 0) { if (g.stateT > 1.0) inp.jp = 1; return inp; }
@@ -1558,7 +1564,7 @@
     // 사람이 블로킹 준비 중이면(상대 공격 차례) CPU 미들은 블로킹하지 않고 바로 뒤로 빠져 수비(둘이 같이 뜨던 문제)
     if (!mine && b.lastSide === -side && humanAtNet && p.role === 1) {
       if (p.state === 'blockCharge') { p.state = 'run'; p.charge = 0; }
-      const dx0 = hr === 0 ? 5.6 : DEF_X[p.role]; // 윙(사람)이 네트에 있으면 미들이 뒤 가운데를 맡음
+      const dx0 = hr === 0 ? 5.6 : defX(g, p); // 윙(사람)이 네트에 있으면 미들이 뒤 가운데를 맡음
       if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * dx0 - p.x) > 0.6; moveTo(side * dx0, 0.2); if (!far) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
@@ -1576,11 +1582,11 @@
         return inp;
       }
       // 수비: 뒤로 빠져서 리시브 자세
-      const dx1 = hr === 1 && humanAtNet && p.role === 0 ? 5.0 : DEF_X[p.role]; // 미들(사람)이 블로킹 중이면 윙은 코트 가운데에서 다 받으러
+      const dx1 = hr === 1 && humanAtNet && p.role === 0 ? 5.0 : defX(g, p); // 미들(사람)이 블로킹 중이면 윙은 코트 가운데에서 다 받으러
       if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * dx1 - p.x) > 0.6; if (far && p.state === 'recv') { inp.sp = 0; } moveTo(side * dx1, 0.2); if (!far && Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
-    if (p.state === 'run') moveTo(side * R.home);
+    if (p.state === 'run') moveTo(side * homeX(g, p));
     return inp;
   }
 
