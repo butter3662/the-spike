@@ -79,7 +79,7 @@
   // ---------- 배경(벽) ----------
   // 체육관 벽(원작 구도): 위에서부터 빨간 좌석 관중석 → 노란 난간·회색 발코니 → 나무 벽(문·현수막·전광판) → 흰·파란 광고판
   // 카메라가 공을 따라 위로 올라가도 보이게 위쪽(EXT)을 더 그려 둠
-  let WALL_EXT = 0;
+  let WALL_EXT = 0, wallBoards = [];
   function buildWall() {
     const span = 26; // 벽 폭(m)
     const base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2);
@@ -163,12 +163,12 @@
       }
     }
     // 전광판(검은 상자에 빨간 숫자)
+    wallBoards = [];
     for (let x = u * 13; x < wpx; x += u * 26) {
       const bw2 = u * 4.6, bh2 = u * 2.1, by2 = balY - bh2 * 0.4;
+      wallBoards.push({ x: x + bw2 * 0.06, y: by2 + bh2 * 0.25, w: bw2 * 0.88, h: bh2 * 0.3, u });
       b.fillStyle = '#121214'; b.fillRect(x, by2, bw2, bh2); b.fillStyle = '#2a2a2e'; b.fillRect(x, by2, bw2, u * 0.12);
       b.fillStyle = '#1c1c20'; b.fillRect(x + bw2 * 0.06, by2 + bh2 * 0.25, bw2 * 0.88, bh2 * 0.3);
-      b.fillStyle = '#d83030'; b.font = `700 ${u * 0.5}px monospace`; b.textAlign = 'center'; b.textBaseline = 'middle';
-      b.fillText('0', x + bw2 * 0.36, by2 + bh2 * 0.42); b.fillText('0', x + bw2 * 0.64, by2 + bh2 * 0.42);
       b.fillStyle = 'rgba(255,255,255,.12)'; for (let k = 0; k < 10; k++) b.fillRect(x + bw2 * (0.1 + k * 0.085), by2 + bh2 * 0.75, bw2 * 0.04, 2);
     }
     // 광고판(흰색·하늘색 번갈아)
@@ -205,10 +205,21 @@
     }
     ctx.drawImage(vigCv, 0, 0, W, H);
   }
-  function drawWall() {
+  function drawWall(v) {
     const par = 0.55;
     const ox = (wallCv.w - W) / 2 + camX * s * par;
     ctx.drawImage(wallCv, -ox, -WALL_EXT + camYp, wallCv.w, wallCv.h);
+    // 뒤쪽 전광판: 실제 점수(왼쪽 = 화면 왼쪽 팀)
+    if (v && v.sc && wallBoards.length) {
+      const L = mySide === 1 ? 1 : 0, a = v.sc[L], b = v.sc[1 - L], oy = -WALL_EXT + camYp;
+      for (const B of wallBoards) {
+        const x0 = B.x - ox, y0 = B.y + oy; if (x0 > W || x0 + B.w < 0) continue;
+        ctx.fillStyle = '#1c1c20'; ctx.fillRect(x0, y0, B.w, B.h);
+        ctx.fillStyle = '#e83a30'; ctx.font = `700 ${B.u * 0.5}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(a), x0 + B.w * 0.33, y0 + B.h * 0.55); ctx.fillText(String(b), x0 + B.w * 0.67, y0 + B.h * 0.55);
+        ctx.fillStyle = 'rgba(232,58,48,.5)'; ctx.fillRect(x0 + B.w * 0.49, y0 + B.h * 0.35, B.w * 0.02, B.h * 0.4);
+      }
+    }
     // 벽~바닥 사이
     const far = SY(0, -4.6) - 0.9 * ds, wb = wallCv.h - WALL_EXT + camYp;
     if (wb < far) { ctx.fillStyle = '#3f7fc8'; ctx.fillRect(0, wb, W, far - wb); }
@@ -1277,7 +1288,7 @@
     const base = V.CHARS.filter((x) => x.grade === 'C');
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null] });
+      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], st: [window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -1383,7 +1394,7 @@
   function myMsg(t, extra) {
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
     myRole = sv.main;
-    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, rot: sv.rot, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0] }, extra || {});
+    return Object.assign({ t, name: sv.name || (t === 'create' ? '방장팀' : '도전팀'), role: sv.main, lineup: sv.lineup, rot: sv.rot, bt: window.LOBBY ? LOBBY.bt() : [0, 0, 0], st: window.LOBBY && LOBBY.st ? LOBBY.st() : null }, extra || {});
   }
   // 경기 전: 조작할 선수·로테이션 고르기(로비가 있으면)
   const pre = (f) => (window.LOBBY && LOBBY.pre ? LOBBY.pre(f) : f());
@@ -1701,7 +1712,7 @@
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * s * 0.18, (Math.random() - 0.5) * shake * s * 0.18);
     ctx.translate(cx, floorY - s * 1.5); ctx.rotate(tilt); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -(floorY - s * 1.5));
     ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40);
-    drawWall();
+    drawWall(v);
     drawFloor();
     drawNet2D();
     window.__v = v;

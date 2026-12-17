@@ -60,6 +60,7 @@
   window.LOBBY = {
     get save() { return S; },
     bt: () => S.lineup.map((id) => CS(id).bt), // 경기에 넘길 돌파 단계
+    st: () => S.lineup.map((id) => V.cleanAlloc(id, CS(id).st)), // 경기에 넘길 능력치(코인으로 올린 것)
     pre: (f) => pre(f), // 경기 전 준비 화면
     onPoint(mine, reason, byMe) {
       if (!mine) return;
@@ -134,9 +135,10 @@
   const RK = ['WS', 'MB', 'SE'];
   function pcard(id, extra) {
     const ch = V.CHARS[id];
-    const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.min(1, (ch.mul[k] - 0.9) / 0.2) * 100)}%"></b></i>`;
+    const sn = statNums(id, CS(id).bt), KM = { speed: 'spd', jump: 'jmp', power: 'atk', reach: 'def' };
+    const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.max(0.04, Math.min(1, (sn[KM[k]] - 90) / 120)) * 100)}%"></b></i>`;
     return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${ch.grade} · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div><div class="pd">${ch.desc}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
-      `<div class="stats">${st('speed', '속도')}${st('jump', '점프')}${st('power', '파워')}${st('reach', '키')}</div><div class="pn">${ch.name}</div></div>`;
+      `<div class="stats">${st('power', '공격')}${st('reach', '수비')}${st('speed', '속도')}${st('jump', '점프')}</div><div class="pn">${ch.name}</div></div>`;
   }
   function renderTeam() {
     $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + (r === pick ? ' pick' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">')).join('');
@@ -179,7 +181,8 @@
     jmp: '<svg viewBox="0 0 24 24"><path d="M12 3 L20 12 H15 V21 H9 V12 H4 Z"/></svg>',
   };
   // 화면에 보이는 능력치 숫자(경기에서 쓰는 실제 값에서 계산)
-  const statNums = (id, lv) => { const R = V.charStats(id, lv); return { atk: Math.round(R.power * 100), def: Math.round(R.def), spd: Math.round(R.speed * 16), jmp: Math.round((R.jump + R.reach) * 30) }; }; // 점프력 = 점프 높이 + 서 있는 키 높이
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const statNums = (id, lv) => { const v = V.statVals(id, lv, CS(id).st); return { atk: v[0], def: v[1], spd: v[2], jmp: v[3] }; }; // 능력치(코인 성장 + 돌파 보너스)
   const TRAIT_NOW = {
     smash: (R) => `현재: PERFECT 스파이크 공 속도 +${Math.round((R.smash - 1) * 100)}%`,
     dash: (R) => `현재: 슬라이딩 거리 +${Math.round((R.slideMul - 1) * 100)}%`,
@@ -187,7 +190,7 @@
     quick: (R) => `현재: 속공 공 속도 +${((R.quickMul - 1) * 100).toFixed(1)}%`,
     precise: (R) => `현재: 토스 빗나감 -${Math.round((1 - R.setErr) * 100)}%`,
     guard: (R) => `현재: 리시브 체력 소모 -${Math.round((1 - R.recvCost) * 100)}%`,
-    thunder: () => `현재: 게이지 위치에 따라 손끝 높이 ${V.TH_BOT} ~ ${V.TH_TOP} m (번개 구역 ${V.TH_TOP} m)`,
+    thunder: (R) => `현재: 번개 점프면 최고 타점 ${(R.top + 0.28).toFixed(2)} m, 공 속도 ${R.maxKmh + 20} km/h`,
   };
   function btText(id, lv) {
     if (lv <= 0) return '<div style="opacity:.6">돌파 전 기본 능력치</div>';
@@ -218,12 +221,18 @@
     document.querySelectorAll('.ch-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.ct === chTab));
     let h = '';
     if (chTab === 'grow') {
-      const a = statNums(chId, lv), mx = statNums(chId, V.BT_MAX), nx = statNums(chId, Math.min(V.BT_MAX, lv + 1));
-      const b0 = statNums(chId, 0);
-      // 막대 전체 = 최대 돌파 값의 1.15배, 노란색 = 지금 값, 주황 = 다음 돌파로 오르는 부분
-      const row = (k, nm) => { const full = mx[k] * 1.15, up = lv < V.BT_MAX ? nx[k] - a[k] : 0;
-        return `<div class="stt">${ICS[k]}<span>${nm}</span><div class="sbw"><small>≥ ${b0[k]}${a[k] > b0[k] ? ' + ' + (a[k] - b0[k]) : ''}</small><div class="sb"><u style="width:${(a[k] + up) / full * 100}%"></u><i style="width:${a[k] / full * 100}%"></i></div></div><div class="sv">${a[k] >= mx[k] ? 'MAX' : a[k]} / ${mx[k]}</div></div>`; };
-      h += row('atk', '공격력') + row('def', '수비력') + row('spd', '스피드') + row('jmp', '점프력');
+      // 능력치 성장: 코인으로 1씩(능력치별 최대치·등급 합 안에서). 돌파 보너스는 따로 더해짐
+      const al = V.cleanAlloc(chId, cs.st), b0 = V.baseAlloc(chId), cap = V.capsOf(chId), sv = V.statVals(chId, lv, cs.st);
+      const used = V.allocUsed(chId, cs.st), gsum = V.gradeSum(ch.grade), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
+      const canUp = (i) => owns(chId) && used < V.UP_POOL && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
+      const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
+      const row = (i) => { const full = 230, btv = sv[i] - al[i];
+        return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i]}</small><div class="sb"><u style="width:${cap[i] / full * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
+          `<div class="sv">${sv[i]}</div><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button></div>`; };
+      const R = V.charStats(chId, lv, cs.st);
+      h += `<div class="st-head"><b>성장 포인트 ${used} / ${V.UP_POOL}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= V.UP_POOL || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>` +
+        [0, 1, 2, 3].map(row).join('') +
+        `<div class="st-perf">최고 공 속도 <b>${R.maxKmh}</b> km/h · 최고 타점 <b>${R.top.toFixed(2)}</b> m · 달리기 <b>${R.speed.toFixed(1)}</b> m/s</div>`;
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
       const chev = '<svg viewBox="0 0 74 40">' + [0, 14, 28, 42].map((x, i) => `<path d="M${x + 4} 6 L${x + 18} 20 L${x + 4} 34" fill="none" stroke="${['#f2b632', '#f5a23a', '#f08a3a', '#ec7a3a'][i]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</svg>';
       h += `<div class="ch-shard"><span class="shard"></span>${ch.name}의 노력의 조각 x${tester ? '∞' : cs.sh}</div>` +
@@ -248,6 +257,13 @@
   }
   document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));
   $('chBody').addEventListener('click', (e) => {
+    const upB = e.target.closest('.st-up');
+    if (upB) { // 능력치 +1(코인)
+      const i = Number(upB.dataset.up), cs = CS(chId), ch = V.CHARS[chId], al = V.cleanAlloc(chId, cs.st), used = V.allocUsed(chId, cs.st), cost = V.upCost(chId, used);
+      if (!owns(chId) || used >= V.UP_POOL || al.reduce((x, y) => x + y, 0) >= V.gradeSum(ch.grade) || al[i] >= V.capsOf(chId)[i]) return;
+      if (!tester) { if (S.coins < cost) return; S.coins -= cost; }
+      al[i]++; cs.st = al; save(); renderChar(); renderTop(); return;
+    }
     if (e.target.id === 'btReset' && tester) { CS(chId).bt = 0; save(); renderChar(); return; }
     if (e.target.id !== 'btGo') return;
     const cs = CS(chId), cost = V.BT_COST[cs.bt];
@@ -398,7 +414,10 @@
     const lv = b.lv[0] + (b.lv[1] - b.lv[0]) * Math.min(1, step) + m * 0.008;
     const opp = [0, 1, 2].map((r) => pickFor(r, b.grades, L * 7 + m * 3 + r));
     const bt = [0, 1, 2].map(() => Math.min(5, Math.floor(m / 2) + (L - b.from) + (L >= 8 ? 2 : 0))); // 상대 돌파 단계(뒤 리그일수록 높음)
-    return { L, m, opp, lv: Math.min(1.5, lv), bt, name: TEAM_NAMES[((L - 1) * 5 + m) % TEAM_NAMES.length] };
+    // 상대 능력치: 뒤 리그일수록 성장 포인트를 많이 씀(리그 3부터 늘어 15부터 다 씀)
+    const up = Math.round(V.UP_POOL * clamp01((L - 2 + m * 0.2) / 13));
+    const st = opp.map((id) => V.autoAlloc(id, up));
+    return { L, m, opp, lv: Math.min(1.5, lv), bt, st, name: TEAM_NAMES[((L - 1) * 5 + m) % TEAM_NAMES.length] };
   }
   const LG = (L) => (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false });
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);

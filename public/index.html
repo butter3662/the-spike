@@ -483,6 +483,11 @@
   #pg-char .tr-card { margin: 10px 16px 0; } #pg-char .info-q, #pg-char .info-s, #pg-char .info-g { margin-left: 20px; margin-right: 20px; }
   #pg-char .tr-ic { border-radius: 6px; background: linear-gradient(135deg, #f2b632, #c2561a); box-shadow: none; }
   #menu canvas { touch-action: pan-x pan-y; } /* 카드 그림 위에서 시작해도 목록이 넘어가게 */
+  .st-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 2px 0 8px; padding: 8px 20px 0; font-size: 12px; color: rgba(255,255,255,.75); } .st-head b { color: #ffd36a; font-size: 13px; }
+  #pg-char .stt:has(.st-up) { grid-template-columns: 34px 62px 1fr 52px 36px; }
+  .st-up { flex: none; width: 30px; height: 30px; margin-left: 0; border-radius: 9px; border: 1px solid rgba(255,211,106,.6); background: rgba(255,211,106,.16); color: #ffd36a; font-size: 18px; font-weight: 800; line-height: 1; }
+  .st-up:disabled { opacity: .3; }
+  .st-perf { margin-top: 8px; padding: 0 20px; font-size: 12px; color: rgba(255,255,255,.7); } .st-perf b { color: #fff; }
 </style>
 </head>
 <body>

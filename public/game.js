@@ -152,7 +152,7 @@
     // ---- S+ 비스트 ----
     { id: 25, name: '라울', role: 0, grade: 'S+', cm: 196, pers: '야수', num: 99, bday: '10월 31일', motto: 'Hunt or be hunted.',
       quote: '"블로킹? 그냥 뚫고 지나가면 돼."', story: '미국에서 온 "야수"라 불리는 윙스파이커. 짐승처럼 달려들어 공중에서 힘을 모았다가 터뜨린다. 다루기 어렵지만 제대로 맞으면 누구도 막지 못한다.',
-      desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, topCap: 4.0, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
+      desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
       traits: [
         { id: 'beast', name: '비스트 스파이커', desc: '공중에서 점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 스윙한다(서브 포함). 게이지가 0이면 최대 시속 130 km, 가득 차면 시속 200 km까지 낼 수 있다. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 달려가며 뛰어 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
@@ -207,7 +207,6 @@
   const GRADE_KMH = [130, 132, 135, 137, 140, 142, 145, 147, 150, 165, 180, 200];
   const gradeKmh = (gr) => GRADE_KMH[Math.max(0, GRADES.indexOf(gr))];
   // 등급별 최고 타점(서 있는 손끝 높이 + 점프, m)
-  const TH_PLAIN_MIN = 3.8, TH_PLAIN_MAX = 4.0; // 라이토 보통(번개 아닌) 점프 손끝 높이: 구간 바로 앞이면 S- 수준(4.0 m)
   const GRADE_TOP = [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9, 4.0, 4.1, 4.2];
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
   const BT_MAX = 5;                                      // 돌파 최대 단계
@@ -235,33 +234,99 @@
   const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0, jh: 0 };
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
 
-  // 캐릭터 + 돌파 단계 → 실제 능력치(포지션 기본값 × 배율)
-  function charStats(cid, btLv) {
+  // ===== 능력치(공격력·수비력·스피드·점프력) =====
+  // 선수마다 능력치별 최대치(CAPS)가 있고, 등급별로 네 능력치 합의 상한(GRADE_SUM)이 있음.
+  // 처음엔 합이 (상한 - 성장 포인트 60)이고, 코인으로 1씩 올림(최대치·등급 합 안에서). 돌파 보너스는 상한에 안 셈
+  const STAT_KEYS = ['atk', 'def', 'spd', 'jmp'];
+  const CAPS = {
+    6: [195, 160, 160, 180], 25: [200, 155, 145, 160], 26: [180, 155, 190, 175],                       // S+ 595
+    7: [175, 170, 140, 180], 8: [165, 175, 145, 185], 9: [150, 185, 175, 150], 11: [205, 140, 155, 200], 12: [190, 150, 165, 170], // S 585
+    10: [145, 180, 170, 150],                                                                           // S- 575
+    13: [185, 145, 150, 165], 18: [140, 180, 170, 145],                                                 // A+ 565
+    14: [170, 150, 165, 160], 15: [155, 165, 135, 175], 17: [135, 170, 165, 145],                       // A 555
+    16: [160, 150, 135, 170],                                                                           // A- 545
+    19: [170, 140, 150, 150], 23: [125, 175, 165, 135],                                                 // B+ 535
+    20: [160, 150, 150, 150], 21: [150, 150, 135, 160],                                                 // B 525
+    22: [145, 145, 130, 160], 24: [130, 160, 150, 140],                                                 // B- 515
+    0: [160, 130, 140, 140], 1: [140, 140, 160, 140], 2: [140, 140, 125, 155], 3: [150, 130, 150, 140], 4: [120, 150, 145, 130], 5: [115, 160, 155, 125], // C 495
+  };
+  const UP_POOL = 60;                                       // 코인으로 올릴 수 있는 성장 포인트(선수당)
+  const gradeSum = (gr) => 485 + 10 * Math.max(0, GRADES.indexOf(gr)); // C- 485 … S+ 595
+  const capsOf = (cid) => CAPS[cid] || [130, 130, 130, 130];
+  function baseAlloc(cid) { // 처음 능력치: 최대치 비율대로 (등급 합 - 60)
+    const cap = capsOf(cid), ch = CHARS[cid], tgt = gradeSum(ch ? ch.grade : 'C') - UP_POOL, sc = cap.reduce((a, b) => a + b, 0);
+    const a = cap.map((v) => Math.min(v, Math.floor(v * tgt / sc)));
+    for (let i = 0, left = tgt - a.reduce((x, y) => x + y, 0); left > 0; i = (i + 1) % 4) if (a[i] < cap[i]) { a[i]++; left--; }
+    return a;
+  }
+  // 저장된 능력치가 규칙 안인지 확인(아니면 처음 값). 처음 값보다 낮을 수 없고, 최대치·등급 합을 넘을 수 없음
+  function cleanAlloc(cid, a) {
+    const b0 = baseAlloc(cid), cap = capsOf(cid), ch = CHARS[cid];
+    if (!Array.isArray(a) || a.length !== 4) return b0;
+    const v = a.map((x, i) => Math.round(Number(x) || 0));
+    if (v.some((x, i) => x < b0[i] || x > cap[i]) || v.reduce((x, y) => x + y, 0) > gradeSum(ch ? ch.grade : 'C')) return b0;
+    return v;
+  }
+  const allocUsed = (cid, a) => cleanAlloc(cid, a).reduce((x, y) => x + y, 0) - baseAlloc(cid).reduce((x, y) => x + y, 0);
+  // 다음 1포인트 비용(코인): 많이 올릴수록 비싸짐. S+는 60포인트 다 올리면 약 3,000코인, 낮은 등급은 더 쌈
+  function upCost(cid, used) {
+    const ch = CHARS[cid], gi = Math.max(0, GRADES.indexOf(ch ? ch.grade : 'C'));
+    return Math.round((20.5 + used) * (0.4 + 0.6 * gi / (GRADES.length - 1)));
+  }
+  // CPU용: 처음 값 + n포인트를 최대치까지 남은 만큼 비례해서 나눔
+  function autoAlloc(cid, n) {
+    const a = baseAlloc(cid), cap = capsOf(cid);
+    for (let left = Math.min(UP_POOL, Math.round(n)), i = 0, guard = 0; left > 0 && guard < 999; guard++, i = (i + 1) % 4) {
+      const room = cap.map((v, j) => v - a[j]); const best = room.indexOf(Math.max(...room)); if (room[best] <= 0) break; a[best]++; left--; void i;
+    }
+    return a;
+  }
+  // 돌파: 한 단계마다 그 선수의 돌파 능력치 두 개가 +5(상한·등급 합과 별개)
+  const BT_KEY = { power: 0, def: 1, speed: 2, jump: 3, reach: 3 };
+  function statVals(cid, btLv, alloc) {
+    const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX), v = cleanAlloc(cid, alloc).slice();
+    if (ch) for (const k of ch.bt) if (BT_KEY[k] != null) v[BT_KEY[k]] += 5 * lv;
+    return v;
+  }
+  // 능력치 → 실제 성능. 170 근처부터 가파르게 오름(미분계수가 커지는 지수 느낌), 예시 선수 값에 맞춘 점들을 이은 곡선
+  const curve = (pts) => (x) => {
+    if (x <= pts[0][0]) return pts[0][1] + (x - pts[0][0]) * (pts[1][1] - pts[0][1]) / (pts[1][0] - pts[0][0]);
+    for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
+    const n = pts.length; return pts[n - 1][1] + (x - pts[n - 1][0]) * (pts[n - 1][1] - pts[n - 2][1]) / (pts[n - 1][0] - pts[n - 2][0]);
+  };
+  const KMH_OF = curve([[110, 110], [140, 124], [160, 138], [170, 147], [180, 160], [195, 170], [200, 180], [215, 205]]);   // 공격력 → 최고 공 속도(km/h)
+  const TOP_OF = curve([[110, 3.1], [140, 3.42], [160, 3.7], [175, 3.8], [180, 3.82], [195, 4.0], [210, 4.22]]);             // 점프력 → 손끝 최고 타점(m)
+  const SPD_OF = curve([[110, 6.2], [140, 6.8], [160, 7.25], [170, 7.6], [180, 8.05], [190, 8.6], [210, 9.8]]);              // 스피드 → 달리기 속도(m/s)
+  const DEF_OF = curve([[110, 90], [140, 98], [160, 105], [170, 110], [180, 116], [190, 123]]);                              // 수비력 → 리시브 수비 값
+  function charStats(cid, btLv, alloc, extra) {
     const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX);
-    const base = ROLES[ch ? ch.role : 0], m = Object.assign({ speed: 1, jump: 1, reach: 1, power: 1 }, ch ? ch.mul : {});
-    let def = ch ? ch.def : 100;
-    if (ch) for (const k of ch.bt) { if (k === 'def') def += BT_DEF * lv; else m[k] *= 1 + BT_STEP * lv; }
+    const base = ROLES[ch ? ch.role : 0];
+    const sv = statVals(cid, lv, alloc); if (extra) for (let i = 0; i < 4; i++) sv[i] += extra[i] || 0;
     const tr = ch && ch.trait ? ch.trait.id : '';
     const T = {}, TV = {}; if (ch) for (const x of ch.traits) { T[x.id] = true; TV[x.id] = x; }
     const tv = (id, d) => (TV[id] && TV[id].v != null ? TV[id].v : d);
-    const top = Math.min(gradeTop(ch ? ch.grade : 'C'), ch && ch.topCap ? ch.topCap : 9), reach = base.reach * m.reach;
-    let jumpH = Math.min(base.jump * m.jump, top - reach);              // 등급 최고 타점까지
-    let thunderJ = 0;
-    if (T.thunder) { thunderJ = TH_TOP - reach; jumpH = TH_PLAIN_MAX - reach; } // 번개 점프는 손끝 4.1 m, 번개가 안 뜬 점프는 최고 S- 수준(4.0 m)
+    const smash = T.smash ? 1 + tv('smash', 0.08) + 0.01 * lv : 1;
+    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = TOP_OF(sv[3]);       // 서 있는 손 높이는 키로, 최고 타점은 점프력으로
+    const jumpH = Math.max(0.4, top - reach);
+    const maxKmh = Math.round(KMH_OF(sv[0]) * smash);
+    // 번개 점프: 능력치 최고 타점 +0.28 m(최대치 기준 3.82 → 4.1 m), 번개가 안 뜬 점프는 능력치 그대로
+    const thunderJ = T.thunder ? top + 0.28 - reach : 0;
     return Object.assign({}, base, {
-      maxKmh: gradeKmh(ch ? ch.grade : 'C'), top, thunderJ, speed: base.speed * m.speed, jump: jumpH, reach, power: base.power * m.power, def, bt: lv, trait: tr, T, TV,
+      sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
+      power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기
       // 특성 효과(돌파할수록 강해짐)
-      smash: T.smash ? 1 + tv('smash', 0.08) + 0.01 * lv : 1, slideMul: T.dash ? 1.2 + 0.03 * lv : 1, wallMul: T.wall ? 1 + tv('wall', 0.15) + 0.02 * lv : 1,
+      smash, slideMul: T.dash ? 1.2 + 0.03 * lv : 1, wallMul: T.wall ? 1 + tv('wall', 0.15) + 0.02 * lv : 1,
       quickMul: T.quick ? 1.1 + 0.015 * lv : 1, setErr: T.precise ? 1 - tv('precise', 0.4) - 0.05 * lv : 1, recvCost: T.guard ? 1 - tv('guard', 0.25) - 0.03 * lv : 1,
       serveMul: T.serveup ? 1.06 : 1,
     });
   }
-  function makePlayer(side, role, cid, btLv) {
+  function makePlayer(side, role, cid, btLv, alloc) {
     const base = ROLES[role];
-    const RR = charStats(cid, btLv);
+    const RR = charStats(cid, btLv, alloc);
+    const alloc0 = cleanAlloc(cid, alloc);
     const act = CHARS[cid] && CHARS[cid].active;
     return {
-      side, role, cid, R: RR, R0: RR, sk: act ? act.id : '', skT: 0, cdT: act ? skillT(act.id).cd : 0, lockT: 0, x: side * base.home, y: 0, vx: 0, vy: 0,
+      side, role, cid, alloc: alloc0, R: RR, R0: RR, sk: act ? act.id : '', skT: 0, cdT: act ? skillT(act.id).cd : 0, lockT: 0, x: side * base.home, y: 0, vx: 0, vy: 0,
       state: 'run', t: 0, charge: 0, spikeT: 0, spiked: false, blocking: false,
       slideDir: -side, moveDir: 0, hitCd: 0, act: 0, stam: 100,
     };
@@ -293,7 +358,8 @@
     const btOf = (k, r) => { const a = opts.bt && opts.bt[k]; return a ? Number(a[r]) || 0 : 0; };
     g.bt = [[0, 1, 2].map((r) => btOf(0, r)), [0, 1, 2].map((r) => btOf(1, r))];
     g.svt = [cleanSvt(opts.svt && opts.svt[0], g.lineup[0]), cleanSvt(opts.svt && opts.svt[1], g.lineup[1])];
-    for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r]));
+    g.st = [0, 1].map((k) => [0, 1, 2].map((r) => cleanAlloc(g.lineup[k][r], opts.st && opts.st[k] && opts.st[k][r])));
+    for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r]));
     resetRally(g);
     // 시작 카운트다운(초). 온라인은 서로 화면이 준비될 시간을 줌
     g.readyT = opts.ready == null ? 0 : opts.ready;
@@ -425,10 +491,10 @@
     const typh = p.sk === 'typhoon' && p.skT > 0;
     if (sp === 1 && jp === 1 && pw === 1 && !typh) { p.R = R0; return; }
     p.R = Object.assign({}, R0, { speed: R0.speed * sp, jump: Math.min(R0.jump * jp, Math.max(R0.jump, R0.top - R0.reach)), thunderJ: R0.thunderJ, power: R0.power * pw, def: R0.def * df });
-    if (typh) { // 태풍: 점프력 +9(= +0.3 m), 공격력 +14(스피드 100) ~ +28(스피드 150) 일차함수
-      const spd = p.R.speed * 16;
-      p.R.jump += 0.3; p.R.top = R0.top + 0.3;
-      p.R.power += Math.max(0, 14 + (spd - 100) * 0.28) / 100;
+    if (typh) { // 태풍: 능력치에 점프력 +9, 공격력 +(14 + (스피드-100)×0.28) (스피드 100이면 +14, 150이면 +28)
+      if (!p.typhR) p.typhR = charStats(p.cid, R0.bt, p.alloc, [Math.max(0, 14 + (R0.sv[2] - 100) * 0.28), 0, 0, 9]);
+      const Rt = p.typhR;
+      Object.assign(p.R, { maxKmh: Rt.maxKmh, power: Rt.power * pw, jump: Rt.jump, top: Rt.top });
     }
   }
   // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
@@ -541,7 +607,7 @@
       const tn = p.thunderNext; p.thunderNext = null;
       const full = tn === true || tn.full;
       // 번개 점프(구간 안): 손끝 4.1 m + 번개. 구간 밖: 구간에 가깝게 뗄수록 높이(3.8 → 바로 앞이면 4.0 m, S- 수준)
-      const top = full ? TH_TOP : TH_PLAIN_MIN + (TH_PLAIN_MAX - TH_PLAIN_MIN) * (tn.close || 0);
+      const top = full ? p.R.reach + p.R.thunderJ : p.R.reach + p.R.jump - 0.2 * (1 - (tn.close || 0)); // 번개: 능력치 타점 +0.28 m / 아니면 구간에 가까울수록 능력치 타점에 가깝게
       const jm = (p.R.jump / p.R0.jump) || 1; // 록·자국으로 줄어든 비율은 그대로
       scale *= Math.max(0.12, (top - p.R.reach) * jm) / p.R.jump;
       if (full) { p.thunder = true; p.thunderFull = true; }
@@ -814,8 +880,9 @@
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
     const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
-    const thTab = p.thunderFull ? TH_SERVE : TH_SERVE_S; // 번개가 안 뜬 서브는 S- 수준
-    const thS = p.R0.T.thunder && sv === 2 ? thTab[gq] * hiMul / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
+    const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
+    const thBase = p.R.maxKmh + (p.thunderFull ? 20 : 0);
+    const thS = p.R0.T.thunder && sv === 2 ? thBase * thTab[gq] * hiMul / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
     let Ts = (dist / (thS || speed * hiMul)) * 1.05;
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
@@ -832,7 +899,7 @@
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thTab[gq] : p.R.maxKmh) * hiMul / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      const vmax = (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thBase * thTab[gq] : p.R.maxKmh) * hiMul / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
       if (vnow <= vmax) break;
       Ts *= vnow / vmax * 1.01;
     }
@@ -1228,13 +1295,11 @@
   }
 
   // 비스트: 게이지 0이면 최대 시속 130 km, 가득이면 등급 최대(S+ 200 km)까지
-  const beastKmh = (R, bc) => 130 + (R.maxKmh - 130) * clamp(bc, 0, 1);
+  const beastKmh = (R, bc) => R.maxKmh - 50 + 70 * clamp(bc, 0, 1); // 라울: 게이지 0이면 최고 속도 -50, 가득이면 +20(최대치 기준 130 → 200)
   // 라이토: 이번 점프 손끝 높이가 번개 점프(4.3 m)에 가까울수록 빠르게 — 2.4 m면 최대 시속 140, 4.3 m면 등급 최대(200)
   // 라이토: 번개 구간에 가깝게 뛸수록 120→최고 속도(200). 구간 가장자리에서 게이지 0.25 이상 떨어지면 120(가까울수록 급하게 빨라짐), 모으지 않은 보통 점프는 퍼펙트 120 km/h(등급별로 낮아짐)
   // 라이토: 번개 점프(구간 안)가 뜨면 최고 속도(200), 안 뜨면 S- 선수 스파이크 수준(최고 165)
-  const thunderKmh = (R, p) => (p.thFull ? R.maxKmh : gradeKmh('S-'));
-  const TH_SERVE = { PERFECT: 190, GREAT: 176, GOOD: 155, BAD: 100 }; // 라이토 스파이크 서브(번개)
-  const TH_SERVE_S = { PERFECT: 165, GREAT: 153, GOOD: 135, BAD: 90 }; // 번개가 안 뜬 서브(S- 수준)
+  const thunderKmh = (R, p) => (p.thFull ? R.maxKmh + 20 : R.maxKmh); // 번개 점프면 +20 km/h(최대치 기준 170 → 190)
   // 빈 곳 찾기: 상대 코트(네트에서 lo~hi m)에서 상대 선수들(블로킹·공중 제외)과 가장 먼 곳
   function gapDepth(g, oppSide, lo, hi) {
     const def = g.players.filter((q) => q.side === oppSide && !(q.state === 'air' && q.blocking) && q.state !== 'blockCharge').map((q) => Math.abs(q.x));
@@ -1539,5 +1604,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, STAT_KEYS, CAPS, UP_POOL, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
