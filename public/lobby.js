@@ -229,10 +229,11 @@
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
       const row = (i) => { const full = 230, btv = sv[i] - al[i];
         return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i]}</small><div class="sb"><u style="width:${cap[i] / full * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
-          `<div class="sv">${sv[i]}</div><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button></div>`; };
+          `<div class="sv">${sv[i]}</div><button class="st-up st-dn" data-dn="${i}" ${owns(chId) && al[i] > b0[i] ? '' : 'disabled'}>−</button><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button></div>`; };
       const R = V.charStats(chId, lv, cs.st);
       h += `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>` +
         [0, 1, 2, 3].map(row).join('') +
+        (used > 0 && owns(chId) ? `<div class="st-reset"><button id="stReset">성장 전부 되돌리기 (+${tester ? 0 : refundAll(chId, used).toLocaleString()} 코인)</button></div>` : '') +
         `<div class="st-perf">최고 공 속도 <b>${R.maxKmh}</b> km/h · 최고 타점 <b>${R.top.toFixed(2)}</b> m · 달리기 <b>${R.speed.toFixed(1)}</b> m/s</div>`;
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
       const chev = '<svg viewBox="0 0 74 40">' + [0, 14, 28, 42].map((x, i) => `<path d="M${x + 4} 6 L${x + 18} 20 L${x + 4} 34" fill="none" stroke="${['#f2b632', '#f5a23a', '#f08a3a', '#ec7a3a'][i]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</svg>';
@@ -256,8 +257,22 @@
     $('chBody').innerHTML = h;
     requestAnimationFrame(() => { VB.drawGymBg && VB.drawGymBg($('chBg')); VB.drawPortrait($('chArt'), chId, { pose: 'ready', team: 0, stand: true }); });
   }
+  function refundAll(cid, used) { let t = 0; for (let u = 0; u < used; u++) t += V.upCost(cid, u); return t; } // 성장에 쓴 코인 합
   document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));
   $('chBody').addEventListener('click', (e) => {
+    const dnB = e.target.closest('.st-dn');
+    if (dnB) { // 능력치 -1: 그 1점에 쓴 코인 100% 환불(마지막으로 올린 1점 값 = 지금 성장 포인트 하나 아래의 가격)
+      const i = Number(dnB.dataset.dn), cs = CS(chId), al = V.cleanAlloc(chId, cs.st), b0 = V.baseAlloc(chId), used = V.allocUsed(chId, cs.st);
+      if (!owns(chId) || al[i] <= b0[i] || used <= 0) return;
+      if (!tester) S.coins += V.upCost(chId, used - 1);
+      al[i]--; cs.st = al; save(); renderChar(); renderTop(); return;
+    }
+    if (e.target.id === 'stReset') { // 성장 전부 되돌리기: 쓴 코인 전부 환불
+      const cs = CS(chId), used = V.allocUsed(chId, cs.st);
+      if (!owns(chId) || used <= 0) return;
+      if (!tester) S.coins += refundAll(chId, used);
+      cs.st = V.baseAlloc(chId); save(); renderChar(); renderTop(); return;
+    }
     const upB = e.target.closest('.st-up');
     if (upB) { // 능력치 +1(코인)
       const i = Number(upB.dataset.up), cs = CS(chId), ch = V.CHARS[chId], al = V.cleanAlloc(chId, cs.st), used = V.allocUsed(chId, cs.st), cost = V.upCost(chId, used);

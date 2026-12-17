@@ -692,8 +692,8 @@
     const ankle = (kn, ft) => [ft[0] + (kn[0] - ft[0]) * 0.08, ft[1] + (kn[1] - ft[1]) * 0.08];
     const wm = m * bw, fem = !!look.fem, aw = fem ? 0.8 : 1, lw2 = fem ? 0.9 : 1; // 여자 선수: 팔·종아리 가늘게, 허리 잘록, 엉덩이 둥글게
     // 사람다운 다리: 허벅지 굵게 → 무릎 잘록 → 종아리는 뒤쪽만 볼록 → 발목 가늘게(앞·뒤 폭이 다름)
-    const legFront = lerpW([[0, 0.1 * wm], [0.2, 0.09 * wm], [0.4, 0.066 * wm * lw2], [0.5, 0.05 * wm * lw2], [0.6, 0.048 * wm * lw2], [0.75, 0.042 * wm * lw2], [0.92, 0.028 * m], [1, 0.032 * m]]);
-    const legBack = lerpW([[0, (fem ? 0.122 : 0.112) * wm], [0.15, (fem ? 0.106 : 0.1) * wm], [0.4, 0.068 * wm * lw2], [0.5, 0.052 * wm * lw2], [0.64, 0.068 * wm * lw2], [0.78, 0.05 * wm * lw2], [0.92, 0.03 * m], [1, 0.032 * m]]);
+    const legFront = lerpW([[0, 0.112 * wm], [0.2, 0.094 * wm], [0.4, 0.066 * wm * lw2], [0.5, 0.05 * wm * lw2], [0.6, 0.048 * wm * lw2], [0.75, 0.042 * wm * lw2], [0.92, 0.028 * m], [1, 0.032 * m]]);
+    const legBack = lerpW([[0, (fem ? 0.13 : 0.122) * wm], [0.15, (fem ? 0.11 : 0.104) * wm], [0.4, 0.068 * wm * lw2], [0.5, 0.052 * wm * lw2], [0.64, 0.068 * wm * lw2], [0.78, 0.05 * wm * lw2], [0.92, 0.03 * m], [1, 0.032 * m]]);
     const legW = (t) => (f > 0 ? [legBack(t), legFront(t)] : [legFront(t), legBack(t)]);
     // 팔: 어깨(삼각근) 둥글게 → 위팔 → 팔꿈치 잘록 → 아래팔 볼록 → 손목 → 손
     const armW = lerpW([[0, 0.072 * wm * aw], [0.12, 0.066 * wm * aw], [0.3, 0.054 * wm * aw], [0.48, 0.04 * wm * aw], [0.6, 0.048 * wm * aw], [0.86, 0.03 * m * aw], [0.93, 0.036 * m * aw], [1, 0.042 * m * aw]]);
@@ -747,22 +747,22 @@
       ctx.closePath();
     };
     const torsoPts = () => {
-      const pf = look.fem ? [TP(0.06, 0.124), TP(0.33, 0.076), TP(0.62, 0.15), TP(0.8, 0.128), TP(0.97, 0.058)] // 여자 선수: 가슴 윤곽을 살짝
+      const pf = look.fem ? [TP(0.06, 0.124), TP(0.32, 0.088), TP(0.62, 0.15), TP(0.8, 0.128), TP(0.97, 0.058)] // 여자 선수: 가슴 윤곽을 살짝
         : [TP(0.06, 0.12), TP(0.3, 0.086), TP(0.62, 0.138), TP(0.84, 0.122), TP(0.98, 0.066)];
       const top = [shd[0] + dx / TL * m * 0.04, shd[1] + dy / TL * m * 0.04];
-      const pb = fem ? [TP(0.99, -0.062), TP(0.84, -0.112), TP(0.5, -0.08), TP(0.18, -0.13), TP(0.0, -0.142)] // 여자 선수: 등·어깨 좁게, 허리 잘록, 엉덩이 둥글게
+      const pb = fem ? [TP(0.99, -0.062), TP(0.84, -0.118), TP(0.5, -0.094), TP(0.18, -0.13), TP(0.0, -0.142)] // 여자 선수: 등·어깨 좁게, 허리 잘록, 엉덩이 둥글게
         : [TP(0.99, -0.07), TP(0.84, -0.132), TP(0.5, -0.094), TP(0.16, -0.124), TP(0.0, -0.13)];
-      const hem = fem ? [TP(-0.09, -0.125), TP(-0.12, 0.0), TP(-0.08, 0.12)] : [TP(-0.09, -0.11), TP(-0.12, 0.0), TP(-0.08, 0.11)]; // 밑단: 둥글게 살짝 내려옴
+      const hem = fem ? [TP(-0.02, -0.13), TP(-0.05, 0.0), TP(-0.02, 0.122)] : [TP(-0.02, -0.122), TP(-0.05, 0.0), TP(-0.02, 0.118)]; // 밑단: 둥글게 살짝 내려옴
       return [...pf, top, ...pb, ...hem];
     };
     const torsoPath = () => smoothClosed(torsoPts());
     // 반바지: 골반 + 양 허벅지 윗부분을 덮는 한 덩어리
     const LFt = legT(hip, kF, fF), LBt = legT(hip, kB, fB);
     const shortsPath = () => {
-      tubePath(LBt, 0, 0.2, 0.006 * m, true, false);
-      tubePath(LFt, 0, 0.2, 0.006 * m, true, false);
+      tubePath(LBt, 0, 0.27, 0.012 * m, true, false);
+      tubePath(LFt, 0, 0.27, 0.012 * m, true, false);
       // 골반(허리선까지 둥글게)
-      const a1 = TP(-0.05, 0.125), a2 = TP(0.16, 0.112), b2 = TP(0.16, fem ? -0.128 : -0.118), b1 = TP(-0.07, fem ? -0.148 : -0.13), c0 = TP(-0.18, 0);
+      const a1 = TP(-0.06, 0.132), a2 = TP(0.18, 0.118), b2 = TP(0.18, fem ? -0.132 : -0.124), b1 = TP(-0.1, fem ? -0.155 : -0.14), c0 = TP(-0.24, 0);
       ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.quadraticCurveTo(b1[0], b1[1], c0[0], c0[1]); ctx.quadraticCurveTo(a1[0], a1[1], a2[0], a2[1]); ctx.closePath();
     };
     const neckT = tube(at(shd, hd, 0.1), at(shd, hd, 0.4), at(shd, hd, 0.7), () => (fem ? 0.034 : 0.04) * m, 6);
@@ -776,8 +776,8 @@
     ]);
     // 3) 앞다리 + 그 위 반바지 자락
     layer(legShapes(hip, kF, fF, skin, sock, false));
-    layer([{ col: shorts, path: () => tubePath(LFt, 0, 0.2, 0.006 * m, true, false) }]);
-    layer([{ col: look.trim, noLine: true, path: () => tubePath(LFt, 0.15, 0.2, 0.008 * m, true, true) }]);
+    layer([{ col: shorts, path: () => tubePath(LFt, 0, 0.27, 0.012 * m, true, false) }]);
+    layer([{ col: look.trim, noLine: true, path: () => tubePath(LFt, 0.22, 0.27, 0.014 * m, true, true) }]);
     // 상의는 반바지 위로(반바지 허리·허벅지 윗부분의 각진 끝을 상의 밑단이 덮음)
     layer([{ col: jersey, path: torsoPath }]);
     // 유니폼 음영·옆줄·옷깃(입체감): 몸통 안에서만
@@ -1492,7 +1492,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

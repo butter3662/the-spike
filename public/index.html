@@ -485,7 +485,9 @@
   #pg-char .tr-ic { border-radius: 6px; background: linear-gradient(135deg, #f2b632, #c2561a); box-shadow: none; }
   #menu canvas { touch-action: pan-x pan-y; } /* 카드 그림 위에서 시작해도 목록이 넘어가게 */
   .st-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 2px 0 8px; padding: 8px 20px 0; font-size: 12px; color: rgba(255,255,255,.75); } .st-head b { color: #ffd36a; font-size: 13px; }
-  #pg-char .stt:has(.st-up) { grid-template-columns: 34px 62px 1fr 52px 36px; }
+  #pg-char .stt:has(.st-up) { grid-template-columns: 34px 62px 1fr 48px 34px 34px; }
+  .st-dn { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #e8e8f0; }
+  .st-reset { display: flex; justify-content: flex-end; margin: 4px 0; } .st-reset button { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); color: #e8e8f0; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
   .st-up { flex: none; width: 30px; height: 30px; margin-left: 0; border-radius: 9px; border: 1px solid rgba(255,211,106,.6); background: rgba(255,211,106,.16); color: #ffd36a; font-size: 18px; font-weight: 800; line-height: 1; }
   .st-up:disabled { opacity: .3; }
   .st-perf { margin-top: 8px; padding: 0 20px; font-size: 12px; color: rgba(255,255,255,.7); } .st-perf b { color: #fff; }
@@ -619,7 +621,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.0.4</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.0.5</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
