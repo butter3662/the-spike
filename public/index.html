@@ -401,9 +401,10 @@
   @keyframes goFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
   #gaOv.stage2 .go-ball, #gaOv.stage3 .go-ball { transform: scale(3); opacity: 0; transition: transform .35s, opacity .35s; animation: none; }
   .go-cards { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 30px; opacity: 0; pointer-events: none; }
-  .go-cards.many { max-width: 820px; margin: 0 auto; }
+  .go-cards.many { margin: 0 auto; }
   #gaOv.stage3 .go-cards { opacity: 1; }
-  .go-card { width: 200px; height: 270px; perspective: 900px; } .go-cards.many .go-card { width: 140px; height: 190px; }
+  .go-card { --cw: 200px; width: var(--cw); height: calc(var(--cw) * 1.35); perspective: 900px; } .go-cards.many .go-card { --cw: 140px; }
+  .go-cards[style*='--cw'] .go-card { --cw: inherit; } /* 화면 크기에 맞춰 JS가 카드 폭을 정함 */
   .gc-in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(180deg) translateY(40px); opacity: 0; transition: transform .6s cubic-bezier(.2,.8,.3,1.2), opacity .3s; transition-delay: var(--d); }
   #gaOv.stage3 .gc-in { opacity: 1; transform: rotateY(180deg); }
   #gaOv.stage3.done .gc-in, #gaOv.stage3 .go-card .gc-in { }
@@ -421,10 +422,11 @@
   .gc-gr { position: absolute; left: 8px; top: 8px; font-weight: 900; font-size: 15px; background: rgba(0,0,0,.45); border-radius: 99px; padding: 2px 9px; }
   .gc-gr.gS { color: #ffd36a; } .gc-gr.gA { color: #e0c0ff; } .gc-gr.gB { color: #bfe0ff; }
   .gc-nm { position: relative; z-index: 1; font-weight: 900; font-style: italic; font-size: 16px; text-shadow: 0 2px 6px #000; }
-  .go-cards.many .gc-nm { font-size: 13px; }
+  .go-cards.many .gc-nm { font-size: clamp(10px, calc(var(--cw) * 0.095), 13px); }
+  .go-cards.many .gc-sub { font-size: clamp(8px, calc(var(--cw) * 0.075), 11px); } .go-cards.many .gc-gr { font-size: clamp(10px, calc(var(--cw) * 0.1), 15px); padding: 1px 7px; }
   .gc-sub { position: relative; z-index: 1; font-size: 11px; font-weight: 800; color: #ffd36a; }
-  .gc-coin { width: 70px; height: 70px; border-radius: 50%; margin-bottom: 40px; background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 55%, #b77a10); box-shadow: 0 0 20px rgba(255,190,60,.7); }
-  .go-tip { position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: .55; }
+  .gc-coin { width: calc(var(--cw) * 0.45); height: calc(var(--cw) * 0.45); border-radius: 50%; margin-bottom: calc(var(--cw) * 0.25); background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 55%, #b77a10); box-shadow: 0 0 20px rgba(255,190,60,.7); }
+  .go-tip { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: .55; }
   .vols { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 8px 16px; display: flex; flex-direction: column; gap: 4px; }
   .vol { display: grid; grid-template-columns: 82px 1fr 34px; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
   .vol input { width: 100%; accent-color: #ffb84d; } .vol b { text-align: right; font-size: 12px; color: #ffd36a; }
@@ -629,7 +631,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.2.2</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.2.3</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

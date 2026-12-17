@@ -1833,6 +1833,9 @@
           if (gustOpp) {
             // 서사라가 뜨고 0.1초 뒤에 반드시 뜀(발 구르는 시간까지 맞춰 미리 누름)
             if (opp.state === 'air' && opp.gustFly && g.time - (opp.gustAt || 0) >= GUST_BLK) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+            // 가끔(실력 비례) 서사라가 뜨기 전에 미리 예측해서 뜀
+            const guess = (((Math.sin(((b.seq || 0) + 3) * 57.31) * 24634.6) % 1 + 1) % 1) < 0.04 + 0.06 * level;
+            if (guess && Math.abs(p.x) < C.NEAR_NET && b.vy < 0 && b.y < opp.R.reach + opp.R.jump + 0.9 && b.y > opp.R.reach + opp.R.jump * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
           } else
           if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 - late * 3.5 * Math.max(0, 1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }

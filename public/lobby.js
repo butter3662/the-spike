@@ -554,6 +554,14 @@
       cards.appendChild(el);
       if (c) requestAnimationFrame(() => VB.drawPortrait(el.querySelector('canvas'), r.id, { bust: true, team: 0 }));
     });
+    // 카드 크기를 화면에 맞춤(아이폰 가로/돌린 화면에서 잘리던 문제): 10장은 5×2, 1장은 가운데 한 장
+    const fit = () => {
+      const W = ov.clientWidth, H = ov.clientHeight, n = res.length, cols = n > 1 ? Math.min(5, n) : 1, rows = Math.ceil(n / cols), gap = 10, pad = 14;
+      const cw = Math.floor(Math.min(n > 1 ? 140 : 200, (W - pad * 2 - gap * (cols - 1)) / cols, (H - pad * 2 - 22 - gap * (rows - 1)) / rows / 1.35));
+      cards.style.setProperty('--cw', cw + 'px'); cards.style.gap = gap + 'px'; cards.style.padding = pad + 'px ' + pad + 'px ' + (pad + 22) + 'px';
+      cards.style.margin = '0 auto'; cards.style.maxWidth = (cols * cw + gap * (cols - 1) + pad * 2 + 2) + 'px';
+    };
+    fit(); const onRs = () => { if (ov.classList.contains('on')) fit(); else removeEventListener('resize', onRs); }; addEventListener('resize', onRs);
     let stage = 1;
     const set = (s) => { ov.classList.remove('stage1', 'stage2', 'stage3'); ov.classList.add('stage' + Math.min(3, s)); if (s >= 4) ov.classList.add('done'); };
     const to = (s) => {
