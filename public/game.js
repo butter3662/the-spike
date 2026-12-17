@@ -162,7 +162,7 @@
       quote: '"놓친 공? 내가 먼저 가 있을게."', story: '한국 출신 윙스파이커. 키는 크지 않지만 누구보다 빠르게 타점에 도착해 공중에 머물렀다가 원하는 곳으로 내리꽂는다.',
       desc: '태풍 · 돌풍 이동 · 공중 정지', mul: { speed: 1.2, jump: 1.2, reach: 0.95, power: 1.1 }, def: 100,
       traits: [
-        { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 12초 동안 점프력(+9)과 공격력이 오른다. 스피드가 높을수록 공격력이 더 오른다(+10~20). 끝나면 12초 뒤 다시 쓸 수 있다.' },
+        { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 12초 동안 점프력이 9 오르고 공 속도가 25% 빨라진다(4 m 타점 보너스와는 겹치지 않음). 끝나면 12초 뒤 다시 쓸 수 있다.' },
         { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다.' },
         { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 잠시 공중에 머무르고, 떼는 순간 스윙한다. 태풍 중에는 상대 코트에 목표 지점이 움직이며 표시되고, 떼는 순간의 지점으로 스파이크한다.' },
         { id: 'lash', name: '템페스트 래시', desc: '평소보다 넓은 범위에서 스파이크할 수 있다.' },
@@ -579,7 +579,8 @@
     if (R0.T.darknight) { const d = g.score[ti(-p.side)] - g.score[k]; if (d > 0) { const m3 = 1 + 0.03 * Math.min(10, d); sp *= m3; jp *= m3; pw *= m3; df = m3; } } // 암야
     // 능력치에 더해지는 값 [공격력, 수비력, 스피드, 점프력]: 태풍·의지·일출·하이라이트·갑옷·패링·태양 리시브
     const ex = [0, 0, 0, 0], add = (a, d, s2, j) => { ex[0] += a; ex[1] += d; ex[2] += s2; ex[3] += j; };
-    if (p.sk === 'typhoon' && p.skT > 0) add(clamp(10 + (R0.sv[2] - 100) * 0.15, 10, 20), 0, 0, 9); // 태풍: 공격력 +10~20(스피드 비례), 점프력 +9
+    const typh = p.sk === 'typhoon' && p.skT > 0;
+    if (typh) add(0, 0, 0, 9); // 태풍: 점프력 +9, 공 속도 ×1.25(공격력 최대 180 기준 160 → 200 km/h)
     if (R0.T.will && g.tstam[k] < 0.3 * tmaxOf(g, k)) add(10, 10, 10, 10); // 의지: 팀 체력 30% 미만
     if (R0.T.sunrise) { // 일출: 상대 2점마다 +2(최대 5번), 상대 8~10점 정오 +15, 상대 11점부터 일몰(점프 거의 불가)
       const o = g.score[ti(-p.side)], st2 = Math.min(5, Math.floor(o / 2)) * 2; add(st2, st2, st2, st2);
@@ -591,13 +592,14 @@
     if (R0.T.parry && p.parry > 0) { const v = Math.round(p.parry * 0.2); add(v, 0, 0, v); } // 패링: 쌓인 힘
     if (R0.T.sunrecv) add(0, 12, 8, 0); // 태양 리시브
     const hasEx = ex.some((v) => v !== 0);
+    if (typh) pw *= 1.25;
     if (!hasEx && sp === 1 && jp === 1 && pw === 1 && df === 1) { p.R = R0; return; }
     let B = R0;
     if (hasEx) {
       const key = ex.map((v) => Math.round(v)).join(','); p.xc = p.xc || {};
       B = p.xc[key] || (p.xc[key] = charStats(p.cid, R0.bt, p.alloc, ex.map((v) => Math.round(v))));
     }
-    p.R = Object.assign({}, B, { speed: B.speed * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df });
+    p.R = Object.assign({}, B, { speed: B.speed * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1)), typh });
   }
   // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
   // 로테이션 자리(0 맨 뒤 · 1 가운데 · 2 네트 앞)에 따라 서는 곳이 바뀜(세터가 뒤에 있으면 리시브도 함 — 아연 같은 첫 터치 특성이 살아남)
@@ -998,7 +1000,7 @@
     if (p.R0.T.zone && p.zIdx != null && gq !== 'BAD') { tx = -s * clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); g.zone = [-s, p.zIdx, (g.human[ti(s)] === p.role ? p.runUp : p.preRed) ? 1 : 0]; p.zIdx = null; p.preZ = null; p.preRed = null; } // 사냥 구역 서브
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
-    const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
+    const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' && !p.R.typh ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
     const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
     const thBase = p.R.maxKmh + (p.thunderFull ? 20 : 0);
     const thS = p.R0.T.thunder && sv === 2 ? thBase * thTab[gq] * hiMul / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
@@ -1064,12 +1066,13 @@
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
       if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
+      else if (p.hangT > 0 && !p.spiked) { p.hangT -= dt; p.vy = 0; } // 돌풍: 순간이동한 타점에서 잠시 정지
       else { p.vy -= C.G * (p.gMul || 1) * dt; p.y += p.vy * dt; }
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.aimOn) p.aimX = -p.side * (5.1 + 3.4 * Math.sin((g.time - p.aimT0) * 3.4)); // 칼바람+태풍: 목표 지점이 상대 코트를 오감
       if (p.y <= 0) {
         p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15;
-        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false;
+        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
     }
@@ -1289,7 +1292,7 @@
     if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); // 사냥 구역: 미리 보인 구역으로
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
-    const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' ? 1.1 : 1; // 높은 타점: 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
+    const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' && !R.typh ? 1.1 : 1; // 높은 타점(태풍 중엔 겹치지 않음): 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
     speed *= hiMul;
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 탑스핀
     // 네트를 넘는 궤적이 될 때까지 깊게(약하게)
@@ -1580,18 +1583,19 @@
     g.freeze = { pi: g.players.indexOf(p), t: 0 }; p.gz = 0;
     ev(g, 'gustDash', x0, tx);
   }
-  function gustLeap(g, p, serve) {
+  function gustLeap(g, p, serve) { // 떼는 순간: 타점 높이로 순간이동해 공이 올 때까지 공중에 머묾
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
     const pr = predict(g.ball, p.R.reach + h - 0.05);
-    const T = clamp(pr.t > 0 ? pr.t : 0.45, 0.28, 1.8); // 정점에서 공을 만나도록 올라가는 시간
     const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22);
+    const x0 = p.x, y0 = p.y;
     jump(p, 1, 0);
-    p.vy = 2 * h / T; p.gMul = 2 * h / (C.G * T * T); p.vx = clamp((tx - p.x) / T, -4, 4); p.gustFly = true; // 거의 제자리에서 수직으로
+    p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = 1; p.gustFly = true;
+    p.hangT = clamp((pr.t > 0 ? pr.t : 0.4) + 0.25, 0.25, 2.2); // 공이 손에 올 때까지 떠 있음(시간이 지나면 떨어짐)
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
     if (serve) g.serveStage = 2;
-    ev(g, 'gust', p.x, p.y, perfect ? 'PERFECT' : 'GOOD');
+    ev(g, 'gust', x0, y0, perfect ? 'PERFECT' : 'GOOD', [p.x, p.y]);
   }
   function step(g, inputs, dt) {
     dt *= C.SPEED;

@@ -1377,7 +1377,7 @@
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
-      if (type !== 'saraHit' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
+      if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
       if (type === 'set' || type === 'toss' || type === 'quick') ballKind = 'set';
       else if (['spike', 'serve', 'feint', 'receive', 'dig', 'block', 'soft', 'body', 'fail'].includes(type)) ballKind = 'hit';
       if (type === 'spike') {
@@ -1401,12 +1401,12 @@
         serveHitCrowd(); burst(x, y, '#ffffff', 8, 2.5); hitRing(x, y, q === 'PERFECT'); if (q === 'PERFECT') popup('CRITICAL!', x, y + 0.9, '#ffffff'); SFX.serve(q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.7 : 0.4);
         if (q === 'PERFECT') { shake = 0.5; }
       } else if (type === 'toss') { SFX.toss(); serveOoo(); }
-      else if (type === 'gust') { burst(x, 0.3, q === 'PERFECT' ? '#ff6a8a' : '#aeeaff', q === 'PERFECT' ? 30 : 18, 4); SFX.serve && SFX.serve(0.6); } // 돌풍 도약
+      else if (type === 'gust') { const to = Array.isArray(extra) ? extra : [x, y + 1]; dashFx = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now() }; burst(x, 0.15, '#f4f8ff', 22, 3.5); burst(to[0], to[1] + 1.2, q === 'PERFECT' ? '#d9a8ff' : '#e8f6ff', q === 'PERFECT' ? 26 : 14, 3); SFX.serve && SFX.serve(0.6); } // 돌풍: 타점 높이로 순간이동
       else if (type === 'block') { burst(x, y, '#ffb040', 26, 5); blockFx = { x, y, t: 0 }; shake = 0.8; SFX.block(true); oooh(); } // 원작처럼 화면이 잠깐 어두워지고 주황 섬광
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 16, 3); popup(q === 'through' ? '블록 터치' : '원터치', x, y + 0.5, '#bfe8ff', true); SFX.block(false); shake = Math.max(shake, 0.35); }
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); popup('몸에 맞음', x, y + 0.5, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
       else if (type === 'net') { SFX.net(); }
-      else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); }
+      else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
       else if (type === 'start') { SFX.whistle(true); }
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
       else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
@@ -1416,8 +1416,8 @@
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
       else if (type === 'chem') { burst(x, y, '#b45cff', 16, 3); }
       else if (type === 'chemOn') { burst(x, y + 1.0, '#c98aff', 10, 2); }
-      else if (type === 'gustDash') { dashFx = { x0: x, x1: y, t0: performance.now() }; burst(y, 0.2, '#e8f6ff', 16, 3); SFX.squeak && SFX.squeak(); } // 돌풍 순간이동: 잔상 + 연기
-      else if (type === 'saraHit') { trailSara = true; burst(x, y, '#c45cff', 26, 6); burst(x, y, '#ffffff', 10, 3); saraFlash = { x, y, t0: performance.now() }; }
+      else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; burst(y, 0.2, '#e8f6ff', 16, 3); SFX.squeak && SFX.squeak(); } // 돌풍 순간이동: 잔상 + 연기
+      else if (type === 'saraHit') { trailSara = true; saraBall = true; burst(x, y, '#c45cff', 34, 7); burst(x, y, '#ffffff', 14, 4); saraFlash = { x, y, t0: performance.now() }; zoomK = 1.16; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.09; shake = 1.2; }
       else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
       else if (type === 'parry') { burst(x, y + 1.0, '#ffffff', 12, 2.5); }
       else if (type === 'lock') { burst(x, y + 1.2, '#9a7cff', 10, 2); }
@@ -1543,7 +1543,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1746,7 +1746,7 @@
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   // 액티브 스킬(원작처럼 왼쪽에, 우리 팀만). 패시브는 표시하지 않음
   const skillFx = {};
-  let dashFx = null, trailSara = false, saraFlash = null;
+  let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
   const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'] };
   function skillAura(id, fx, fy, m, now, idx, back) {
@@ -2079,15 +2079,14 @@
       ctx.fillStyle = rg3; ctx.fillRect(bx3 - s * 1.2, by3 - s * 1.2, s * 2.4, s * 2.4); ctx.restore();
     }
     drawSnipe(v);
-    if (dashFx) { // 돌풍 잔상: 출발점→타점 사이에 흐릿한 몸 그림자 여러 개 + 연기
-      const u = (performance.now() - dashFx.t0) / 700; if (u > 1) dashFx = null; else {
+    if (dashFx) { // 돌풍 잔상: 출발점→도착점 사이에 연기 같은 흰 몸 그림자 + 바닥 연기
+      const u = (performance.now() - dashFx.t0) / 800; if (u > 1) dashFx = null; else {
         ctx.save();
-        for (let i = 0; i < 6; i++) { const x = lerp(dashFx.x0, dashFx.x1, i / 5), a = (1 - u) * (0.15 + 0.6 * i / 5), sx = SX(x), sy = SY(0), hh = s * 1.75;
-          ctx.fillStyle = `rgba(200,235,255,${a})`;
-          ctx.beginPath(); ctx.arc(sx, sy - hh * 0.92, s * 0.12, 0, TAU); ctx.fill(); // 머리
-          ctx.beginPath(); ctx.ellipse(sx, sy - hh * 0.55, s * 0.17, hh * 0.3, 0, 0, TAU); ctx.fill(); // 몸
-          ctx.beginPath(); ctx.ellipse(sx, sy - hh * 0.2, s * 0.13, hh * 0.22, 0, 0, TAU); ctx.fill(); // 다리
-          ctx.fillStyle = `rgba(255,255,255,${a * 0.6})`; ctx.beginPath(); ctx.ellipse(sx, sy, s * (0.4 + u * 0.4), s * 0.12, 0, 0, TAU); ctx.fill(); }
+        for (let i = 0; i < 7; i++) { const k2 = i / 6, x = lerp(dashFx.x0, dashFx.x1, k2), y = lerp(dashFx.y0, dashFx.y1, k2), a = (1 - u) * (0.12 + 0.55 * k2), sx = SX(x), sy = SY(y), hh = s * 1.75, wob = Math.sin(i * 1.7 + u * 6) * s * 0.05;
+          const rg = ctx.createRadialGradient(sx, sy - hh * 0.55, 0, sx, sy - hh * 0.55, hh * 0.7); rg.addColorStop(0, `rgba(235,245,255,${a})`); rg.addColorStop(1, 'rgba(235,245,255,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.ellipse(sx + wob, sy - hh * 0.55, s * 0.32, hh * 0.62, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = `rgba(255,255,255,${a * 0.9})`; ctx.beginPath(); ctx.arc(sx + wob, sy - hh * 0.95, s * 0.13, 0, TAU); ctx.fill(); }
+        for (let i = 0; i < 5; i++) { const sx = SX(dashFx.x0) + Math.cos(i * 1.3) * s * (0.3 + u * 0.9), sy = SY(0) - s * 0.1 * i * u; ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - u)})`; ctx.beginPath(); ctx.arc(sx, sy, s * (0.18 + u * 0.35), 0, TAU); ctx.fill(); }
         ctx.restore();
       } }
     if (saraFlash) { const u = (performance.now() - saraFlash.t0) / 450; if (u > 1) saraFlash = null; else { // 서사라 타격: 보라색 섬광
@@ -2104,6 +2103,18 @@
       ctx.beginPath(); ctx.moveTo(gx + Math.cos(an) * (R - s * 0.3), gy + Math.sin(an) * (R - s * 0.3)); ctx.lineTo(gx + Math.cos(an) * (R + s * 0.3), gy + Math.sin(an) * (R + s * 0.3)); ctx.stroke();
       ctx.restore();
     }
+    if (trailSara && v.b) { // 서사라 공: 빛줄기를 따라 흰 바람 고리
+      ringClock += dt; if (ringClock > 0.07) { ringClock = 0; saraRings.push({ x: SX(v.b[0]), y: SY(v.b[1]), a: Math.atan2(-v.b[4], v.b[3] * mir()), t0: performance.now() }); }
+    }
+    saraRings = saraRings.filter((r2) => performance.now() - r2.t0 < 500);
+    for (const r2 of saraRings) { const u = (performance.now() - r2.t0) / 500; ctx.save(); ctx.translate(r2.x, r2.y); ctx.rotate(r2.a); ctx.strokeStyle = `rgba(240,225,255,${0.8 * (1 - u)})`; ctx.lineWidth = Math.max(1.5, s * 0.04); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.12, s * (0.35 + u * 0.5), 0, 0, TAU); ctx.stroke(); ctx.restore(); }
+    if (saraLand) { const u = (performance.now() - saraLand.t0) / 900; if (u > 1) saraLand = null; else { // 서사라 공 착지: 충격파 고리 + 연기
+      const lx = SX(saraLand.x), ly = SY(0); ctx.save();
+      ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - u)})`; ctx.lineWidth = Math.max(2, s * 0.08 * (1 - u));
+      ctx.beginPath(); ctx.ellipse(lx, ly, s * (0.4 + u * 2.4), s * (0.12 + u * 0.7), 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = `rgba(200,140,255,${0.7 * (1 - u)})`; ctx.beginPath(); ctx.ellipse(lx, ly, s * (0.2 + u * 1.6), s * (0.06 + u * 0.45), 0, 0, TAU); ctx.stroke();
+      for (let i = 0; i < 8; i++) { const a2 = i / 8 * TAU; ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; ctx.beginPath(); ctx.arc(lx + Math.cos(a2) * s * (0.3 + u * 1.5), ly + Math.sin(a2) * s * (0.1 + u * 0.4) - s * 0.15 * u, s * (0.2 + u * 0.3), 0, TAU); ctx.fill(); }
+      ctx.restore(); } }
     drawAim(v);
     drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawNetPole();
