@@ -100,7 +100,7 @@
         { id: 'curetoss', name: '큐어 토스', desc: '토스할 때 50% 확률로 팀 체력을 30 회복한다.' },
         { id: 'focus', name: '뛰어난 집중력', desc: '상대 팀이 서브 에이스를 할 때마다 이 경기 동안 팀 최대 체력이 10씩 늘어난다.' },
       ], bt: ['def', 'jump'], look: { hair: ['short', '#d7a24a'], skin: 0 } },
-    { id: 11, name: '이영섭', role: 0, grade: 'S', cm: 190, pers: '완벽주의', num: 10, bday: '10월 3일', motto: '빛은 드러내지 않아도 빛난다',
+    { id: 11, name: '이영섭', role: 0, grade: 'S', cm: 190, pers: '완벽주의', num: 15, bday: '10월 3일', motto: '빛은 드러내지 않아도 빛난다',
       quote: '"특별한 기술? 그냥 세게, 높이 치면 돼."', story: '한국 최고의 윙스파이커. 이렇다 할 특수 기술 없이 타고난 신체 능력만으로 코트를 강타한다.',
       desc: '압도적인 신체 능력', mul: { speed: 1.08, jump: 1.1, reach: 1.04, power: 1.16 }, def: 108,
       traits: [
@@ -165,7 +165,7 @@
         { id: 'lowstrike', name: '로우 스트라이크', desc: '손끝 타점이 낮을수록 스파이크 공 속도가 빨라진다. 2.6 m 이하에서 +10%, 0.1 m 높아질 때마다 0.75%씩 줄어 약 3.9 m부터는 효과가 없다.' },
       ], bt: ['power', 'jump'], look: { hair: ['swept', '#cfd2d8'], skin: 2 } },
     // ---- S+ 태풍 ----
-    { id: 26, name: '서사라', role: 0, grade: 'S+', cm: 180, pers: '질풍', num: 7, bday: '9월 3일', motto: '바람보다 먼저.',
+    { id: 26, name: '서사라', role: 0, grade: 'S+', cm: 180, pers: '질풍', num: 2, bday: '9월 3일', motto: '바람보다 먼저.',
       quote: '"놓친 공? 내가 먼저 가 있을게."', story: '한국 출신 윙스파이커. 키는 크지 않지만 누구보다 빠르게 타점에 도착해 공중에 머물렀다가 원하는 곳으로 내리꽂는다.',
       desc: '태풍 · 돌풍 이동 · 공중 정지', mul: { speed: 1.2, jump: 1.2, reach: 0.95, power: 1.1 }, def: 100,
       traits: [
@@ -182,12 +182,12 @@
   const LOOKS = {
     0: { hair: ['messy', '#b8463a'] }, 1: { hair: ['short', '#2a2230'], bw: 1.05 }, 2: { hair: ['swept', '#3a2a22'] }, 3: { hair: ['spiky', '#1e1a24'], bw: 0.95 },
     6: { hair: ['messy', '#d8b673'], bw: 0.94, shortsCol: '#16161a', trimCol: '#e9e4d6', padCol: '#1c1c22', shoeCol: '#f2f2f6', shoeAccCol: '#c9ccd6' }, // 니시카와: 짙은 금발, 검은 민소매·검은 반바지(흰 줄), 흰 신발
-    7: { hair: ['buzz', '#121016'], bw: 1.14, padCol: '#d8343a' },
-    8: { hair: ['curly', '#17100c'], bw: 1.1, sleeve: '#2a5bd7' },
-    9: { hair: ['side', '#232a4a'], bw: 0.9 },
-    10: { hair: ['swept', '#e0b050'], sleeve: '#f4f4f8' },
-    11: { hair: ['messy', '#0e0e12'], bw: 1.06 },
-    12: { hair: ['mohawk', '#0f0c0c'], bw: 1.08 },
+    7: { hair: ['swept', '#f0c860'], skin: 0, band: null, bw: 1.08, jersey: '#4d5560', sleeveCol: '#f0a028', trimCol: '#f0a028', shortsCol: '#4a525c', padCol: '#2a2e34', wrist: null }, // 김희성: 금발, 회색 티·주황 소매, 회색 반바지(주황 줄)
+    8: { hair: ['side', '#101016'], skin: 2, wrist: null, sleeve: null, bw: 1.02, hood: '#262d3c', jersey: '#2a3142', longSleeve: '#262d3c', trimCol: '#3a4256', pants: '#6a6f78', shoeCol: '#1e2028', shoeAccCol: '#8a8f98' }, // 야마데라: 검은 머리에 남색 후드, 회색 긴 바지
+    9: { hair: ['wavy', '#3b2418'], hairTip: '#5fd36a', skin: 0, bw: 0.9, jersey: '#f2eef0', longSleeve: '#8a1f3a', trimCol: '#f4f4f8', shortsCol: '#7a1c3c', padCol: '#2a1a22' }, // 아연: 끝이 초록인 갈색 웨이브, 자주색 트레이닝 상의·반바지
+    10: { hair: ['twinlong', '#c9a8ec'], skin: 0, sleeve: null, bw: 0.88, jersey: '#f4f1f8', sleeveCol: '#9a86d8', trimCol: '#9a86d8', shortsCol: '#7d70c6', padCol: '#2c2640', shoeAccCol: '#e8b84a' }, // 비올라: 연보라 긴 머리+작은 양갈래, 흰 티·보라 소매·보라 반바지
+    11: { hair: ['short', '#2c2622'], skin: 0, bw: 1.08, jersey: '#141416', trimCol: '#ee6aa8', shortsCol: '#141416', padCol: '#1c1c22', shoeAccCol: '#ee6aa8' }, // 이영섭: 단정한 짙은 갈색 머리, 검은 유니폼·분홍 줄
+    12: { hair: ['buns', '#ee8a34'], skin: 0, band: null, wrist: null, bw: 0.9, goggles: '#f2d23a', jersey: '#bba9d2', longSleeve: '#1e1a1c', trimCol: '#f2b12a', shortsCol: '#1e1a1c', padCol: '#2a2224', shoeAccCol: '#f2b12a' }, // 홍시: 주황 양쪽 똥머리+컬, 머리 위 노란 고글, 연보라·검정 후드집업
     13: { hair: ['spiky', '#4a2c1c'], sleeve: '#16161c' },
     14: { hair: ['bun', '#3a2a50'], bw: 0.93 },
     15: { hair: ['buzz', '#121010'], bw: 1.04, padCol: '#f4f4f8' },
@@ -197,7 +197,7 @@
     19: { hair: ['swept', '#2a1a12'], sleeve: '#e0405a' },
     20: { hair: ['short', '#141010'] }, 21: { hair: ['side', '#20181a'], bw: 1.05 }, 22: { hair: ['bun', '#2c2433'], bw: 1.02 },
     23: { hair: ['bob', '#100c0c'], bw: 0.9 }, 24: { hair: ['short', '#b57a3a'] },
-    26: { hair: ['twin', '#141218'], bw: 0.9, jersey: '#23396b', sleeveless: true, shortsCol: '#1f2f58', trimCol: '#f4f4f8', padCol: '#141418', shoeCol: '#1c1c22', shoeAccCol: '#f4f4f8' }, // 서사라: 검은 양갈래, 남색 민소매·반바지
+    26: { hair: ['hipony', '#121018'], ribbon: '#4a8cff', skin: 0, bw: 0.88, jersey: '#2f62b8', sleeveless: true, shortsCol: '#26508f', trimCol: '#f4f6fb', padCol: '#141418', shoeCol: '#f4f6fb', shoeAccCol: '#2f62b8' }, // 서사라: 높이 묶은 긴 흑발 포니테일+파란 리본, 파랑·흰 민소매
     25: { hair: ['swept', '#cfd2d8'], bw: 0.96, jersey: '#17171b', pants: '#141418', shoeCol: '#121216', trimCol: '#2a2a30' }, // 라울: 은발, 검은 상의·긴 바지·검은 신발
   };
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
