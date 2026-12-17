@@ -1085,7 +1085,7 @@
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
       if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
-      else if (p.hangT > 0 && !p.spiked) { p.hangT -= dt; p.vy = 0; } // 돌풍: 순간이동한 타점에서 잠시 정지
+      else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * dt; p.y += p.vy * dt; }
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.aimOn) p.aimX = -p.side * (5.1 + 3.4 * Math.sin((g.time - p.aimT0) * 3.4)); // 칼바람+태풍: 목표 지점이 상대 코트를 오감
@@ -1610,7 +1610,7 @@
   // ---------- 돌풍: 시간 정지 게이지 ----------
   // 돌풍: 점프를 누르는 순간 타점(공을 때릴 자리)으로 순간이동 → 시간 정지 + 게이지(바늘 0→1→0 왕복 0.7초)
   // → 떼는 순간 그 자리에서 점프해 정점에서 공을 만남. 빨간 구간(0.72~0.9)에서 떼면 완벽(최고 높이 + 폭풍전야), 아니면 조금 낮게
-  const GUST_RED = [0.72, 0.9], GUST_CYCLE = 0.7, GUST_FALL_G = 0.55; // 낙하 중력 배율(1이면 보통 점프 내려올 때와 같음)
+  const GUST_RED = [0.72, 0.9], GUST_CYCLE = 0.7, GUST_FALL_G = 1; // 낙하 중력 배율(1이면 보통 점프 내려올 때와 같음)
   function gustStart(g, p) {
     const pr = predict(g.ball, p.R.reach + p.R.jump - 0.05);
     const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), x0 = p.x;
@@ -1626,7 +1626,7 @@
     const x0 = p.x, y0 = p.y;
     jump(p, 1, 0);
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
-    p.hangT = 0; // 정점으로 순간이동 → 바로 떨어지기 시작
+    p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     { const hb = Math.hypot(g.ball.x - p.x, g.ball.y - (p.y + p.R.reach)); if (hb < 1.1) { p.spikeT = 0.06; p.spikeDir = 0; p.act = g.time; } } // 공이 손 근처면 바로 스윙
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
