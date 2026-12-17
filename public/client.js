@@ -1089,6 +1089,7 @@
       ctx.lineWidth = r * (t0[4] ? 1.1 : t0[2] ? 0.9 : 0.55) * (0.3 + a * 0.7);
       ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke();
     }
+    if (chemBall) { const pl = 0.5 + 0.3 * Math.sin(performance.now() / 90), rg = ctx.createRadialGradient(x, y, r * 0.5, x, y, r * 3); rg.addColorStop(0, `rgba(190,90,255,${pl})`); rg.addColorStop(1, 'rgba(190,90,255,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, TAU); ctx.fill(); } // 화학반응 공: 보라색으로 빛남
     ctx.save(); ctx.translate(x, y);
     ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = '#fbfbf6'; ctx.fill(); ctx.clip();
     ctx.rotate(ballRot);
@@ -1391,6 +1392,7 @@
       if (type === 'feint') { lastRpm = 0; lastPow = 0; }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
       if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
+      if (type === 'point' || type === 'feint' || type === 'block' || type === 'soft') chemBall = false;
       if (type === 'set' || type === 'toss' || type === 'quick') ballKind = 'set';
       else if (['spike', 'serve', 'feint', 'receive', 'dig', 'block', 'soft', 'body', 'fail'].includes(type)) ballKind = 'hit';
       if (type === 'spike') {
@@ -1427,8 +1429,9 @@
       else if (type === 'cure') { burst(x, y + 1.2, '#7dffb0', 14, 2); }
       else if (type === 'lock') { burst(x, y + 1.5, '#a58bff', 14, 2.5); }
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
-      else if (type === 'chem') { burst(x, y, '#b45cff', 16, 3); }
-      else if (type === 'chemOn') { burst(x, y + 1.0, '#c98aff', 10, 2); }
+      else if (type === 'chem') { burst(x, y, '#b45cff', 30, 6); popup('화학반응!', x, y + 0.9, '#d9a8ff'); chemBall = true; }
+      else if (type === 'chemOn') { burst(x, y + 1.0, '#c98aff', 18, 3); popup('화학반응 준비!', x, y + 2.1, '#d9a8ff'); chemBall = true; }
+      else if (type === 'chemBoom') { burst(x, y, '#b45cff', 30, 6); burst(x, y, '#ffe14d', 14, 4); popup('폭발!', x, y + 0.8, '#ff9cf0'); shake = 1; chemBall = false; }
       else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; if (q !== '' && q != null) ghostFx[q] = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now(), dur: 520 }; burst(y, 0.2, '#e8f6ff', 16, 3); SFX.squeak && SFX.squeak(); } // 돌풍 순간이동: 잔상 + 연기
       else if (type === 'saraHit') { trailSara = true; saraBall = true; burst(x, y, '#c45cff', 34, 7); burst(x, y, '#ffffff', 14, 4); saraFlash = { x, y, t0: performance.now() }; zoomK = 1.16; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.09; shake = 1.2; }
       else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
@@ -1556,7 +1559,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1760,6 +1763,7 @@
   // 액티브 스킬(원작처럼 왼쪽에, 우리 팀만). 패시브는 표시하지 않음
   const skillFx = {};
   const ghostFx = {}; // 서사라 잔상: 실제 몸 모양을 경로를 따라 여러 개, 흰빛으로
+  let chemBall = false; // 화학반응이 걸린 공(보라색으로 빛남)
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
   const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'] };

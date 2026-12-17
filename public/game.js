@@ -1151,6 +1151,7 @@
     if (bubbled) forceFail = false;
     if (!touch(g, p)) return;
     b0.chemHit = false;
+    if (chemHit) ev(g, 'chemBoom', p.x, p.y + 1); // 화학반응 공을 받음: 폭발
     const b = g.ball, k = ti(p.side), t = g.touches[k];
     b.whirl = false;
     if (t === 1) {
