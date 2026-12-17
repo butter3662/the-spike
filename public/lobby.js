@@ -53,6 +53,8 @@
   // 받을 보상이 있는지: 일일·주간 따로(각 탭에도 빨간 점)
   const dClaimable = () => DAILY.some((m) => !S.d.got.includes(m.id) && (S.d.c[m.id] || 0) >= m.n) || (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL);
   const wClaimable = () => WEEKLY.some((m) => !S.w.got.includes(m.id) && (S.w.c[m.id] || 0) >= m.n) || WEEK_MS.some((x, i) => !S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at);
+  // 등급 색: C 회색 · B 파랑 · A 초록(-, + 구분 없음), S- 연노랑 · S 노랑 · S+ 진한 주황빨강
+  function gk(gr) { return 'g' + (gr[0] === 'S' ? (gr === 'S-' ? 'Sm' : gr === 'S+' ? 'Sp' : 'S') : gr[0]); }
   function hasClaimable() { return dClaimable() || wClaimable(); }
 
   // ---------- 경기에서 오는 소식 ----------
@@ -137,7 +139,7 @@
     const ch = V.CHARS[id];
     const sn = statNums(id, CS(id).bt), KM = { speed: 'spd', jump: 'jmp', power: 'atk', reach: 'def' };
     const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.max(0.04, Math.min(1, (sn[KM[k]] - 90) / 120)) * 100)}%"></b></i>`;
-    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr">${ch.grade} · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div><div class="pd">${ch.desc}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
+    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr"><span class="gt ${gk(ch.grade)}">${ch.grade}</span> · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div><div class="pd">${ch.desc}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
       `<div class="stats">${st('power', '공격')}${st('reach', '수비')}${st('speed', '속도')}${st('jump', '점프')}</div><div class="pn">${ch.name}</div></div>`;
   }
   function renderTeam() {
@@ -206,7 +208,7 @@
     $('chArtBox').className = 'ch-art r' + ch.role;
     $('chNum').textContent = ch.num;
     $('chGrade').textContent = ch.grade;
-    $('chRing').className = 'ch-ring g' + ch.grade[0];
+    $('chRing').className = 'ch-ring ' + gk(ch.grade);
     $('chRingArc').style.strokeDasharray = `${127 * lv / V.BT_MAX} 170`; // 돌파 진행(270도 고리)
     $('chBtTag').textContent = lv >= V.BT_MAX ? 'MAX' : `돌파 ${lv}`;
     $('chName').textContent = ch.name;
@@ -501,10 +503,10 @@
     const coins = 30 + Math.floor(Math.random() * 6) * 10; S.coins += coins; return { kind: 'coin', n: coins, rare: 0 };
   }
   function renderGacha() {
-    $('gaList').innerHTML = BANNERS.map((c) => `<button class="ga-it g${c.grade[0]} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
+    $('gaList').innerHTML = BANNERS.map((c) => `<button class="ga-it ${gk(c.grade)} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
     requestAnimationFrame(() => document.querySelectorAll('#gaList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
     const ch = V.CHARS[gaSel], ceil = CEIL[ch.grade], n = S.pity[gaSel] || 0;
-    $('gaName').textContent = ch.name; $('gaGrade').textContent = ch.grade; $('gaGrade').className = 'grade g' + ch.grade[0];
+    $('gaName').textContent = ch.name; $('gaGrade').textContent = ch.grade; $('gaGrade').className = 'grade ' + gk(ch.grade);
     $('gaDesc').textContent = ch.desc;
     $('gaPity').innerHTML = `천장까지 <b>${ceil - n}</b>회 <small>(${n} / ${ceil})</small>`;
     $('gaPityBar').style.width = (n / ceil * 100) + '%';
@@ -536,7 +538,7 @@
       const c = r.id != null ? V.CHARS[r.id] : null;
       const el = document.createElement('div'); el.className = `go-card r${r.rare}`; el.style.setProperty('--d', (i * 0.12) + 's');
       el.innerHTML = `<div class="gc-in"><div class="gc-back"></div><div class="gc-front">` +
-        (c ? `<canvas></canvas><div class="gc-gr g${c.grade[0]}">${c.grade}</div><div class="gc-nm">${c.name}</div><div class="gc-sub">${r.kind === 'shard' ? `노력의 조각 ×${r.n}` : r.isNew ? 'NEW!' : '중복 → 노력의 조각'}</div>`
+        (c ? `<canvas></canvas><div class="gc-gr ${gk(c.grade)}">${c.grade}</div><div class="gc-nm">${c.name}</div><div class="gc-sub">${r.kind === 'shard' ? `노력의 조각 ×${r.n}` : r.isNew ? 'NEW!' : '중복 → 노력의 조각'}</div>`
           : `<div class="gc-coin"></div><div class="gc-nm">코인 ${r.n}</div>`) + `</div></div>`;
       cards.appendChild(el);
       if (c) requestAnimationFrame(() => VB.drawPortrait(el.querySelector('canvas'), r.id, { bust: true, team: 0 }));

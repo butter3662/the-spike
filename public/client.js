@@ -371,7 +371,7 @@
   };
   const JOINTS = Object.keys(POSE.ready);
   const pstate = []; // 선수별 부드러운 관절 상태
-  const setAt = [], setPrev = []; // 토스 동작 시작 시각
+  const setAt = [], setPrev = [], setPh = []; // 토스 동작: 시작 시각 / 공 닿는 순간 기준 진행 시간(초, 음수 = 닿기 전)
 
   const runSpd = []; window.__runSpd = runSpd;
   function targetPose(pp, idx, v, now) {
@@ -383,7 +383,7 @@
     else if (st === 'slide') name = 'slide';
     else if (st === 'down') name = 'down';
     else if (st === 'land' || st === 'getup') name = 'land';
-    else if (st === 'set') name = 'setLoad';
+    else if (st === 'set') name = 'set';
     const servingMe = v.st === 'serve' && v.srv === idx;
     const spdS = runSpd[idx] || 0; // 부드럽게 만든 속도(멈춤↔달리기가 매 프레임 바뀌며 발을 떠는 것 방지)
     const moving0 = spdS > 0.4 && st === 'run';
@@ -392,8 +392,10 @@
     const base = POSE[name];
     const out = {};
     for (const j of JOINTS) out[j] = base[j].slice();
-    if (name === 'setLoad') { // 토스 동작 진행(시작 후 시간)
-      const e = (now - (setAt[idx] || now)) / 1000, k = clamp((e - 0.07) / 0.13, 0, 1), kk = k * k * (3 - 2 * k);
+    // 점프 토스: 공이 오기 전에 무릎 굽혔다가(준비) 뛰어올라, 정점에서 공을 밀어 올리고 내려옴
+    const sph = setPh[idx];
+    if (sph != null && st !== 'air' && st !== 'slide' && st !== 'down') {
+      const kk0 = clamp((sph + 0.3) / 0.22, 0, 1), kk = sph > 0.12 ? 1 - clamp((sph - 0.12) / 0.25, 0, 1) * 0.5 : kk0 * kk0 * (3 - 2 * kk0);
       for (const j of JOINTS) { out[j][0] = lerp(POSE.setLoad[j][0], POSE.setPush[j][0], kk); out[j][1] = lerp(POSE.setLoad[j][1], POSE.setPush[j][1], kk); }
     }
     if (groundSwing) for (const j of ['hip', 'kF', 'fF', 'kB', 'fB']) out[j] = POSE.serve1[j].slice();
@@ -520,6 +522,18 @@
     { const sp0 = st === 'run' ? Math.abs(pp[8] || 0) : 0, cur = runSpd[idx] || 0, k2 = 1 - Math.exp(-dt / (sp0 > cur ? 0.08 : 0.2));
       runSpd[idx] = cur + (sp0 - cur) * k2; if (runSpd[idx] < 0.3 && sp0 < 0.3) runSpd[idx] = Math.max(0, runSpd[idx] - dt * 3); }
     if (st === 'set' && setPrev[idx] !== 'set') setAt[idx] = now; setPrev[idx] = st;
+    // 토스 예측: 우리 첫 터치 공이 세터 쪽으로 내려오면, 공이 손에 닿을 시각에 맞춰 미리 점프 동작 시작
+    { const side = idx < 3 ? -1 : 1, team2 = idx < 3 ? 0 : 1, ch = v.lu && V.CHARS[v.lu[team2][role]];
+      let ph = null;
+      if (st === 'set' && setAt[idx]) ph = (now - setAt[idx]) / 1000;
+      else if (role === 2 && v.st === 'rally' && v.tc && v.tc[team2] === 1 && v.b[0] * side > 0 && v.b[4] < 0 && Math.abs(v.b[0] - x) < 1.3 && (st === 'run' || st === 'set')) {
+        const hC = (ch ? ch.cm : 180) / 100 * 0.95 + 0.7, dy = v.b[1] - hC, vy = -v.b[4], G = C.G;
+        const tHit = dy <= 0 ? 0 : (-vy + Math.sqrt(vy * vy + 2 * G * dy)) / G; // 공이 토스 높이까지 오는 시간
+        if (tHit < 0.42) ph = -tHit;
+      }
+      if (ph == null && setPh[idx] != null && setPh[idx] < 0.5 && st !== 'air') ph = setPh[idx] + dt; // 동작 끝까지 이어서
+      setPh[idx] = ph != null && ph < 0.5 ? ph : null;
+    }
     const tgt = targetPose(pp, idx, v, now);
     let ps = pstate[idx];
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
@@ -529,7 +543,7 @@
     for (const j of JOINTS) { ps.j[j][0] = lerp(ps.j[j][0], tgt[j][0], a); ps.j[j][1] = lerp(ps.j[j][1], tgt[j][1], a); }
     const J = ps.j, k = R.h / 1.9;
     // 토스: 몸을 펴는 순간 살짝 뛰어오름(그림만)
-    const se = st === 'set' ? (now - setAt[idx]) / 1000 : -1, hop = se > 0.1 ? Math.sin(Math.PI * clamp((se - 0.1) / 0.32, 0, 1)) * 0.2 : 0;
+    const sp2 = setPh[idx], hop = sp2 == null ? 0 : sp2 < 0 ? Math.max(0, Math.sin(Math.PI / 2 * clamp((sp2 + 0.24) / 0.24, 0, 1))) * 0.45 : Math.cos(Math.PI / 2 * clamp(sp2 / 0.34, 0, 1)) * 0.45; // 공에 닿는 순간이 점프 정점
     const fx = SX(x), fy = SY(y + hop), m = s * k;
     LW = Math.max(0.7, m * 0.0085);
     let look = lookOf(v, team, role);
@@ -551,7 +565,7 @@
       const shX = fx + J.sh[0] * f * mm, shY = fy - J.sh[1] * mm, reach = 0.54 * mm;
       const dB = Math.hypot(bxS - shX, byS - shY), servingMe = v.st === 'serve' && v.srv === idx;
       let want = 0, tx = 0, ty = 0;
-      if ((st === 'set' || (st === 'air' && idx % 3 === 2 && !spk && !blk)) && dB < reach + br * 1.5 && v.b[4] < 6) { want = 1; tx = bxS; ty = byS + br * 0.9; } // 토스: 두 손 위로 공이 닿게
+      if ((st === 'set' || setPh[idx] != null || (st === 'air' && idx % 3 === 2 && !spk && !blk)) && dB < reach + br * 1.5 && v.b[4] < 6) { want = 1; tx = bxS; ty = byS + br * 0.9; } // 토스: 두 손 위로 공이 닿게
       else if (servingMe && v.sst === 0) { want = 1; tx = bxS; ty = byS + br * 0.85; } // 공을 손바닥 위에
       else if (servingMe && v.sst === 1 && !(spk || pp[7]) && v.b[4] > 0 && dB < reach + br) { want = 1; tx = bxS; ty = byS + br * 0.85; } // 토스: 공 따라 손을 들어 올림
       else if ((spk || pp[7] || (servingMe && v.sst >= 1)) && dB < reach * 1.25 + br) { // 때릴 때: 손이 공 뒤쪽에 닿게
@@ -758,9 +772,10 @@
     const torsoPath = () => smoothClosed(torsoPts());
     // 반바지: 골반 + 양 허벅지 윗부분을 덮는 한 덩어리
     const LFt = legT(hip, kF, fF), LBt = legT(hip, kB, fB);
+    const SL = look.pants ? 0.1 : 0.27, SG = (look.pants ? 0.002 : 0.012) * m; // 긴 바지면 반바지 자락 없이(치마처럼 보이지 않게)
     const shortsPath = () => {
-      tubePath(LBt, 0, 0.27, 0.012 * m, true, false);
-      tubePath(LFt, 0, 0.27, 0.012 * m, true, false);
+      tubePath(LBt, 0, SL, SG, true, false);
+      tubePath(LFt, 0, SL, SG, true, false);
       // 골반(허리선까지 둥글게)
       const a1 = TP(-0.06, 0.132), a2 = TP(0.18, 0.118), b2 = TP(0.18, fem ? -0.132 : -0.124), b1 = TP(-0.1, fem ? -0.155 : -0.14), c0 = TP(-0.24, 0);
       ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.quadraticCurveTo(b1[0], b1[1], c0[0], c0[1]); ctx.quadraticCurveTo(a1[0], a1[1], a2[0], a2[1]); ctx.closePath();
@@ -776,8 +791,10 @@
     ]);
     // 3) 앞다리 + 그 위 반바지 자락
     layer(legShapes(hip, kF, fF, skin, sock, false));
-    layer([{ col: shorts, path: () => tubePath(LFt, 0, 0.27, 0.012 * m, true, false) }]);
-    layer([{ col: look.trim, noLine: true, path: () => tubePath(LFt, 0.22, 0.27, 0.014 * m, true, true) }]);
+    if (!look.pants) {
+      layer([{ col: shorts, path: () => tubePath(LFt, 0, SL, SG, true, false) }]);
+      layer([{ col: look.trim, noLine: true, path: () => tubePath(LFt, 0.22, 0.27, 0.014 * m, true, true) }]);
+    }
     // 상의는 반바지 위로(반바지 허리·허벅지 윗부분의 각진 끝을 상의 밑단이 덮음)
     layer([{ col: jersey, path: torsoPath }]);
     // 유니폼 음영·옆줄·옷깃(입체감): 몸통 안에서만
@@ -1492,7 +1509,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1750,7 +1767,7 @@
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); press('k' + r); });
     $('app').appendChild(el); return el;
   });
-  const skShown = [false, false, false];
+  const skShown = [false, false, false], skSm = {};
   function skBtn(r, show, x, y, w, h) {
     const el = skBtns[r]; skShown[r] = show;
     if (show) { el.style.display = 'block'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; }
@@ -1759,19 +1776,23 @@
   function drawSkills(v) {
     for (let r = 0; r < 3; r++) skShown[r] = false;
     if (!v.lu || !v.p) { skBtns.forEach((b) => (b.style.display = 'none')); return; }
-    const k = mySide < 0 ? 0 : 1, now = performance.now(), R0 = Math.max(24, Math.min(40, H * 0.042));
+    const myK = mySide < 0 ? 0 : 1, now = performance.now(), R0 = Math.max(24, Math.min(40, H * 0.042));
+    for (const k of [myK, 1 - myK]) { // 우리 팀은 왼쪽(누르면 발동), 상대 팀은 오른쪽(보기만)
+    const mine = k === myK;
     let y = H * 0.36 + hudTop * 0.5;
     for (let r = 0; r < 3; r++) {
       const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null || pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
-      const on = pp[15] > 0, ready = !on && pp[14] >= 100, x = Math.max(16, W * 0.025) + R0;
-      skBtn(r, ready, x - R0, y - R0, R0 * 2, R0 * 2);
+      const on = pp[15] > 0, ready = !on && pp[14] >= 100, x = mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      if (mine) skBtn(r, ready, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
       ctx.fillStyle = on ? 'rgba(70,46,10,.85)' : 'rgba(18,20,30,.62)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
       // 게이지 고리
       ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
-      const dur = (V.SKILL_T && V.SKILL_T[ch.active.id] || { dur: 12 }).dur || 1, gv = on ? Math.min(1, pp[15] / dur) : pp[14] / 100; // 발동 중엔 남은 시간만큼 고리
+      const dur = (V.SKILL_T && V.SKILL_T[ch.active.id] || { dur: 12 }).dur || 1, gt = on ? Math.min(1, pp[15] / dur) : pp[14] / 100;
+      const sm = skSm[idx] || (skSm[idx] = { g: gt, on }); if (sm.on !== on || Math.abs(sm.g - gt) > 0.15) { sm.g = gt; sm.on = on; } else sm.g += (gt - sm.g) * 0.25; // 고리가 부드럽게 줄고 참
+      const gv = sm.g; // 발동 중엔 남은 시간만큼 고리
       ctx.strokeStyle = on || ready ? `rgba(255,200,70,${ready ? 0.7 + 0.3 * Math.sin(now / 140) : 1})` : 'rgba(255,255,255,.9)';
       ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
       if (pulse) { ctx.strokeStyle = `rgba(255,220,120,${pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 + (1 - pulse) * R0 * 0.8, 0, TAU); ctx.stroke(); }
@@ -1782,9 +1803,10 @@
       ctx.fillStyle = col; ctx.font = `800 ${Math.round(R0 * 0.42)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch.active.name[0], x, y + 1);
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-      ctx.fillText(on ? `${ch.active.name} · ${pp[15]}초` : ch.active.name, x, y + R0 + 4);
+      ctx.fillText(on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`, x, y + R0 + 4);
       ctx.restore();
       y += R0 * 2 + 30;
+    }
     }
     for (let r = 0; r < 3; r++) if (!skShown[r]) skBtns[r].style.display = 'none';
   }

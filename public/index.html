@@ -491,6 +491,14 @@
   .st-up { flex: none; width: 30px; height: 30px; margin-left: 0; border-radius: 9px; border: 1px solid rgba(255,211,106,.6); background: rgba(255,211,106,.16); color: #ffd36a; font-size: 18px; font-weight: 800; line-height: 1; }
   .st-up:disabled { opacity: .3; }
   .st-perf { margin-top: 8px; padding: 0 20px; font-size: 12px; color: rgba(255,255,255,.7); } .st-perf b { color: #fff; }
+  /* 등급 색(고정): C 회색 · B 파랑 · A 초록 · S- 연노랑 · S 노랑 · S+ 진한 주황빨강 */
+  .gC { --gc: #aab4c6; } .gB { --gc: #4aa8ff; } .gA { --gc: #3ed17a; } .gSm { --gc: #fff08a; } .gS { --gc: #ffd22e; } .gSp { --gc: #ff5a1f; }
+  .grade.gC, .grade.gB, .grade.gA, .grade.gSm, .grade.gS, .grade.gSp { border-color: var(--gc); color: var(--gc); background: radial-gradient(circle, #2a3050, #141a33); box-shadow: none; }
+  .grade.gSm, .grade.gS, .grade.gSp { box-shadow: 0 0 16px color-mix(in srgb, var(--gc) 60%, transparent); }
+  .ga-it.gC b, .ga-it.gB b, .ga-it.gA b, .ga-it.gSm b, .ga-it.gS b, .ga-it.gSp b { color: var(--gc); }
+  .gc-gr.gC, .gc-gr.gB, .gc-gr.gA, .gc-gr.gSm, .gc-gr.gS, .gc-gr.gSp, .gt { color: var(--gc); font-weight: 900; }
+  .ch-ring.gC b, .ch-ring.gC small, .ch-ring.gB b, .ch-ring.gB small, .ch-ring.gA b, .ch-ring.gA small, .ch-ring.gSm b, .ch-ring.gSm small, .ch-ring.gS b, .ch-ring.gS small, .ch-ring.gSp b, .ch-ring.gSp small { color: var(--gc); }
+  .ch-ring.gC .rf, .ch-ring.gB .rf, .ch-ring.gA .rf, .ch-ring.gSm .rf, .ch-ring.gS .rf, .ch-ring.gSp .rf { stroke: var(--gc); }
 </style>
 </head>
 <body>
@@ -621,7 +629,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.0.5</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.0.6</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

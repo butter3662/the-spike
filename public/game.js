@@ -100,7 +100,7 @@
         { id: 'curetoss', name: '큐어 토스', desc: '토스할 때 50% 확률로 팀 체력을 30 회복한다.' },
         { id: 'focus', name: '뛰어난 집중력', desc: '상대 팀이 서브 에이스를 할 때마다 이 경기 동안 팀 최대 체력이 10씩 늘어난다.' },
       ], bt: ['def', 'jump'], look: { hair: ['short', '#d7a24a'], skin: 0 } },
-    { id: 11, name: '이영섭', role: 0, grade: 'S', cm: 190, pers: '완벽주의', num: 15, bday: '10월 3일', motto: '빛은 드러내지 않아도 빛난다',
+    { id: 11, name: '이영섭', role: 0, grade: 'S', cm: 169, pers: '완벽주의', num: 15, bday: '10월 3일', motto: '빛은 드러내지 않아도 빛난다',
       quote: '"특별한 기술? 그냥 세게, 높이 치면 돼."', story: '한국 최고의 윙스파이커. 이렇다 할 특수 기술 없이 타고난 신체 능력만으로 코트를 강타한다.',
       desc: '압도적인 신체 능력', mul: { speed: 1.08, jump: 1.1, reach: 1.04, power: 1.16 }, def: 108,
       traits: [
@@ -108,7 +108,7 @@
         { id: 'jingwang', name: '진광불휘', desc: '어떠한 특수 능력이 없어도, 엄청난 신체 능력으로 코트를 강타할 수 있는 최고의 윙스파이커이다.' },
         { id: 'powerback', name: '파워 백어택', v: 5.5, fail: 0, desc: '어택 라인 뒤에서 스파이크하면 공 속도가 초속 5.5 m 빨라진다.' },
       ], bt: ['power', 'jump'], look: { hair: ['spiky', '#0e0e12'], skin: 1 } },
-    { id: 12, name: '홍시', role: 0, grade: 'S', cm: 193, pers: '맹렬', num: 5, bday: '1월 18일', motto: '호랑이는 사냥감을 놓치지 않는다',
+    { id: 12, name: '홍시', role: 0, grade: 'S', cm: 166, pers: '맹렬', num: 5, bday: '1월 18일', motto: '호랑이는 사냥감을 놓치지 않는다',
       quote: '"한 번 물면 끝까지 간다."', story: '중국 리그 득점왕 출신 윙스파이커. 강타를 받아 낸 상대를 끝까지 노리는 집요함으로 "맹호"라 불린다. 붉은 머리띠가 트레이드마크.',
       desc: '맹호 · 집요한 강타', mul: { speed: 1.05, jump: 1.07, reach: 1.03, power: 1.13 }, def: 102,
       traits: [
@@ -201,7 +201,7 @@
     25: { hair: ['swept', '#cfd2d8'], bw: 0.96, jersey: '#17171b', pants: '#141418', shoeCol: '#121216', trimCol: '#2a2a30' }, // 라울: 은발, 검은 상의·긴 바지·검은 신발
   };
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
-  for (const ch of CHARS) { ch.traits = ch.traits || (ch.trait ? [ch.trait] : []); ch.trait = ch.traits[0] || null; ch.active = ch.traits.find((x) => x.active) || null; }
+  for (const ch of CHARS) { ch.traits = ch.traits || (ch.trait ? [ch.trait] : []); if (!/^S/.test(ch.grade)) ch.traits = ch.traits.filter((x) => !x.active); /* 액티브 스킬은 S- 이상만 */ ch.trait = ch.traits[0] || null; ch.active = ch.traits.find((x) => x.active) || null; }
   // 등급별 공 최대 속도(km/h): C- ~ S+
   const GRADES = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'];
   const GRADE_KMH = [130, 132, 135, 137, 140, 142, 145, 147, 150, 165, 180, 200];
@@ -240,7 +240,7 @@
   const STAT_KEYS = ['atk', 'def', 'spd', 'jmp'];
   const CAPS = {
     6: [195, 160, 160, 180], 25: [200, 155, 145, 160], 26: [180, 155, 190, 175],                       // S+ 595
-    7: [175, 170, 140, 180], 8: [165, 175, 145, 185], 9: [150, 185, 175, 150], 11: [205, 140, 155, 200], 12: [190, 150, 165, 170], // S 585
+    7: [175, 170, 140, 180], 8: [165, 175, 145, 185], 9: [150, 185, 175, 150], 11: [180, 140, 155, 170], 12: [165, 150, 165, 160], // S 585
     10: [145, 180, 170, 150],                                                                           // S- 575
     13: [185, 145, 150, 165], 18: [140, 180, 170, 145],                                                 // A+ 565
     14: [170, 150, 165, 160], 15: [155, 165, 135, 175], 17: [135, 170, 165, 145],                       // A 555
@@ -571,7 +571,7 @@
       // 세터(또는 대신 토스할 사람)가 손 높이에서 받을 수 있으면 그쪽에 맡김
       const sr = g.subSetter[k] >= 0 ? g.subSetter[k] : 2, sp = P(g, side, sr);
       if (g.human[k] === sr) return -1;
-      const ps = predict(b, sp.R.reach - 0.1);
+      const ps = predict(b, sp.R.reach + SET_UP);
       if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < sp.R.speed * ps.t + 0.5) return -1;
     }
     let best = -1, bd = 1e9;
@@ -579,10 +579,12 @@
       if (r === g.human[k]) continue;
       const q = P(g, side, r);
       if (g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
-      if (g.tmask && (g.tmask[k] >> r) & 1 && r !== g.attacker[k]) continue; // 이미 만진 CPU는 다시 받지 않음(공격수 제외)
+      if (t < 2 && g.tmask && (g.tmask[k] >> r) & 1 && r !== g.attacker[k]) continue; // 이미 만진 CPU는 다시 받지 않음(공격수 제외). 마지막(3번째) 터치는 직전 사람만 빼고 누구든
       if (t === 2 && r === g.setFor[k]) continue;     // 토스 받은 공격수는 공격
       if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land' && q.state !== 'slide') continue;
-      const d = Math.abs(q.x - pr.x) - (r === g.rescueR?.[k] ? 0.8 : 0) + (r === 2 && t === 0 ? [0.3, 1.2, 2.8][slotOf(g, q)] : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이(세터가 뒤에 있으면 같이)
+      const cur = r === g.rescueR?.[k];
+      if (cur && q.state === 'slide') return r; // 이미 몸 날린 사람은 그대로(맡는 사람이 바뀌며 둘 다 놓치던 문제)
+      const d = Math.abs(q.x - pr.x) - (cur ? 2.0 : 0) + (r === 2 && t === 0 ? [0.3, 1.2, 2.8][slotOf(g, q)] : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이(세터가 뒤에 있으면 같이)
       if (d < bd) { bd = d; best = r; }
     }
     return best;
@@ -869,6 +871,7 @@
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
+  const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
   function toss(g, p, c, vy0) {
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
@@ -943,7 +946,7 @@
     else if (g.state === 'point' || g.state === 'over') tx = p.x;
     else if (p.role === 2) {
       if (b.lastSide === p.side && g.touches[k] === 1 && !b.held && g.subSetter[k] < 0) {
-        let pr = predict(b, R.reach - 0.05), low = false;
+        let pr = predict(b, R.reach + SET_UP), low = false;
         // 손 높이에서 못 받을 것 같으면 낮은 곳(언더)으로 받으러 감
         if (!(pr.t > 0) || Math.abs(pr.x - p.x) > R.speed * pr.t + 0.15) { const pl = predict(b, 0.55); if (pl.t > 0) { pr = pl; low = true; } }
         tx = pr.t > 0 ? pr.x - (low ? front(p) * 0.3 : 0) : b.x;
@@ -983,7 +986,7 @@
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; }
     const pi = g.players.indexOf(p);
-    if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
+    if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi;
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
@@ -994,6 +997,7 @@
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
+    for (const q of g.players) if (q.side === p.side && q.sk && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - 0.4); // 액티브 스킬 충전: 시간 + 우리 팀이 공을 만질 때마다 0.4초
     p.hitCd = 0.25;
     if (g.touches[k] > 3) { point(g, -p.side, '포 히트'); return false; }
     return true;
@@ -1313,7 +1317,7 @@
       // 세터 자동 토스
       const setterRole = g.subSetter[k] >= 0 ? g.subSetter[k] : 2;
       if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0 && !((g.tmask[k] >> p.role) & 1)) {
-        const hx = p.x + f * 0.1, hy = p.y + R.reach - 0.1;
+        const hx = p.x + f * 0.1, hy = p.y + R.reach + SET_UP; // 점프 토스: 뛰어올라 머리 위 높은 곳에서
         if (Math.hypot(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
         // 손 높이를 놓친 공: 언더(팔)로 토스
         if (g.human[k] !== p.role && (p.state === 'run' || p.state === 'land' || p.state === 'getup' || p.state === 'set') &&
@@ -1349,6 +1353,7 @@
     const b = g.ball;
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
     g.score[ti(winner)]++;
+    for (const q of g.players) if (q.sk && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - (q.side === winner ? 2 : 1)); // 점수 날 때도 충전(이긴 팀 2초, 진 팀 1초)
     const kw = ti(winner), kl = ti(-winner);
     // 연속 서브 에이스(강화·뛰어난 집중력)
     if (why === '서브 에이스') { g.aceRun[kl]++; if (teamHas(g, -winner, 'focus')) g.tmax[kl] += 10; } else g.aceRun = [0, 0];
@@ -1537,14 +1542,14 @@
     if (mine && t === 1 && p.role === 1 && g.setFor[k] < 0 && g.subSetter[k] < 0 && b.lastT !== g.players.indexOf(p) && !rescueMe && !b.held) {
       if (p.qSeq !== b.seq) { p.qSeq = b.seq; p.qGo = Math.random() < (p.R0.T.lightstep ? 0.65 : 0.55) && Math.abs(p.x) < 4; }
       if (p.qGo && p.state === 'run') {
-        const st = P(g, side, 2), pr = predict(b, st.R.reach - 0.1);
+        const st = P(g, side, 2), pr = predict(b, st.R.reach + SET_UP);
         moveTo(ownClamp(side, st.x + side * 0.0 - f * 0.0 + (Math.abs(st.x) > 1.2 ? -side * 0.4 : side * 0.5)), 0.15);
         if (pr.t > 0 && pr.t <= tUp - 0.12 && pr.t > tUp - 0.4) { inp.jp = 1; p.wantQuick = true; }
         return inp;
       }
     }
     if (mine && t === 1 && g.subSetter[k] === p.role && !rescueMe) {
-      const pr = predict(b, R.reach - 0.1);
+      const pr = predict(b, R.reach + SET_UP);
       if (p.state === 'run') moveTo(ownClamp(side, pr.t > 0 ? pr.x - f * 0.1 : b.x), 0.05);
       return inp;
     }
@@ -1632,7 +1637,7 @@
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
-        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 ? 100 : Math.round(100 * (1 - p.cdT / skillT(p.sk).cd))) : -1, p.skT > 0 ? Math.ceil(p.skT) : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0]),
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0]),
       ev: g.events.slice(),
     };
   }
