@@ -15,7 +15,7 @@
     DRAG: 0.022,      // 공기저항 계수 k (가속도 = -k|v|v)
     LIMIT: 11.5,      // 선수 이동 한계(엔드라인 뒤)
     NEAR_NET: 1.7,    // 이 거리 안이면 리시브 → 블로킹
-    SERVE_X: 9.9,     // 서브 위치
+    SERVE_X: 10.3,     // 서브 위치
     WIN: 12,          // 12점 선승(2점 차)
     SUB: 4,           // 공 충돌 계산 세분화
     SPEED: 1.15,      // 게임 진행 배속
@@ -112,7 +112,7 @@
       quote: '"한 번 물면 끝까지 간다."', story: '중국 리그 득점왕 출신 윙스파이커. 강타를 받아 낸 상대를 끝까지 노리는 집요함으로 "맹호"라 불린다. 붉은 머리띠가 트레이드마크.',
       desc: '맹호 · 집요한 강타', mul: { speed: 1.05, jump: 1.07, reach: 1.03, power: 1.13 }, def: 102,
       traits: [
-        { id: 'tiger', name: '맹호', desc: '이 선수의 스파이크를 받은 상대 선수에게 "발톱 자국"이 남는다(팀에 한 명, 새로 받은 선수에게 옮겨 감). 자국이 남은 선수는 점프력이 10% 줄고, 이 선수의 공격을 다시 받으면 수비에 실패한다(슬라이딩 제외). 수비력이 가장 낮은 상대에게 자국이 있으면 이 선수의 공격력과 점프력이 5%씩 오른다.' },
+        { id: 'tiger', name: '맹호', desc: '이 선수의 스파이크를 받은 상대 선수에게 "발톱 자국"이 남는다(팀에 한 명, 새로 받은 선수에게 옮겨 감). 자국이 남은 선수는 점프력이 5% 줄고, 이 선수의 공격을 다시 받으면 수비에 실패한다(슬라이딩 제외). 수비력이 가장 낮은 상대에게 자국이 있으면 이 선수의 공격력과 점프력이 5%씩 오른다.' },
       ], bt: ['power', 'speed'], look: { hair: ['short', '#0f0c0c'], skin: 1, band: '#e0262e', wrist: '#f2c230' } },
     // ---- A 등급 ----
     { id: 13, name: '류하준', role: 0, grade: 'A+', cm: 188, pers: '승부욕', num: 17, bday: '6월 12일', motto: '다음 점수도 내 거야', quote: '"한 번 더 올려 줘."', story: '대학 리그 득점 1위의 윙스파이커. 정면 강타를 좋아한다.',
@@ -402,9 +402,10 @@
     g.state = 'serve'; g.stateT = 0; g.serveStage = 0; g.msg = ''; b.ts = 0; b.float = false; g.svNow = -1;
     holdBall(g);
   }
+  const HOLD_X = 0.3, HOLD_Y = 1.2; // 서브 전에 공을 든 손 위치(토스도 여기서 시작 — 공이 손에서 떠남)
   function holdBall(g) {
     const s = server(g), b = g.ball;
-    b.x = s.x + front(s) * 0.35; b.y = 1.15; b.vx = 0; b.vy = 0;
+    b.x = s.x + front(s) * HOLD_X; b.y = HOLD_Y; b.vx = 0; b.vy = 0;
   }
 
   // ---------- 탄도 계산(공기저항 포함) ----------
@@ -486,7 +487,7 @@
     const k = ti(p.side), R0 = p.R0;
     let sp = 1, jp = 1, pw = 1;
     if (p.lockT > 0) { sp *= 0.45; jp *= 0.2; } // 록: 걸린 동안은 사실상 못 쓰는 수준(점프 거의 못 함, 매우 느림)
-    if (g.mark && g.mark[k] === p.role) jp *= 0.9;
+    if (g.mark && g.mark[k] === p.role) jp *= 0.95; // 발톱 자국: 점프력 -5%
     if (R0.T.tiger) { // 맹호: 수비력이 가장 낮은 상대에게 자국이 있으면 +5%
       const ok = ti(-p.side), m = g.mark ? g.mark[ok] : -1;
       if (m >= 0) { const opp = g.players.filter((q) => q.side === -p.side); const low = opp.reduce((a, q) => (q.R0.def < a.R0.def ? q : a)); if (low.role === m) { jp *= 1.05; pw *= 1.05; } }
@@ -524,8 +525,9 @@
     const ld = predict(b, C.BR); return ld.t > 0 && ld.x * side > 0;
   }
   function updateRoles(g, side) {
-    if (g.state !== 'rally') return;
     const k = ti(side), b = g.ball;
+    g.backup = g.backup || [-1, -1]; g.backup[k] = -1;
+    if (g.state !== 'rally') return;
     if (g.attacker[k] >= 0) { g.ctrl[k] = g.attacker[k]; return; }
     const incoming = comingTo(g, side) && !(b.lastSide === side && b.fromServe);
     if (!incoming) return;
@@ -538,10 +540,18 @@
     const anyOther = [0, 1].some((r) => free(P(g, side, r)) && !late(P(g, side, r)));
     // 세터는 첫 터치를 웬만하면 양보(토스해야 하니까). 단 다른 사람이 제때 못 가면 세터가 받음
     const hq = g.human[k] === 1 ? P(g, side, 1) : null, mbBlock = hq && (hq.state === 'blockCharge' || (hq.state === 'air' && hq.blocking));
-    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? 2.8 : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
+    // 세터 양보 정도는 로테이션 자리에 따라: 뒤에 있으면 다른 선수처럼 받음(첫 터치 특성이 살게), 네트 앞이면 웬만하면 양보
+    const setPen = [0.3, 1.2, 2.8][slotOf(g, P(g, side, 2))];
+    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? setPen : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
     let best = g.ctrl[k];
     for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
     g.ctrl[k] = best;
+    // 받을 사람이 '나(사람)'여도 CPU 한 명은 늘 예상 지점으로(느린 공을 둘 다 안 받아 실점하는 일 없게)
+    if (best === g.human[k]) {
+      let bb = -1;
+      for (const r of [0, 1, 2]) if (r !== best && cost(r) < 99 && (bb < 0 || cost(r) < cost(bb))) bb = r;
+      g.backup[k] = bb;
+    }
   }
 
   // 우리 코트에 낮게 떨어지는 공: 네트 앞이라도 리시브 버튼이 리시브로 동작
@@ -572,7 +582,7 @@
       if (g.tmask && (g.tmask[k] >> r) & 1 && r !== g.attacker[k]) continue; // 이미 만진 CPU는 다시 받지 않음(공격수 제외)
       if (t === 2 && r === g.setFor[k]) continue;     // 토스 받은 공격수는 공격
       if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land' && q.state !== 'slide') continue;
-      const d = Math.abs(q.x - pr.x) - (r === g.rescueR?.[k] ? 0.8 : 0) + (r === 2 && t === 0 ? 2.8 : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이
+      const d = Math.abs(q.x - pr.x) - (r === g.rescueR?.[k] ? 0.8 : 0) + (r === 2 && t === 0 ? [0.3, 1.2, 2.8][slotOf(g, q)] : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이(세터가 뒤에 있으면 같이)
       if (d < bd) { bd = d; best = r; }
     }
     return best;
@@ -864,7 +874,8 @@
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
-    b.x = p.x + f * (sv0 === 0 ? 0.24 : 0.3); b.y = 1.9; b.vx = sv0 === 0 ? 0 : f * (sv0 === 1 ? 0.45 : 0.9) * 8.6 / vy; b.vy = vy; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로
+    const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - HOLD_Y)); // 손 높이에서 던져도 정점은 그대로
+    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
@@ -1026,7 +1037,9 @@
       // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
       if (oppAtk && p.R0.T.lock && atkP) { atkP.lockT = 6.3; ev(g, 'lock', atkP.x, atkP.y); }
       // 맹호: 받은 선수에게 발톱 자국(팀에 한 명)
-      if (hitP && hitP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
+      const tigerFail = hitP && hitP.R0.T.tiger && g.mark[k] === p.role; // 자국 있는 선수가 또 받아 수비 실패 → 자국은 사라짐
+      if (tigerFail) { g.mark[k] = -1; L(g, 'E', 'unmark', p.side, p.role); }
+      else if (hitP && hitP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
       g.firstR[k] = p.role;
       if (b0.knock && oppAtk) { // 백차징: 받아도 공이 크게 튕겨 나감
         b.vx = -front(p) * rnd(5, 9); b.vy = rnd(4, 7); b.spiked = false; g.attacker[k] = -1;
@@ -1077,6 +1090,11 @@
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
     const hp = g.players.find((q) => q.side === p.side && q.quickReq && q !== p) || null, hr = hp ? hp.role : -1; // 사람 또는 CPU 미들
     const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
+    // CPU 미들이 뛰면 늘 속공은 아님: 일정 확률로만 속공 토스, 나머지는 속공 페이크(블로커 끌어내고 윙에게)
+    if (hp && hp.quickReq && hp !== p && g.human[k] !== hr) {
+      const give = Math.random() < (hp.R0.T.lightstep ? 0.45 : 0.35);
+      if (!give) { hp.quickReq = false; if (g.attacker[k] === hr || g.attacker[k] < 0) g.attacker[k] = 0; L(g, 'E', 'qfake', p.side, hr); }
+    }
     if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
       hp.quickReq = false;
       const R = hp.R;
@@ -1436,7 +1454,7 @@
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
         if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
-        else if (r !== 2 || isServerP || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
+        else if (r !== 2 || isServerP || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else autoMove(g, p, dt);
         integratePlayer(g, p, dt);
         if (p.thunder) { p.thunder = false; ev(g, 'thunder', p.x, p.y); }
@@ -1473,8 +1491,10 @@
       if (d < 0.3 + err * Math.random()) {
         // 페인트: 보통 15%. 실력 높은 CPU는 상대 수비가 모두 뒤에 있을 때 노려서 페인트
         const oppFront = g.players.some((q) => q.side === -side && !(q.state === 'air' && q.blocking) && Math.abs(q.x) < 3.2);
-        const fp = level > 0.9 && !oppFront ? 0.45 : 0.15;
-        if (g.state === 'rally' && Math.random() < fp) inp.rp = 1; else inp.jp = 1;
+        // 맹호(홍시)는 페인트를 자주(약 3번에 1번) 섞지만 스파이크가 기본. 같은 공격이 너무 이어지면 반대로
+        let fp = p.R0.T.tiger ? (oppFront ? 0.25 : 0.38) : level > 0.9 && !oppFront ? 0.3 : 0.15;
+        if ((p.feintRun || 0) >= 2) fp = 0.05; else if ((p.spikeRun || 0) >= 3 && p.R0.T.tiger) fp = 0.6;
+        if (g.state === 'rally' && Math.random() < fp) { inp.rp = 1; p.feintRun = (p.feintRun || 0) + 1; p.spikeRun = 0; } else { inp.jp = 1; p.spikeRun = (p.spikeRun || 0) + 1; p.feintRun = 0; }
         const r = Math.random();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
       }
@@ -1515,7 +1535,7 @@
     }
     // CPU 미들 속공: 우리 첫 터치가 세터에게 가는 중이면 가끔(30%, 가벼운 움직임 45%) 네트 앞으로 가서 미리 뜀
     if (mine && t === 1 && p.role === 1 && g.setFor[k] < 0 && g.subSetter[k] < 0 && b.lastT !== g.players.indexOf(p) && !rescueMe && !b.held) {
-      if (p.qSeq !== b.seq) { p.qSeq = b.seq; p.qGo = Math.random() < (p.R0.T.lightstep ? 0.45 : 0.3) && Math.abs(p.x) < 4; }
+      if (p.qSeq !== b.seq) { p.qSeq = b.seq; p.qGo = Math.random() < (p.R0.T.lightstep ? 0.65 : 0.55) && Math.abs(p.x) < 4; }
       if (p.qGo && p.state === 'run') {
         const st = P(g, side, 2), pr = predict(b, st.R.reach - 0.1);
         moveTo(ownClamp(side, st.x + side * 0.0 - f * 0.0 + (Math.abs(st.x) > 1.2 ? -side * 0.4 : side * 0.5)), 0.15);
@@ -1540,7 +1560,8 @@
       const land = predict(b, C.BR);
       if (land.t > 0 && Math.abs(land.x) > C.HALF + 0.2 && land.x * side > 0 && !b.outMis) letGo = true;
     }
-    if (((incoming && g.ctrl[k] === p.role) || rescueMe) && !(b.noSave && !b.saveOK) && !letGo) {
+    const backupMe = incoming && g.backup && g.backup[k] === p.role;
+    if (((incoming && g.ctrl[k] === p.role) || rescueMe || backupMe) && !(b.noSave && !b.saveOK) && !letGo) {
       const pr = predict(b, 0.72);
       const tx = ownClamp(side, pr.x - f * 0.42);
       const dist = Math.abs(tx - p.x);
