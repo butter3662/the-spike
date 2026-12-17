@@ -163,7 +163,7 @@
         { id: 'pounce', name: '와일드 파운스', desc: '네트 쪽으로 달리며 뛰면 크게 가속을 받으며 점프한다(공중에서 방향을 바꿀 수 없어 위치 잡기가 어렵다). 뒤쪽으로는 거의 밀리지 않는다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
         { id: 'lowstrike', name: '로우 스트라이크', desc: '손끝 타점이 낮을수록 스파이크 공 속도가 빨라진다. 2.6 m 이하에서 +10%, 0.1 m 높아질 때마다 0.75%씩 줄어 약 3.9 m부터는 효과가 없다.' },
-      ], bt: ['power', 'jump'], look: { hair: ['spiky', '#2b1810'], skin: 3, band: '#111114', wrist: '#111114', jersey: '#3a0d14', sleeveless: true } },
+      ], bt: ['power', 'jump'], look: { hair: ['swept', '#cfd2d8'], skin: 2 } },
   ];
   // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
   // 생김새 개성: 머리 모양(short 짧은머리·spiky 뻗친·bob 단발·pony 포니테일·long 긴 생머리·twin 양갈래·bun 똥머리·buzz 까까·mohawk 닭벼슬·curly 곱슬·swept 넘긴·side 옆으로 내린 앞머리·messy 부스스·mane 갈기),
@@ -186,7 +186,7 @@
     19: { hair: ['swept', '#2a1a12'], sleeve: '#e0405a' },
     20: { hair: ['short', '#141010'] }, 21: { hair: ['side', '#20181a'], bw: 1.05 }, 22: { hair: ['bun', '#2c2433'], bw: 1.02 },
     23: { hair: ['bob', '#100c0c'], bw: 0.9 }, 24: { hair: ['short', '#b57a3a'] },
-    25: { hair: ['mane', '#2b1810'], bw: 1.12, padCol: '#5a0f18' },
+    25: { hair: ['swept', '#cfd2d8'], bw: 0.96, jersey: '#17171b', pants: '#141418', shoeCol: '#121216', trimCol: '#2a2a30' }, // 라울: 은발, 검은 상의·긴 바지·검은 신발
   };
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
   for (const ch of CHARS) { ch.traits = ch.traits || (ch.trait ? [ch.trait] : []); ch.trait = ch.traits[0] || null; ch.active = ch.traits.find((x) => x.active) || null; }

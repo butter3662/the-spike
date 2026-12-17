@@ -579,8 +579,8 @@
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
     const skin = SKIN[ch ? ch.look.skin : 0];
     const jersey = ch && ch.look.jersey ? ch.look.jersey : role === 2 ? T.setter : T.main;
-    return { band: ch && ch.look.band, wrist: ch && ch.look.wrist, jersey, sleeveless: !!(ch && ch.look.sleeveless), shorts: T.shorts, skin, sock: '#f7f7fa', sockB: '#d9dae2',
-      shoe: team ? '#2b2b33' : '#f4f4f8', shoeAcc: team ? '#e0405a' : '#e85aa8', trim: role === 2 ? '#ffffff' : T.trim, pad: ch && ch.look.padCol || '#1c1c22',
+    return { band: ch && ch.look.band, wrist: ch && ch.look.wrist, jersey, sleeveless: !!(ch && ch.look.sleeveless), shorts: ch && ch.look.pants || T.shorts, pants: ch && ch.look.pants, skin, sock: '#f7f7fa', sockB: '#d9dae2',
+      shoe: ch && ch.look.shoeCol || (team ? '#2b2b33' : '#f4f4f8'), shoeAcc: ch && ch.look.shoeCol ? '#3a3a42' : team ? '#e0405a' : '#e85aa8', trim: ch && ch.look.trimCol || (role === 2 ? '#ffffff' : T.trim), pad: ch && ch.look.padCol || '#1c1c22',
       bw: ch && ch.look.bw || 1, armSleeve: ch && ch.look.sleeve, hs: ch ? clamp(ch.cm / 185, 0.9, 1.1) : 1,
       eye: ch && ch.look.eye || ['#3a2a22', '#2a3a6a', '#2e5a3a', '#5a2a4a'][(cidOverride != null ? cidOverride : role + team * 3) % 4], hair: ch ? ch.look.hair : HAIR[team * 3 + role] };
   }
@@ -610,6 +610,10 @@
     } });
     const legShapes = (hp, kn, ft, sk, sk2, back) => {
       const L = legT(hp, kn, ft);
+      if (look.pants) return [ // 긴 바지: 다리 전체를 바지 색으로(무릎 보호대·양말 없음)
+        { col: back ? shade(look.pants, 0.8) : look.pants, path: () => tubePath(L) },
+        foot(kn, ft, back ? shade(shoe, 0.85) : shoe),
+      ];
       return [
         { col: sk, path: () => tubePath(L) },
         { col: back ? shade(look.pad, 0.8) : look.pad, noLine: true, path: () => tubePath(L, 0.42, 0.6, 0.008 * m, true, true) }, // 무릎 보호대
@@ -1226,7 +1230,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
