@@ -240,7 +240,7 @@
     poly([P(-9, -4.5), P(9, -4.5), P(9, 4.5), P(-9, 4.5)], g2);
     // 사냥 구역(라울): 공이 떨어질 1/3 구역 — 보라(공격력 높은 선수만 블로킹)·빨강(블로킹 불가)
     { const zv = window.__v && window.__v.zn; if (zv) { const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
-      poly([P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)], red ? `rgba(255,40,50,${pl})` : `rgba(160,60,255,${pl})`); } }
+      const al = zv[3] ? pl * 0.6 : pl; poly([P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)], red ? `rgba(255,40,50,${al})` : `rgba(160,60,255,${al})`); } }
     // 얼룩·광택
     const rg = ctx.createRadialGradient(SX(0), SY(0, 0.5), 0, SX(0), SY(0, 0.5), s * 10);
     rg.addColorStop(0, 'rgba(255,255,255,.14)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1067,14 +1067,15 @@
     // 궤적
     // 궤적(원작처럼): 때린 공은 길고 진한 분홍 꼬리, 토스·패스는 흰 점
     const dotted = ballKind === 'set';
-    trail.push([x, y, spiked, dotted]); if (trail.length > 34) trail.shift();
+    trail.push([x, y, spiked, dotted, trailSara && !dotted]); if (trail.length > (trailSara ? 46 : 34)) trail.shift();
     if (Math.hypot(x - trail[0][0], y - trail[0][1]) > W) trail.splice(0, trail.length - 1); // 위치가 튀면 꼬리 지움
     ctx.lineCap = 'round';
     for (let i = 1; i < trail.length; i++) {
       const a = i / trail.length, t0 = trail[i];
       if (t0[3]) { if (i % 3 === 0) { ctx.fillStyle = `rgba(255,255,255,${a * 0.9})`; ctx.beginPath(); ctx.arc(t0[0], t0[1], Math.max(1.5, r * 0.22), 0, TAU); ctx.fill(); } continue; }
-      ctx.strokeStyle = t0[2] ? `rgba(240,40,150,${a * 0.9})` : `rgba(236,70,160,${a * 0.6})`;
-      ctx.lineWidth = r * (t0[2] ? 0.9 : 0.55) * (0.3 + a * 0.7);
+      if (t0[4]) { ctx.strokeStyle = `rgba(170,70,255,${a * 0.35})`; ctx.lineWidth = r * 2.4 * (0.3 + a * 0.7); ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke(); } // 서사라: 보라색 빛줄기(바깥 번짐)
+      ctx.strokeStyle = t0[4] ? `rgba(225,170,255,${a * 0.95})` : t0[2] ? `rgba(240,40,150,${a * 0.9})` : `rgba(236,70,160,${a * 0.6})`;
+      ctx.lineWidth = r * (t0[4] ? 1.1 : t0[2] ? 0.9 : 0.55) * (0.3 + a * 0.7);
       ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke();
     }
     ctx.save(); ctx.translate(x, y);
@@ -1376,6 +1377,7 @@
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
+      if (type !== 'saraHit' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
       if (type === 'set' || type === 'toss' || type === 'quick') ballKind = 'set';
       else if (['spike', 'serve', 'feint', 'receive', 'dig', 'block', 'soft', 'body', 'fail'].includes(type)) ballKind = 'hit';
       if (type === 'spike') {
@@ -1414,6 +1416,8 @@
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
       else if (type === 'chem') { burst(x, y, '#b45cff', 16, 3); }
       else if (type === 'chemOn') { burst(x, y + 1.0, '#c98aff', 10, 2); }
+      else if (type === 'gustDash') { dashFx = { x0: x, x1: y, t0: performance.now() }; burst(y, 0.2, '#e8f6ff', 16, 3); SFX.squeak && SFX.squeak(); } // 돌풍 순간이동: 잔상 + 연기
+      else if (type === 'saraHit') { trailSara = true; burst(x, y, '#c45cff', 26, 6); burst(x, y, '#ffffff', 10, 3); saraFlash = { x, y, t0: performance.now() }; }
       else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
       else if (type === 'parry') { burst(x, y + 1.0, '#ffffff', 12, 2.5); }
       else if (type === 'lock') { burst(x, y + 1.2, '#9a7cff', 10, 2); }
@@ -1539,7 +1543,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1742,6 +1746,7 @@
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   // 액티브 스킬(원작처럼 왼쪽에, 우리 팀만). 패시브는 표시하지 않음
   const skillFx = {};
+  let dashFx = null, trailSara = false, saraFlash = null;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
   const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'] };
   function skillAura(id, fx, fy, m, now, idx, back) {
@@ -2074,6 +2079,21 @@
       ctx.fillStyle = rg3; ctx.fillRect(bx3 - s * 1.2, by3 - s * 1.2, s * 2.4, s * 2.4); ctx.restore();
     }
     drawSnipe(v);
+    if (dashFx) { // 돌풍 잔상: 출발점→타점 사이에 흐릿한 몸 그림자 여러 개 + 연기
+      const u = (performance.now() - dashFx.t0) / 700; if (u > 1) dashFx = null; else {
+        ctx.save();
+        for (let i = 0; i < 6; i++) { const x = lerp(dashFx.x0, dashFx.x1, i / 5), a = (1 - u) * (0.15 + 0.6 * i / 5), sx = SX(x), sy = SY(0), hh = s * 1.75;
+          ctx.fillStyle = `rgba(200,235,255,${a})`;
+          ctx.beginPath(); ctx.arc(sx, sy - hh * 0.92, s * 0.12, 0, TAU); ctx.fill(); // 머리
+          ctx.beginPath(); ctx.ellipse(sx, sy - hh * 0.55, s * 0.17, hh * 0.3, 0, 0, TAU); ctx.fill(); // 몸
+          ctx.beginPath(); ctx.ellipse(sx, sy - hh * 0.2, s * 0.13, hh * 0.22, 0, 0, TAU); ctx.fill(); // 다리
+          ctx.fillStyle = `rgba(255,255,255,${a * 0.6})`; ctx.beginPath(); ctx.ellipse(sx, sy, s * (0.4 + u * 0.4), s * 0.12, 0, 0, TAU); ctx.fill(); }
+        ctx.restore();
+      } }
+    if (saraFlash) { const u = (performance.now() - saraFlash.t0) / 450; if (u > 1) saraFlash = null; else { // 서사라 타격: 보라색 섬광
+      const fx = SX(saraFlash.x), fy = SY(saraFlash.y), rr = s * (0.6 + u * 1.4), rg = ctx.createRadialGradient(fx, fy, 0, fx, fy, rr);
+      rg.addColorStop(0, `rgba(255,255,255,${1 - u})`); rg.addColorStop(0.35, `rgba(190,80,255,${0.9 * (1 - u)})`); rg.addColorStop(1, 'rgba(120,40,255,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rg; ctx.fillRect(fx - rr, fy - rr, rr * 2, rr * 2); ctx.restore(); } }
     if (v.fz) { // 돌풍 게이지: 시간 정지 — 화면을 어둡게, 서사라 옆에 활 모양 게이지(빨간 구간에서 떼면 완벽)
       ctx.fillStyle = 'rgba(8,10,24,.55)'; ctx.fillRect(-40, -40, W + 80, H + 80);
       const pp = v.p[v.fz[0]], gx = SX(pp[0]), gy = SY(pp[1] + 1.0), R = s * 1.1, a0 = Math.PI * 0.75, a1 = Math.PI * 1.25, ang = (z) => a0 + (a1 - a0) * (1 - z);

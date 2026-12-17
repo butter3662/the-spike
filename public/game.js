@@ -716,6 +716,16 @@
     }
   }
 
+  // 사냥 구역 미리 보기(라울): 게이지를 채우는 동안 공이 떨어질 1/3 구역을 바닥에 표시
+  // 사람: 지금 방향 입력(네트 쪽 = 앞 구역, 반대 = 뒤 구역, 없음 = 가운데) / CPU: 충전 시작 때 구역·색을 미리 정함
+  function zonePreview(g, p, dir, serve) {
+    if (!p.R0.T.zone) return;
+    const human = g.human[ti(p.side)] === p.role;
+    if (!human && p.preZ == null) { p.preZ = Math.floor(Math.random() * 3); p.preRed = Math.random() < 0.4; }
+    const fwd = dir * front(p), idx = human ? (serve ? (fwd < 0 ? 2 : fwd > 0 ? 1 : 2) : fwd > 0 ? 0 : fwd < 0 ? 2 : 1) : p.preZ;
+    p.zIdx = idx;
+    g.zone = [-p.side, idx, (human ? p.runUp : p.preRed) ? 1 : 0, 1]; // 마지막 1 = 미리 보기
+  }
   function jump(p, scale, keep) {
     p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
     p.thunderFull = false;
@@ -819,11 +829,11 @@
         if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
         if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (p.fwd && g.human[k] === p.role && dir !== front(p)) p.fwd = false; // 방향 입력이 끊기면 프론트 차징 풀림
-          if (g.human[k] !== p.role) p.bc = Math.min(1, (p.bc || 0) + dt / 0.5); // 자동 조작: 공중에서 자동 충전
+          if (g.human[k] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / 0.85); zonePreview(g, p, 0); } // 자동 조작: 공중에서 자동 충전(천천히)
           else {
             if (inp.jp && !p.bChg) { p.bChg = true; p.bc = 0; }
             if (p.bChg) {
-              if (inp.jh) { p.bc = Math.min(1, p.bc + dt / 0.6); break; }
+              if (inp.jh) { p.bc = Math.min(1, p.bc + dt / 1.0); zonePreview(g, p, dir); break; }
               p.bChg = false; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = false; break; // 떼는 순간 스윙
             }
           }
@@ -945,10 +955,10 @@
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role) p.vx = dir * 2.95;
       if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
-        if (g.human[ti(p.side)] !== p.role) p.bc = Math.min(1, (p.bc || 0) + dt / 0.5);
+        if (g.human[ti(p.side)] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / 0.85); zonePreview(g, p, 0, true); }
         else {
           if (inp.jp && !p.bChg) { p.bChg = true; p.bc = 0; }
-          if (p.bChg) { if (inp.jh) { p.bc = Math.min(1, p.bc + dt / 0.6); return; } p.bChg = false; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
+          if (p.bChg) { if (inp.jh) { p.bc = Math.min(1, p.bc + dt / 1.0); zonePreview(g, p, dir, true); return; } p.bChg = false; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
           return;
         }
       }
@@ -984,7 +994,8 @@
     const cpu = g.human[ti(s)] !== p.role;
     // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
     const smart = cpu && Math.random() < clamp((aiLv(g, p) - 0.6) * 1.5, 0, 0.8); // 실력 높은 CPU는 리시브하는 선수 사이 빈 곳으로
-    const tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
+    let tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
+    if (p.R0.T.zone && p.zIdx != null && gq !== 'BAD') { tx = -s * clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); g.zone = [-s, p.zIdx, (g.human[ti(s)] === p.role ? p.runUp : p.preRed) ? 1 : 0]; p.zIdx = null; p.preZ = null; p.preRed = null; } // 사냥 구역 서브
     const dist = Math.hypot(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
     const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
@@ -1021,6 +1032,7 @@
     g.touches = [0, 0]; g.tmask = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
+    if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
 
@@ -1058,6 +1070,7 @@
       if (p.y <= 0) {
         p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15;
         p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false;
+        if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
     }
     p.x += p.vx * dt;
@@ -1273,6 +1286,7 @@
     // CPU(실력 높을수록): 상대 수비수가 없는 곳으로
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && Math.random() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (p.aimD != null) { if (gq !== 'BAD') depth = clamp(p.aimD, 1.6, 8.7); p.aimD = null; } // 칼바람 목표 지점
+    if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); // 사냥 구역: 미리 보인 구역으로
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
     const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' ? 1.1 : 1; // 높은 타점: 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
@@ -1318,10 +1332,12 @@
     b.zone = null; g.zone = null;
     if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
-      const ru = g.human[ti(p.side)] === p.role ? p.runUp : Math.random() < 0.4; // CPU는 가끔 도움닫기
-      b.zone = ru ? 'red' : 'purple'; g.zone = [-p.side, clamp(Math.floor(Math.abs(lx) / 3), 0, 2), b.zone === 'red' ? 1 : 0];
+      const ru = g.human[ti(p.side)] === p.role ? p.runUp : p.preRed != null ? p.preRed : Math.random() < 0.4; // CPU는 가끔 도움닫기
+      b.zone = ru ? 'red' : 'purple'; g.zone = [-p.side, p.zIdx != null ? p.zIdx : clamp(Math.floor(Math.abs(lx) / 3), 0, 2), b.zone === 'red' ? 1 : 0];
+      p.preZ = null; p.preRed = null; p.zIdx = null;
     }
     ev(g, 'spike', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
+    if (R.T.gust) ev(g, 'saraHit', b.x, b.y, gq); // 서사라: 보라색 빛줄기 연출
   }
 
   // 원(손·팔)과 공 충돌 — 반발계수 e, 물체 속도(ovx, ovy)
@@ -1554,17 +1570,24 @@
 
   // inputs: [왼쪽 팀 입력, 오른쪽 팀 입력]
   // ---------- 돌풍: 시간 정지 게이지 ----------
-  // 게이지 바늘이 0→1→0 왕복(1.2초). 빨간 구간(0.72~0.9)에서 떼면 완벽(최고 높이 + 폭풍전야), 아니면 조금 낮게
-  const GUST_RED = [0.72, 0.9];
-  function gustStart(g, p) { g.freeze = { pi: g.players.indexOf(p), t: 0 }; p.gz = 0; ev(g, 'gustCharge', p.x, p.y); }
+  // 돌풍: 점프를 누르는 순간 타점(공을 때릴 자리)으로 순간이동 → 시간 정지 + 게이지(바늘 0→1→0 왕복 0.7초)
+  // → 떼는 순간 그 자리에서 점프해 정점에서 공을 만남. 빨간 구간(0.72~0.9)에서 떼면 완벽(최고 높이 + 폭풍전야), 아니면 조금 낮게
+  const GUST_RED = [0.72, 0.9], GUST_CYCLE = 0.7;
+  function gustStart(g, p) {
+    const pr = predict(g.ball, p.R.reach + p.R.jump - 0.05);
+    const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), x0 = p.x;
+    p.x = tx; p.vx = 0; // 순간이동
+    g.freeze = { pi: g.players.indexOf(p), t: 0 }; p.gz = 0;
+    ev(g, 'gustDash', x0, tx);
+  }
   function gustLeap(g, p, serve) {
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
     const pr = predict(g.ball, p.R.reach + h - 0.05);
-    const T = clamp(pr.t > 0 ? pr.t : 0.45, 0.28, 1.8); // 정점에서 공을 만나도록 올라가는 시간(멀면 길게 날아오름)
+    const T = clamp(pr.t > 0 ? pr.t : 0.45, 0.28, 1.8); // 정점에서 공을 만나도록 올라가는 시간
     const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22);
     jump(p, 1, 0);
-    p.vy = 2 * h / T; p.gMul = 2 * h / (C.G * T * T); p.vx = clamp((tx - p.x) / T, -14, 14); p.gustFly = true;
+    p.vy = 2 * h / T; p.gMul = 2 * h / (C.G * T * T); p.vx = clamp((tx - p.x) / T, -4, 4); p.gustFly = true; // 거의 제자리에서 수직으로
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
     if (serve) g.serveStage = 2;
@@ -1575,7 +1598,7 @@
     g.events = [];
     if (g.freeze) { // 돌풍 게이지 중: 모두 시간 정지(게이지만 움직임)
       const fz = g.freeze, p = g.players[fz.pi], k = ti(p.side), inp = (inputs && inputs[k]) || EMPTY;
-      fz.t += dt / C.SPEED; const u = (fz.t % 1.2) / 0.6; p.gz = u <= 1 ? u : 2 - u;
+      fz.t += dt / C.SPEED; const u = (fz.t % GUST_CYCLE) / (GUST_CYCLE / 2); p.gz = u <= 1 ? u : 2 - u;
       if (!inp.jh || fz.t > 3) { g.freeze = null; gustLeap(g, p, g.state === 'serve'); }
       return;
     }
