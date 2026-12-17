@@ -487,7 +487,7 @@
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
-    g.bubble = [false, false]; g.freeze = null; g.zone = null; g.zoneCatch = null;
+    g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.zone = null; g.zoneCatch = null;
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -1619,7 +1619,7 @@
     g.freeze = { pi: g.players.indexOf(p), t: 0, x0, x1: tx }; p.gz = 0;
     ev(g, 'gustDash', x0, tx, g.players.indexOf(p));
   }
-  const GUST_BLK = 0.012; // 블로커가 버튼을 누르는 시점(발구름 포함 실제 이륙은 약 0.1초 뒤)
+  const GUST_BLK = 0.28; // 서사라가 뜬 뒤 블로커 이륙까지(게임 시간, 실제 약 0.25초)
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
@@ -1628,7 +1628,7 @@
     const x0 = p.x, y0 = p.y;
     jump(p, 1, 0);
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
-    p.gustAt = g.time; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
+    p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
@@ -1747,6 +1747,17 @@
       return inp;
     }
     if (g.state !== 'rally') return inp;
+    // 서사라 돌풍 점프: 0.25초 뒤 블로커가 반드시 뜀(스파이크가 이미 지나갔어도)
+    if (g.gustBlk && g.gustBlk.side === side) {
+      const gb = g.gustBlk, dtb = g.time - gb.t;
+      if (dtb > 1) g.gustBlk = null;
+      else if (p.role === (g.human[ti(side)] === 1 ? -1 : 1) && !(g.human[ti(side)] >= 0 && P(g, side, g.human[ti(side)]) !== p && Math.abs(P(g, side, g.human[ti(side)]).x) < C.NEAR_NET + 0.3) && Math.abs(p.x) < C.NEAR_NET) {
+        if (p.state === 'blockCharge' && gb.on) { inp.rh = dtb < GUST_BLK ? 1 : 0; if (!inp.rh) g.gustBlk = null; return inp; }
+        if (p.state === 'blockCharge') { inp.rh = p.charge < 0.06 ? 1 : 0; return inp; }
+        if (!gb.on && (p.state === 'run' || p.state === 'recv') && dtb >= GUST_BLK - 0.06) { gb.on = true; p.state = 'blockCharge'; p.charge = 0; inp.rh = 1; inp.sp = 0; inp.rp = 0; return inp; } // 받기 자세였어도 블로킹으로 바꿔 뜀
+        if (!gb.on && (p.state === 'run' || p.state === 'recv')) return inp; // 뜰 때까지 네트 앞에서 기다림
+      }
+    }
     const mine = b.lastSide === side, t = g.touches[k];
     const rescueMe = g.rescueR && g.rescueR[k] === p.role;
     // 공격
@@ -1831,8 +1842,7 @@
           // 돌풍(서사라, 사람): 순간이동 점프라 보고 반응할 수 없음 — 공마다 가끔(실력 비례) 미리 예측해서 뜀
           const gustOpp = opp.R0.T.gust && g.human[ok] === opp.role;
           if (gustOpp) {
-            // 서사라가 뜨고 0.1초 뒤에 반드시 뜀(발 구르는 시간까지 맞춰 미리 누름)
-            if (opp.state === 'air' && opp.gustFly && g.time - (opp.gustAt || 0) >= GUST_BLK) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+            // 서사라가 뜨고 0.25초 뒤 점프는 위(gustBlk)에서 처리
             // 가끔(실력 비례) 서사라가 뜨기 전에 미리 예측해서 뜀
             const guess = (((Math.sin(((b.seq || 0) + 3) * 57.31) * 24634.6) % 1 + 1) % 1) < 0.04 + 0.06 * level;
             if (guess && Math.abs(p.x) < C.NEAR_NET && b.vy < 0 && b.y < opp.R.reach + opp.R.jump + 0.9 && b.y > opp.R.reach + opp.R.jump * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
