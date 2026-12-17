@@ -291,7 +291,7 @@
   // 공의 위력 = ((속도/210) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
   const RPM_HI = 900;
-  const CHEM_FAIL = 0.6, CHEM_FAIL_SLIDE = 0.3; // 화학반응 공을 받을 때 수비 실패 확률
+  const CHEM_FAIL = 1, CHEM_FAIL_SLIDE = 0; // 화학반응 공을 받을 때 수비 실패 확률
   const P_REF = 110 / 210; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
   function setPower(b, kmh, ts) {
     b.rpm = Math.round(Math.max(0, kmh / 210 * RPM_HI * (0.55 + 0.45 * clamp(ts / 9, 0, 1.4)) + rnd(-25, 25)));
@@ -1167,7 +1167,7 @@
       if (bubbled) { pf = 0; g.bubble[k] = false; ev(g, 'bubble', p.x, p.y); } // 물방울: 수비 실패 없음(한 번 쓰면 사라짐)
       if (p.zoneSave) pf = 0; // 사냥 구역을 읽고 받은 공
       if (slid) pf = 0;          // 슬라이딩으로 받으면 수비 실패 없음
-      if (chemHit && !bubbled) pf = Math.max(pf, slid ? CHEM_FAIL_SLIDE : CHEM_FAIL); // 화학반응 폭발: 수비 실패 확률 크게(슬라이딩이면 절반)
+      if (chemHit && !bubbled) pf = Math.max(pf, slid ? CHEM_FAIL_SLIDE : CHEM_FAIL); // 화학반응 폭발: 리시브로 받으면 무조건 실패, 슬라이딩이면 받아짐
       if (killNoSave) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림
       else if (!slid && !incomingBlock) {
         // 슬라이딩으로 받으면 어떤 경우에도 체력이 줄지 않음
