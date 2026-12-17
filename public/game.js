@@ -1626,7 +1626,7 @@
     g.freeze = { pi: g.players.indexOf(p), t: 0, x0, x1: tx }; p.gz = 0;
     ev(g, 'gustDash', x0, tx, g.players.indexOf(p));
   }
-  const GUST_BLK_QUICK = 0.4, GUST_BLK_NORM = 0.3, GUST_BLK_K = 1.12; // 서사라가 뜬 뒤 블로커 이륙까지(실제 초): 속공 0.4, 일반 0.3. K = 실제→게임 시간
+  const GUST_BLK_QUICK = 0.5, GUST_BLK_NORM = 0.4, GUST_BLK_K = 1.12; // 서사라가 뜬 뒤 블로커 이륙까지(실제 초): 속공 0.5, 일반 0.4. K = 실제→게임 시간
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);

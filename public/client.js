@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1779,12 +1779,14 @@
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
-  const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'] };
+  const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'] };
+  // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
+  const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   function skillAura(id, fx, fy, m, now, idx, back) {
-    const [c1, c2] = SKFX[id] || ['#fff', '#888'], t = now / 1000 + idx;
+    const [c1, c2] = SKFX[id] || ['#ffffff', '#888888'], t = now / 1000 + idx;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     if (back) { // 몸 뒤 빛기둥 + 발밑 고리
-      const g = ctx.createLinearGradient(0, fy, 0, fy - m * 2.4); g.addColorStop(0, c2 + 'aa'); g.addColorStop(1, c2 + '00');
+      const g = ctx.createLinearGradient(0, fy, 0, fy - m * 2.4); g.addColorStop(0, hexA(c2, 'aa')); g.addColorStop(1, hexA(c2, '00'));
       ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(fx, fy - m * 1.1, m * (0.42 + 0.04 * Math.sin(t * 6)), m * 1.3, 0, 0, TAU); ctx.fill();
       ctx.strokeStyle = c1; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(2, m * 0.03);
       ctx.beginPath(); ctx.ellipse(fx, fy, m * 0.5, m * 0.13, 0, 0, TAU); ctx.stroke();
@@ -1809,12 +1811,12 @@
   }
   // 발동 순간: 큰 빛 고리 + 기둥 + 스킬 이름
   function skillBurst(id, fx, fy, m, u, cid) {
-    const [c1, c2] = SKFX[id] || ['#fff', '#888'], e = 1 - Math.pow(1 - Math.min(1, u * 2.2), 3), a = u < 0.7 ? 1 : (1 - u) / 0.3;
+    const [c1, c2] = SKFX[id] || ['#ffffff', '#888888'], e = 1 - Math.pow(1 - Math.min(1, u * 2.2), 3), a = u < 0.7 ? 1 : (1 - u) / 0.3;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = c1; ctx.globalAlpha = a * (1 - u); ctx.lineWidth = Math.max(3, m * 0.06 * (1 - u));
     ctx.beginPath(); ctx.ellipse(fx, fy - m * 0.9, m * 1.6 * e, m * 1.6 * e, 0, 0, TAU); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(fx, fy, m * 1.4 * e, m * 0.36 * e, 0, 0, TAU); ctx.stroke();
-    const g = ctx.createLinearGradient(fx - m * 0.4, 0, fx + m * 0.4, 0); g.addColorStop(0, c2 + '00'); g.addColorStop(0.5, c1); g.addColorStop(1, c2 + '00');
+    const g = ctx.createLinearGradient(fx - m * 0.4, 0, fx + m * 0.4, 0); g.addColorStop(0, hexA(c2, '00')); g.addColorStop(0.5, c1); g.addColorStop(1, hexA(c2, '00'));
     ctx.globalAlpha = a * 0.8 * (1 - u * 0.6); ctx.fillStyle = g; ctx.fillRect(fx - m * 0.4, fy - m * 3.2 * e, m * 0.8, m * 3.2 * e);
     for (let i = 0; i < 12; i++) { const ang = i / 12 * TAU, d = m * (0.4 + 1.3 * e); ctx.fillStyle = i % 2 ? c1 : '#ffffff'; ctx.globalAlpha = a * (1 - u);
       ctx.beginPath(); ctx.arc(fx + Math.cos(ang) * d, fy - m * 0.9 + Math.sin(ang) * d * 0.8, Math.max(1.5, m * 0.04), 0, TAU); ctx.fill(); }
@@ -2226,7 +2228,17 @@
   let acc = 0, last = performance.now();
   const DT = 1 / 60;
   const demo = V.createGame({ teamNames: ['', ''], human: [-1, -1] });
+  // 한 프레임에서 예외가 나도 다음 프레임은 계속(예전엔 예외 한 번에 게임 화면이 통째로 멈췄음)
+  let frameErr = 0;
   function frame(now) {
+    try { frameBody(now); }
+    catch (e) {
+      if (frameErr++ < 5) console.error('frame error', e);
+      try { if (ctx.reset) ctx.reset(); ctx.setTransform(cv.width / Math.max(1, W), 0, 0, cv.height / Math.max(1, H), 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } catch (e2) {} // 그리기 상태 되돌림
+      requestAnimationFrame(frame);
+    }
+  }
+  function frameBody(now) {
     const el = Math.min(0.1, (now - last) / 1000); last = now;
     if (mode === 'cpu' && game && paused) { acc = 0; }
     else if (mode === 'cpu' && game) {
