@@ -1300,6 +1300,8 @@
       aimOver(b, tx, 0, fast ? 0.45 : 1.35, 0.9); // 높이 띄워 블로커 위로 넘김
       b.spiked = false; b.feint = true;
       ev(g, 'feint', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
+      if (b.chemArm && gq !== 'BAD') { b.chemHit = true; ev(g, 'chem', b.x, b.y); } // 페인트로 넘겨도 화학반응(받으면 폭발)
+      b.chemArm = false;
       return;
     }
     const fwd = (p.spikeDir || 0) * front(p);
