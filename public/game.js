@@ -287,6 +287,15 @@
   // 등급별 최고 타점(서 있는 손끝 높이 + 점프, m)
   const GRADE_TOP = [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9, 4.0, 4.1, 4.2];
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
+  const KMH_CAP = 215; // 모든 공의 최고 속도(km/h)
+  // 공의 위력 = ((속도/210) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
+  // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
+  const RPM_HI = 900;
+  const P_REF = 110 / 210; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
+  function setPower(b, kmh, ts) {
+    b.rpm = Math.round(Math.max(0, kmh / 210 * RPM_HI * (0.55 + 0.45 * clamp(ts / 9, 0, 1.4)) + rnd(-25, 25)));
+    b.pow = (kmh / 210 + b.rpm / RPM_HI) / 2;
+  }
   const BT_MAX = 5;                                      // 돌파 최대 단계
   const BT_COST = [5, 10, 15, 20, 30];                   // 다음 단계로 가는 데 드는 조각 수
   const BT_STEP = 0.02;                                  // 돌파 한 단계마다 해당 능력치 +2%
@@ -393,9 +402,11 @@
     const T = {}, TV = {}; if (ch) for (const x of ch.traits) { T[x.id] = true; TV[x.id] = x; }
     const tv = (id, d) => (TV[id] && TV[id].v != null ? TV[id].v : d);
     const smash = T.smash ? 1 + tv('smash', 0.08) + 0.01 * lv : 1;
-    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = TOP_OF(sv[3]);       // 서 있는 손 높이는 키로, 최고 타점은 점프력으로
+    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = T.zone ? Math.max(4.5, TOP_OF(sv[3])) : TOP_OF(sv[3]); // 서 있는 손 높이는 키로, 최고 타점은 점프력으로(라울: 4.5 m)
     const jumpH = Math.max(0.4, top - reach);
-    const maxKmh = Math.round(KMH_OF(sv[0]) * smash);
+    // 돌파로 오른 공격력은 공 속도에 아주 조금만(단계당 +1.5 km/h) — 공 속도는 능력치 상한 기준으로 맞춤
+    const btAtk = ch && ch.bt.some((k2) => BT_KEY[k2] === 0) ? 5 * lv : 0;
+    const maxKmh = Math.round((KMH_OF(sv[0] - btAtk) + 1.5 * btAtk / 5) * smash);
     // 번개 점프: 손끝 최소 4.1 m(점프력을 많이 올려 능력치 타점 +0.28 m가 더 높으면 그만큼), 번개가 안 뜬 점프는 능력치 그대로
     const thunderJ = T.thunder ? Math.max(4.1, top + 0.28) - reach : 0; // 번개(구간 안)는 능력치와 상관없이 최소 4.1 m
     return Object.assign({}, base, {
@@ -476,7 +487,7 @@
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
-    g.bubble = [false, false]; g.freeze = null; g.zone = null;
+    g.bubble = [false, false]; g.freeze = null; g.zone = null; g.zoneCatch = null;
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -678,9 +689,9 @@
       if (g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
       if (t < 2 && g.tmask && (g.tmask[k] >> r) & 1 && r !== g.attacker[k]) continue; // 이미 만진 CPU는 다시 받지 않음(공격수 제외). 마지막(3번째) 터치는 직전 사람만 빼고 누구든
       if (t === 2 && r === g.setFor[k]) continue;     // 토스 받은 공격수는 공격
-      if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land' && q.state !== 'slide') continue;
       const cur = r === g.rescueR?.[k];
-      if (cur && q.state === 'slide') return r; // 이미 몸 날린 사람은 그대로(맡는 사람이 바뀌며 둘 다 놓치던 문제)
+      if (q.state === 'slide' && cur && (q.slideAt || 0) >= ((g.rescueAt && g.rescueAt[k]) || 0)) return r; // 이 공을 받으려고 몸 날린 사람은 그대로
+      if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land') continue; // 앞서 슬라이딩해 넘어져 있는 사람은 못 감 // 이미 몸 날린 사람은 그대로(맡는 사람이 바뀌며 둘 다 놓치던 문제)
       const d = Math.abs(q.x - pr.x) - (cur ? 2.0 : 0) + (r === 2 && t === 0 ? [0.3, 1.2, 2.8][slotOf(g, q)] : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이(세터가 뒤에 있으면 같이)
       if (d < bd) { bd = d; best = r; }
     }
@@ -749,7 +760,14 @@
 
   // 지금 공이 우리 팀 것인지(우리가 한 번 이상 만졌고 아직 상대에게 안 넘김)
   const ourBall = (g, p) => g.ball.lastSide === p.side && g.touches[ti(p.side)] >= 1 && !g.ball.fromServe;
+  function zoneCatchCheck(g, p, inp) {
+    const z = g.zone, b = g.ball;
+    if (!z || z[3] || !b.zone || z[0] !== p.side || !(inp.rp || inp.sp) || g.human[ti(p.side)] !== p.role) return;
+    const cx = p.side * (z[1] * 3 + 1.5); // 구역 가운데
+    if (Math.abs(p.x - cx) <= 3 * 0.35) g.zoneCatch = g.players.indexOf(p);
+  }
   function applyInput(g, p, inp, dt) {
+    zoneCatchCheck(g, p, inp);
     const R = p.R;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     p.moveDir = dir;
@@ -1020,7 +1038,7 @@
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thBase * thTab[gq] : p.R.maxKmh) * hiMul / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      const vmax = Math.min(KMH_CAP, (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thBase * thTab[gq] : p.R.maxKmh) * hiMul) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
       if (vnow <= vmax) break;
       Ts *= vnow / vmax * 1.01;
     }
@@ -1033,6 +1051,7 @@
     b.noSlide = !!p.thunderFull && b.y > 4.0; // 번개 점프(구역 안)로 뜬 서브만 // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
     g.touches = [0, 0]; g.tmask = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
+    setPower(b, Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     ev(g, 'serve', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
@@ -1097,7 +1116,7 @@
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.float = false; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false; b.whirlAtk = false; b.pbFail = false; b.pierce = false; b.knock = false; b.ambush = false; b.sky = false; b.zone = null; g.zone = null;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.float = false; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false; b.whirlAtk = false; b.pbFail = false; b.pierce = false; b.knock = false; b.ambush = false; b.sky = false; b.zone = null; g.zone = null; g.zoneCatch = null; b.pow = 0; b.rpm = 0;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
@@ -1125,6 +1144,7 @@
     const oppHit = (incomingSpike || incomingFeint) && atkSide === -p.side && !b0.fromBlock, hitP = oppHit ? P(g, atkSide, atkRole) : null;
     let forceFail = (oppAtk && (b0.whirlAtk || b0.pbFail)) || (hitP && hitP.R0.T.tiger && g.mark[ti(p.side)] === p.role);
     const lastOpp = b0.lastSide === -p.side && !b0.fromBlock && b0.lastRole >= 0 ? P(g, b0.lastSide, b0.lastRole) : null; // 마지막으로 공을 만진 상대
+    const powIn = b0.lastSide === -p.side ? b0.pow || 0 : 0; // 받기 전 공의 위력(터치하면 지워짐)
     const chemHit = !!b0.chemHit && b0.lastSide === -p.side, skyBall = !!b0.sky && incomingServe, spikeKmh = Math.hypot(b0.vx, b0.vy) * 3.6 * C.SPEED;
     g.bubble = g.bubble || [false, false];
     const kb = ti(p.side), bubbled = g.bubble[kb] && b0.lastSide === -p.side && !p.R0.T.guardian; // 보호(무영)의 물방울
@@ -1137,17 +1157,20 @@
       // 스태미나 부족 → 넘어지며 수비 실패
       let pf = 0.75 * Math.pow(1 - Math.min(1, st / 100), 2);
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
+      if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - clamp((powIn - 0.6) * 0.6, 0, 0.27)); // 위력이 셀수록 체력과 상관없이 실패 확률↑(위력 0.6부터, 최대 +27%)
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
       if (forceFail) pf = 1;     // 회오리 볼·파워 백어택·맹호 자국
       if (skyBall && !slid) pf = Math.max(pf, 0.3); // 하늘 서브: 슬라이딩 없이 받으면 30% 실패
       if (bubbled) { pf = 0; g.bubble[k] = false; ev(g, 'bubble', p.x, p.y); } // 물방울: 수비 실패 없음(한 번 쓰면 사라짐)
+      if (p.zoneSave) pf = 0; // 사냥 구역을 읽고 받은 공
       if (slid) pf = 0;          // 슬라이딩으로 받으면 수비 실패 없음
       if (killNoSave) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림
       else if (!slid && !incomingBlock) {
         // 슬라이딩으로 받으면 어떤 경우에도 체력이 줄지 않음
         // 져서 꽉 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
-        const cost = (chemHit ? 25 : 0) + (b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? 60 : incomingSpike ? 40 : incomingServe ? 20 : 10); // 화학 반응 공은 +25
+        const powCost = 33 * (powIn || P_REF) / P_REF; // 위력 비례: C- PERFECT 스파이크 = 33
+        const cost = (chemHit ? 25 : 0) + (b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? 60 : incomingSpike ? powCost : incomingServe ? 20 : 10); // 화학 반응 공은 +25
         g.tstam[k] = Math.max(0, st - (b0.whirlAtk && oppAtk ? cost : cost * p.R.recvCost)); // 특성: 수비 달인
       }
       // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
@@ -1289,7 +1312,8 @@
     // CPU(실력 높을수록): 상대 수비수가 없는 곳으로
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && Math.random() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (p.aimD != null) { if (gq !== 'BAD') depth = clamp(p.aimD, 1.6, 8.7); p.aimD = null; } // 칼바람 목표 지점
-    if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); // 사냥 구역: 미리 보인 구역으로
+    if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
+    if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.7, 2.3), 1.6, 8.6); // 사냥 구역: 미리 보인 구역 안으로
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
     const hx = b.x, hy = b.y;
     const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' && !R.typh ? 1.1 : 1; // 높은 타점(태풍 중엔 겹치지 않음): 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
@@ -1300,10 +1324,11 @@
       const tx = -p.side * depth;
       const T = Math.hypot(tx - hx, hy) / speed * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T);
-      const vmax = (R.T.beast ? beastKmh(R, bc) : R.T.thunder ? thunderKmh(R, p, gq) : R.maxKmh) * hiMul / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
+      const vmax = Math.min(KMH_CAP, (R.T.beast ? beastKmh(R, bc) : R.T.thunder ? thunderKmh(R, p, gq) : R.maxKmh) * hiMul) / 3.6 / C.SPEED, vnow = Math.hypot(b.vx, b.vy);
       if (vnow > vmax) { speed *= vmax / vnow * 0.99; i--; if (speed < 5) break; continue; } // 등급 최대 속도를 넘지 않게(비스트는 게이지에 따라)
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
-      if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
+      if (R.T.zone && p.zIdx != null) { const tx2 = -p.side * depth; b.x = hx; b.y = hy; aimOver(b, tx2, 0, Math.hypot(tx2 - hx, hy) / speed * 1.08, 0.08); break; } // 사냥 구역: 떨어질 곳은 그대로, 네트를 넘는 궤적으로
+      else if (depth < 8.2) depth = Math.min(8.4, depth + 0.8); else speed *= 0.9; // 코트 안 유지
     }
     let lastT = 0;
     // 파워 백어택: 어택 라인(3 m) 뒤에서 때리면 더 빠르게(같은 곳으로)
@@ -1318,6 +1343,7 @@
     if (R.T.lowstrike && gq !== 'BAD') { const hh = p.y + R.reach, bon = clamp(0.1 - Math.max(0, hh - 2.6) * 0.075, 0, 0.1); extra += Math.hypot(b.vx, b.vy) * C.SPEED * bon; }
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
     if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
+    { const vcap = KMH_CAP / 3.6 / C.SPEED, vn = Math.hypot(b.vx, b.vy); extra = Math.min(extra, Math.max(0, (vcap - vn) * C.SPEED)); } // 어떤 공도 215 km/h를 넘지 않음
     if (extra > 0) {
       const v0 = Math.hypot(b.vx, b.vy), tx = -p.side * depth, k2 = v0 / (v0 + extra / C.SPEED);
       const T0 = Math.hypot(tx - hx, hy) / v0 * 1.08;
@@ -1332,6 +1358,7 @@
     p.fwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
+    setPower(b, Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED, b.ts); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
     if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
@@ -1370,6 +1397,14 @@
   }
   function contacts(g) {
     const b = g.ball;
+    // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
+    if (b.zone && g.zone && !g.zone[3] && g.zoneCatch != null && b.vy < 0 && b.y < 1.1 && b.lastSide === -g.players[g.zoneCatch].side) {
+      const p = g.players[g.zoneCatch]; g.zoneCatch = null;
+      b.x = p.x + front(p) * 0.3; b.y = Math.max(0.6, b.y); p.zoneSave = true;
+      if (p.state !== 'slide' && p.state !== 'down') { p.state = 'recv'; p.t = 0.3; }
+      pass(g, p, p.state === 'slide' || p.state === 'down' ? 0.65 : 0.8, p.state === 'slide' || p.state === 'down'); p.zoneSave = false;
+      return;
+    }
     for (const p of g.players) {
       if (p.hitCd > 0) continue;
       const R = p.R, k = ti(p.side), f = front(p);
@@ -1579,11 +1614,11 @@
   function gustStart(g, p) {
     const pr = predict(g.ball, p.R.reach + p.R.jump - 0.05);
     const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), x0 = p.x;
-    p.x = tx; p.vx = 0; // 순간이동
-    g.freeze = { pi: g.players.indexOf(p), t: 0 }; p.gz = 0;
-    ev(g, 'gustDash', x0, tx);
+    p.vx = 0; // 아주 빠르게 이동(시간이 멈춘 동안 0.12초에 걸쳐)
+    g.freeze = { pi: g.players.indexOf(p), t: 0, x0, x1: tx }; p.gz = 0;
+    ev(g, 'gustDash', x0, tx, g.players.indexOf(p));
   }
-  function gustLeap(g, p, serve) { // 떼는 순간: 타점 높이로 순간이동해 공이 올 때까지 공중에 머묾
+  function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
     const pr = predict(g.ball, p.R.reach + h - 0.05);
@@ -1591,11 +1626,12 @@
     const x0 = p.x, y0 = p.y;
     jump(p, 1, 0);
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = 1; p.gustFly = true;
-    p.hangT = clamp((pr.t > 0 ? pr.t : 0.4) + 0.25, 0.25, 2.2); // 공이 손에 올 때까지 떠 있음(시간이 지나면 떨어짐)
+    p.hangT = 0; // 정점으로 순간이동 → 바로 떨어지기 시작
+    { const hb = Math.hypot(g.ball.x - p.x, g.ball.y - (p.y + p.R.reach)); if (hb < 1.1) { p.spikeT = 0.06; p.spikeDir = 0; p.act = g.time; } } // 공이 손 근처면 바로 스윙
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
     if (serve) g.serveStage = 2;
-    ev(g, 'gust', x0, y0, perfect ? 'PERFECT' : 'GOOD', [p.x, p.y]);
+    ev(g, 'gust', x0, y0, perfect ? 'PERFECT' : 'GOOD', [p.x, p.y, g.players.indexOf(p)]);
   }
   function step(g, inputs, dt) {
     dt *= C.SPEED;
@@ -1603,6 +1639,7 @@
     if (g.freeze) { // 돌풍 게이지 중: 모두 시간 정지(게이지만 움직임)
       const fz = g.freeze, p = g.players[fz.pi], k = ti(p.side), inp = (inputs && inputs[k]) || EMPTY;
       fz.t += dt / C.SPEED; const u = (fz.t % GUST_CYCLE) / (GUST_CYCLE / 2); p.gz = u <= 1 ? u : 2 - u;
+      if (fz.x1 != null) { const kd = clamp(fz.t / 0.12, 0, 1); p.x = fz.x0 + (fz.x1 - fz.x0) * (1 - (1 - kd) * (1 - kd)); } // 돌진
       if (!inp.jh || fz.t > 3) { g.freeze = null; gustLeap(g, p, g.state === 'serve'); }
       return;
     }
@@ -1624,7 +1661,7 @@
       if (ik && g.human[k] >= 0) for (let r = 0; r < 3; r++) if (ik['k' + r]) activateSkill(g, P(g, side, r)); // 액티브 스킬 발동
       updateRoles(g, side);
       g.rescueR = g.rescueR || [-1, -1];
-      g.rescueR[k] = rescueRole(g, side);
+      { const nr = rescueRole(g, side); if (nr !== g.rescueR[k]) { g.rescueAt = g.rescueAt || [0, 0]; g.rescueAt[k] = g.time; } g.rescueR[k] = nr; }
       for (let r = 0; r < 3; r++) {
         const p = P(g, side, r);
         if (p.lockT > 0) p.lockT = Math.max(0, p.lockT - dt);
@@ -1789,6 +1826,12 @@
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
           const late = (((Math.sin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1) * (p.R0.T.solid ? 0.4 : 1); // 공마다 타이밍 편차(솔리드 블로킹: 작게)
+          // 돌풍(서사라, 사람): 순간이동 점프라 보고 반응할 수 없음 — 공마다 가끔(실력 비례) 미리 예측해서 뜀
+          const gustOpp = opp.R0.T.gust && g.human[ok] === opp.role;
+          if (gustOpp) {
+            const guess = (((Math.sin(((b.seq || 0) + 3) * 57.31) * 24634.6) % 1 + 1) % 1) < 0.04 + 0.06 * level;
+            if (guess && Math.abs(p.x) < C.NEAR_NET && b.vy < 0 && b.y < opp.R.reach + opp.R.jump + 0.9 && b.y > opp.R.reach + opp.R.jump * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+          } else
           if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 - late * 3.5 * Math.max(0, 1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }
         return inp;
