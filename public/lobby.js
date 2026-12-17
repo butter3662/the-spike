@@ -50,11 +50,10 @@
   const WEEK_MS = [{ at: 1000, coins: 500 }, { at: 3000, coins: 800 }, { at: 5000, vp: 30 }, { at: 7000, coins: 1500 }, { at: 10000, vp: 100 }];
   const pts = (box, list) => list.filter((m) => box.got.includes(m.id)).reduce((a, m) => a + m.p, 0);
   function add(key, n) { rollDays(); S.d.c[key] = (S.d.c[key] || 0) + n; S.w.c[key] = (S.w.c[key] || 0) + n; save(); renderTop(); }
-  function hasClaimable() {
-    const dOK = DAILY.some((m) => !S.d.got.includes(m.id) && (S.d.c[m.id] || 0) >= m.n);
-    const wOK = WEEKLY.some((m) => !S.w.got.includes(m.id) && (S.w.c[m.id] || 0) >= m.n);
-    return dOK || wOK || (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) || WEEK_MS.some((x, i) => !S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at);
-  }
+  // 받을 보상이 있는지: 일일·주간 따로(각 탭에도 빨간 점)
+  const dClaimable = () => DAILY.some((m) => !S.d.got.includes(m.id) && (S.d.c[m.id] || 0) >= m.n) || (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL);
+  const wClaimable = () => WEEKLY.some((m) => !S.w.got.includes(m.id) && (S.w.c[m.id] || 0) >= m.n) || WEEK_MS.some((x, i) => !S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at);
+  function hasClaimable() { return dClaimable() || wClaimable(); }
 
   // ---------- 경기에서 오는 소식 ----------
   window.LOBBY = {
@@ -83,6 +82,7 @@
   function renderTop() {
     $('lbCoins').textContent = tester ? '∞' : S.coins.toLocaleString(); $('lbVP').textContent = tester ? '∞' : S.vp.toLocaleString(); $('lbBalls').textContent = tester ? '∞' : (S.balls || 0).toLocaleString();
     $('lbMisDot').classList.toggle('on', hasClaimable());
+    $('msDotD').classList.toggle('on', dClaimable()); $('msDotW').classList.toggle('on', wClaimable());
   }
   const tiers = [[0, '루키'], [5, '브론즈'], [15, '실버'], [30, '골드'], [60, '다이아몬드'], [100, '마스터']];
   function renderHome() {

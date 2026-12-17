@@ -175,6 +175,7 @@
   /* 미션 */
   .ms-tabs { display: flex; align-items: center; gap: 6px; padding: 4px 22px; height: 46px; }
   .ms-tabs button { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.75); font-size: 14px; font-weight: 800; padding: 7px 22px; border-radius: 999px; }
+  .ms-tabs button { position: relative; } .ms-tabs .dot { position: absolute; right: 6px; top: 3px; width: 9px; height: 9px; border-radius: 50%; background: #ff3d6a; box-shadow: 0 0 6px #ff3d6a; display: none; } .ms-tabs .dot.on { display: block; }
   .ms-tabs button.on { color: #1b1208; background: linear-gradient(135deg, #ffd36a, #ff9a3a); border-color: transparent; }
   .ms-pts { margin-left: auto; font-size: 13px; opacity: .9; } .ms-pts b { font-size: 22px; font-weight: 900; font-style: italic; color: #ffd36a; }
   .ms-body { position: absolute; inset: 52px 20px 12px 20px; overflow-y: auto; touch-action: pan-y; }
@@ -583,7 +584,7 @@
  </section>
 
  <section class="lb-page" id="pg-mission">
-  <div class="ms-tabs"><button data-mt="d" class="on">일일</button><button data-mt="w">주간</button><div class="ms-pts" id="msPts"></div></div>
+  <div class="ms-tabs"><button data-mt="d" class="on">일일<i class="dot" id="msDotD"></i></button><button data-mt="w">주간<i class="dot" id="msDotW"></i></button><div class="ms-pts" id="msPts"></div></div>
   <div class="ms-body" id="msBody"></div>
  </section>
 
@@ -618,7 +619,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.9.9</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.0.0</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
