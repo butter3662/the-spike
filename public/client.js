@@ -880,6 +880,28 @@
       if (B.t < 0.12) { ctx.fillStyle = `rgba(255,248,200,${0.35 * (1 - B.t / 0.12)})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
     }
   }
+  // 서사라: 칼바람 공중 정지(바람 소용돌이) + 태풍 중 목표 지점(상대 코트 바닥의 빨간 과녁)
+  function drawAim(v) {
+    const now = performance.now();
+    v.p.forEach((pp) => {
+      if (pp[19]) { // 공중 정지
+        const cx = SX(pp[0]), cy = SY(pp[1] + 1.0);
+        ctx.save(); ctx.strokeStyle = 'rgba(170,235,255,.75)'; ctx.lineWidth = Math.max(1.5, s * 0.03);
+        for (let i = 0; i < 3; i++) { const a0 = now / 140 + i * 2.1; ctx.beginPath(); ctx.ellipse(cx, cy + i * s * 0.25 - s * 0.25, s * (0.55 - i * 0.08), s * 0.16, 0, a0, a0 + 2.6); ctx.stroke(); }
+        ctx.restore();
+      }
+      if (pp[18] != null) {
+        const tx = pp[18], [cx, cy] = P(tx, 0.6), rx = s * 0.55, ry = rx * 0.32;
+        ctx.save(); ctx.strokeStyle = '#ff3a4a'; ctx.lineWidth = Math.max(2, s * 0.05);
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.5, ry * 0.5, 0, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#ff3a4a'; ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.14, ry * 0.14, 0, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx, cy - ry * 1.6); ctx.lineTo(cx, cy - ry * 0.6); ctx.moveTo(cx, cy + ry * 0.6); ctx.lineTo(cx, cy + ry * 1.6);
+        ctx.moveTo(cx - rx * 1.3, cy); ctx.lineTo(cx - rx * 0.6, cy); ctx.moveTo(cx + rx * 0.6, cy); ctx.lineTo(cx + rx * 1.3, cy); ctx.stroke();
+        ctx.restore();
+      }
+    });
+  }
   // 때린 순간 흰 세로 타원 고리(원작 타격감)
   const rings = [];
   function hitRing(wx, wy, big) { rings.push({ x: SX(wx), y: SY(wy), t: 0, big }); }
@@ -1096,6 +1118,7 @@
         burst(x, y, '#ffffff', 8, 2.5); hitRing(x, y, q === 'PERFECT'); if (q === 'PERFECT') popup('CRITICAL!', x, y + 0.9, '#ffffff'); SFX.serve(q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.7 : 0.4);
         if (q === 'PERFECT') { shake = 0.5; }
       } else if (type === 'toss') { SFX.toss(); }
+      else if (type === 'gust') { burst(x, 0.3, '#aeeaff', 18, 4); SFX.serve && SFX.serve(0.6); } // 돌풍 도약
       else if (type === 'block') { burst(x, y, '#ffb040', 26, 5); blockFx = { x, y, t: 0 }; shake = 0.8; SFX.block(true); oooh(); } // 원작처럼 화면이 잠깐 어두워지고 주황 섬광
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 16, 3); popup(q === 'through' ? '블록 터치' : '원터치', x, y + 0.5, '#bfe8ff', true); SFX.block(false); shake = Math.max(shake, 0.35); }
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); popup('몸에 맞음', x, y + 0.5, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
@@ -1461,7 +1484,7 @@
       ctx.fillStyle = on ? 'rgba(70,46,10,.85)' : 'rgba(18,20,30,.62)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
       // 게이지 고리
       ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
-      const gv = on ? 1 : pp[14] / 100;
+      const dur = (V.SKILL_T && V.SKILL_T[ch.active.id] || { dur: 12 }).dur || 1, gv = on ? Math.min(1, pp[15] / dur) : pp[14] / 100; // 발동 중엔 남은 시간만큼 고리
       ctx.strokeStyle = on || ready ? `rgba(255,200,70,${ready ? 0.7 + 0.3 * Math.sin(now / 140) : 1})` : 'rgba(255,255,255,.9)';
       ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
       if (pulse) { ctx.strokeStyle = `rgba(255,220,120,${pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 + (1 - pulse) * R0 * 0.8, 0, TAU); ctx.stroke(); }
@@ -1472,7 +1495,7 @@
       ctx.fillStyle = col; ctx.font = `800 ${Math.round(R0 * 0.42)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch.active.name[0], x, y + 1);
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-      ctx.fillText(on ? `${ch.active.name} · ${pp[15]}` : ch.active.name, x, y + R0 + 4);
+      ctx.fillText(on ? `${ch.active.name} · ${pp[15]}초` : ch.active.name, x, y + R0 + 4);
       ctx.restore();
       y += R0 * 2 + 30;
     }
@@ -1711,6 +1734,7 @@
       const rg3 = ctx.createRadialGradient(bx3, by3, 0, bx3, by3, s * 1.2); rg3.addColorStop(0, `rgba(255,230,150,${a3})`); rg3.addColorStop(1, 'rgba(255,120,20,0)');
       ctx.fillStyle = rg3; ctx.fillRect(bx3 - s * 1.2, by3 - s * 1.2, s * 2.4, s * 2.4); ctx.restore();
     }
+    drawAim(v);
     drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawNetPole();
     drawEffects(dt);
