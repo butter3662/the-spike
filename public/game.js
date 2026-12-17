@@ -1759,8 +1759,7 @@
       const gb = g.gustBlk, dtb = g.time - gb.t;
       if (dtb > 1) g.gustBlk = null;
       else if (p.role === (g.human[ti(side)] === 1 ? -1 : 1) && !(g.human[ti(side)] >= 0 && P(g, side, g.human[ti(side)]) !== p && Math.abs(P(g, side, g.human[ti(side)]).x) < C.NEAR_NET + 0.3) && Math.abs(p.x) < C.NEAR_NET) {
-        if (p.state === 'blockCharge' && gb.on) { inp.rh = dtb < gb.d ? 1 : 0; if (!inp.rh) g.gustBlk = null; return inp; }
-        if (p.state === 'blockCharge') { inp.rh = p.charge < 0.06 ? 1 : 0; return inp; }
+        if (p.state === 'blockCharge') { inp.rh = dtb < gb.d ? 1 : 0; if (!inp.rh) g.gustBlk = null; return inp; } // 이미 블로킹 준비 중이었어도 점프키 뗀 뒤 정해진 시간까지 기다렸다 뜀
         if (!gb.on && (p.state === 'run' || p.state === 'recv') && dtb >= gb.d - 0.06) { gb.on = true; p.state = 'blockCharge'; p.charge = 0; inp.rh = 1; inp.sp = 0; inp.rp = 0; return inp; } // 받기 자세였어도 블로킹으로 바꿔 뜀
         if (!gb.on && (p.state === 'run' || p.state === 'recv')) return inp; // 뜰 때까지 네트 앞에서 기다림
       }
