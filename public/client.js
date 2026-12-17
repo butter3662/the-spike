@@ -452,7 +452,8 @@
       const x = u * u * A[0] + 2 * u * t * P[0] + t * t * C[0], y = u * u * A[1] + 2 * u * t * P[1] + t * t * C[1];
       const dx = 2 * u * (P[0] - A[0]) + 2 * t * (C[0] - P[0]), dy = 2 * u * (P[1] - A[1]) + 2 * t * (C[1] - P[1]);
       const L = Math.hypot(dx, dy) || 1;
-      pts.push({ x, y, nx: -dy / L, ny: dx / L, tx: dx / L, ty: dy / L, w: wf(t), t });
+      const w = wf(t); // 숫자면 양쪽 같게, [n쪽, 반대쪽]이면 비대칭(종아리·엉덩이처럼 한쪽만 볼록)
+      pts.push({ x, y, nx: -dy / L, ny: dx / L, tx: dx / L, ty: dy / L, w: Array.isArray(w) ? (w[0] + w[1]) / 2 : w, wa: Array.isArray(w) ? w[0] : w, wb: Array.isArray(w) ? w[1] : w, t });
     }
     return pts;
   }
@@ -460,8 +461,8 @@
   function tubePath(pts, t0 = 0, t1 = 1, grow = 0, capA = true, capB = true) {
     const sel = pts.filter((p) => p.t >= t0 - 1e-6 && p.t <= t1 + 1e-6);
     if (sel.length < 2) return;
-    const Lp = sel.map((p) => [p.x + p.nx * (p.w + grow), p.y + p.ny * (p.w + grow)]);
-    const Rp = sel.map((p) => [p.x - p.nx * (p.w + grow), p.y - p.ny * (p.w + grow)]).reverse();
+    const Lp = sel.map((p) => [p.x + p.nx * (p.wa + grow), p.y + p.ny * (p.wa + grow)]);
+    const Rp = sel.map((p) => [p.x - p.nx * (p.wb + grow), p.y - p.ny * (p.wb + grow)]).reverse();
     const smooth = (arr, first) => {
       if (first) ctx.moveTo(arr[0][0], arr[0][1]); else ctx.lineTo(arr[0][0], arr[0][1]);
       for (let i = 1; i < arr.length - 1; i++) {
@@ -479,11 +480,22 @@
     ctx.closePath();
   }
   // 레이어: 모양들의 외곽선을 먼저 굵게 한 번에 그리고, 그 위에 색을 채움 → 겉 윤곽만 남고 안쪽 이음선이 없음
+  // 셀 음영: 모양 안쪽에서 빛 반대편(뒤·아래)으로 밀린 같은 모양을 어둡게 칠해 초승달 그림자 → 원통이 아니라 입체로 보이게
+  let SHADE = null; // { dx, dy } 픽셀
   function layer(shapes) {
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    ctx.strokeStyle = OUT; ctx.lineWidth = LW * 2.2;
+    ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.7;
     for (const sh of shapes) { if (sh.noLine) continue; ctx.beginPath(); sh.path(); ctx.stroke(); }
-    for (const sh of shapes) { ctx.beginPath(); sh.path(); ctx.fillStyle = sh.col; ctx.fill(); }
+    for (const sh of shapes) {
+      ctx.beginPath(); sh.path(); ctx.fillStyle = sh.col; ctx.fill();
+      if (SHADE && !sh.noShade && !sh.noLine) {
+        ctx.save(); ctx.clip();
+        ctx.translate(SHADE.dx * (sh.sk || 1), SHADE.dy * (sh.sk || 1));
+        ctx.globalAlpha = 0.24; ctx.fillStyle = '#1a1030';
+        ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, 2e4); sh.path(); ctx.fill('evenodd'); // 밀린 모양 바깥 = 그림자
+        ctx.restore();
+      }
+    }
   }
   const lerpW = (pairs) => (t) => { // [[t,w],...] 구간 선형
     for (let i = 1; i < pairs.length; i++) if (t <= pairs[i][0]) { const a = pairs[i - 1], b = pairs[i]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0] || 1)); }
@@ -606,6 +618,7 @@
   // 몸 전체 그리기(경기 화면·메뉴 초상화 공용). J: 관절(미터, 발 기준), (fx,fy): 발 위치, m: 1m 당 픽셀, f: 바라보는 방향
   function drawFigure(J, fx, fy, m0, f, look, idx, now) {
     const m = m0 * (look.hs || 1), bw = look.bw || 1; // 키(cm)만큼 크게·작게, 체격만큼 굵게
+    SHADE = { dx: f * m * 0.032, dy: -m * 0.022 }; // 빛은 앞 위에서 → 그림자는 뒤·아래
     const Q = (p) => [fx + p[0] * f * m, fy - p[1] * m];
     const { jersey, shorts, skin, sock, sockB, shoe } = look, skinB = shade(skin, 0.88);
     const hip = Q(J.hip), shd = Q(J.sh), hd = Q(J.hd);
@@ -618,8 +631,13 @@
     const eF = Q(aeF), hF = Q(ahF), eB = Q(aeB), hB = Q(ahB);
     // 다리: 엉덩이~무릎~발목(발목은 발 위로 살짝). 허벅지 굵게 → 무릎 가늘게 → 종아리 살짝 → 발목 가늘게
     const ankle = (kn, ft) => [ft[0] + (kn[0] - ft[0]) * 0.08, ft[1] + (kn[1] - ft[1]) * 0.08];
-    const wm = m * bw, legW = lerpW([[0, 0.1 * wm], [0.22, 0.092 * wm], [0.5, 0.058 * wm], [0.66, 0.064 * wm], [1, 0.036 * m]]); // 졸라맨처럼 가늘지 않게
-    const armW = lerpW([[0, 0.066 * wm], [0.25, 0.058 * wm], [0.5, 0.044 * wm], [0.62, 0.046 * wm], [0.9, 0.033 * m], [1, 0.04 * m]]); // 끝은 손(살짝 넓게)
+    const wm = m * bw;
+    // 사람다운 다리: 허벅지 굵게 → 무릎 잘록 → 종아리는 뒤쪽만 볼록 → 발목 가늘게(앞·뒤 폭이 다름)
+    const legFront = lerpW([[0, 0.1 * wm], [0.2, 0.09 * wm], [0.4, 0.068 * wm], [0.5, 0.052 * wm], [0.6, 0.05 * wm], [0.75, 0.044 * wm], [0.92, 0.03 * m], [1, 0.034 * m]]);
+    const legBack = lerpW([[0, 0.112 * wm], [0.15, 0.1 * wm], [0.4, 0.07 * wm], [0.5, 0.054 * wm], [0.64, 0.074 * wm], [0.78, 0.054 * wm], [0.92, 0.032 * m], [1, 0.034 * m]]);
+    const legW = (t) => (f > 0 ? [legBack(t), legFront(t)] : [legFront(t), legBack(t)]);
+    // 팔: 어깨(삼각근) 둥글게 → 위팔 → 팔꿈치 잘록 → 아래팔 볼록 → 손목 → 손
+    const armW = lerpW([[0, 0.072 * wm], [0.12, 0.066 * wm], [0.3, 0.054 * wm], [0.48, 0.04 * wm], [0.6, 0.048 * wm], [0.86, 0.03 * m], [0.93, 0.036 * m], [1, 0.042 * m]]);
     const legT = (hp, kn, ft) => tube(hp, kn, ankle(kn, ft), legW);
     const armT = (s0, el, hn) => tube(s0, el, hn, armW);
     const foot = (kn, ft, col) => ({ col, path: () => {
@@ -661,8 +679,8 @@
     const nx = -dy / TL * f, ny = dx / TL * f; // 앞쪽 법선
     const TP = (t, w) => [hip[0] + dx * t + nx * w * wm, hip[1] + dy * t + ny * w * wm];
     const torsoPath = () => {
-      const pf = [TP(-0.04, 0.125), TP(0.3, 0.11), TP(0.62, 0.135), TP(0.86, 0.125), TP(1.0, 0.08)];
-      const pb = [TP(1.02, -0.1), TP(0.8, -0.13), TP(0.45, -0.115), TP(0.1, -0.135), TP(-0.06, -0.125)];
+      const pf = [TP(-0.04, 0.12), TP(0.3, 0.098), TP(0.62, 0.135), TP(0.84, 0.13), TP(1.0, 0.075)];
+      const pb = [TP(1.02, -0.11), TP(0.82, -0.14), TP(0.45, -0.105), TP(0.12, -0.13), TP(-0.06, -0.128)]; // 가슴·등은 볼록, 허리는 잘록
       ctx.moveTo(pf[0][0], pf[0][1]);
       for (let i = 1; i < pf.length; i++) { const mx = (pf[i - 1][0] + pf[i][0]) / 2, my = (pf[i - 1][1] + pf[i][1]) / 2; ctx.quadraticCurveTo(pf[i - 1][0], pf[i - 1][1], mx, my); }
       const top = [shd[0] + dx / TL * m * 0.04, shd[1] + dy / TL * m * 0.04];
@@ -712,6 +730,7 @@
     if (look.wrist) { ctx.fillStyle = look.wrist; for (const h of [hF]) { ctx.beginPath(); ctx.arc(h[0], h[1], Math.max(1.5, m * 0.028), 0, TAU); ctx.fill(); } } // 손목 밴드
     // 5) 앞팔
     layer(armShapes(shd, eF, hF, skin, jersey));
+    SHADE = null;
   }
 
   // 머리: 작은 얼굴 + 머리카락 덩어리(앞머리·뒷머리), 얼굴 표정은 그리지 않음(원작도 이 크기에선 거의 안 보임)
@@ -810,36 +829,45 @@
         }
         return;
       }
-      // 위·뒤 머리 덩어리 + 앞머리(이마를 덮는 갈래)
-      ctx.moveTo(cxh - f * r * 0.98, cyh + r * 0.55);
-      ctx.quadraticCurveTo(cxh - f * r * 1.22, cyh - r * 1.15, cxh + f * r * 0.1, cyh - r * 1.18);
-      ctx.quadraticCurveTo(cxh + f * r * 1.08, cyh - r * 1.1, cxh + f * r * 1.02, cyh - r * 0.05);
-      ctx.quadraticCurveTo(cxh + f * r * 0.85, cyh - r * 0.35, cxh + f * r * 0.62, cyh - r * 0.12);
-      ctx.quadraticCurveTo(cxh + f * r * 0.5, cyh - r * 0.45, cxh + f * r * 0.25, cyh - r * 0.18);
-      ctx.quadraticCurveTo(cxh + f * r * 0.05, cyh - r * 0.5, cxh - f * r * 0.2, cyh - r * 0.25);
-      ctx.quadraticCurveTo(cxh - f * r * 0.42, cyh + r * 0.05, cxh - f * r * 0.5, cyh + r * 0.6);
-      ctx.closePath();
-      if (style === 'swept') { // 앞머리 없이 뒤로 넘긴 머리: 뒤쪽으로 뻗은 끝
-        ctx.moveTo(cxh - f * r * 0.6, cyh - r * 1.0); ctx.quadraticCurveTo(cxh - f * r * 1.5, cyh - r * 1.0, cxh - f * r * 1.55, cyh - r * 0.35);
-        ctx.quadraticCurveTo(cxh - f * r * 1.1, cyh - r * 0.6, cxh - f * r * 0.9, cyh - r * 0.3); ctx.closePath();
-      } else if (style === 'side') { // 한쪽으로 길게 내린 앞머리(눈 쪽을 덮음)
-        ctx.moveTo(cxh - f * r * 0.1, cyh - r * 1.0); ctx.quadraticCurveTo(cxh + f * r * 1.2, cyh - r * 0.9, cxh + f * r * 0.98, cyh + r * 0.55);
-        ctx.quadraticCurveTo(cxh + f * r * 0.7, cyh - r * 0.05, cxh + f * r * 0.1, cyh - r * 0.45); ctx.closePath();
+      // 애니풍 머리: 정수리가 볼록한 덩어리 + 끝이 뾰족한 앞머리 갈래(길이 제각각) + 얼굴 옆으로 내려오는 옆머리(머리 덩어리에 붙음)
+      const X = (u) => cxh + f * r * u, Y = (v) => cyh + r * v;
+      // 머리 덩어리: 뒤통수·옆(귀 부분)까지 덮고 얼굴은 앞쪽만 보이게 — 대머리 모자처럼 보이던 문제
+      ctx.moveTo(X(-0.98), Y(0.62));
+      ctx.bezierCurveTo(X(-1.3), Y(-0.5), X(-0.75), Y(-1.42), X(0.12), Y(-1.3));
+      ctx.bezierCurveTo(X(0.85), Y(-1.22), X(1.15), Y(-0.7), X(1.04), Y(-0.15));
+      ctx.quadraticCurveTo(X(0.6), Y(-0.55), X(0.05), Y(-0.42));
+      ctx.quadraticCurveTo(X(-0.12), Y(0.0), X(-0.02), Y(0.42));   // 귀 앞 옆선
+      ctx.quadraticCurveTo(X(-0.4), Y(0.62), X(-0.98), Y(0.62)); ctx.closePath();
+      const lock = (x0, x1, tipX, tipY, bend) => { // 앞머리 한 갈래: 위쪽 두 점에서 끝(뾰족)까지 살짝 휘게
+        ctx.moveTo(X(x0), Y(-0.55)); ctx.quadraticCurveTo(X((x0 + tipX) / 2 + bend), Y((tipY - 0.55) / 2), X(tipX), Y(tipY));
+        ctx.quadraticCurveTo(X((x1 + tipX) / 2 + bend * 0.6), Y((tipY - 0.6) / 2), X(x1), Y(-0.6)); ctx.closePath();
+      };
+      if (style === 'swept') { // 앞머리를 위·뒤로 넘김: 이마 위로 살짝 솟은 앞머리 + 이마에 한 가닥
+        ctx.moveTo(X(1.04), Y(-0.15)); ctx.quadraticCurveTo(X(1.18), Y(-0.7), X(0.85), Y(-1.15)); ctx.quadraticCurveTo(X(0.95), Y(-0.6), X(0.6), Y(-0.48)); ctx.quadraticCurveTo(X(0.85), Y(-0.4), X(1.04), Y(-0.15)); ctx.closePath(); // 이마 위로 넘긴 앞머리 결
+      } else if (style === 'side') { // 한쪽으로 길게 내린 앞머리(눈을 덮음)
+        ctx.moveTo(X(-0.2), Y(-1.15)); ctx.bezierCurveTo(X(0.9), Y(-1.15), X(1.25), Y(-0.4), X(1.0), Y(0.45));
+        ctx.lineTo(X(0.82), Y(0.05)); ctx.lineTo(X(0.7), Y(0.35)); ctx.quadraticCurveTo(X(0.55), Y(-0.25), X(0.05), Y(-0.55)); ctx.closePath();
+        lock(0.15, -0.25, -0.05, -0.05, 0.05);
       } else {
-        // 앞머리: 이마로 내려오는 뾰족한 갈래 3개(머리 덩어리에 붙어 있음)
-        for (const [x0, x1, x2, yb] of [[0.95, 0.78, 0.6, 0.12], [0.62, 0.48, 0.3, 0.05], [0.32, 0.16, 0.0, -0.02]]) {
-          ctx.moveTo(cxh + f * r * x0, cyh - r * 0.7); ctx.quadraticCurveTo(cxh + f * r * (x1 + 0.08), cyh - r * 0.2, cxh + f * r * x1, cyh + r * yb);
-          ctx.quadraticCurveTo(cxh + f * r * (x1 - 0.02), cyh - r * 0.25, cxh + f * r * x2, cyh - r * 0.75); ctx.closePath();
-        }
+        // 앞머리: 이마를 덮는 한 장의 커튼, 아래 끝만 부드러운 뾰족 갈래(사이가 비지 않게 — 빗살처럼 보이던 문제)
+        const fr = [[0.98, -0.04], [0.86, -0.3], [0.7, 0.02], [0.56, -0.26], [0.4, -0.06], [0.26, -0.3], [0.1, -0.16], [-0.06, -0.36], [-0.22, -0.3]];
+        ctx.moveTo(X(1.05), Y(-0.6)); ctx.lineTo(X(1.04), Y(-0.2));
+        for (let i = 0; i < fr.length; i++) { const [px, py] = fr[i], prev = i ? fr[i - 1] : [1.04, -0.2]; ctx.quadraticCurveTo(X((px + prev[0]) / 2 + (i % 2 ? 0.02 : -0.02)), Y((py + prev[1]) / 2 + (i % 2 ? 0.06 : -0.04)), X(px), Y(py)); }
+        ctx.quadraticCurveTo(X(-0.4), Y(-0.6), X(-0.3), Y(-1.0)); ctx.quadraticCurveTo(X(0.5), Y(-1.15), X(1.05), Y(-0.6)); ctx.closePath();
+      }
+      if (style !== 'buzz' && style !== 'swept') { // 옆머리: 귀 앞으로 내려와 볼을 살짝 덮음(머리 덩어리에 붙어 있음)
+        ctx.moveTo(X(-0.22), Y(-0.6)); ctx.quadraticCurveTo(X(-0.32), Y(0.15), X(-0.12), Y(0.72));
+        ctx.quadraticCurveTo(X(-0.3), Y(0.4), X(-0.55), Y(0.15)); ctx.quadraticCurveTo(X(-0.6), Y(-0.35), X(-0.22), Y(-0.6)); ctx.closePath();
       }
       if (style === 'messy' || style === 'mane') { // 사방으로 뻗친 부스스한 끝
-        for (const [ax, ay, bx2, by2, cx2, cy2] of [[-0.95, -0.7, -1.55, -0.95, -1.0, -0.2], [-0.3, -1.1, -0.55, -1.7, 0.05, -1.15], [0.4, -1.12, 0.6, -1.65, 0.8, -0.95], [0.95, -0.6, 1.4, -0.7, 1.0, -0.2]]) {
-          ctx.moveTo(cxh + f * r * ax, cyh + r * ay); ctx.lineTo(cxh + f * r * bx2, cyh + r * by2); ctx.lineTo(cxh + f * r * cx2, cyh + r * cy2); ctx.closePath();
+        for (const [ax, ay, bx2, by2, cx2, cy2] of [[-0.95, -0.7, -1.5, -0.95, -1.05, -0.3], [-0.35, -1.2, -0.6, -1.7, 0.0, -1.25], [0.35, -1.22, 0.6, -1.65, 0.75, -1.05], [0.95, -0.65, 1.35, -0.75, 1.02, -0.3]]) {
+          ctx.moveTo(X(ax), Y(ay)); ctx.quadraticCurveTo(X((ax + bx2) / 2 + 0.1), Y((ay + by2) / 2), X(bx2), Y(by2)); ctx.quadraticCurveTo(X((cx2 + bx2) / 2), Y((cy2 + by2) / 2 + 0.1), X(cx2), Y(cy2)); ctx.closePath();
         }
       }
       if (style === 'spiky') {
-        ctx.moveTo(cxh - f * r * 0.7, cyh - r * 0.85); ctx.lineTo(cxh - f * r * 1.45, cyh - r * 1.15); ctx.lineTo(cxh - f * r * 1.0, cyh - r * 0.35); ctx.closePath();
-        ctx.moveTo(cxh - f * r * 0.1, cyh - r * 1.1); ctx.lineTo(cxh - f * r * 0.55, cyh - r * 1.6); ctx.lineTo(cxh - f * r * 0.62, cyh - r * 0.95); ctx.closePath();
+        for (const [ax, ay, bx2, by2, cx2, cy2] of [[-0.75, -0.95, -1.5, -1.25, -1.05, -0.4], [-0.15, -1.25, -0.55, -1.75, -0.62, -1.0], [0.45, -1.2, 0.35, -1.7, 0.85, -0.95]]) {
+          ctx.moveTo(X(ax), Y(ay)); ctx.lineTo(X(bx2), Y(by2)); ctx.lineTo(X(cx2), Y(cy2)); ctx.closePath();
+        }
       }
     };
     const hoodBack = () => { // 후드(머리 뒤를 감쌈)
@@ -876,12 +904,16 @@
       ctx.strokeStyle = LK.ribbon; ctx.lineWidth = Math.max(1, r * 0.12); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx - f * r * 0.7, by + r * 0.3 + wv, bx - f * r * 1.2, by + r * 0.1 - wv); ctx.stroke();
     }
-    // 머리 윤기(얇은 호 하나)
-    ctx.strokeStyle = hairHi; ctx.lineWidth = Math.max(0.8, r * 0.12); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(cxh - f * r * 0.1, cyh - r * 0.2, r * 0.72, f > 0 ? Math.PI * 1.2 : -Math.PI * 0.2, f > 0 ? Math.PI * 1.5 : -Math.PI * 0.5, f < 0); ctx.stroke();
-    // 머리카락 결(어두운 가는 선 몇 개)
-    ctx.strokeStyle = shade(hairCol, 0.7); ctx.lineWidth = Math.max(0.6, r * 0.06);
-    for (const [a0, a1] of [[-0.5, 0.05], [-0.1, 0.4]]) { ctx.beginPath(); ctx.moveTo(cxh - f * r * 0.55, cyh - r * 0.8); ctx.quadraticCurveTo(cxh + f * r * a0, cyh - r * 0.88, cxh + f * r * a1, cyh - r * 0.45); ctx.stroke(); }
+    // 머리 윤기: 머리 위쪽을 가로지르는 밝은 띠(천사 고리) + 아래로 갈수록 어둡게 + 가는 머리결 — 머리 안에서만
+    if (style !== 'buzz') {
+      ctx.save(); ctx.beginPath(); hair(); ctx.clip();
+      const gy0 = cyh - r * 1.3, gy1 = cyh + r * 0.6, hg = ctx.createLinearGradient(0, gy0, 0, gy1);
+      hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(0.62, 'rgba(0,0,0,0)'); hg.addColorStop(1, 'rgba(10,0,20,.28)');
+      ctx.fillStyle = hg; ctx.fillRect(cxh - r * 2, gy0, r * 4, gy1 - gy0);
+      ctx.strokeStyle = hairHi; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(1, r * 0.13); ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) { const u = -0.55 + i * 0.38; ctx.beginPath(); ctx.moveTo(cxh + f * r * (u - 0.12), cyh - r * (0.72 + 0.12 * Math.cos(u))); ctx.lineTo(cxh + f * r * (u + 0.12), cyh - r * (0.78 + 0.12 * Math.cos(u + 0.2))); ctx.stroke(); } // 천사 고리(끊긴 짧은 획들)
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
     // 얼굴은 그리지 않음(원작처럼 이목구비 없음)
     if (style === 'pony') { ctx.fillStyle = '#f2f2f6'; ctx.beginPath(); ctx.arc(cxh - f * r * 0.62, cyh - r * 0.72, r * 0.1, 0, TAU); ctx.fill(); }
     if (band) { // 머리띠

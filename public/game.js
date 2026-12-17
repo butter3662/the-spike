@@ -253,12 +253,18 @@
   const UP_POOL = 60;                                       // 코인으로 올릴 수 있는 성장 포인트(선수당)
   const gradeSum = (gr) => 485 + 10 * Math.max(0, GRADES.indexOf(gr)); // C- 485 … S+ 595
   const capsOf = (cid) => CAPS[cid] || [130, 130, 130, 130];
-  function baseAlloc(cid) { // 처음 능력치: 최대치 비율대로 (등급 합 - 60)
-    const cap = capsOf(cid), ch = CHARS[cid], tgt = gradeSum(ch ? ch.grade : 'C') - UP_POOL, sc = cap.reduce((a, b) => a + b, 0);
-    const a = cap.map((v) => Math.min(v, Math.floor(v * tgt / sc)));
-    for (let i = 0, left = tgt - a.reduce((x, y) => x + y, 0); left > 0; i = (i + 1) % 4) if (a[i] < cap[i]) { a[i]++; left--; }
-    return a;
+  // 처음 능력치: 최대치 × 비율. 비율은 "아무 두 능력치든 최대치까지 올려도 등급 합을 안 넘게" 정함
+  // (r ≤ (등급 합 - 가장 큰 두 최대치) / (최대치 합 - 가장 큰 두 최대치)) → 최소 두 능력은 만렙 가능
+  const _base = {};
+  function baseAlloc(cid) {
+    if (_base[cid]) return _base[cid].slice();
+    const cap = capsOf(cid), ch = CHARS[cid], G = gradeSum(ch ? ch.grade : 'C'), sc = cap.reduce((a, b) => a + b, 0);
+    const top2 = cap.slice().sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
+    const r = Math.min(0.85, (G - top2) / Math.max(1, sc - top2));
+    const a = cap.map((v) => Math.floor(v * r));
+    _base[cid] = a; return a.slice();
   }
+  const poolOf = (cid) => { const ch = CHARS[cid]; return gradeSum(ch ? ch.grade : 'C') - baseAlloc(cid).reduce((a, b) => a + b, 0); }; // 코인으로 올릴 수 있는 포인트
   // 저장된 능력치가 규칙 안인지 확인(아니면 처음 값). 처음 값보다 낮을 수 없고, 최대치·등급 합을 넘을 수 없음
   function cleanAlloc(cid, a) {
     const b0 = baseAlloc(cid), cap = capsOf(cid), ch = CHARS[cid];
@@ -269,14 +275,14 @@
   }
   const allocUsed = (cid, a) => cleanAlloc(cid, a).reduce((x, y) => x + y, 0) - baseAlloc(cid).reduce((x, y) => x + y, 0);
   // 다음 1포인트 비용(코인): 많이 올릴수록 비싸짐. S+는 60포인트 다 올리면 약 3,000코인, 낮은 등급은 더 쌈
-  function upCost(cid, used) {
-    const ch = CHARS[cid], gi = Math.max(0, GRADES.indexOf(ch ? ch.grade : 'C'));
-    return Math.round((20.5 + used) * (0.4 + 0.6 * gi / (GRADES.length - 1)));
+  function upCost(cid, used) { // 처음엔 싸고 갈수록 비쌈. 다 올리면 S+ 약 3,000코인(낮은 등급일수록 쌈)
+    const ch = CHARS[cid], gi = Math.max(0, GRADES.indexOf(ch ? ch.grade : 'C')), P = Math.max(1, poolOf(cid)), gf = 0.4 + 0.6 * gi / (GRADES.length - 1);
+    return Math.max(1, Math.round(gf * 3000 * (0.5 / P + 0.5 * (2 * used + 1) / (P * P))));
   }
   // CPU용: 처음 값 + n포인트를 최대치까지 남은 만큼 비례해서 나눔
   function autoAlloc(cid, n) {
     const a = baseAlloc(cid), cap = capsOf(cid);
-    for (let left = Math.min(UP_POOL, Math.round(n)), i = 0, guard = 0; left > 0 && guard < 999; guard++, i = (i + 1) % 4) {
+    for (let left = Math.min(poolOf(cid), Math.round(n)), i = 0, guard = 0; left > 0 && guard < 999; guard++, i = (i + 1) % 4) {
       const room = cap.map((v, j) => v - a[j]); const best = room.indexOf(Math.max(...room)); if (room[best] <= 0) break; a[best]++; left--; void i;
     }
     return a;
@@ -1610,5 +1616,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, STAT_KEYS, CAPS, UP_POOL, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });

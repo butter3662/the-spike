@@ -224,13 +224,14 @@
       // 능력치 성장: 코인으로 1씩(능력치별 최대치·등급 합 안에서). 돌파 보너스는 따로 더해짐
       const al = V.cleanAlloc(chId, cs.st), b0 = V.baseAlloc(chId), cap = V.capsOf(chId), sv = V.statVals(chId, lv, cs.st);
       const used = V.allocUsed(chId, cs.st), gsum = V.gradeSum(ch.grade), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
-      const canUp = (i) => owns(chId) && used < V.UP_POOL && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
+      const pool = V.poolOf(chId);
+      const canUp = (i) => owns(chId) && used < pool && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
       const row = (i) => { const full = 230, btv = sv[i] - al[i];
         return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i]}</small><div class="sb"><u style="width:${cap[i] / full * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
           `<div class="sv">${sv[i]}</div><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button></div>`; };
       const R = V.charStats(chId, lv, cs.st);
-      h += `<div class="st-head"><b>성장 포인트 ${used} / ${V.UP_POOL}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= V.UP_POOL || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>` +
+      h += `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>` +
         [0, 1, 2, 3].map(row).join('') +
         `<div class="st-perf">최고 공 속도 <b>${R.maxKmh}</b> km/h · 최고 타점 <b>${R.top.toFixed(2)}</b> m · 달리기 <b>${R.speed.toFixed(1)}</b> m/s</div>`;
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
@@ -260,7 +261,7 @@
     const upB = e.target.closest('.st-up');
     if (upB) { // 능력치 +1(코인)
       const i = Number(upB.dataset.up), cs = CS(chId), ch = V.CHARS[chId], al = V.cleanAlloc(chId, cs.st), used = V.allocUsed(chId, cs.st), cost = V.upCost(chId, used);
-      if (!owns(chId) || used >= V.UP_POOL || al.reduce((x, y) => x + y, 0) >= V.gradeSum(ch.grade) || al[i] >= V.capsOf(chId)[i]) return;
+      if (!owns(chId) || used >= V.poolOf(chId) || al.reduce((x, y) => x + y, 0) >= V.gradeSum(ch.grade) || al[i] >= V.capsOf(chId)[i]) return;
       if (!tester) { if (S.coins < cost) return; S.coins -= cost; }
       al[i]++; cs.st = al; save(); renderChar(); renderTop(); return;
     }
@@ -415,8 +416,8 @@
     const opp = [0, 1, 2].map((r) => pickFor(r, b.grades, L * 7 + m * 3 + r));
     const bt = [0, 1, 2].map(() => Math.min(5, Math.floor(m / 2) + (L - b.from) + (L >= 8 ? 2 : 0))); // 상대 돌파 단계(뒤 리그일수록 높음)
     // 상대 능력치: 뒤 리그일수록 성장 포인트를 많이 씀(리그 3부터 늘어 15부터 다 씀)
-    const up = Math.round(V.UP_POOL * clamp01((L - 2 + m * 0.2) / 13));
-    const st = opp.map((id) => V.autoAlloc(id, up));
+    const upF = clamp01((L - 2 + m * 0.2) / 13);
+    const st = opp.map((id) => V.autoAlloc(id, Math.round(V.poolOf(id) * upF)));
     return { L, m, opp, lv: Math.min(1.5, lv), bt, st, name: TEAM_NAMES[((L - 1) * 5 + m) % TEAM_NAMES.length] };
   }
   const LG = (L) => (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false });
