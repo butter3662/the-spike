@@ -1619,6 +1619,7 @@
     g.freeze = { pi: g.players.indexOf(p), t: 0, x0, x1: tx }; p.gz = 0;
     ev(g, 'gustDash', x0, tx, g.players.indexOf(p));
   }
+  const GUST_BLK = 0.012; // 블로커가 버튼을 누르는 시점(발구름 포함 실제 이륙은 약 0.1초 뒤)
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
@@ -1627,8 +1628,8 @@
     const x0 = p.x, y0 = p.y;
     jump(p, 1, 0);
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
-    p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
-    { const hb = Math.hypot(g.ball.x - p.x, g.ball.y - (p.y + p.R.reach)); if (hb < 1.1) { p.spikeT = 0.06; p.spikeDir = 0; p.act = g.time; } } // 공이 손 근처면 바로 스윙
+    p.gustAt = g.time; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
+    // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
     if (serve) g.serveStage = 2;
@@ -1830,8 +1831,8 @@
           // 돌풍(서사라, 사람): 순간이동 점프라 보고 반응할 수 없음 — 공마다 가끔(실력 비례) 미리 예측해서 뜀
           const gustOpp = opp.R0.T.gust && g.human[ok] === opp.role;
           if (gustOpp) {
-            const guess = (((Math.sin(((b.seq || 0) + 3) * 57.31) * 24634.6) % 1 + 1) % 1) < 0.04 + 0.06 * level;
-            if (guess && Math.abs(p.x) < C.NEAR_NET && b.vy < 0 && b.y < opp.R.reach + opp.R.jump + 0.9 && b.y > opp.R.reach + opp.R.jump * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
+            // 서사라가 뜨고 0.1초 뒤에 반드시 뜀(발 구르는 시간까지 맞춰 미리 누름)
+            if (opp.state === 'air' && opp.gustFly && g.time - (opp.gustAt || 0) >= GUST_BLK) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
           } else
           if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 - late * 3.5 * Math.max(0, 1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }
