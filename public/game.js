@@ -1623,7 +1623,7 @@
     g.freeze = { pi: g.players.indexOf(p), t: 0, x0, x1: tx }; p.gz = 0;
     ev(g, 'gustDash', x0, tx, g.players.indexOf(p));
   }
-  const GUST_BLK = 0.56; // 서사라가 뜬 뒤 블로커 이륙까지(게임 시간, 실제 약 0.5초)
+  const GUST_BLK_QUICK = 0.4, GUST_BLK_NORM = 0.3, GUST_BLK_K = 1.12; // 서사라가 뜬 뒤 블로커 이륙까지(실제 초): 속공 0.4, 일반 0.3. K = 실제→게임 시간
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
@@ -1632,7 +1632,7 @@
     const x0 = p.x, y0 = p.y;
     jump(p, 1, 0);
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
-    p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
+    p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
@@ -1756,9 +1756,9 @@
       const gb = g.gustBlk, dtb = g.time - gb.t;
       if (dtb > 1) g.gustBlk = null;
       else if (p.role === (g.human[ti(side)] === 1 ? -1 : 1) && !(g.human[ti(side)] >= 0 && P(g, side, g.human[ti(side)]) !== p && Math.abs(P(g, side, g.human[ti(side)]).x) < C.NEAR_NET + 0.3) && Math.abs(p.x) < C.NEAR_NET) {
-        if (p.state === 'blockCharge' && gb.on) { inp.rh = dtb < GUST_BLK ? 1 : 0; if (!inp.rh) g.gustBlk = null; return inp; }
+        if (p.state === 'blockCharge' && gb.on) { inp.rh = dtb < gb.d ? 1 : 0; if (!inp.rh) g.gustBlk = null; return inp; }
         if (p.state === 'blockCharge') { inp.rh = p.charge < 0.06 ? 1 : 0; return inp; }
-        if (!gb.on && (p.state === 'run' || p.state === 'recv') && dtb >= GUST_BLK - 0.06) { gb.on = true; p.state = 'blockCharge'; p.charge = 0; inp.rh = 1; inp.sp = 0; inp.rp = 0; return inp; } // 받기 자세였어도 블로킹으로 바꿔 뜀
+        if (!gb.on && (p.state === 'run' || p.state === 'recv') && dtb >= gb.d - 0.06) { gb.on = true; p.state = 'blockCharge'; p.charge = 0; inp.rh = 1; inp.sp = 0; inp.rp = 0; return inp; } // 받기 자세였어도 블로킹으로 바꿔 뜀
         if (!gb.on && (p.state === 'run' || p.state === 'recv')) return inp; // 뜰 때까지 네트 앞에서 기다림
       }
     }
