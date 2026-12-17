@@ -66,7 +66,7 @@
       quote: '"잠깐이면 돼. 하늘까지 올라갔다 올게."', story: '"번개의 스파이커"라 불리는 윙스파이커. 도약 직전 몸을 한껏 웅크렸다 터뜨리는 순간 코트에 번개가 친다고들 한다. 높은 곳에서 내리꽂는 서브는 몸을 날려서는 받을 수 없을 만큼 빠르게 떨어진다.',
       desc: '번개 점프 · 높은 타점 서브', mul: { speed: 1.04, jump: 1.04, reach: 1.02, power: 1.2 }, def: 104,
       trait: { id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 4 m보다 높은 곳에서 때린 서브는 슬라이딩으로 받을 수 없고 리시브로만 받아야 한다.' },
-      bt: ['power', 'speed'], look: { hair: ['spiky', '#f5d04a'], skin: 0, jersey: '#17171d', sleeveless: true } },
+      bt: ['power', 'speed'], look: { hair: ['messy', '#d8b673'], skin: 0, jersey: '#17171d', sleeveless: true } },
     // ---- S 등급(직접 설계한 스킬) ----
     { id: 7, name: '김희성', role: 1, grade: 'S', cm: 198, pers: '수호자', num: 2, bday: '8월 15일', motto: '여기서 끝낸다',
       quote: '"내 앞으로 오는 공은 전부 돌려보낸다."', story: '한국 대표 미들블로커. 손바닥이 넓어 "벽 그 자체"라 불린다. 경기 전에는 늘 붉은 머리띠를 질끈 묶는다.',
@@ -170,7 +170,7 @@
   // bw 체격(어깨·팔다리 굵기), sleeve 팔토시 색, padCol 무릎 보호대 색 — 특히 A급 이상은 한눈에 구별되게
   const LOOKS = {
     0: { hair: ['messy', '#b8463a'] }, 1: { hair: ['short', '#2a2230'], bw: 1.05 }, 2: { hair: ['swept', '#3a2a22'] }, 3: { hair: ['spiky', '#1e1a24'], bw: 0.95 },
-    6: { hair: ['spiky', '#f5d04a'], bw: 0.96 },
+    6: { hair: ['messy', '#d8b673'], bw: 0.94, shortsCol: '#16161a', trimCol: '#e9e4d6', padCol: '#1c1c22', shoeCol: '#f2f2f6', shoeAccCol: '#c9ccd6' }, // 니시카와: 짙은 금발, 검은 민소매·검은 반바지(흰 줄), 흰 신발
     7: { hair: ['buzz', '#121016'], bw: 1.14, padCol: '#d8343a' },
     8: { hair: ['curly', '#17100c'], bw: 1.1, sleeve: '#2a5bd7' },
     9: { hair: ['side', '#232a4a'], bw: 0.9 },
