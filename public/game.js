@@ -62,13 +62,13 @@
       desc: '빠른 발 · 넓은 수비', mul: { speed: 1.05, jump: 1.0, reach: 0.98, power: 1.0 }, def: 108,
       trait: { id: 'guard', name: '수비 달인', desc: '이 선수가 리시브할 때 팀 체력이 25% 덜 줄어든다. 돌파할 때마다 3%씩 더 덜 줄어든다.' },
       bt: ['def', 'speed'], look: { hair: ['bob', '#c9a36a'], skin: 1 } },
-    { id: 6, name: '니시카와 라이토', role: 0, grade: 'S+', cm: 192, pers: '번개', num: 11, bday: '12월 21일', motto: '번개는 두 번 치지 않는다',
+    { id: 6, name: '니시카와', role: 0, grade: 'S+', cm: 192, pers: '번개', num: 11, bday: '12월 21일', motto: '번개는 두 번 치지 않는다',
       quote: '"잠깐이면 돼. 하늘까지 올라갔다 올게."', story: '"번개의 스파이커"라 불리는 윙스파이커. 도약 직전 몸을 한껏 웅크렸다 터뜨리는 순간 코트에 번개가 친다고들 한다. 높은 곳에서 내리꽂는 서브는 몸을 날려서는 받을 수 없을 만큼 빠르게 떨어진다.',
       desc: '번개 점프 · 높은 타점 서브', mul: { speed: 1.04, jump: 1.04, reach: 1.02, power: 1.2 }, def: 104,
       trait: { id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 4 m보다 높은 곳에서 때린 서브는 슬라이딩으로 받을 수 없고 리시브로만 받아야 한다.' },
       bt: ['power', 'speed'], look: { hair: ['spiky', '#f5d04a'], skin: 0, jersey: '#17171d', sleeveless: true } },
     // ---- S 등급(직접 설계한 스킬) ----
-    { id: 7, name: '강태산', role: 1, grade: 'S', cm: 198, pers: '수호자', num: 2, bday: '8월 15일', motto: '여기서 끝낸다',
+    { id: 7, name: '김희성', role: 1, grade: 'S', cm: 198, pers: '수호자', num: 2, bday: '8월 15일', motto: '여기서 끝낸다',
       quote: '"내 앞으로 오는 공은 전부 돌려보낸다."', story: '한국 대표 미들블로커. 손바닥이 넓어 "벽 그 자체"라 불린다. 경기 전에는 늘 붉은 머리띠를 질끈 묶는다.',
       desc: '절대방어 · 파워 백어택', mul: { speed: 1.02, jump: 1.05, reach: 1.06, power: 1.1 }, def: 106,
       traits: [
@@ -78,7 +78,7 @@
         { id: 'quickready', name: '재빠른 준비', desc: '블로킹 준비(차징) 속도가 70% 빨라진다.' },
         { id: 'recover', name: '빠른 회복', desc: '득점·실점 때 회복하는 팀 체력이 25% 늘어난다.' },
       ], bt: ['reach', 'power'], look: { hair: ['short', '#121016'], skin: 1, band: '#d8343a' } },
-    { id: 8, name: '브라이스 콜먼', role: 1, grade: 'S', cm: 203, pers: '냉정', num: 21, bday: '2월 9일', motto: 'Lock it down.',
+    { id: 8, name: '야마데라', role: 1, grade: 'S', cm: 203, pers: '냉정', num: 21, bday: '2월 9일', motto: 'Lock it down.',
       quote: '"한 번 받은 공격은 다시 안 통해."', story: '미국에서 온 장신 미들블로커. 상대 공격수의 버릇을 한 번 보면 잊지 않는다. 늘 성조기 색 손목 밴드를 찬다.',
       desc: '록 · 가벼운 속공', mul: { speed: 1.03, jump: 1.06, reach: 1.07, power: 1.06 }, def: 108,
       traits: [
@@ -86,13 +86,13 @@
         { id: 'lightstep', name: '가벼운 움직임', desc: '가벼운 도움닫기로 속공을 한다. 늦게 뛰어도 속공 토스를 받을 수 있고, 세터가 이 선수에게 속공을 더 자주 올린다.' },
         { id: 'reinforce', name: '강화', desc: '상대 팀이 서브 에이스를 연속으로 성공한 횟수만큼 우리 팀 수비력이 15씩 오른다(연속이 끊기면 사라짐).' },
       ], bt: ['reach', 'def'], look: { hair: ['short', '#1a120e'], skin: 4, wrist: '#2a5bd7' } },
-    { id: 9, name: '미나세 렌', role: 2, grade: 'S', cm: 176, pers: '천재', num: 4, bday: '4월 1일', motto: '바람은 보이지 않는다',
+    { id: 9, name: '아연', role: 2, grade: 'S', cm: 176, pers: '천재', num: 4, bday: '4월 1일', motto: '바람은 보이지 않는다',
       quote: '"내가 먼저 받으면, 공이 춤을 춰."', story: '일본 고교 최강 세터 출신. 첫 공을 직접 받은 뒤 팀원이 올린 토스에는 이상한 회전이 걸린다는 소문이 있다.',
       desc: '회오리 · 정확한 리시브', mul: { speed: 1.06, jump: 1.05, reach: 1.02, power: 1.05 }, def: 112,
       traits: [
         { id: 'whirl', name: '회오리', desc: '이 선수가 첫 터치를 한 뒤 다른 팀원이 토스하면 그 토스가 "회오리 볼"이 된다. 회오리 볼을 팀원이 공격하면 공의 위력과 회전이 커지고, 받은 상대는 수비에 실패하며 상대 팀 체력이 90 줄어든다(슬라이딩으로 받으면 실패·체력 감소 없음).' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#232a4a'], skin: 2 } },
-    { id: 10, name: '에이든 레이크', role: 2, grade: 'S-', cm: 185, pers: '여유', num: 8, bday: '7월 4일', motto: 'Just hit it.',
+    { id: 10, name: '비올라', role: 2, grade: 'S-', cm: 185, pers: '여유', num: 8, bday: '7월 4일', motto: 'Just hit it.',
       quote: '"어디 있든 거기로 올려 줄게."', story: '미국 출신 세터. 공격수가 어디에 서 있든 정확히 그 자리로 공을 띄우는 감각을 가졌다. 토스가 좋으면 팀 전체가 기운이 난다.',
       desc: '핀포인트 · 큐어 토스', mul: { speed: 1.04, jump: 1.04, reach: 1.03, power: 1.0 }, def: 108,
       traits: [
@@ -100,7 +100,7 @@
         { id: 'curetoss', name: '큐어 토스', desc: '토스할 때 50% 확률로 팀 체력을 30 회복한다.' },
         { id: 'focus', name: '뛰어난 집중력', desc: '상대 팀이 서브 에이스를 할 때마다 이 경기 동안 팀 최대 체력이 10씩 늘어난다.' },
       ], bt: ['def', 'jump'], look: { hair: ['short', '#d7a24a'], skin: 0 } },
-    { id: 11, name: '백도윤', role: 0, grade: 'S', cm: 190, pers: '완벽주의', num: 10, bday: '10월 3일', motto: '빛은 드러내지 않아도 빛난다',
+    { id: 11, name: '이영섭', role: 0, grade: 'S', cm: 190, pers: '완벽주의', num: 10, bday: '10월 3일', motto: '빛은 드러내지 않아도 빛난다',
       quote: '"특별한 기술? 그냥 세게, 높이 치면 돼."', story: '한국 최고의 윙스파이커. 이렇다 할 특수 기술 없이 타고난 신체 능력만으로 코트를 강타한다.',
       desc: '압도적인 신체 능력', mul: { speed: 1.08, jump: 1.1, reach: 1.04, power: 1.16 }, def: 108,
       traits: [
@@ -108,7 +108,7 @@
         { id: 'jingwang', name: '진광불휘', desc: '어떠한 특수 능력이 없어도, 엄청난 신체 능력으로 코트를 강타할 수 있는 최고의 윙스파이커이다.' },
         { id: 'powerback', name: '파워 백어택', v: 5.5, fail: 0, desc: '어택 라인 뒤에서 스파이크하면 공 속도가 초속 5.5 m 빨라진다.' },
       ], bt: ['power', 'jump'], look: { hair: ['spiky', '#0e0e12'], skin: 1 } },
-    { id: 12, name: '자오 후', role: 0, grade: 'S', cm: 193, pers: '맹렬', num: 5, bday: '1월 18일', motto: '호랑이는 사냥감을 놓치지 않는다',
+    { id: 12, name: '홍시', role: 0, grade: 'S', cm: 193, pers: '맹렬', num: 5, bday: '1월 18일', motto: '호랑이는 사냥감을 놓치지 않는다',
       quote: '"한 번 물면 끝까지 간다."', story: '중국 리그 득점왕 출신 윙스파이커. 강타를 받아 낸 상대를 끝까지 노리는 집요함으로 "맹호"라 불린다. 붉은 머리띠가 트레이드마크.',
       desc: '맹호 · 집요한 강타', mul: { speed: 1.05, jump: 1.07, reach: 1.03, power: 1.13 }, def: 102,
       traits: [
@@ -150,7 +150,7 @@
     { id: 24, name: '노아 밀러', role: 2, grade: 'B-', cm: 180, pers: '침착', num: 12, bday: '3월 30일', motto: 'Keep it simple.', quote: '"평범하게, 정확하게."', story: '미국 출신 세터. 무난한 토스를 올린다.',
       desc: '무난한 토스', mul: { speed: 1.01, jump: 1.01, reach: 1.01, power: 1.0 }, def: 102, traits: [], bt: ['def', 'jump'], look: { hair: ['short', '#b57a3a'], skin: 0 } },
     // ---- S+ 비스트 ----
-    { id: 25, name: '레온 하워드', role: 0, grade: 'S+', cm: 196, pers: '야수', num: 99, bday: '10월 31일', motto: 'Hunt or be hunted.',
+    { id: 25, name: '라울', role: 0, grade: 'S+', cm: 196, pers: '야수', num: 99, bday: '10월 31일', motto: 'Hunt or be hunted.',
       quote: '"블로킹? 그냥 뚫고 지나가면 돼."', story: '미국에서 온 "야수"라 불리는 윙스파이커. 짐승처럼 달려들어 공중에서 힘을 모았다가 터뜨린다. 다루기 어렵지만 제대로 맞으면 누구도 막지 못한다.',
       desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, topCap: 4.0, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
       traits: [
