@@ -238,6 +238,9 @@
     const g2 = ctx.createLinearGradient(0, SY(0, -4.5), 0, SY(0, 4.5));
     g2.addColorStop(0, '#6fae78'); g2.addColorStop(1, '#86c08c');
     poly([P(-9, -4.5), P(9, -4.5), P(9, 4.5), P(-9, 4.5)], g2);
+    // 사냥 구역(라울): 공이 떨어질 1/3 구역 — 보라(공격력 높은 선수만 블로킹)·빨강(블로킹 불가)
+    { const zv = window.__v && window.__v.zn; if (zv) { const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
+      poly([P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)], red ? `rgba(255,40,50,${pl})` : `rgba(160,60,255,${pl})`); } }
     // 얼룩·광택
     const rg = ctx.createRadialGradient(SX(0), SY(0, 0.5), 0, SX(0), SY(0, 0.5), s * 10);
     rg.addColorStop(0, 'rgba(255,255,255,.14)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1396,7 +1399,7 @@
         serveHitCrowd(); burst(x, y, '#ffffff', 8, 2.5); hitRing(x, y, q === 'PERFECT'); if (q === 'PERFECT') popup('CRITICAL!', x, y + 0.9, '#ffffff'); SFX.serve(q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.7 : 0.4);
         if (q === 'PERFECT') { shake = 0.5; }
       } else if (type === 'toss') { SFX.toss(); serveOoo(); }
-      else if (type === 'gust') { burst(x, 0.3, '#aeeaff', 18, 4); SFX.serve && SFX.serve(0.6); } // 돌풍 도약
+      else if (type === 'gust') { burst(x, 0.3, q === 'PERFECT' ? '#ff6a8a' : '#aeeaff', q === 'PERFECT' ? 30 : 18, 4); SFX.serve && SFX.serve(0.6); } // 돌풍 도약
       else if (type === 'block') { burst(x, y, '#ffb040', 26, 5); blockFx = { x, y, t: 0 }; shake = 0.8; SFX.block(true); oooh(); } // 원작처럼 화면이 잠깐 어두워지고 주황 섬광
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 16, 3); popup(q === 'through' ? '블록 터치' : '원터치', x, y + 0.5, '#bfe8ff', true); SFX.block(false); shake = Math.max(shake, 0.35); }
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); popup('몸에 맞음', x, y + 0.5, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
@@ -1535,7 +1538,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2070,6 +2073,16 @@
       ctx.fillStyle = rg3; ctx.fillRect(bx3 - s * 1.2, by3 - s * 1.2, s * 2.4, s * 2.4); ctx.restore();
     }
     drawSnipe(v);
+    if (v.fz) { // 돌풍 게이지: 시간 정지 — 화면을 어둡게, 서사라 옆에 활 모양 게이지(빨간 구간에서 떼면 완벽)
+      ctx.fillStyle = 'rgba(8,10,24,.55)'; ctx.fillRect(-40, -40, W + 80, H + 80);
+      const pp = v.p[v.fz[0]], gx = SX(pp[0]), gy = SY(pp[1] + 1.0), R = s * 1.1, a0 = Math.PI * 0.75, a1 = Math.PI * 1.25, ang = (z) => a0 + (a1 - a0) * (1 - z);
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(5, s * 0.16); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(gx, gy, R, a0, a1); ctx.stroke();
+      ctx.strokeStyle = '#ff3a4a'; ctx.beginPath(); ctx.arc(gx, gy, R, ang(V.GUST_RED[1]), ang(V.GUST_RED[0])); ctx.stroke();
+      const an = ang(v.fz[1]); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = Math.max(3, s * 0.08);
+      ctx.beginPath(); ctx.moveTo(gx + Math.cos(an) * (R - s * 0.3), gy + Math.sin(an) * (R - s * 0.3)); ctx.lineTo(gx + Math.cos(an) * (R + s * 0.3), gy + Math.sin(an) * (R + s * 0.3)); ctx.stroke();
+      ctx.restore();
+    }
     drawAim(v);
     drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawNetPole();

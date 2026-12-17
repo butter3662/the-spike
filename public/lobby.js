@@ -261,6 +261,17 @@
   }
   function refundAll(cid, used) { let t = 0; for (let u = 0; u < used; u++) t += V.upCost(cid, u); return t; } // 성장에 쓴 코인 합
   document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));
+  // 능력치 +/− 길게 누르면 빠르게 연속으로(0.35초 뒤부터 점점 빨라짐)
+  { let rep0 = null, repT = null;
+    const stopRep = () => { clearTimeout(rep0); clearInterval(repT); rep0 = repT = null; };
+    $('chBody').addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('.st-up'); if (!b || b.disabled) return;
+      const sel = b.dataset.up != null ? `[data-up="${b.dataset.up}"]` : `[data-dn="${b.dataset.dn}"]`;
+      stopRep();
+      rep0 = setTimeout(() => { let n = 0; repT = setInterval(() => { const el = $('chBody').querySelector('.st-up' + sel); if (!el || el.disabled) { stopRep(); return; } el.click(); if (++n === 10) { clearInterval(repT); repT = setInterval(() => { const el2 = $('chBody').querySelector('.st-up' + sel); if (!el2 || el2.disabled) { stopRep(); return; } el2.click(); }, 30); } }, 70); }, 350);
+    });
+    for (const ev2 of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(ev2, stopRep);
+  }
   $('chBody').addEventListener('click', (e) => {
     const dnB = e.target.closest('.st-dn');
     if (dnB) { // 능력치 -1: 그 1점에 쓴 코인 100% 환불(마지막으로 올린 1점 값 = 지금 성장 포인트 하나 아래의 가격)

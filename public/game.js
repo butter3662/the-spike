@@ -149,6 +149,7 @@
         { id: 'beast', name: '비스트 스파이커', desc: '공중에서 점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 스윙한다(서브 포함). 게이지가 0이면 최대 시속 130 km, 가득 차면 시속 200 km까지 낼 수 있다. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 달려가며 뛰어 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '공중에서 뒤쪽 방향을 누른 채 스파이크하면(게이지를 떼는 순간 기준), 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다.' },
+        { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
@@ -475,7 +476,7 @@
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
-    g.bubble = [false, false];
+    g.bubble = [false, false]; g.freeze = null; g.zone = null;
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -716,6 +717,7 @@
   }
 
   function jump(p, scale, keep) {
+    p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
     p.thunderFull = false;
     p.jTop = null;
     p.thFull = !!(p.thunderNext && (p.thunderNext === true || p.thunderNext.full));
@@ -760,26 +762,13 @@
         }
         // 우리 팀이 이미 공을 만졌으면(첫 터치 뒤 ~ 상대에게 넘기기 전) 네트 앞이라도 블로킹 대신 리시브(못 받은 토스를 넘길 수 있게)
         const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p) && !ourBall(g, p);
+        // 돌풍(사람): 공격 때 점프 버튼을 누르고 있으면 시간이 멈추고 게이지가 움직임 → 떼면 공을 때릴 지점으로 날아올라 정점에서 만남
+        if (inp.jp && p.R0.T.gust && g.human[k] === p.role && g.state === 'rally' && ourBall(g, p) && !(p.lockT > 0) && !g.freeze) { gustStart(g, p); break; }
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
         if (inp.jp && (g.human[k] === p.role || p.wantQuick) && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
           p.wantQuick = false;
           jump(p, 1); p.quickReq = true; break; // 미리 뛰면 세터가 정점에 맞춰 속공 토스
         }
-        // 돌풍(사람): 공격 때 점프 버튼을 누르고 있으면 타점으로 질주, 떼면 최고 타점으로 빠르게 점프(+폭풍전야)
-        if (p.gustOn) {
-          if (inp.jh && g.state === 'rally' && ourBall(g, p)) {
-            const ax = attackX(g, p), tx = ownClamp(p.side, ax.x);
-            p.vx = clamp((tx - p.x) * 9, -R.speed * 1.9, R.speed * 1.9);
-            break;
-          }
-          p.gustOn = false;
-          jump(p, 1, 0); p.gMul = 1.8; p.vy = jumpV(p.R.jump) * Math.sqrt(1.8); p.vx = 0;
-          p.fwd = false; p.bc = 0; p.bChg = false;
-          if (p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
-          ev(g, 'gust', p.x, p.y);
-          break;
-        }
-        if (inp.jp && p.R0.T.gust && g.human[k] === p.role && g.state === 'rally' && ourBall(g, p) && !(p.lockT > 0)) { p.gustOn = true; break; }
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
@@ -941,6 +930,7 @@
     }
     if (p.state === 'run') {
       accelTo(p, dir * R.speed * 0.85, R.acc, dt);
+      if (inp.jp && p.R0.T.gust && g.human[ti(p.side)] === p.role && !g.freeze) { gustStart(g, p); return; } // 돌풍 서브
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role;
         jump(p, 1, 0); // 사람은 공중에서 조이스틱으로 이동
@@ -1091,7 +1081,7 @@
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.float = false; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false; b.whirlAtk = false; b.pbFail = false; b.pierce = false; b.knock = false; b.ambush = false; b.sky = false;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.float = false; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false; b.whirlAtk = false; b.pbFail = false; b.pierce = false; b.knock = false; b.ambush = false; b.sky = false; b.zone = null; g.zone = null;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
@@ -1325,6 +1315,12 @@
     p.fwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
+    b.zone = null; g.zone = null;
+    if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
+      const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
+      const ru = g.human[ti(p.side)] === p.role ? p.runUp : Math.random() < 0.4; // CPU는 가끔 도움닫기
+      b.zone = ru ? 'red' : 'purple'; g.zone = [-p.side, clamp(Math.floor(Math.abs(lx) / 3), 0, 2), b.zone === 'red' ? 1 : 0];
+    }
     ev(g, 'spike', b.x, b.y, gq, Math.round(Math.hypot(b.vx, b.vy) * 3.6 * C.SPEED));
   }
 
@@ -1373,8 +1369,9 @@
         const dx0 = b.x - hx, segT = clamp((top - 0.08 - b.y) / 0.8, 0, 1);
         const sx = hx - f * 0.08 * segT, sy = top - 0.08 - 0.8 * segT;
         const ddx = b.x - sx, ddy = b.y - sy, rr = 0.17 * p.R.wallMul + C.BR; // 특성: 철벽
-        const ap0 = b.pierce ? P(g, b.lastSide, b.lastRole) : null;
-        const pierced = ap0 && !(p.R.power >= ap0.R.power || skillOn(g, p.side, 'absdef')); // 프론트 차징: 더 약한 블로커는 관통
+        const ap0 = b.pierce || b.zone ? P(g, b.lastSide, b.lastRole) : null;
+        const absOn = skillOn(g, p.side, 'absdef');
+        const pierced = ap0 && !absOn && (b.zone === 'red' || (b.zone === 'purple' ? !(p.R.sv[0] > ap0.R.sv[0]) : !(p.R.power >= ap0.R.power))); // 프론트 차징·사냥 구역: 관통(절대 방어는 막음)
         if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side && !pierced) {
           const part = segT < 0.35 ? 'tip' : 'palm';
           g.touches = [0, 0]; g.tmask = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.float = false; b.lastT = -1; b.quickAtk = false;
@@ -1386,7 +1383,7 @@
           // 절대방어 게이지: 우리 블로킹에 공이 닿을 때도 참
           for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.skT <= 0) q.cdT = Math.max(0, q.cdT - 2); // 우리 블로킹에 닿으면 절대방어 대기 -2초
           const absdef = skillOn(g, p.side, 'absdef'); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
-          const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false;
+          const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null;
           const soft = !absdef && (ambushBall || Math.random() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)); // 기습 공은 킬블록되지 않음(원터치까지만)
           if (p.R0.T.armor) p.armor = Math.min(100, (p.armor || 0) + (soft ? 15 : 30)); // 갑옷: 블로킹에 닿을 때마다 에너지
           if (soft) {
@@ -1556,9 +1553,32 @@
   }
 
   // inputs: [왼쪽 팀 입력, 오른쪽 팀 입력]
+  // ---------- 돌풍: 시간 정지 게이지 ----------
+  // 게이지 바늘이 0→1→0 왕복(1.2초). 빨간 구간(0.72~0.9)에서 떼면 완벽(최고 높이 + 폭풍전야), 아니면 조금 낮게
+  const GUST_RED = [0.72, 0.9];
+  function gustStart(g, p) { g.freeze = { pi: g.players.indexOf(p), t: 0 }; p.gz = 0; ev(g, 'gustCharge', p.x, p.y); }
+  function gustLeap(g, p, serve) {
+    const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
+    const h = p.R.jump * (perfect ? 1 : 0.88);
+    const pr = predict(g.ball, p.R.reach + h - 0.05);
+    const T = clamp(pr.t > 0 ? pr.t : 0.45, 0.28, 1.8); // 정점에서 공을 만나도록 올라가는 시간(멀면 길게 날아오름)
+    const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22);
+    jump(p, 1, 0);
+    p.vy = 2 * h / T; p.gMul = 2 * h / (C.G * T * T); p.vx = clamp((tx - p.x) / T, -14, 14); p.gustFly = true;
+    p.fwd = false; p.bc = 0; p.bChg = false;
+    if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
+    if (serve) g.serveStage = 2;
+    ev(g, 'gust', p.x, p.y, perfect ? 'PERFECT' : 'GOOD');
+  }
   function step(g, inputs, dt) {
     dt *= C.SPEED;
     g.events = [];
+    if (g.freeze) { // 돌풍 게이지 중: 모두 시간 정지(게이지만 움직임)
+      const fz = g.freeze, p = g.players[fz.pi], k = ti(p.side), inp = (inputs && inputs[k]) || EMPTY;
+      fz.t += dt / C.SPEED; const u = (fz.t % 1.2) / 0.6; p.gz = u <= 1 ? u : 2 - u;
+      if (!inp.jh || fz.t > 3) { g.freeze = null; gustLeap(g, p, g.state === 'serve'); }
+      return;
+    }
     g.stateT += dt; g.time += dt;
     // 경기 시작 전 카운트다운: 아무도 움직이지 않고 기다림
     if (g.state === 'ready') {
@@ -1763,7 +1783,7 @@
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), tmx: g.tmax.slice(), sc: g.score.slice(), tc: g.touches.slice(),
+      zn: g.zone, fz: g.freeze ? [g.freeze.pi, Math.round((g.players[g.freeze.pi].gz || 0) * 100) / 100] : null, st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), tmx: g.tmax.slice(), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       ls: g.ball.lastSide, sf: g.setFor.slice(), lu: g.lineup, bt: g.bt, svt: g.svt, svn: g.svNow,
@@ -1775,5 +1795,5 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
