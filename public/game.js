@@ -315,8 +315,8 @@
     const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = TOP_OF(sv[3]);       // 서 있는 손 높이는 키로, 최고 타점은 점프력으로
     const jumpH = Math.max(0.4, top - reach);
     const maxKmh = Math.round(KMH_OF(sv[0]) * smash);
-    // 번개 점프: 능력치 최고 타점 +0.28 m(최대치 기준 3.82 → 4.1 m), 번개가 안 뜬 점프는 능력치 그대로
-    const thunderJ = T.thunder ? top + 0.28 - reach : 0;
+    // 번개 점프: 손끝 최소 4.1 m(점프력을 많이 올려 능력치 타점 +0.28 m가 더 높으면 그만큼), 번개가 안 뜬 점프는 능력치 그대로
+    const thunderJ = T.thunder ? Math.max(4.1, top + 0.28) - reach : 0; // 번개(구간 안)는 능력치와 상관없이 최소 4.1 m
     return Object.assign({}, base, {
       sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
       power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기

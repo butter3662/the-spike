@@ -363,11 +363,15 @@
     down: { hip: [0.1, 0.22], sh: [0.62, 0.28], hd: [0.86, 0.3], kF: [-0.3, 0.16], fF: [-0.65, 0.1], kB: [-0.26, 0.26], fB: [-0.6, 0.3], eF: [0.9, 0.14], hF: [1.08, 0.05], eB: [0.84, 0.2], hB: [1.02, 0.08] },
     land: { hip: [0, 0.66], sh: [0.12, 1.16], hd: [0.18, 1.37], kF: [0.26, 0.38], fF: [0.24, 0], kB: [-0.14, 0.35], fB: [-0.2, 0], eF: [0.22, 0.9], hF: [0.34, 0.74], eB: [0.06, 0.92], hB: [0.16, 0.74] },
     set: { hip: [0, 0.9], sh: [0.04, 1.42], hd: [0.06, 1.64], kF: [0.14, 0.48], fF: [0.12, 0], kB: [-0.06, 0.48], fB: [-0.14, 0], eF: [0.18, 1.72], hF: [0.16, 2.0], eB: [0.1, 1.72], hB: [0.08, 2.0] },
+    // 토스: 무릎 굽혀 공 밑으로(손은 이마 위) → 몸을 펴며 발끝으로 뛰어오르고 팔을 위로 쭉 밀어 올림
+    setLoad: { hip: [-0.02, 0.7], sh: [0.05, 1.2], hd: [0.08, 1.42], kF: [0.22, 0.4], fF: [0.16, 0], kB: [-0.08, 0.38], fB: [-0.18, 0], eF: [0.22, 1.42], hF: [0.16, 1.62], eB: [0.15, 1.42], hB: [0.1, 1.62] },
+    setPush: { hip: [0, 1.0], sh: [0.01, 1.52], hd: [0.02, 1.74], kF: [0.08, 0.56], fF: [0.05, 0.1], kB: [-0.05, 0.54], fB: [-0.1, 0.08], eF: [0.1, 1.9], hF: [0.06, 2.24], eB: [0.05, 1.9], hB: [0.02, 2.24] },
     serve0: { hip: [0, 0.9], sh: [0.04, 1.42], hd: [0.06, 1.64], kF: [0.16, 0.47], fF: [0.18, 0], kB: [-0.06, 0.47], fB: [-0.18, 0], eF: [0.2, 1.12], hF: [0.34, 1.12], eB: [-0.16, 1.18], hB: [-0.24, 0.96] },
     serve1: { hip: [0, 0.92], sh: [-0.04, 1.44], hd: [-0.02, 1.66], kF: [0.18, 0.47], fF: [0.2, 0], kB: [-0.06, 0.47], fB: [-0.2, 0], eF: [0.2, 1.78], hF: [0.26, 2.12], eB: [-0.22, 1.72], hB: [-0.16, 2.02] },
   };
   const JOINTS = Object.keys(POSE.ready);
   const pstate = []; // 선수별 부드러운 관절 상태
+  const setAt = [], setPrev = []; // 토스 동작 시작 시각
 
   const runSpd = []; window.__runSpd = runSpd;
   function targetPose(pp, idx, v, now) {
@@ -379,7 +383,7 @@
     else if (st === 'slide') name = 'slide';
     else if (st === 'down') name = 'down';
     else if (st === 'land' || st === 'getup') name = 'land';
-    else if (st === 'set') name = 'set';
+    else if (st === 'set') name = 'setLoad';
     const servingMe = v.st === 'serve' && v.srv === idx;
     const spdS = runSpd[idx] || 0; // 부드럽게 만든 속도(멈춤↔달리기가 매 프레임 바뀌며 발을 떠는 것 방지)
     const moving0 = spdS > 0.4 && st === 'run';
@@ -388,6 +392,10 @@
     const base = POSE[name];
     const out = {};
     for (const j of JOINTS) out[j] = base[j].slice();
+    if (name === 'setLoad') { // 토스 동작 진행(시작 후 시간)
+      const e = (now - (setAt[idx] || now)) / 1000, k = clamp((e - 0.07) / 0.13, 0, 1), kk = k * k * (3 - 2 * k);
+      for (const j of JOINTS) { out[j][0] = lerp(POSE.setLoad[j][0], POSE.setPush[j][0], kk); out[j][1] = lerp(POSE.setLoad[j][1], POSE.setPush[j][1], kk); }
+    }
     if (groundSwing) for (const j of ['hip', 'kF', 'fF', 'kB', 'fB']) out[j] = POSE.serve1[j].slice();
     const holdBall = servingMe && v.sst === 0;
     // 달리기
@@ -511,15 +519,18 @@
     // 달리기 동작용 속도: 빠르게 따라가되(상승 0.08초) 멈춤은 천천히(0.2초), 0.3 m/s 아래는 0
     { const sp0 = st === 'run' ? Math.abs(pp[8] || 0) : 0, cur = runSpd[idx] || 0, k2 = 1 - Math.exp(-dt / (sp0 > cur ? 0.08 : 0.2));
       runSpd[idx] = cur + (sp0 - cur) * k2; if (runSpd[idx] < 0.3 && sp0 < 0.3) runSpd[idx] = Math.max(0, runSpd[idx] - dt * 3); }
+    if (st === 'set' && setPrev[idx] !== 'set') setAt[idx] = now; setPrev[idx] = st;
     const tgt = targetPose(pp, idx, v, now);
     let ps = pstate[idx];
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
     if (st === 'slide' && ps.st !== 'slide' && mode !== 'menu') SFX.squeak(); // 슬라이딩 신발 소리
     ps.st = st;
-    const a = 1 - Math.exp(-dt * (st === 'air' ? 26 : 18));
+    const a = 1 - Math.exp(-dt * (st === 'air' || st === 'set' ? 30 : 18));
     for (const j of JOINTS) { ps.j[j][0] = lerp(ps.j[j][0], tgt[j][0], a); ps.j[j][1] = lerp(ps.j[j][1], tgt[j][1], a); }
     const J = ps.j, k = R.h / 1.9;
-    const fx = SX(x), fy = SY(y), m = s * k;
+    // 토스: 몸을 펴는 순간 살짝 뛰어오름(그림만)
+    const se = st === 'set' ? (now - setAt[idx]) / 1000 : -1, hop = se > 0.1 ? Math.sin(Math.PI * clamp((se - 0.1) / 0.32, 0, 1)) * 0.2 : 0;
+    const fx = SX(x), fy = SY(y + hop), m = s * k;
     LW = Math.max(0.7, m * 0.0085);
     let look = lookOf(v, team, role);
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
@@ -540,7 +551,8 @@
       const shX = fx + J.sh[0] * f * mm, shY = fy - J.sh[1] * mm, reach = 0.54 * mm;
       const dB = Math.hypot(bxS - shX, byS - shY), servingMe = v.st === 'serve' && v.srv === idx;
       let want = 0, tx = 0, ty = 0;
-      if (servingMe && v.sst === 0) { want = 1; tx = bxS; ty = byS + br * 0.85; } // 공을 손바닥 위에
+      if ((st === 'set' || (st === 'air' && idx % 3 === 2 && !spk && !blk)) && dB < reach + br * 1.5 && v.b[4] < 6) { want = 1; tx = bxS; ty = byS + br * 0.9; } // 토스: 두 손 위로 공이 닿게
+      else if (servingMe && v.sst === 0) { want = 1; tx = bxS; ty = byS + br * 0.85; } // 공을 손바닥 위에
       else if (servingMe && v.sst === 1 && !(spk || pp[7]) && v.b[4] > 0 && dB < reach + br) { want = 1; tx = bxS; ty = byS + br * 0.85; } // 토스: 공 따라 손을 들어 올림
       else if ((spk || pp[7] || (servingMe && v.sst >= 1)) && dB < reach * 1.25 + br) { // 때릴 때: 손이 공 뒤쪽에 닿게
         const ux = (shX - bxS) / (dB || 1), uy = (shY - byS) / (dB || 1); want = 1; tx = bxS + ux * br * 0.8; ty = byS + uy * br * 0.8;
@@ -550,16 +562,27 @@
       ks.w += ((want ? 1 : 0) - ks.w) * (1 - Math.exp(-dt * (want ? 40 : 9)));
       if (ks.w > 0.02) ik = { x: (ks.tx - fx) / (f * mm), y: (fy - ks.ty) / mm, w: ks.w };
     }
+    const skId = (() => { const lu = v.lu, ch = lu && V.CHARS[lu[team][role]]; return ch && ch.active ? ch.active.id : null; })();
+    if (skId && pp[15] > 0) skillAura(skId, fx, fy, m, now, idx, true);
     drawFigure(J, fx, fy, m, f, look, idx, now, ik);
+    if (skId && pp[15] > 0) skillAura(skId, fx, fy, m, now, idx, false);
+    if (skId && skillFx[idx] && now - skillFx[idx] < 1600) skillBurst(skId, fx, fy, m, Math.max(0, now - skillFx[idx]) / 1600, v.lu[team][role]);
     if (pp[16] & 2) { // 맹호 발톱 자국: 몸통에 크게 세 줄
       const mm = m * (look.hs || 1), sx = fx + J.sh[0] * f * mm, sy = fy - J.sh[1] * mm, hx = fx + J.hip[0] * f * mm, hy = fy - J.hip[1] * mm;
       const cx = (sx + hx) / 2, cy = (sy + hy) / 2, L = Math.hypot(sx - hx, sy - hy) * 0.62, ang = Math.atan2(hy - sy, hx - sx) + f * 0.55, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
-      ctx.save(); ctx.lineCap = 'round';
+      ctx.save();
+      // 날카로운 할퀸 자국: 양 끝이 뾰족하고 가운데가 넓은 초승달 모양 세 줄(둥근 막대 X)
+      const slash = (ox, oy, l, w, col) => {
+        const ax = ox - ux * l, ay = oy - uy * l, bx2 = ox + ux * l, by2 = oy + uy * l, bend = mm * 0.035;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(ox + nx * (w + bend), oy + ny * (w + bend), bx2, by2);
+        ctx.quadraticCurveTo(ox - nx * (w - bend) + nx * bend * 0.4, oy - ny * (w - bend) + ny * bend * 0.4, ax, ay); ctx.closePath(); ctx.fill();
+      };
       for (let i = -1; i <= 1; i++) {
-        const ox = cx + nx * i * mm * 0.085, oy = cy + ny * i * mm * 0.085, l = L * (i === 0 ? 1 : 0.86);
-        const ax = ox - ux * l, ay = oy - uy * l, bx2 = ox + ux * l, by2 = oy + uy * l;
-        const cut = (w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(ox + nx * mm * 0.03, oy + ny * mm * 0.03, bx2, by2); ctx.stroke(); };
-        cut(mm * 0.05, 'rgba(20,0,0,.85)'); cut(mm * 0.032, '#c3121c'); cut(mm * 0.012, 'rgba(255,140,120,.9)');
+        const ox = cx + nx * i * mm * 0.075 + ux * i * mm * 0.03, oy = cy + ny * i * mm * 0.075 + uy * i * mm * 0.03, l = L * (i === 0 ? 1 : 0.82);
+        slash(ox, oy, l * 1.04, mm * 0.03, 'rgba(25,0,0,.9)');
+        slash(ox, oy, l, mm * 0.021, '#d0141e');
+        slash(ox + nx * mm * 0.006, oy + ny * mm * 0.006, l * 0.75, mm * 0.007, 'rgba(255,170,150,.9)');
       }
       ctx.restore();
     }
@@ -1340,7 +1363,7 @@
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); }
       else if (type === 'start') { SFX.whistle(true); }
-      else if (type === 'skill') { skillFx[e[4]] = performance.now(); talk(e[4], q); SFX.skill && SFX.skill(); }
+      else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
       else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
       else if (type === 'cure') { burst(x, y + 1.2, '#7dffb0', 14, 2); }
@@ -1468,7 +1491,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1671,6 +1694,54 @@
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   // 액티브 스킬(원작처럼 왼쪽에, 우리 팀만). 패시브는 표시하지 않음
   const skillFx = {};
+  // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
+  const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'] };
+  function skillAura(id, fx, fy, m, now, idx, back) {
+    const [c1, c2] = SKFX[id] || ['#fff', '#888'], t = now / 1000 + idx;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (back) { // 몸 뒤 빛기둥 + 발밑 고리
+      const g = ctx.createLinearGradient(0, fy, 0, fy - m * 2.4); g.addColorStop(0, c2 + 'aa'); g.addColorStop(1, c2 + '00');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(fx, fy - m * 1.1, m * (0.42 + 0.04 * Math.sin(t * 6)), m * 1.3, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = c1; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(2, m * 0.03);
+      ctx.beginPath(); ctx.ellipse(fx, fy, m * 0.5, m * 0.13, 0, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.ellipse(fx, fy, m * (0.5 + 0.25 * ((t * 1.5) % 1)), m * (0.13 + 0.06 * ((t * 1.5) % 1)), 0, 0, TAU); ctx.stroke();
+    } else if (id === 'absdef') { // 방패: 몸 앞 육각형 막
+      ctx.strokeStyle = c1; ctx.lineWidth = Math.max(1.5, m * 0.02); ctx.globalAlpha = 0.6 + 0.25 * Math.sin(t * 5);
+      ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU + Math.PI / 6; const px = fx + Math.cos(a) * m * 0.55, py = fy - m * 1.05 + Math.sin(a) * m * 0.75; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
+      ctx.globalAlpha = 0.12; ctx.fillStyle = c1; ctx.fill();
+    } else if (id === 'fury') { // 불꽃: 몸 주위로 올라가는 불티
+      for (let i = 0; i < 9; i++) { const ph = (t * 1.4 + i / 9) % 1, ox = Math.sin(i * 2.3 + t * 3) * m * 0.32, r = m * 0.07 * (1 - ph);
+        ctx.fillStyle = i % 2 ? c1 : '#ffd24a'; ctx.globalAlpha = 0.9 * (1 - ph); ctx.beginPath(); ctx.ellipse(fx + ox, fy - m * (0.2 + ph * 1.9), r * 0.7, r * 1.4, 0, 0, TAU); ctx.fill(); }
+    } else if (id === 'second') { // 집중: 반짝이는 별빛
+      for (let i = 0; i < 6; i++) { const a = t * 1.6 + i / 6 * TAU, px = fx + Math.cos(a) * m * 0.45, py = fy - m * 1.0 + Math.sin(a * 1.3) * m * 0.7, r = m * 0.05 * (0.6 + 0.4 * Math.sin(t * 8 + i));
+        ctx.fillStyle = c1; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.moveTo(px, py - r * 2); ctx.lineTo(px + r * 0.5, py); ctx.lineTo(px, py + r * 2); ctx.lineTo(px - r * 0.5, py); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(px - r * 2, py); ctx.lineTo(px, py + r * 0.5); ctx.lineTo(px + r * 2, py); ctx.lineTo(px, py - r * 0.5); ctx.closePath(); ctx.fill(); }
+    } else if (id === 'typhoon') { // 태풍: 몸을 휘감는 바람 고리
+      ctx.strokeStyle = c1; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.5, m * 0.025);
+      for (let i = 0; i < 4; i++) { const y0 = fy - m * (0.25 + i * 0.5), a0 = t * 7 + i * 1.7; ctx.globalAlpha = 0.75;
+        ctx.beginPath(); ctx.ellipse(fx, y0, m * (0.55 - i * 0.06), m * 0.12, -0.12, a0, a0 + 3.6); ctx.stroke(); }
+    }
+    ctx.restore();
+  }
+  // 발동 순간: 큰 빛 고리 + 기둥 + 스킬 이름
+  function skillBurst(id, fx, fy, m, u, cid) {
+    const [c1, c2] = SKFX[id] || ['#fff', '#888'], e = 1 - Math.pow(1 - Math.min(1, u * 2.2), 3), a = u < 0.7 ? 1 : (1 - u) / 0.3;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = c1; ctx.globalAlpha = a * (1 - u); ctx.lineWidth = Math.max(3, m * 0.06 * (1 - u));
+    ctx.beginPath(); ctx.ellipse(fx, fy - m * 0.9, m * 1.6 * e, m * 1.6 * e, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(fx, fy, m * 1.4 * e, m * 0.36 * e, 0, 0, TAU); ctx.stroke();
+    const g = ctx.createLinearGradient(fx - m * 0.4, 0, fx + m * 0.4, 0); g.addColorStop(0, c2 + '00'); g.addColorStop(0.5, c1); g.addColorStop(1, c2 + '00');
+    ctx.globalAlpha = a * 0.8 * (1 - u * 0.6); ctx.fillStyle = g; ctx.fillRect(fx - m * 0.4, fy - m * 3.2 * e, m * 0.8, m * 3.2 * e);
+    for (let i = 0; i < 12; i++) { const ang = i / 12 * TAU, d = m * (0.4 + 1.3 * e); ctx.fillStyle = i % 2 ? c1 : '#ffffff'; ctx.globalAlpha = a * (1 - u);
+      ctx.beginPath(); ctx.arc(fx + Math.cos(ang) * d, fy - m * 0.9 + Math.sin(ang) * d * 0.8, Math.max(1.5, m * 0.04), 0, TAU); ctx.fill(); }
+    ctx.restore();
+    const ch = V.CHARS[cid], nm = ch && ch.active ? ch.active.name : '';
+    if (nm) { // 머리 위 스킬 이름
+      const fs = Math.max(14, m * 0.26), yy = fy - m * 2.35 - e * m * 0.25;
+      ctx.save(); ctx.globalAlpha = a; ctx.font = `900 italic ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = fs * 0.22; ctx.strokeStyle = c2; ctx.strokeText(nm, fx, yy); ctx.fillStyle = '#ffffff'; ctx.fillText(nm, fx, yy); ctx.restore();
+    }
+  }
   // 스킬 카드 위에 겹치는 투명 버튼(터치로 발동). 캔버스 좌표 = #app 좌표라 회전 화면에서도 맞음
   const skBtns = [0, 1, 2].map((r) => {
     const el = document.createElement('button'); el.className = 'ui skbtn';
