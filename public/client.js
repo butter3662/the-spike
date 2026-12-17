@@ -675,7 +675,7 @@
     const skin = SKIN[ch ? ch.look.skin : 0];
     const jersey = ch && ch.look.jersey ? ch.look.jersey : role === 2 ? T.setter : T.main;
     return { band: ch && ch.look.band, wrist: ch && ch.look.wrist, jersey, sleeveless: !!(ch && ch.look.sleeveless), shorts: ch && (ch.look.pants || ch.look.shortsCol) || T.shorts, pants: ch && ch.look.pants, skin, sock: '#f7f7fa', sockB: '#d9dae2',
-      shoe: ch && ch.look.shoeCol || (team ? '#2b2b33' : '#f4f4f8'), shoeAcc: (ch && ch.look.shoeAccCol) || (ch && ch.look.shoeCol ? '#3a3a42' : null) || (team ? '#e0405a' : '#e85aa8'), trim: ch && ch.look.trimCol || (role === 2 ? '#ffffff' : T.trim), pad: ch && ch.look.padCol || '#1c1c22',
+      shoe: ch && ch.look.shoeCol || (team ? '#2b2b33' : '#f4f4f8'), shoeAcc: (ch && ch.look.shoeAccCol) || (ch && ch.look.shoeCol ? '#3a3a42' : null) || (team ? '#e0405a' : '#2f6fd0'), trim: ch && ch.look.trimCol || (role === 2 ? '#ffffff' : T.trim), pad: ch && ch.look.padCol || '#1c1c22',
       fem: FEMALE.has(cidOverride != null ? cidOverride : charId(v, team, role)), bw: ch && ch.look.bw || 1, armSleeve: ch && ch.look.sleeve, sleeveCol: ch && ch.look.sleeveCol, longSleeve: ch && ch.look.longSleeve, hood: ch && ch.look.hood, goggles: ch && ch.look.goggles, ribbon: ch && ch.look.ribbon, hairTip: ch && ch.look.hairTip, curls: ch && ch.look.curls, hs: ch ? clamp(ch.cm / 185, 0.9, 1.1) : 1,
       eye: ch && ch.look.eye || ['#3a2a22', '#2a3a6a', '#2e5a3a', '#5a2a4a'][(cidOverride != null ? cidOverride : role + team * 3) % 4], hair: ch ? ch.look.hair : HAIR[team * 3 + role] };
   }
@@ -817,6 +817,7 @@
   }
 
   // 머리: 작은 얼굴 + 머리카락 덩어리(앞머리·뒷머리), 얼굴 표정은 그리지 않음(원작도 이 크기에선 거의 안 보임)
+  const SHORT_HAIR = new Set(['swept', 'short', 'spiky', 'messy', 'curly', 'side']); // 남자 선수 짧은 머리 모양
   function drawHead(hd, m, f, skin, [style, hairCol], idx, now, band, eyeCol, LK) {
     LK = LK || {};
     const r = m * 0.112, cxh = hd[0], cyh = hd[1] - m * 0.012; // 애니풍: 머리 조금 크게
@@ -924,12 +925,14 @@
       // 애니풍 머리: 정수리가 볼록한 덩어리 + 끝이 뾰족한 앞머리 갈래(길이 제각각) + 얼굴 옆으로 내려오는 옆머리(머리 덩어리에 붙음)
       const X = (u) => cxh + f * r * u, Y = (v) => cyh + r * v;
       // 머리 덩어리: 뒤통수·옆(귀 부분)까지 덮고 얼굴은 앞쪽만 보이게 — 대머리 모자처럼 보이던 문제
-      ctx.moveTo(X(-0.98), Y(0.62));
+      // 짧은 머리(남자 선수 대부분): 뒷머리는 목덜미 위, 옆머리는 귀 위에서 끝(턱까지 내려오면 단발처럼 보임)
+      const shortCut = SHORT_HAIR.has(style) && !LK.fem, nape = shortCut ? 0.18 : 0.62, ear = shortCut ? -0.05 : 0.42;
+      ctx.moveTo(X(-0.98), Y(nape));
       ctx.bezierCurveTo(X(-1.3), Y(-0.5), X(-0.75), Y(-1.42), X(0.12), Y(-1.3));
       ctx.bezierCurveTo(X(0.85), Y(-1.22), X(1.15), Y(-0.7), X(1.04), Y(-0.15));
       ctx.quadraticCurveTo(X(0.6), Y(-0.55), X(0.05), Y(-0.42));
-      ctx.quadraticCurveTo(X(-0.12), Y(0.0), X(-0.02), Y(0.42));   // 귀 앞 옆선
-      ctx.quadraticCurveTo(X(-0.4), Y(0.62), X(-0.98), Y(0.62)); ctx.closePath();
+      ctx.quadraticCurveTo(X(-0.12), Y(-0.15), X(-0.02), Y(ear));   // 귀 앞 옆선
+      ctx.quadraticCurveTo(X(-0.4), Y(nape + (shortCut ? 0.05 : 0)), X(-0.98), Y(nape)); ctx.closePath();
       const lock = (x0, x1, tipX, tipY, bend) => { // 앞머리 한 갈래: 위쪽 두 점에서 끝(뾰족)까지 살짝 휘게
         ctx.moveTo(X(x0), Y(-0.55)); ctx.quadraticCurveTo(X((x0 + tipX) / 2 + bend), Y((tipY - 0.55) / 2), X(tipX), Y(tipY));
         ctx.quadraticCurveTo(X((x1 + tipX) / 2 + bend * 0.6), Y((tipY - 0.6) / 2), X(x1), Y(-0.6)); ctx.closePath();
@@ -947,7 +950,7 @@
         for (let i = 0; i < fr.length; i++) { const [px, py] = fr[i], prev = i ? fr[i - 1] : [1.04, -0.2]; ctx.quadraticCurveTo(X((px + prev[0]) / 2 + (i % 2 ? 0.02 : -0.02)), Y((py + prev[1]) / 2 + (i % 2 ? 0.06 : -0.04)), X(px), Y(py)); }
         ctx.quadraticCurveTo(X(-0.4), Y(-0.6), X(-0.3), Y(-1.0)); ctx.quadraticCurveTo(X(0.5), Y(-1.15), X(1.05), Y(-0.6)); ctx.closePath();
       }
-      if (style !== 'buzz' && style !== 'swept') { // 옆머리: 귀 앞으로 내려와 볼을 살짝 덮음(머리 덩어리에 붙어 있음)
+      if (style !== 'buzz' && style !== 'swept' && !(SHORT_HAIR.has(style) && !LK.fem)) { // 옆머리: 귀 앞으로 내려와 볼을 살짝 덮음(머리 덩어리에 붙어 있음)
         ctx.moveTo(X(-0.22), Y(-0.6)); ctx.quadraticCurveTo(X(-0.32), Y(0.15), X(-0.12), Y(0.72));
         ctx.quadraticCurveTo(X(-0.3), Y(0.4), X(-0.55), Y(0.15)); ctx.quadraticCurveTo(X(-0.6), Y(-0.35), X(-0.22), Y(-0.6)); ctx.closePath();
       }
@@ -1510,7 +1513,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
