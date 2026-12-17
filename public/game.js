@@ -84,7 +84,7 @@
       quote: '"내가 먼저 받으면, 공이 춤을 춰."', story: '일본 고교 최강 세터 출신. 첫 공을 직접 받은 뒤 팀원이 올린 토스에는 이상한 회전이 걸린다는 소문이 있다.',
       desc: '회오리 · 정확한 리시브', mul: { speed: 1.06, jump: 1.05, reach: 1.02, power: 1.05 }, def: 112,
       traits: [
-        { id: 'chem', name: '화학 반응', desc: '아연이 첫 터치(리시브)를 하면, 그 뒤에 올라온 토스로 때린 스파이크가 더 빨라지고, 그 공을 받은 상대 팀 체력이 크게 줄어든다.' },
+        { id: 'chem', name: '화학반응', desc: '터치 카운트 1번째를 아연이 하면(블로킹에 맞은 공 포함), 그 뒤에 올라온 토스로 때린 스파이크가 더 빨라지고, 그 공을 받은 상대 팀 체력이 크게 줄어든다.' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#232a4a'], skin: 2 } },
     { id: 10, name: '비올라', role: 2, grade: 'S-', cm: 172, pers: '여유', num: 4, bday: '12월 23일', motto: 'Just hit it.',
       quote: '"어디 있든 거기로 올려 줄게."', story: '미국 출신 세터. 공격수가 어디에 서 있든 정확히 그 자리로 공을 띄우는 감각을 가졌다. 토스가 좋으면 팀 전체가 기운이 난다.',
@@ -1072,7 +1072,7 @@
   // ---------- 공 접촉 ----------
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
-    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; }
+    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; }
     const pi = g.players.indexOf(p);
     if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
@@ -1088,6 +1088,7 @@
     for (const q of g.players) if (q.side === p.side && q.sk && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - 0.4); // 액티브 스킬 충전: 시간 + 우리 팀이 공을 만질 때마다 0.4초
     p.hitCd = 0.25;
     if (g.touches[k] > 3) { point(g, -p.side, '포 히트'); return false; }
+    if (g.touches[k] === 1) { g.firstR[k] = p.role; b.chemArm = !!p.R0.T.chem; if (b.chemArm) ev(g, 'chemOn', p.x, p.y); } // 우리 팀 첫 터치(블로킹 뒤 포함): 아연이면 화학반응 준비
     return true;
   }
   const grade = (q) => (q >= 0.85 ? 'PERFECT' : q >= 0.55 ? 'GOOD' : 'BAD');
@@ -1191,7 +1192,6 @@
     const b = g.ball, k = ti(p.side);
     b.whirl = false;
     // 화학 반응: 아연이 첫 터치를 했으면 이번 토스로 때리는 스파이크가 강해짐
-    { const fr0 = g.firstR[k] >= 0 ? P(g, p.side, g.firstR[k]) : null; b.chemArm = !!(fr0 && fr0.R0.T.chem); }
     // 기습(한설화 발동 중): 토스하지 않고 바로 상대 코트로 때림 — 킬블록되지 않음
     if (p.sk === 'ambush' && p.skT > 0 && !under && g.touches[k] === 2) {
       const v = p.R.maxKmh * 0.85 / 3.6 / C.SPEED, tx = -p.side * rnd(3.5, 7.5);
@@ -1374,7 +1374,7 @@
         const pierced = ap0 && !absOn && (b.zone === 'red' || (b.zone === 'purple' ? !(p.R.sv[0] > ap0.R.sv[0]) : !(p.R.power >= ap0.R.power))); // 프론트 차징·사냥 구역: 관통(절대 방어는 막음)
         if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side && !pierced) {
           const part = segT < 0.35 ? 'tip' : 'palm';
-          g.touches = [0, 0]; g.tmask = [0, 0]; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.float = false; b.lastT = -1; b.quickAtk = false;
+          g.touches = [0, 0]; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.float = false; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
           b.fromBlock = true; b.feint = false;
           p.hitCd = 0.35;

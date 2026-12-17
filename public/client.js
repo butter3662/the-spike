@@ -1413,6 +1413,7 @@
       else if (type === 'lock') { burst(x, y + 1.5, '#a58bff', 14, 2.5); }
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
       else if (type === 'chem') { burst(x, y, '#b45cff', 16, 3); }
+      else if (type === 'chemOn') { burst(x, y + 1.0, '#c98aff', 10, 2); }
       else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
       else if (type === 'parry') { burst(x, y + 1.0, '#ffffff', 12, 2.5); }
       else if (type === 'lock') { burst(x, y + 1.2, '#9a7cff', 10, 2); }
@@ -1538,7 +1539,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
