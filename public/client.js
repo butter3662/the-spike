@@ -1556,7 +1556,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2145,7 +2145,6 @@
         ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastKmh % 1) * 100)).padStart(2, '0') + ' km/h', cx - 46, 72 + hudTop);
         ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 70 + hudTop);
         ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 72 + hudTop);
-        if (lastRpm) { ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(`${lastRpm} rpm · 위력 ${lastPow.toFixed(2)}`, cx, 92 + hudTop); } // 회전수·위력
       }
     }
     // 시작 카운트다운
