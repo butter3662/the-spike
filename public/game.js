@@ -700,6 +700,7 @@
   }
 
   // ---------- 선수 ----------
+  const AIR_MOVE = 0.35, AIR_ACC = 14; // 공중 이동: 최고 속도(달리기 대비), 가속(m/s²)
   function accelTo(p, target, acc, dt) {
     const dv = target - p.vx, m = acc * dt;
     p.vx += Math.abs(dv) < m ? dv : sgn(dv) * m;
@@ -847,6 +848,8 @@
         if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
         break;
       case 'air':
+        // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
+        if (g.human[k] === p.role && dir && !p.hover && g.state !== 'serve') { const vm = R.speed * AIR_MOVE; if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * dt); } // 누를 때만(도움닫기 관성은 유지)
         if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
         if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (p.fwd && g.human[k] === p.role && dir !== front(p)) p.fwd = false; // 방향 입력이 끊기면 프론트 차징 풀림
