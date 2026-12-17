@@ -669,7 +669,7 @@
     return '#' + h(lerp(r, 40 + 150 * L, k2)) + h(lerp(g2, 6 + 30 * L, k2)) + h(lerp(b, 10 + 30 * L, k2));
   }
   function tintLook(o) { if (Array.isArray(o)) return o.map(tintLook); if (o && typeof o === 'object') { const r = {}; for (const k2 in o) r[k2] = tintLook(o[k2]); return r; } return tintCol(o); }
-  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26]); // 여자 선수(몸통 윤곽을 조금 다르게)
+  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38]); // 여자 선수(몸통 윤곽을 조금 다르게)
   function lookOf(v, team, role, cidOverride) {
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
     const skin = SKIN[ch ? ch.look.skin : 0];
@@ -1036,6 +1036,19 @@
   let ballRot = 0, lastBallX = null;
   const trail = [];
   let ballKind = 'hit'; // 'set'이면 흰 점 궤적
+  // 저격(NN) 표식: 세터가 NN인 팀 코트에 빨간 조준점
+  function drawSnipe(v) {
+    if (!v.lu) return;
+    for (const team of [0, 1]) {
+      const ch = V.CHARS[v.lu[team][2]]; if (!ch || !ch.traits.some((t) => t.id === 'snipe')) continue;
+      const side = team ? 1 : -1, x = SX(side * 2.6), y = SY(0), r = s * 0.42, now = performance.now();
+      ctx.save(); ctx.strokeStyle = 'rgba(255,40,40,.85)'; ctx.lineWidth = Math.max(1.5, s * 0.04);
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.28, 0, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, r * 0.45 * (1 + 0.1 * Math.sin(now / 200)), r * 0.13, 0, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - r * 1.2, y); ctx.lineTo(x + r * 1.2, y); ctx.moveTo(x, y - r * 0.35); ctx.lineTo(x, y + r * 0.35); ctx.stroke();
+      ctx.restore();
+    }
+  }
   function drawBall(bx, by, spiked, dt) {
     if (lastBallX != null) ballRot += (bx - lastBallX) * mir() / (C.BR * 1.0);
     lastBallX = bx;
@@ -1396,6 +1409,10 @@
       else if (type === 'cure') { burst(x, y + 1.2, '#7dffb0', 14, 2); }
       else if (type === 'lock') { burst(x, y + 1.5, '#a58bff', 14, 2.5); }
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
+      else if (type === 'chem') { burst(x, y, '#b45cff', 16, 3); }
+      else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
+      else if (type === 'parry') { burst(x, y + 1.0, '#ffffff', 12, 2.5); }
+      else if (type === 'lock') { burst(x, y + 1.2, '#9a7cff', 10, 2); }
       else if (type === 'thunder') {
         bolts.push({ x, y, t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) });
         burst(x, y + 0.3, '#ffe75a', 30, 6); shake = Math.max(shake, 0.7); SFX.thunder();
@@ -1518,7 +1535,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2052,6 +2069,7 @@
       const rg3 = ctx.createRadialGradient(bx3, by3, 0, bx3, by3, s * 1.2); rg3.addColorStop(0, `rgba(255,230,150,${a3})`); rg3.addColorStop(1, 'rgba(255,120,20,0)');
       ctx.fillStyle = rg3; ctx.fillRect(bx3 - s * 1.2, by3 - s * 1.2, s * 2.4, s * 2.4); ctx.restore();
     }
+    drawSnipe(v);
     drawAim(v);
     drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawNetPole();
