@@ -26,18 +26,17 @@
     const ins = probe ? getComputedStyle(probe) : null;
     const iT = ins ? parseFloat(ins.paddingTop) || 0 : 0, iB = ins ? parseFloat(ins.paddingBottom) || 0 : 0;
     const iL = ins ? parseFloat(ins.paddingLeft) || 0 : 0, iR = ins ? parseFloat(ins.paddingRight) || 0 : 0;
-    let offL = 0;
-    if (rotated) { offL = 0; W = vh0; H = vw0; } // 세로 폰을 돌려 볼 때 화면 전체 사용(다이나믹 아일랜드 자리까지)
+    // 노치·다이나믹 아일랜드·홈 바·상태바 자리(투명하게 비치는 곳)에는 게임을 두지 않음: 그 안쪽 사각형에만 그림
+    if (rotated) { W = vh0 - iT - iB; H = vw0 - iL - iR; } // 세로 폰을 돌려 볼 때: 위(아일랜드)·아래(홈 바) 빼고
     else {
-      // 가로: 실제 화면 크기를 CSS로 꽉 채운 뒤 그 크기를 그대로 씀(아래 검은 띠 방지)
       const app0 = document.getElementById('app');
-      if (app0) { app0.style.cssText = `left:${iL}px;right:${iR}px;top:0;bottom:0;width:auto;height:auto;transform:none`; }
-      W = app0 ? app0.clientWidth || (vw0 - iL - iR) : vw0 - iL - iR; H = app0 ? app0.clientHeight || vh0 : vh0; offL = iL;
+      if (app0) { app0.style.cssText = `left:${iL}px;right:${iR}px;top:${iT}px;bottom:${iB}px;width:auto;height:auto;transform:translateZ(0)`; }
+      W = app0 ? app0.clientWidth || (vw0 - iL - iR) : vw0 - iL - iR; H = app0 ? app0.clientHeight || (vh0 - iT - iB) : vh0 - iT - iB;
     }
-    hudTop = rotated ? 0 : iT; // 가로일 때 상태바(시간·배터리) 줄 아래로 점수판을 내림
+    hudTop = 0; // 게임 화면이 이미 안전 영역 안이라 따로 내릴 필요 없음
     const app = document.getElementById('app');
     if (app) {
-      if (rotated) app.style.cssText = `left:0;top:0;right:auto;bottom:auto;width:${W}px;height:${H}px;transform:rotate(90deg) translate(${offL}px, -100%)`;
+      if (rotated) app.style.cssText = `left:${iL}px;top:${iT}px;right:auto;bottom:auto;width:${W}px;height:${H}px;transform:rotate(90deg) translate(0, -100%)`;
       app.classList.toggle('rot', rotated);
       app.classList.toggle('short', H < 560);
       const st = document.documentElement.style;
@@ -1557,7 +1556,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

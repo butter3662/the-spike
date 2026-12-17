@@ -13,14 +13,14 @@
 <title>배구 온라인</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0f08; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
   canvas { position: fixed; left: 0; top: 0; display: block; }
   .btn, #stick, canvas { touch-action: none; }
   button, input { touch-action: manipulation; }
   .ui { position: fixed; z-index: 2; }
-  #stick { left: calc(var(--v) * 4); bottom: max(calc(var(--u) * 5), env(safe-area-inset-bottom)); width: calc(var(--u) * 30); height: calc(var(--u) * 16); min-width: 170px; min-height: 90px; border-radius: 999px; background: rgba(60,30,10,.45); border: 2px solid rgba(255,255,255,.35); }
+  #stick { left: calc(var(--v) * 4); bottom: max(calc(var(--u) * 5), 0px); width: calc(var(--u) * 30); height: calc(var(--u) * 16); min-width: 170px; min-height: 90px; border-radius: 999px; background: rgba(60,30,10,.45); border: 2px solid rgba(255,255,255,.35); }
   #knob { position: absolute; top: 50%; left: 50%; width: calc(var(--u) * 13); height: calc(var(--u) * 13); min-width: 72px; min-height: 72px; margin: 0; transform: translate(-50%,-50%); border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(255,255,255,.08); pointer-events: none; }
-  #btns { right: calc(var(--v) * 3); bottom: max(calc(var(--u) * 4), env(safe-area-inset-bottom)); display: flex; gap: calc(var(--u) * 2); }
+  #btns { right: calc(var(--v) * 3); bottom: max(calc(var(--u) * 4), 0px); display: flex; gap: calc(var(--u) * 2); }
   .btn { width: calc(var(--u) * 19); height: calc(var(--u) * 19); min-width: 84px; min-height: 84px; border-radius: 50%; background: rgba(70,35,12,.55); border: 2px solid rgba(255,255,255,.4); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: max(16px, calc(var(--u) * 3.2)); font-weight: 800; color: #fff; text-shadow: 0 1px 2px #000; }
     .btn.on { background: rgba(255,210,60,.45); border-color: #ffe27a; }
   .btn.alt { border-color: #ff7ad1; box-shadow: 0 0 12px #ff4fb8; }
@@ -42,7 +42,7 @@
   #rotate { display: none; text-align: center; font-size: 18px; }
 
   .help summary { font-size: 13px; opacity: .75; margin-top: 8px; cursor: pointer; }
-  #menu, #over { padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+  #menu, #over { padding: 8px 12px max(8px, 0px); }
   /* 휴대폰 가로: 높이가 낮으면 두 단으로 */
   /* 높이가 낮은 화면(휴대폰 가로): 두 단 */
   /* 높이가 낮은 화면(휴대폰 가로): 두 단 */
@@ -56,7 +56,7 @@
   #app.short .help summary { margin-top: 4px; }
   #app.short #status { min-height: 14px; font-size: 12px; }
   @media (pointer: coarse) { #hint { display: none; } }
-  #quit { left: max(10px, env(safe-area-inset-left)); top: max(8px, env(safe-area-inset-top)); padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(40,20,8,.65); color: #fff; font-size: 13px; font-weight: 700; display: none; }
+  #quit { left: max(10px, 0px); top: max(8px, 0px); padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4); background: rgba(40,20,8,.65); color: #fff; font-size: 13px; font-weight: 700; display: none; }
   #app { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; overflow: hidden; }
   /* 아이폰 홈 화면 앱(상태바 투명)에서 페이지 높이가 상태바만큼 짧게 잡혀 아래쪽(돌린 화면에선 오른쪽)이 잘리던 문제: 그만큼 늘림 */
   html, body { min-height: calc(100% + env(safe-area-inset-top)); }
@@ -77,7 +77,7 @@
   #stick::before { left: 12px; transform: translateY(-50%) rotate(45deg); }
   #stick::after { right: 12px; transform: translateY(-50%) rotate(-135deg); }
   #knob { background: transparent; border: 1.5px solid rgba(230,238,250,.85); width: calc(var(--u) * 9); height: calc(var(--u) * 9); min-width: 54px; min-height: 54px; }
-  #quit { right: 12px; left: auto; top: max(8px, env(safe-area-inset-top)); width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(16,16,22,.82); border: 1.5px solid rgba(255,255,255,.25); font-size: 0; }
+  #quit { right: 12px; left: auto; top: max(8px, 0px); width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(16,16,22,.82); border: 1.5px solid rgba(255,255,255,.25); font-size: 0; }
   #quit::before, #quit::after { content: ''; position: absolute; top: 11px; width: 4px; height: 14px; background: #f0f4ff; border-radius: 1px; }
   #quit::before { left: 13px; } #quit::after { right: 13px; }
   #quit .qt { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); width: auto; white-space: nowrap; padding: 1px 8px; border-radius: 4px; background: rgba(16,16,22,.82); text-align: center; font-size: 10px; color: #fff; }
@@ -629,7 +629,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.1.6</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.1.7</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
