@@ -126,7 +126,7 @@ function sendLog(room, why) {
 function makeGame(room) {
   sendLog(room, 'newgame');
   room.game = V.createGame({
-    teamNames: [room.names[0], room.clients[1] ? room.names[1] : 'CPU'],
+    teamNames: [room.clients[0] ? room.names[0] : '대기 중', room.clients[1] ? room.names[1] : '대기 중'],
     human: [room.clients[0] ? room.roles[0] : -1, room.clients[1] ? room.roles[1] : -1],
     lineup: [room.lineups[0], room.clients[1] ? room.lineups[1] : V.DEFAULT_LINEUP[1]],
     bt: [room.bts[0], room.clients[1] ? room.bts[1] : [0, 0, 0]],
@@ -194,10 +194,9 @@ function onClose(ws) {
     if (!room) return;
     room.clients[ws.slot] = null;
     if (!room.clients[0] && !room.clients[1]) { sendLog(room, 'closed'); rooms.delete(room.code); console.log(`[${room.code}] 방 삭제`); return; }
-    room.names[ws.slot] = 'CPU';
-    room.game.teamNames[ws.slot] = 'CPU';
-    room.game.human[ws.slot] = -1;
-    broadcast(room, { t: 'info', msg: '상대가 나갔습니다 — CPU가 대신합니다' });
+    room.names[ws.slot] = '';
+    makeGame(room); // 남은 사람은 새 친구를 기다림(CPU가 대신하지 않음)
+    broadcast(room, { t: 'info', msg: '상대가 나갔습니다 — 다른 친구를 기다리는 중' });
 }
 
 function takeInput(s, tick) {
@@ -218,14 +217,15 @@ setInterval(() => {
     acc -= DT;
     for (const room of rooms.values()) {
       const g = room.game;
+      const waiting = !(room.clients[0] && room.clients[1]); // 두 명이 다 들어올 때까지 경기 멈춤(CPU와 미리 하지 않음)
       const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k], room.tick) : null);
-      V.step(g, inputs, DT);
+      if (!waiting) V.step(g, inputs, DT);
       if (g.state === 'over' && !g.overLogged) { g.overLogged = true; sendLog(room, 'over'); }
       room.evs = (room.evs || []).concat(g.events);
       ++room.tick;
       const anyDc = room.clients.some((c) => c && c.dc && c.dc.readyState === 'open');
       if (anyDc || room.tick % 2 === 0) { // 직접 연결은 60Hz, 웹소켓은 30Hz
-        const snap = V.snapshot(g);
+        const snap = V.snapshot(g); if (waiting) snap.wait = 1;
         // 이벤트는 직접 연결에서 패킷이 빠질 수 있어 최근 6번 것을 겹쳐 보냄(클라이언트가 중복 제거)
         room.evHist = (room.evHist || []).concat([[room.tick, room.evs]]).slice(-6); room.evs = [];
         snap.t = 'snap'; snap.tk = room.tick; snap.evs = room.evHist.filter((e) => e[1].length);

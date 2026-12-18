@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1665,13 +1665,13 @@
         mySide = m.side; mode = 'online';
         $('menu').style.display = 'none'; $('over').style.display = 'none';
         roomCode = String(m.code || ''); waitFriend = m.side === -1; turnIce = Array.isArray(m.ice) ? m.ice : null;
-        info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오기 전까지 CPU와 경기` : `방 ${m.code} 참가`; infoAt = performance.now();
+        info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오면 경기가 시작됩니다` : `방 ${m.code} 참가`; infoAt = performance.now();
         startRtc();
       } else if (m.t === 'snap') {
         const nowT = performance.now();
         if (snapBuf.length && m.tk < snapBuf[snapBuf.length - 1].tk - 120) { snapBuf.length = 0; offs = []; evQ = []; lastEvTk = -1; } // 새 경기
         if (snapBuf.length && m.tk <= snapBuf[snapBuf.length - 1].tk) return; // 순서 뒤바뀐 패킷 무시
-        view = m;
+        view = m; waitFriend = !!m.wait;
         snapBuf.push(m); if (snapBuf.length > 60) snapBuf.shift();
         // 도착 시각 흔들림(지터)을 재서, 그만큼 늦게 보여 주며 사이를 보간 → 끊김 없이
         const off = nowT - m.tk * TK;
@@ -2243,7 +2243,10 @@
       }
     }
     // 시작 카운트다운
-    if (v.st === 'ready') {
+    if (v.wait) { // 친구 기다리는 중: 경기 멈춤
+      centerText('친구를 기다리는 중', Math.max(30, s * 0.7), '#ffd36a', H * 0.42);
+      centerText(roomCode ? `방 번호 ${roomCode}` : '', Math.max(18, s * 0.4), '#fff', H * 0.55);
+    } else if (v.st === 'ready') {
       const n = Math.ceil(v.rw || 0);
       centerText(n > 0 ? String(n) : '시작!', Math.max(48, s * 1.2), '#ffd36a', H * 0.42);
       centerText('곧 경기가 시작됩니다', Math.max(14, s * 0.26), '#fff', H * 0.55);
