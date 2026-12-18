@@ -1464,9 +1464,9 @@
   const cnt = { sc: 0, rc: 0, jc: 0, k0: 0, k1: 0, k2: 0 };
   function press(b) {
     audio();
-    if (b === 's') { pend.sp = 1; cnt.sc++; }
-    if (b === 'r') { pend.rp = 1; cnt.rc++; }
-    if (b === 'j') { pend.jp = 1; cnt.jc++; if (mode === 'online') predictJump(); }
+    if (b === 's') { pend.sp = 1; cnt.sc++; if (mode === 'online') predictAct('s'); }
+    if (b === 'r') { pend.rp = 1; cnt.rc++; if (mode === 'online') predictAct('r'); }
+    if (b === 'j') { pend.jp = 1; cnt.jc++; if (mode === 'online') { predictJump(); predictAct('j'); } }
     if (b === 'k0' || b === 'k1' || b === 'k2') { pend[b] = 1; cnt[b]++; } // 액티브 스킬(WS·MB·SE)
     sendInput();
   }
@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1602,7 +1602,7 @@
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
-    snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; ownY = null; jumpPred = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
+    snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; ownY = null; jumpPred = null; actPred = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -1701,6 +1701,19 @@
     const sp = S.p[kk * 3 + hr], ch = S.lu && V.CHARS[S.lu[kk][hr]];
     if (sp[2] !== 'run' || (ch && ch.traits && ch.traits.some((t) => t.id === 'gust' || t.id === 'thunder'))) return; // 돌풍·번개 점프는 누르는 방식이 달라 예측 안 함
     jumpPred = { t0: performance.now(), H: ownJumpH[S.lu[kk][hr]] || V.ROLES[hr].jump };
+  }
+  // 내 동작 즉시 보이기(온라인): 누르는 순간 스윙·리시브·블로킹 준비·슬라이딩 자세를 먼저 보여 주고, 서버가 따라오면 서버 것으로
+  let actPred = null;
+  const SLIDE_T = 0.45, slideDisp = (e) => { const u = Math.min(1, Math.max(0, e) / SLIDE_T); return 12.5 * SLIDE_T / 2.2 * (1 - Math.pow(1 - u, 2.2)); }; // 엔진 슬라이딩 이동 거리(게임 시간 e초 동안)
+  function predictAct(b) {
+    const S = snapBuf[snapBuf.length - 1]; if (!S || (S.st !== 'rally' && S.st !== 'serve')) return;
+    const kk = mySide < 0 ? 0 : 1, hr = S.hu ? S.hu[kk] : -1; if (hr < 0) return;
+    const sp = S.p[kk * 3 + hr], st = sp[2], now = performance.now(), wi = worldInput(), dir = (wi.r ? 1 : 0) - (wi.l ? 1 : 0);
+    if (S.st === 'serve' && S.srv === kk * 3 + hr) return; // 서브는 서버 흐름대로
+    if (st === 'air') { if ((b === 'j' || b === 'r') && !sp[3] && !sp[4] && !sp[7]) actPred = { k: 'swing', t0: now }; return; }
+    if (st !== 'run' && st !== 'recv') return;
+    if (b === 's' && !(sp[16] & 1)) { const f = mySide < 0 ? 1 : -1; actPred = { k: 'slide', t0: now, x0: ownX != null ? ownX : sp[0], d: dir || (Math.sign(S.b[0] - sp[0]) || f) }; return; }
+    if (b === 'r' && st === 'run') { const ourBall = S.ls === (mySide < 0 ? -1 : 1) && S.tc && S.tc[kk] >= 1; actPred = { k: Math.abs(sp[0]) < C.NEAR_NET && !ourBall && S.st === 'rally' ? 'block' : 'recv', t0: now }; }
   }
   let lastSent = '', gzSeen = null, gzSeenAt = 0;
   function sendInput() {
@@ -2081,8 +2094,21 @@
           x = mySide < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT);
           if (S.st === 'serve' && S.srv === idx) x = sp[0];
         }
+        // 동작 예측: 슬라이딩은 위치까지 앞당김
+        let stP = st, spkP = sp[4], sdirP = sp[6];
+        if (actPred) {
+          const eR = (now - actPred.t0) / 1000, e = eR * C.SPEED, lagS = Math.min(0.25, Math.max(0, rttMin) / 1000) * C.SPEED, k2 = actPred.k;
+          if (k2 === 'slide') {
+            if ((st === 'run' || st === 'recv') && eR < 0.12 + rttMin / 1000) { stP = 'slide'; sdirP = actPred.d; x = actPred.x0 + actPred.d * slideDisp(e); }
+            else if ((st === 'slide' || st === 'down') && e < SLIDE_T + lagS + 0.1) { stP = st; x = sp[0] + actPred.d * (slideDisp(e) - slideDisp(e - lagS)); if (st === 'slide' && e > SLIDE_T) stP = 'down'; }
+            else actPred = null;
+            if (actPred) x = mySide < 0 ? clamp(x, -C.LIMIT, -0.3) : clamp(x, 0.3, C.LIMIT);
+          } else if (k2 === 'swing') { if (st === 'air' && !sp[4] && !sp[7] && eR < 0.12 + rttMin / 1000) spkP = 1; else actPred = null; }
+          else if (k2 === 'recv') { if (st === 'run' && eR < 0.12 + rttMin / 1000) stP = 'recv'; else actPred = null; }
+          else if (k2 === 'block') { if (st === 'run' && eR < 0.12 + rttMin / 1000) stP = 'blockCharge'; else actPred = null; }
+        }
         // 남은 오차는 부드럽게 흡수
-        if (ownX == null || Math.abs(x - ownX) > 1.5 || !(st === 'run' || st === 'recv')) ownX = x;
+        if (ownX == null || Math.abs(x - ownX) > 1.5 || !(st === 'run' || st === 'recv') || (actPred && actPred.k === 'slide')) ownX = x;
         else ownX += (x - ownX) * Math.min(1, (now - (lastFrameAt || now)) / 1000 * 18);
         // 높이: 점프 예측
         let y = sp[1];
@@ -2099,7 +2125,9 @@
           else if (st !== 'air') jumpPred = null; // 서버가 점프를 안 받아 줌(또는 끝남): 원래대로
         }
         if (ownY == null || !jumpPred) ownY = y; else ownY += (y - ownY) * Math.min(1, (now - (lastFrameAt || now)) / 1000 * 25);
-        const pp = v.p.slice(); pp[idx] = [ownX, ownY].concat(sp.slice(2)); v = Object.assign({}, v, { p: pp });
+        if (jumpPred && st === 'run' && ownY > 0.02) stP = 'air'; // 점프 예측 중: 공중 자세
+        const pq = [ownX, ownY].concat(sp.slice(2)); pq[2] = stP; pq[4] = spkP; pq[6] = sdirP;
+        const pp = v.p.slice(); pp[idx] = pq; v = Object.assign({}, v, { p: pp });
       }
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
