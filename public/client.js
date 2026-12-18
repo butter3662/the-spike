@@ -528,7 +528,7 @@
     { const side = idx < 3 ? -1 : 1, team2 = idx < 3 ? 0 : 1, ch = v.lu && V.CHARS[v.lu[team2][role]];
       let ph = null;
       if (st === 'set' && setAt[idx]) ph = (now - setAt[idx]) / 1000;
-      else if (role === 2 && v.st === 'rally' && v.tc && v.tc[team2] === 1 && v.b[0] * side > 0 && v.b[4] < 0 && Math.abs(v.b[0] - x) < 1.3 && (st === 'run' || st === 'set')) {
+      else if (role === 2 && v.st === 'rally' && v.tc && v.tc[team2] === 1 && !(v.ls === side && v.lr === 2) /* 세터가 첫 터치를 했으면 토스는 다른 선수 몫 */ && v.b[0] * side > 0 && v.b[4] < 0 && Math.abs(v.b[0] - x) < 1.3 && (st === 'run' || st === 'set')) {
         const hC = (ch ? ch.cm : 180) / 100 * 0.95 + 0.7, dy = v.b[1] - hC, vy = -v.b[4], G = C.G;
         const tHit = dy <= 0 ? 0 : (-vy + Math.sqrt(vy * vy + 2 * G * dy)) / G; // 공이 토스 높이까지 오는 시간
         if (tHit < 0.42) ph = -tHit;
@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
