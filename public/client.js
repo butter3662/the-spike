@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1696,7 +1696,7 @@
       else if (m.t === 'err') { $('status').textContent = m.msg; }
   }
   // 점프 예측(온라인): 누르는 순간 내 선수가 바로 뛰기 시작하고, 서버가 점프를 확인하면 서버 위치를 왕복 시간만큼 앞당겨 보여 줌
-  let jumpPred = null, ownY = null, ownJumpH = {}, ownPrevY = null;
+  let jumpPred = null, ownY = null, ownJumpH = {}, ownPrevY = null, ownSpd = {};
   function predictJump() {
     const S = snapBuf[snapBuf.length - 1]; if (!S || S.st !== 'rally') return;
     const kk = mySide < 0 ? 0 : 1, hr = S.hu ? S.hu[kk] : -1; if (hr < 0) return;
@@ -2091,8 +2091,11 @@
       if (hr >= 0) {
         const idx = kk * 3 + hr, sp = S.p[idx], st = sp[2];
         let x = sp[0];
+        const cidO = S.lu ? S.lu[kk][hr] : -1;
+        if (st === 'run' && Math.abs(sp[8]) > 0.3) ownSpd[cidO] = Math.max(ownSpd[cidO] || 0, Math.abs(sp[8])); // 이 선수의 실제 달리기 속도를 배움(능력치마다 다름)
+        const spdBase = (ownSpd[cidO] || V.ROLES[hr].speed) * C.SPEED;
         if (st === 'run' || st === 'recv') {
-          const spd = V.ROLES[hr].speed * C.SPEED * (st === 'recv' ? 0.6 : 1);
+          const spd = spdBase * (st === 'recv' ? 0.6 : 1);
           // 이 스냅샷이 서버에서 만들어진 시각 기준으로, 그 이후 내가 누른 입력만 더함(도착 흔들림 영향 제거)
           const t0 = Math.max(now - 450, tBase + S.tk * TK - rttMin);
           let acc2 = 0;
@@ -2118,8 +2121,15 @@
           else if (k2 === 'block') { if (st === 'run' && eR < 0.12 + rttMin / 1000) stP = 'blockCharge'; else actPred = null; }
         }
         // 남은 오차는 부드럽게 흡수
-        if (ownX == null || Math.abs(x - ownX) > 1.5 || !(st === 'run' || st === 'recv') || (actPred && actPred.k === 'slide')) ownX = x;
-        else ownX += (x - ownX) * Math.min(1, (now - (lastFrameAt || now)) / 1000 * 18);
+        // 달리는 중엔 내 화면에서 직접 움직이고(패킷 올 때마다 툭툭 맞추지 않게), 서버 쪽 위치로는 천천히만 끌려감
+        const fd = Math.min(0.1, (now - (lastFrameAt || now)) / 1000);
+        if (ownX == null || Math.abs(x - ownX) > 1.2 || !(st === 'run' || st === 'recv') || (actPred && actPred.k === 'slide')) ownX = x;
+        else {
+          const wi2 = worldInput(), d2 = (wi2.r ? 1 : 0) - (wi2.l ? 1 : 0);
+          ownX += d2 * spdBase * (st === 'recv' ? 0.6 : 1) * fd;
+          ownX += (x - ownX) * Math.min(1, fd * 4);
+          ownX = mySide < 0 ? clamp(ownX, -C.LIMIT, -0.3) : clamp(ownX, 0.3, C.LIMIT);
+        }
         // 높이: 점프 예측
         let y = sp[1];
         const cid = S.lu ? S.lu[kk][hr] : -1, G = C.G, sk = C.SPEED, tau = Math.min(0.25, Math.max(0, rttMin) / 1000) * sk; // 서버보다 앞서야 하는 시간(게임 시간)
