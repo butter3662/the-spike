@@ -1649,7 +1649,7 @@
       const fz = g.freeze, p = g.players[fz.pi], k = ti(p.side), inp = (inputs && inputs[k]) || EMPTY;
       fz.t += dt / C.SPEED; const u = (fz.t % GUST_CYCLE) / (GUST_CYCLE / 2); p.gz = u <= 1 ? u : 2 - u;
       if (fz.x1 != null) { const kd = clamp(fz.t / 0.12, 0, 1); p.x = fz.x0 + (fz.x1 - fz.x0) * (1 - (1 - kd) * (1 - kd)); } // 돌진
-      if (!inp.jh || fz.t > 3) { g.freeze = null; gustLeap(g, p, g.state === 'serve'); }
+      if (!inp.jh || fz.t > 3) { if (!inp.jh && Number.isFinite(inp.gz)) p.gz = clamp(inp.gz, 0, 1); g.freeze = null; gustLeap(g, p, g.state === 'serve'); } // 온라인: 떼는 순간 화면에 보이던 게이지 값으로 판정
       return;
     }
     g.stateT += dt; g.time += dt;

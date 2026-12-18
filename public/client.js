@@ -1466,7 +1466,7 @@
     audio();
     if (b === 's') { pend.sp = 1; cnt.sc++; }
     if (b === 'r') { pend.rp = 1; cnt.rc++; }
-    if (b === 'j') { pend.jp = 1; cnt.jc++; }
+    if (b === 'j') { pend.jp = 1; cnt.jc++; if (mode === 'online') predictJump(); }
     if (b === 'k0' || b === 'k1' || b === 'k2') { pend[b] = 1; cnt[b]++; } // 액티브 스킬(WS·MB·SE)
     sendInput();
   }
@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1602,7 +1602,7 @@
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
   function connect(msg) {
-    snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
+    snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; ownY = null; jumpPred = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -1680,7 +1680,9 @@
         let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
         tBase = mn;
         const dir = link === '직접';
-        const target = clamp((mx - mn) / TK + (dir ? 0.6 : 1.5), dir ? 1 : 3, 10); // 직접 연결: 흔들림 + 여유 0.6틱, 최소 약 17ms
+        // 버퍼: 가장 늦게 온 것(최대)이 아니라 90%가 제때 오는 만큼만 기다림 — 가끔 늦는 건 이어서 예측(아래 보간)
+        let p90 = mx; if (dir && offs.length > 20) { const so = offs.map((o) => o[1]).sort((x, y) => x - y); p90 = so[Math.floor(so.length * 0.9)]; }
+        const target = clamp((p90 - mn) / TK + (dir ? 0.4 : 1.5), dir ? 1 : 3, 10); // 직접 연결: 흔들림(90%) + 여유 0.4틱, 최소 약 17ms
         delayTk += (target - delayTk) * (target > delayTk ? 0.3 : offs.length < 90 ? 0.15 : 0.02); // 처음엔 빨리 맞춤
         // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
         for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }
@@ -1691,11 +1693,21 @@
       } else if (m.t === 'info') { info = m.msg; infoAt = performance.now(); if (/입장/.test(m.msg)) waitFriend = false; else if (/나갔/.test(m.msg) && mySide === -1) waitFriend = true; }
       else if (m.t === 'err') { $('status').textContent = m.msg; }
   }
-  let lastSent = '';
+  // 점프 예측(온라인): 누르는 순간 내 선수가 바로 뛰기 시작하고, 서버가 점프를 확인하면 서버 위치를 왕복 시간만큼 앞당겨 보여 줌
+  let jumpPred = null, ownY = null, ownJumpH = {}, ownPrevY = null;
+  function predictJump() {
+    const S = snapBuf[snapBuf.length - 1]; if (!S || S.st !== 'rally') return;
+    const kk = mySide < 0 ? 0 : 1, hr = S.hu ? S.hu[kk] : -1; if (hr < 0) return;
+    const sp = S.p[kk * 3 + hr], ch = S.lu && V.CHARS[S.lu[kk][hr]];
+    if (sp[2] !== 'run' || (ch && ch.traits && ch.traits.some((t) => t.id === 'gust' || t.id === 'thunder'))) return; // 돌풍·번개 점프는 누르는 방식이 달라 예측 안 함
+    jumpPred = { t0: performance.now(), H: ownJumpH[S.lu[kk][hr]] || V.ROLES[hr].jump };
+  }
+  let lastSent = '', gzSeen = null, gzSeenAt = 0;
   function sendInput() {
     if (mode !== 'online' || !ws || ws.readyState !== 1) return;
     const i = worldInput();
-    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc, k0: cnt.k0, k1: cnt.k1, k2: cnt.k2 });
+    const gzOk = !i.jh && gzSeen != null && performance.now() - gzSeenAt < 400; // 돌풍: 떼는 순간 화면에 보이던 게이지 값(지연 때문에 판정이 밀리지 않게)
+    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc, k0: cnt.k0, k1: cnt.k1, k2: cnt.k2, ...(gzOk ? { gz: Math.round(gzSeen * 1000) / 1000 } : {}) });
     const d = (i.r ? 1 : 0) - (i.l ? 1 : 0);
     if (!dirLog.length || dirLog[dirLog.length - 1][1] !== d) { dirLog.push([performance.now(), d]); if (dirLog.length > 200) dirLog.shift(); }
     if (str !== lastSent) { fastSend(str); lastSent = str; }
@@ -2072,7 +2084,22 @@
         // 남은 오차는 부드럽게 흡수
         if (ownX == null || Math.abs(x - ownX) > 1.5 || !(st === 'run' || st === 'recv')) ownX = x;
         else ownX += (x - ownX) * Math.min(1, (now - (lastFrameAt || now)) / 1000 * 18);
-        const pp = v.p.slice(); pp[idx] = [ownX].concat(sp.slice(1)); v = Object.assign({}, v, { p: pp });
+        // 높이: 점프 예측
+        let y = sp[1];
+        const cid = S.lu ? S.lu[kk][hr] : -1, G = C.G, sk = C.SPEED, tau = Math.min(0.25, Math.max(0, rttMin) / 1000) * sk; // 서버보다 앞서야 하는 시간(게임 시간)
+        if (st === 'air' && y > 0.05) ownJumpH[cid] = Math.max(ownJumpH[cid] || 0, y); // 이 선수의 실제 점프 높이를 배워 둠
+        if (jumpPred) {
+          const e = (now - jumpPred.t0) / 1000 * sk;
+          if (st === 'air') { // 서버도 점프함: 서버 위치를 왕복 시간만큼 앞당김
+            const A2 = snapBuf.length > 1 ? snapBuf[snapBuf.length - 2] : null, py = A2 ? A2.p[idx][1] : y, dtk = A2 ? Math.max(1, S.tk - A2.tk) * TK / 1000 * sk : 1;
+            const vy = (y - py) / dtk;
+            y = Math.max(0, y + vy * tau - 0.5 * G * tau * tau);
+            if (sp[1] < 0.02 && vy < 0) jumpPred = null;
+          } else if (st === 'run' && e < tau + 0.25 * sk) { const v0 = Math.sqrt(2 * G * jumpPred.H); y = Math.max(0, v0 * e - 0.5 * G * e * e); }
+          else if (st !== 'air') jumpPred = null; // 서버가 점프를 안 받아 줌(또는 끝남): 원래대로
+        }
+        if (ownY == null || !jumpPred) ownY = y; else ownY += (y - ownY) * Math.min(1, (now - (lastFrameAt || now)) / 1000 * 25);
+        const pp = v.p.slice(); pp[idx] = [ownX, ownY].concat(sp.slice(2)); v = Object.assign({}, v, { p: pp });
       }
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
@@ -2141,6 +2168,7 @@
       ctx.save(); ctx.lineCap = 'round';
       ctx.lineWidth = Math.max(5, s * 0.16); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(gx, gy, R, a0, a1); ctx.stroke();
       ctx.strokeStyle = '#ff3a4a'; ctx.beginPath(); ctx.arc(gx, gy, R, ang(V.GUST_RED[1]), ang(V.GUST_RED[0])); ctx.stroke();
+      if (mode === 'online') { gzSeen = v.fz[1]; gzSeenAt = performance.now(); }
       const an = ang(v.fz[1]); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = Math.max(3, s * 0.08);
       ctx.beginPath(); ctx.moveTo(gx + Math.cos(an) * (R - s * 0.3), gy + Math.sin(an) * (R - s * 0.3)); ctx.lineTo(gx + Math.cos(an) * (R + s * 0.3), gy + Math.sin(an) * (R + s * 0.3)); ctx.stroke();
       ctx.restore();

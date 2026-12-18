@@ -180,6 +180,7 @@ function onMsg(ws, raw) {
       const s = ws.room.inputs[ws.slot];
       s.l = m.l ? 1 : 0; s.r = m.r ? 1 : 0; s.rh = m.rh ? 1 : 0; s.jh = m.jh ? 1 : 0;
       for (const k of ['sc', 'rc', 'jc', 'k0', 'k1', 'k2']) if (Number.isFinite(m[k])) s[k] = m[k];
+      if (!s.jh && Number.isFinite(m.gz)) s.gz = Math.max(0, Math.min(1, m.gz)); // 돌풍: 화면에서 본 게이지 값
     } else if (m.t === 'ping') {
       sendFast(ws, JSON.stringify({ t: 'pong', c: m.c }));
     } else if (m.t === 'rematch' && ws.room && ws.room.game.state === 'over') {
@@ -202,6 +203,7 @@ function takeInput(s) {
   const i = { l: s.l, r: s.r, rh: s.rh, jh: s.jh || 0, sp: s.sc > s.lsc ? 1 : 0, rp: s.rc > s.lrc ? 1 : 0, jp: s.jc > s.ljc ? 1 : 0 };
   for (const q of ['k0', 'k1', 'k2']) { i[q] = (s[q] || 0) > (s['l' + q] || 0) ? 1 : 0; s['l' + q] = s[q] || 0; } // 액티브 스킬 버튼
   s.lsc = s.sc; s.lrc = s.rc; s.ljc = s.jc;
+  if (s.gz != null) { i.gz = s.gz; if (!s.jh) s.gz = null; }
   return i;
 }
 
