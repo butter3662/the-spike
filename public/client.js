@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1707,7 +1707,7 @@
     if (mode !== 'online' || !ws || ws.readyState !== 1) return;
     const i = worldInput();
     const gzOk = !i.jh && gzSeen != null && performance.now() - gzSeenAt < 400; // 돌풍: 떼는 순간 화면에 보이던 게이지 값(지연 때문에 판정이 밀리지 않게)
-    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc, k0: cnt.k0, k1: cnt.k1, k2: cnt.k2, ...(gzOk ? { gz: Math.round(gzSeen * 1000) / 1000 } : {}) });
+    const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc, k0: cnt.k0, k1: cnt.k1, k2: cnt.k2, vt: renderTk != null ? Math.floor(renderTk) : undefined, ...(gzOk ? { gz: Math.round(gzSeen * 1000) / 1000 } : {}) });
     const d = (i.r ? 1 : 0) - (i.l ? 1 : 0);
     if (!dirLog.length || dirLog[dirLog.length - 1][1] !== d) { dirLog.push([performance.now(), d]); if (dirLog.length > 200) dirLog.shift(); }
     if (str !== lastSent) { fastSend(str); lastSent = str; }

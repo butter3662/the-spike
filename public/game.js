@@ -773,6 +773,7 @@
     const R = p.R;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     p.moveDir = dir;
+    if (inp.jp || inp.rp || inp.sp) p.lagTk = clamp(inp.lag | 0, 0, 15); // 온라인: 누른 순간 화면이 서버보다 몇 틱 늦었는지
     if (g.human[ti(p.side)] === p.role && (inp.jp || inp.rp || inp.sp)) L(g, 'I', p.side, p.role, (inp.jp ? 'J' : '') + (inp.rp ? 'R' : '') + (inp.sp ? 'S' : '') + (dir ? (dir > 0 ? '>' : '<') : ''), p.state, r2_(p.x), r2_(g.ball.x), r2_(g.ball.y));
     const k = ti(p.side);
     if (g.state === 'serve' && p === server(g)) { serveInput(g, p, inp, dt, dir); return; }
@@ -1003,7 +1004,7 @@
   function serveContact(g) {
     const p = server(g), b = g.ball, R = p.R;
     if (p.spikeT <= 0 || p.spiked || (p.state !== 'air' && !(svtOf(g, p) === 0 && p.state === 'run'))) return;
-    const d = Math.hypot(b.x - (p.x + front(p) * 0.22), b.y - (p.y + R.reach + 0.05));
+    const bs = ballSeen(g, p), d = Math.hypot(bs.x - (p.x + front(p) * 0.22), bs.y - (p.y + R.reach + 0.05));
     if (swingHit(p, d)) serveHit(g, p, p.best);
   }
   function serveHit(g, p, d) {
@@ -1171,8 +1172,9 @@
       if (p.zoneSave) pf = 0; // 사냥 구역을 읽고 받은 공
       if (slid) pf = 0;          // 슬라이딩으로 받으면 수비 실패 없음
       if (chemHit && !bubbled) pf = Math.max(pf, slid ? CHEM_FAIL_SLIDE : CHEM_FAIL); // 화학반응 폭발: 리시브로 받으면 무조건 실패, 슬라이딩이면 받아짐
-      if (killNoSave) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림
-      else if (!slid && !incomingBlock) {
+      if (killNoSave && !slid) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림(슬라이딩이면 살림)
+      if (slid) pf = 0;          // 슬라이딩: 어떤 수비 실패 판정도 없음
+      else if (!killNoSave && !incomingBlock) {
         // 슬라이딩으로 받으면 어떤 경우에도 체력이 줄지 않음
         // 져서 꽉 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
         const powCost = 33 * (powIn || P_REF) / P_REF; // 위력 비례: C- PERFECT 스파이크 = 33
@@ -1396,6 +1398,12 @@
     return bounceCircle(b, x1 + vx * t, y1 + vy * t, r, e, ovx, ovy);
   }
 
+  // 온라인 지연 보정: 사람이 스윙을 누를 때 화면에 보이던 공(lag 틱 전)의 위치로 판정
+  function ballSeen(g, p) {
+    const L = p.lagTk | 0, bh = g.bh, b = g.ball;
+    if (!L || !bh || bh.length < 2 * (L + 1)) return b;
+    const i = bh.length - 2 * (L + 1); return { x: bh[i], y: bh[i + 1] };
+  }
   // 스윙 중 공이 손에 가장 가까워진 순간(멀어지기 시작하거나 스윙 끝)에 타격
   function swingHit(p, d) {
     const rg = p.R0.T.fang ? 0.85 : p.R0.T.lash ? 0.9 : 0.62; // 비스트 팽·템페스트 래시: 넓은 범위
@@ -1465,7 +1473,7 @@
       }
       // 스파이크: 스윙 중에 손 근처
       if (p.state === 'air' && p.spikeT > 0 && !p.spiked && mySide) {
-        const d = Math.hypot(b.x - (p.x + f * 0.22), b.y - (p.y + R.reach + 0.05));
+        const bs = ballSeen(g, p), d = Math.hypot(bs.x - (p.x + f * 0.22), bs.y - (p.y + R.reach + 0.05));
         if (swingHit(p, d)) { spike(g, p, p.best); return; }
       }
       // 상대 스파이크는 몸을 뚫지 못함: 몸에 맞으면 튕김(첫 터치로 계산)
@@ -1645,6 +1653,7 @@
   function step(g, inputs, dt) {
     dt *= C.SPEED;
     g.events = [];
+    { const bb = g.ball, bh = g.bh || (g.bh = []); bh.push(bb.x, bb.y); if (bh.length > 80) bh.splice(0, 2); } // 공 위치 기록(온라인 지연 보정용, 틱마다)
     if (g.freeze) { // 돌풍 게이지 중: 모두 시간 정지(게이지만 움직임)
       const fz = g.freeze, p = g.players[fz.pi], k = ti(p.side), inp = (inputs && inputs[k]) || EMPTY;
       fz.t += dt / C.SPEED; const u = (fz.t % GUST_CYCLE) / (GUST_CYCLE / 2); p.gz = u <= 1 ? u : 2 - u;
