@@ -137,11 +137,27 @@ function makeGame(room) {
     seed: (Math.random() * 4294967296) | 0,
   };
   room.game = V.createGame(room.gopts);
-  room.gtk = 0; room.fh = []; room.needInit = true; // 예측용: 경기 틱(실제로 계산한 횟수), 최근 입력 기록
+  room.gtk = 0; room.fh = []; room.needInit = true; room.pz = null; room.forfeit = false; room.started = !!(room.clients[0] && room.clients[1]); // 예측용: 경기 틱(실제로 계산한 횟수), 최근 입력 기록
   for (const s of room.inputs || []) if (s) s.q = [];
 }
 // 예측용 입력 한 틱 묶음(숫자 배열로 작게): [l,r,rh,jh,sp,rp,jp,k0,k1,k2,lag,gz]
 const packIn = (i) => (i ? [i.l, i.r, i.rh, i.jh, i.sp, i.rp, i.jp, i.k0, i.k1, i.k2, i.lag || 0, i.gz != null ? Math.round(i.gz * 1000) : -1] : 0);
+// 일시정지 가능한 때: 득점 직후·경기 시작 전·서브 토스 전
+const canPause = (g) => g.state === 'point' || g.state === 'ready' || (g.state === 'serve' && g.serveStage === 0);
+function pzSend(room) {
+  const z = room.pz, now = Date.now();
+  broadcast(room, { t: 'pz', st: z ? z.st : 'none', by: z ? z.by : -1, rd: z ? z.rd : [0, 0], left: z && z.st === 'on' ? Math.max(0, Math.ceil((z.until - now) / 1000)) : 0, go: z && z.st === 'go' ? Math.max(0, Math.ceil((z.goAt - now) / 1000)) : 0 });
+}
+function pzTick(room) { // 일시정지 진행: 요청 15초 지나면 취소, 수락되면 가능한 때 멈춤, 최대 1분, 둘 다 준비되면 3초 뒤 재개
+  const z = room.pz; if (!z) return false;
+  const now = Date.now();
+  if (z.st === 'req' && now - z.t0 > 15000) { room.pz = null; broadcast(room, { t: 'info', msg: '일시정지 요청이 응답 없이 취소됐습니다' }); pzSend(room); return false; }
+  if (z.st === 'armed' && canPause(room.game)) { z.st = 'on'; z.until = now + 60000; z.rd = [0, 0]; pzSend(room); }
+  if (z.st === 'on' && ((z.rd[0] && z.rd[1]) || now >= z.until)) { z.st = 'go'; z.goAt = now + 3000; pzSend(room); }
+  if (z.st === 'go' && now >= z.goAt) { room.pz = null; pzSend(room); return false; }
+  if ((z.st === 'on' || z.st === 'go') && room.tick % 30 === 0) pzSend(room);
+  return z.st === 'on' || z.st === 'go';
+}
 function sendInit(room, ws) { const m = { t: 'init', opts: room.gopts, tk: room.gtk, s: V.stateOf(room.game) }; if (ws) send(ws, m); else broadcast(room, m); }
 const roleOf = (r) => (Number(r) === 1 ? 1 : 0);
 const cleanBt = (a) => [0, 1, 2].map((i) => Math.max(0, Math.min(V.BT_MAX, Math.round(Number(Array.isArray(a) ? a[i] : 0) || 0))));
@@ -155,6 +171,7 @@ wss.on('connection', (ws) => {
 });
 
 function onMsg(ws, raw) {
+    ws.lastAt = Date.now();
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (m.t === 'rtc-offer' && ws.room && m.sdp) {
       if (!RTC) return send(ws, { t: 'rtc-err', msg: '서버 werift 없음' });
@@ -193,10 +210,21 @@ function onMsg(ws, raw) {
       for (const k of ['sc', 'rc', 'jc', 'k0', 'k1', 'k2']) if (Number.isFinite(m[k])) s[k] = m[k];
       if (Number.isFinite(m.vt)) s.vt = m.vt; // 누를 때 화면에 보이던 서버 틱
       if (!s.jh && Number.isFinite(m.gz)) s.gz = Math.max(0, Math.min(1, m.gz)); // 돌풍: 화면에서 본 게이지 값
+    } else if (m.t === 'pzReq' && ws.room) { // 일시정지 요청: 랠리가 끝났거나 서브 전일 때만
+      const room = ws.room, g = room.game;
+      if (!(room.clients[0] && room.clients[1]) || g.state === 'over' || room.pz) return;
+      if (!canPause(g)) return send(ws, { t: 'info', msg: '랠리 중에는 일시정지할 수 없습니다 (랠리가 끝나거나 서브 전에)' });
+      room.pz = { st: 'req', by: ws.slot, t0: Date.now(), rd: [0, 0] }; pzSend(room);
+    } else if (m.t === 'pzAns' && ws.room && ws.room.pz && ws.room.pz.st === 'req' && ws.room.pz.by !== ws.slot) {
+      const room = ws.room;
+      if (m.ok) { room.pz.st = 'armed'; } else { room.pz = null; broadcast(room, { t: 'info', msg: '일시정지 요청이 거절됐습니다' }); }
+      pzSend(room);
+    } else if (m.t === 'pzReady' && ws.room && ws.room.pz && ws.room.pz.st === 'on') {
+      ws.room.pz.rd[ws.slot] = 1; pzSend(ws.room);
     } else if (m.t === 'ping') {
       sendFast(ws, JSON.stringify({ t: 'pong', c: m.c }));
     } else if (m.t === 'rematch' && ws.room && ws.room.game.state === 'over') {
-      makeGame(ws.room);
+      ws.room.forfeit = false; makeGame(ws.room);
     }
 }
 function onClose(ws) {
@@ -206,6 +234,14 @@ function onClose(ws) {
     room.clients[ws.slot] = null;
     if (!room.clients[0] && !room.clients[1]) { sendLog(room, 'closed'); rooms.delete(room.code); console.log(`[${room.code}] 방 삭제`); return; }
     room.names[ws.slot] = '';
+    const g = room.game;
+    if (room.started && g.state !== 'over' && !room.forfeit) { // 경기 중에 나가면(메뉴로 나감·응답 없음) 몰수패
+      g.state = 'over'; g.winner = ws.slot === 0 ? 1 : -1; g.msg = '상대 이탈 — 몰수승'; g.forfeit = 1; room.forfeit = true; room.pz = null;
+      broadcast(room, { t: 'gs', tk: room.gtk, s: V.stateOf(g), w: 3 });
+      broadcast(room, { t: 'info', msg: '상대가 나가 몰수승입니다' });
+      console.log(`[${room.code}] 몰수승 처리`);
+      return;
+    }
     makeGame(room); // 남은 사람은 새 친구를 기다림(CPU가 대신하지 않음)
     broadcast(room, { t: 'info', msg: '상대가 나갔습니다 — 다른 친구를 기다리는 중' });
 }
@@ -241,7 +277,9 @@ setInterval(() => {
     acc -= DT;
     for (const room of rooms.values()) {
       const g = room.game;
-      const waiting = !(room.clients[0] && room.clients[1]); // 두 명이 다 들어올 때까지 경기 멈춤(CPU와 미리 하지 않음)
+      const paused = pzTick(room);
+      for (const cl of room.clients) if (cl && cl.lastAt && Date.now() - cl.lastAt > 6000) { cl.lastAt = Date.now(); console.log(`[${room.code}] 응답 없음 — 연결 끊음`); try { cl.terminate(); } catch (e) {} } // 응답 없는 쪽은 끊음(→ 몰수패)
+      const waiting = !(room.clients[0] && room.clients[1]) || paused || room.forfeit; // 두 명이 다 들어올 때까지·일시정지 중·몰수 뒤엔 경기 멈춤
       if (room.needInit) { room.needInit = false; sendInit(room); }
       let inputs = null;
       if (!waiting) {
@@ -260,7 +298,7 @@ setInterval(() => {
         for (const s of room.inputs) if (s && room.tick % 30 === 0) s.slk = null;
         for (const c of room.clients) if (c) sendFast(c, str);
       }
-      if (room.tick % 15 === 0) { const m = { t: 'gs', tk: room.gtk, s: V.stateOf(g), w: waiting ? 1 : 0 }; broadcast(room, m); } // 0.25초마다 전체 상태
+      if (room.tick % 15 === 0) { const m = { t: 'gs', tk: room.gtk, s: V.stateOf(g), w: waiting ? (paused ? 2 : room.forfeit ? 3 : 1) : 0 }; broadcast(room, m); } // 0.25초마다 전체 상태
     }
   }
 }, 8);

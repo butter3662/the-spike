@@ -299,6 +299,11 @@
   .tester-tag { display: inline-block; padding: 1px 8px; border-radius: 99px; background: #ffb43a; color: #2a1a06; font-size: 11px; font-weight: 900; margin-left: 4px; }
   #pauseOv { position: absolute; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center; background: rgba(6,8,20,.6); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
   #pauseOv.on { display: flex; }
+  /* 온라인 일시정지(상대 수락·준비 완료) */
+  #npz { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 45; display: none; flex-direction: column; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 16px; background: rgba(14,18,40,.92); border: 1px solid rgba(255,255,255,.16); color: #fff; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.5); min-width: 260px; }
+  #npz.on { display: flex; }
+  #npz .t { font-size: 17px; font-weight: 800; } #npz .s { font-size: 13px; opacity: .8; }
+  #npz .b { display: flex; gap: 8px; } #npz button { border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 800; font-size: 14px; color: #fff; background: #3b4570; } #npz button.ok { background: linear-gradient(135deg,#ffb347,#ff5f6d); }
   #preOv { position: fixed; inset: 0; z-index: 85; display: none; align-items: center; justify-content: center; background: rgba(6,8,20,.72); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
   #preOv.on { display: flex; }
   #menu #preOv canvas { position: relative; display: block; }
@@ -515,7 +520,8 @@
   <div class="btn" id="bJump"><svg class="ic" viewBox="0 0 48 44"><circle cx="22" cy="8" r="4"/><path d="M22 12 L24 25 M23 16 L33 5 M23 16 L13 13 M24 25 L18 32 L22 40 M24 25 L32 30 L30 38"/></svg><div class="lb">점프</div></div>
 </div>
 <button id="quit" class="ui"><span class="qt">일시정지</span></button>
-<div id="pauseOv"><div class="pv-box"><h2>일시정지</h2><p id="pvNote"></p><button id="pvResume" class="pv-ok">재개</button><button id="pvRestart">다시 시작</button><button id="pvMenu">메뉴로 돌아가기</button></div></div>
+<div id="npz"><div class="t" id="npzT"></div><div class="s" id="npzS"></div><div class="b"><button id="npzOk" class="ok"></button><button id="npzNo"></button></div></div>
+<div id="pauseOv"><div class="pv-box"><h2>일시정지</h2><p id="pvNote"></p><button id="pvResume" class="pv-ok">재개</button><button id="pvReq" class="pv-ok" style="display:none">일시정지 요청</button><button id="pvRestart">다시 시작</button><button id="pvMenu">메뉴로 돌아가기</button></div></div>
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
@@ -631,7 +637,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.5.1</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.5.2</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

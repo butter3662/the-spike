@@ -1527,12 +1527,29 @@
   function setPause(on) {
     paused = on && mode !== 'menu';
     $('pauseOv').classList.toggle('on', paused);
-    $('pvNote').textContent = paused && mode === 'online' ? '온라인 경기는 멈추지 않고 계속 진행됩니다' : '';
+    $('pvNote').textContent = paused && mode === 'online' ? '경기는 계속 진행 중 — 일시정지는 상대가 수락하면 랠리가 끝난 뒤(또는 서브 전) 멈춥니다' : '';
     $('pvRestart').style.display = mode === 'cpu' ? '' : 'none'; // 혼자 하는 경기만 재시작
+    $('pvReq').style.display = mode === 'online' ? '' : 'none';
+    $('pvResume').textContent = mode === 'online' ? '닫기' : '재개';
+    $('pvMenu').textContent = mode === 'online' ? '나가기 (몰수패)' : '메뉴로 돌아가기';
     if (paused) { for (const k2 of ['l', 'r', 'kl', 'kr', 'rh', 'rhKey', 'rhBtn', 'jh', 'jhKey', 'jhBtn']) keys[k2] = 0; stickDir = 0; syncDir(); }
   }
   $('quit').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (mode !== 'menu') setPause(!paused); });
   $('pvResume').addEventListener('click', () => setPause(false));
+  $('pvReq').addEventListener('click', () => { setPause(false); if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'pzReq' })); });
+  // 온라인 일시정지 상태 표시(서버가 알려 줌): 요청 → 수락 → 멈춤(최대 1분) → 둘 다 준비 → 3초 뒤 재개
+  let pzSt = 'none';
+  function showPz(m) {
+    pzSt = m.st; const me = mySide < 0 ? 0 : 1, el = $('npz'), ok = $('npzOk'), no = $('npzNo');
+    const set = (t, s, okT, noT) => { $('npzT').textContent = t; $('npzS').textContent = s || ''; ok.style.display = okT ? '' : 'none'; no.style.display = noT ? '' : 'none'; ok.textContent = okT || ''; no.textContent = noT || ''; };
+    el.classList.toggle('on', m.st !== 'none');
+    if (m.st === 'req') { if (m.by === me) set('일시정지 요청 중…', '상대가 수락하기를 기다리는 중'); else set('상대가 일시정지를 요청했습니다', '수락하면 랠리가 끝난 뒤(또는 서브 전) 멈춥니다', '수락', '거절'); }
+    else if (m.st === 'armed') set('일시정지 수락됨', '랠리가 끝나면 멈춥니다');
+    else if (m.st === 'on') set(`일시정지 · ${m.left}초`, `준비: 나 ${m.rd[me] ? '완료' : '대기'} · 상대 ${m.rd[1 - me] ? '완료' : '대기'}`, m.rd[me] ? '' : '준비 완료');
+    else if (m.st === 'go') set(`${m.go}초 뒤 재개`, '');
+  }
+  $('npzOk').addEventListener('click', () => { if (!ws || ws.readyState !== 1) return; ws.send(JSON.stringify(pzSt === 'req' ? { t: 'pzAns', ok: 1 } : { t: 'pzReady' })); });
+  $('npzNo').addEventListener('click', () => { if (ws && ws.readyState === 1 && pzSt === 'req') ws.send(JSON.stringify({ t: 'pzAns', ok: 0 })); });
   $('pvMenu').addEventListener('click', () => { setPause(false); toMenu(); });
   $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); startCpu(cpuOpts); }); // 같은 상대(리그면 같은 경기)로 처음부터
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu') setPause(!paused); });
@@ -1572,7 +1589,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1605,11 +1622,11 @@
   // 서버가 매 틱 두 사람의 입력을 보내 주면, 휴대폰도 같은 엔진으로 경기를 '확정' 계산(conf)하고,
   // 화면은 그 확정 상태에서 지금(서버보다 조금 앞)까지 내 입력을 넣어 미리 계산(예측)해서 보여 줌. 상대 입력은 마지막 것 유지.
   let nb = null, conf = null, confTk = 0, frames = new Map(), ownHist = new Map(), oppLast = null, netWait = false, Pf = null, margin = 3;
-  let lastSentTk = 0, prevOwn = null, netCnt = null, playedEv = new Map(), snapPrev = null, snapCur = null, ftBase = null, foffs = [], predN = 0, lastFrAt = 0;
+  let netWaitK = 0, lastMsgAt = 0, lostShown = false, lastSentTk = 0, prevOwn = null, netCnt = null, playedEv = new Map(), snapPrev = null, snapCur = null, ftBase = null, foffs = [], predN = 0, lastFrAt = 0;
   const DTn = 1 / 60;
   const unpackIn = (a) => (a ? Object.assign({ l: a[0], r: a[1], rh: a[2], jh: a[3], sp: a[4], rp: a[5], jp: a[6], k0: a[7], k1: a[8], k2: a[9], lag: a[10] }, a[11] >= 0 ? { gz: a[11] / 1000 } : {}) : null);
   const CONF_EV = new Set(['point', 'over', 'start']); // 득점·종료는 확정된 것만(예측이 틀려 가짜 득점이 뜨지 않게)
-  function netReset() { nb = null; conf = null; confTk = 0; frames = new Map(); ownHist = new Map(); oppLast = null; netWait = false; Pf = null; margin = 3; lastSentTk = 0; prevOwn = null; netCnt = null; playedEv = new Map(); snapPrev = snapCur = null; ftBase = null; foffs = []; }
+  function netReset() { lastMsgAt = performance.now(); lostShown = false; netWaitK = 0; pzSt = 'none'; $('npz').classList.remove('on'); nb = null; conf = null; confTk = 0; frames = new Map(); ownHist = new Map(); oppLast = null; netWait = false; Pf = null; margin = 3; lastSentTk = 0; prevOwn = null; netCnt = null; playedEv = new Map(); snapPrev = snapCur = null; ftBase = null; foffs = []; }
   function playEv(evs, t, fromConf) {
     for (const e of evs || []) {
       if (!fromConf && CONF_EV.has(e[0])) continue;
@@ -1637,8 +1654,8 @@
   }
   function netState(m) {
     if (!nb) return;
-    netWait = !!m.w;
-    if (netWait) Pf = null;
+    netWait = !!m.w; netWaitK = m.w || 0;
+    if (netWait) { Pf = null; foffs = []; ftBase = null; } // 멈춘 동안은 틱이 안 늘어나서, 재개 뒤 시계를 새로 맞춤
     if (conf && m.tk < confTk - 100 && !netWait) return; // 너무 늦게 온 상태(그 뒤 입력 기록이 없음)는 버림
     conf = V.fromState(nb, m.s); confTk = m.tk; // 주기적으로 서버 상태로 바로잡고(기기마다 계산이 미세하게 달라질 수 있어서), 그 뒤 입력으로 다시 따라잡음
     advanceConf();
@@ -1658,7 +1675,7 @@
   // 매 프레임: 지금 틱까지 내 입력을 기록·전송하고, 확정 상태에서 예측해 화면용 두 장(직전 틱·지금 틱)을 만듦
   function netTick(now, fdtMs) {
     if (!conf) return null;
-    if (netWait || !ftBase) { const s0 = V.snapshot(conf); s0.wait = netWait ? 1 : 0; return { A: s0, B: s0, a: 0 }; }
+    if (netWait || !ftBase) { const s0 = V.snapshot(conf); s0.wait = netWaitK === 1 ? 1 : 0; return { A: s0, B: s0, a: 0 }; }
     const rttMs = rttN ? rttMin : 100;
     const tp = (now - ftBase) / TK + rttMs / TK + margin;
     if (Pf == null || Math.abs(tp - Pf) > 15) Pf = tp;
@@ -1746,6 +1763,7 @@
   // 입력은 유실될 수 있으니 직접 연결일 때 0.1초마다 다시 보냄
   setInterval(() => { if (mode === 'online' && dc && dc.readyState === 'open') { lastSent = ''; sendInput(); } }, 100);
   function onMsg(m) {
+    lastMsgAt = performance.now();
       if (m.t === 'rtc-answer') {
         if (pc) pc.setRemoteDescription(m.sdp).then(() => { hasRemote = true; for (const q of iceQ) pc.addIceCandidate(q).catch(() => {}); iceQ = []; }).catch(() => { rtcSt = '답변오류'; });
         return;
@@ -1762,6 +1780,7 @@
         roomCode = String(m.code || ''); waitFriend = m.side === -1; turnIce = Array.isArray(m.ice) ? m.ice : null;
         info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오면 경기가 시작됩니다` : `방 ${m.code} 참가`; infoAt = performance.now();
         startRtc();
+      } else if (m.t === 'pz') { showPz(m);
       } else if (m.t === 'init') { netInit(m);
       } else if (m.t === 'gs') { netState(m);
       } else if (m.t === 'fr') { netFrames(m);
@@ -2148,6 +2167,12 @@
     let v = view;
     // 보간: 로컬은 시뮬 사이(acc/DT), 온라인은 서버 틱 시각 기준 버퍼(약 60ms 지연)로 부드럽게
     let A = null, B = null, a = 0;
+    if (mode === 'online' && nb && !lostShown && now - lastMsgAt > 6000 && $('over').style.display === 'none') { // 서버 응답 없음: 몰수패
+      lostShown = true;
+      $('overTitle').textContent = '연결 끊김 — 몰수패'; $('overScore').textContent = '서버와 6초 넘게 연결되지 않았습니다';
+      $('over').style.display = 'flex'; $('npz').classList.remove('on');
+      closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+    }
     if (mode === 'online' && nb) {
       if (now - pingT > (now - connAt < 3000 ? 200 : 1000) && ws && ws.readyState === 1) { pingT = now; fastSend(JSON.stringify({ t: 'ping', c: now })); }
       const r = netTick(now, Math.min(100, now - (lastFrameAt || now)));
@@ -2408,7 +2433,7 @@
     if (v.st === 'over' && $('over').style.display === 'none' && mode !== 'menu') {
       sendLog('over');
       const won = v.w === mySide, L = mySide === 1 ? 1 : 0;
-      $('overTitle').textContent = won ? '승리!' : '패배';
+      $('overTitle').textContent = won ? (/몰수/.test(v.msg || '') ? '몰수승! (상대 이탈)' : '승리!') : '패배';
       const extra = window.LOBBY ? LOBBY.onMatchEnd(won, mode === 'online', [v.sc[L], v.sc[1 - L]], mode === 'cpu' ? cpuOpts : null) : '';
       $('overScore').textContent = `${v.tn[L]} ${v.sc[L]} : ${v.sc[1 - L]} ${v.tn[1 - L]}` + (extra ? `  ·  ${extra}` : '');
       $('over').style.display = 'flex';
