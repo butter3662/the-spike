@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1601,8 +1601,103 @@
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
   }
+  // ===== 온라인: 예측 + 되감기 =====
+  // 서버가 매 틱 두 사람의 입력을 보내 주면, 휴대폰도 같은 엔진으로 경기를 '확정' 계산(conf)하고,
+  // 화면은 그 확정 상태에서 지금(서버보다 조금 앞)까지 내 입력을 넣어 미리 계산(예측)해서 보여 줌. 상대 입력은 마지막 것 유지.
+  let nb = null, conf = null, confTk = 0, frames = new Map(), ownHist = new Map(), oppLast = null, netWait = false, Pf = null, margin = 3;
+  let lastSentTk = 0, prevOwn = null, netCnt = null, playedEv = new Map(), snapPrev = null, snapCur = null, ftBase = null, foffs = [], predN = 0, lastFrAt = 0;
+  const DTn = 1 / 60;
+  const unpackIn = (a) => (a ? Object.assign({ l: a[0], r: a[1], rh: a[2], jh: a[3], sp: a[4], rp: a[5], jp: a[6], k0: a[7], k1: a[8], k2: a[9], lag: a[10] }, a[11] >= 0 ? { gz: a[11] / 1000 } : {}) : null);
+  const CONF_EV = new Set(['point', 'over', 'start']); // 득점·종료는 확정된 것만(예측이 틀려 가짜 득점이 뜨지 않게)
+  function netReset() { nb = null; conf = null; confTk = 0; frames = new Map(); ownHist = new Map(); oppLast = null; netWait = false; Pf = null; margin = 3; lastSentTk = 0; prevOwn = null; netCnt = null; playedEv = new Map(); snapPrev = snapCur = null; ftBase = null; foffs = []; }
+  function playEv(evs, t, fromConf) {
+    for (const e of evs || []) {
+      if (!fromConf && CONF_EV.has(e[0])) continue;
+      const bk = Math.floor(t / 4), k0 = e[0] + '|';
+      if (playedEv.has(k0 + bk) || playedEv.has(k0 + (bk - 1)) || playedEv.has(k0 + (bk + 1))) continue;
+      playedEv.set(k0 + bk, t); handleEvents([e]);
+    }
+    if (playedEv.size > 400) for (const [k, tt] of playedEv) if (tt < confTk - 240) playedEv.delete(k);
+  }
+  function advanceConf() {
+    let n = 0;
+    while (conf && frames.has(confTk + 1) && n < 600) {
+      const f = frames.get(confTk + 1), ins = [unpackIn(f[1]), unpackIn(f[2])];
+      V.step(conf, ins, DTn); confTk++; n++;
+      playEv(conf.events, confTk, true);
+      const ok = mySide < 0 ? 1 : 0; if (ins[ok]) oppLast = ins[ok];
+    }
+    for (const k of frames.keys()) if (k < confTk - 120) frames.delete(k);
+    for (const k of ownHist.keys()) if (k < confTk - 120) ownHist.delete(k);
+  }
+  function netInit(m) {
+    netReset();
+    nb = V.createGame(m.opts); conf = V.fromState(nb, m.s); confTk = m.tk; lastSentTk = m.tk;
+    view = V.snapshot(conf);
+  }
+  function netState(m) {
+    if (!nb) return;
+    netWait = !!m.w;
+    if (netWait) Pf = null;
+    if (conf && m.tk < confTk - 100 && !netWait) return; // 너무 늦게 온 상태(그 뒤 입력 기록이 없음)는 버림
+    conf = V.fromState(nb, m.s); confTk = m.tk; // 주기적으로 서버 상태로 바로잡고(기기마다 계산이 미세하게 달라질 수 있어서), 그 뒤 입력으로 다시 따라잡음
+    advanceConf();
+  }
+  function netFrames(m) {
+    if (!nb) return;
+    const now = performance.now();
+    let hi = 0;
+    for (const f of m.f || []) { if (f[0] > confTk && !frames.has(f[0])) frames.set(f[0], f); if (f[0] > hi) hi = f[0]; }
+    if (lastFrAt) gapCur = Math.max(gapCur, now - lastFrAt); lastFrAt = now;
+    foffs.push([now, now - hi * TK]); while (foffs.length && now - foffs[0][0] > 3000) foffs.shift();
+    let mn = 1e12; for (const o of foffs) if (o[1] < mn) mn = o[1]; ftBase = mn;
+    const k = mySide < 0 ? 0 : 1, sl = m.sl ? m.sl[k] : null;
+    if (sl != null) margin = clamp(margin + clamp(1.5 - sl, -2, 4) * 0.01, 1, 15); // 내 입력이 서버에 1.5틱쯤 일찍 도착하게 앞서는 정도를 맞춤
+    advanceConf();
+  }
+  // 매 프레임: 지금 틱까지 내 입력을 기록·전송하고, 확정 상태에서 예측해 화면용 두 장(직전 틱·지금 틱)을 만듦
+  function netTick(now, fdtMs) {
+    if (!conf) return null;
+    if (netWait || !ftBase) { const s0 = V.snapshot(conf); s0.wait = netWait ? 1 : 0; return { A: s0, B: s0, a: 0 }; }
+    const rttMs = rttN ? rttMin : 100;
+    const tp = (now - ftBase) / TK + rttMs / TK + margin;
+    if (Pf == null || Math.abs(tp - Pf) > 15) Pf = tp;
+    else Pf += (fdtMs / TK) * clamp(1 + (tp - Pf) * 0.05, 0.9, 1.1);
+    if (Pf < confTk) Pf = confTk;
+    let P = Math.floor(Pf);
+    // 내 입력 기록(틱 단위) + 서버로 전송
+    const wi = worldInput(), cur = { l: wi.l ? 1 : 0, r: wi.r ? 1 : 0, rh: wi.rh ? 1 : 0, jh: wi.jh ? 1 : 0, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc, k0: cnt.k0, k1: cnt.k1, k2: cnt.k2 };
+    if (!netCnt) netCnt = Object.assign({}, cur);
+    if (P > lastSentTk) {
+      const held = prevOwn || cur;
+      for (let t = lastSentTk + 1; t < P; t++) ownHist.set(t, { l: held.l, r: held.r, rh: held.rh, jh: held.jh, sp: 0, rp: 0, jp: 0, k0: 0, k1: 0, k2: 0 });
+      ownHist.set(P, { l: cur.l, r: cur.r, rh: cur.rh, jh: cur.jh, sp: cur.sc > netCnt.sc ? 1 : 0, rp: cur.rc > netCnt.rc ? 1 : 0, jp: cur.jc > netCnt.jc ? 1 : 0, k0: cur.k0 > netCnt.k0 ? 1 : 0, k1: cur.k1 > netCnt.k1 ? 1 : 0, k2: cur.k2 > netCnt.k2 ? 1 : 0 });
+      netCnt = Object.assign({}, cur); prevOwn = cur; lastSentTk = P;
+      fastSend(JSON.stringify(Object.assign({ t: 'in', tk: P }, cur)));
+    }
+    // 예측
+    const lim = confTk + 45; if (P > lim) P = lim;
+    predN = P - confTk;
+    if (P <= confTk) { const s0 = V.snapshot(conf); return { A: s0, B: s0, a: 0 }; }
+    const g = V.fromState(nb, V.stateOf(conf));
+    const my = mySide < 0 ? 0 : 1, opp = oppLast ? Object.assign({}, oppLast, { sp: 0, rp: 0, jp: 0, k0: 0, k1: 0, k2: 0, lag: 0 }) : null;
+    if (opp) delete opp.gz;
+    let A = null;
+    for (let t = confTk + 1; t <= P; t++) {
+      const own = ownHist.get(t) || null, ins = my === 0 ? [own, opp] : [opp, own];
+      V.step(g, ins, DTn);
+      playEv(g.events, t, false);
+      if (t === P - 1) A = V.snapshot(g);
+    }
+    const B = V.snapshot(g);
+    if (!A) A = V.snapshot(conf);
+    // 점수·득점 표시는 확정된 상태 기준
+    const cs = V.snapshot(conf), endP = (s) => s === 'point' || s === 'over';
+    for (const s of [A, B]) { s.sc = cs.sc; s.msg = cs.msg; if (endP(s.st) !== endP(cs.st)) s.st = endP(cs.st) ? cs.st : 'rally'; }
+    return { A, B, a: clamp(Pf - P, 0, 1) };
+  }
   function connect(msg) {
-    snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; ownY = null; jumpPred = null; actPred = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
+    netReset(); snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; ownY = null; jumpPred = null; actPred = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
     if (STANDALONE) return;
     audio();
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
@@ -1667,6 +1762,9 @@
         roomCode = String(m.code || ''); waitFriend = m.side === -1; turnIce = Array.isArray(m.ice) ? m.ice : null;
         info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오면 경기가 시작됩니다` : `방 ${m.code} 참가`; infoAt = performance.now();
         startRtc();
+      } else if (m.t === 'init') { netInit(m);
+      } else if (m.t === 'gs') { netState(m);
+      } else if (m.t === 'fr') { netFrames(m);
       } else if (m.t === 'snap') {
         const nowT = performance.now();
         if (snapBuf.length && m.tk < snapBuf[snapBuf.length - 1].tk - 120) { snapBuf.length = 0; offs = []; evQ = []; lastEvTk = -1; } // 새 경기
@@ -1719,7 +1817,7 @@
   }
   let lastSent = '', gzSeen = null, gzSeenAt = 0;
   function sendInput() {
-    if (mode !== 'online' || !ws || ws.readyState !== 1) return;
+    if (mode !== 'online' || !ws || ws.readyState !== 1 || nb) return; // 예측 방식에선 매 프레임 netTick이 보냄
     const i = worldInput();
     const gzOk = !i.jh && gzSeen != null && performance.now() - gzSeenAt < 400; // 돌풍: 떼는 순간 화면에 보이던 게이지 값(지연 때문에 판정이 밀리지 않게)
     const str = JSON.stringify({ t: 'in', l: i.l, r: i.r, rh: i.rh, jh: i.jh, sc: cnt.sc, rc: cnt.rc, jc: cnt.jc, k0: cnt.k0, k1: cnt.k1, k2: cnt.k2, vt: renderTk != null ? Math.floor(renderTk) : undefined, ...(gzOk ? { gz: Math.round(gzSeen * 1000) / 1000 } : {}) });
@@ -2050,7 +2148,11 @@
     let v = view;
     // 보간: 로컬은 시뮬 사이(acc/DT), 온라인은 서버 틱 시각 기준 버퍼(약 60ms 지연)로 부드럽게
     let A = null, B = null, a = 0;
-    if (mode === 'online' && snapBuf.length > 1) {
+    if (mode === 'online' && nb) {
+      if (now - pingT > (now - connAt < 3000 ? 200 : 1000) && ws && ws.readyState === 1) { pingT = now; fastSend(JSON.stringify({ t: 'ping', c: now })); }
+      const r = netTick(now, Math.min(100, now - (lastFrameAt || now)));
+      if (r) { A = r.A; B = r.B; a = r.a; v = a < 0.5 ? A : B; view = B; waitFriend = !!B.wait; }
+    } else if (mode === 'online' && snapBuf.length > 1) {
       // 화면 시계: 실제 시간대로 흐르되 목표 시각 쪽으로 아주 조금씩만 당겨 맞춤(갑자기 튀지 않게)
       const target = (now - tBase) / TK - delayTk, fdt = Math.min(100, now - (lastFrameAt || now)) / TK;
       // 화면 시계를 늘였다 줄였다(랠리 중 ±10%, 쉬는 시간엔 ±30%)해서 버퍼를 맞춤 — 툭 건너뛰지 않게
@@ -2296,7 +2398,7 @@
     }
     if (mode === 'online' && showDiag) { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
       fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; gapMax = gapCur; gapCur = 0; }
-      const s2 = `${link}${relayed && link === '직접' ? '·TURN' : ''}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + '·' + nRemote + ')'} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
+      const s2 = `${link}${relayed && link === '직접' ? '·TURN' : ''}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + '·' + nRemote + ')'} ${Math.round(rtt)}ms · ${nb ? '예측 ' + Math.round(predN * TK) + 'ms' : '버퍼 ' + Math.round(delayTk * TK) + 'ms'} · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
       ctx.font = '700 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - ctx.measureText(s2).width - 20, H - 26, ctx.measureText(s2).width + 12, 20);
       ctx.fillStyle = link === '직접' ? '#7dffa0' : '#ffd36b'; ctx.fillText(s2, W - 14, H - 11);

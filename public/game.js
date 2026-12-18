@@ -317,7 +317,15 @@
 
   const sgn = (v) => (v < 0 ? -1 : 1);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-  const rnd = (a, b) => a + Math.random() * (b - a);
+  // 난수: 게임마다 시드를 둔 결정적 난수(서버와 휴대폰이 같은 상태에서 같은 결과를 내야 예측·되감기가 맞음)
+  let RS = null; // 지금 계산 중인 게임
+  function rand() {
+    if (!RS) return Math.random();
+    let t = (RS.rs = (RS.rs + 0x6D2B79F5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  const rnd = (a, b) => a + rand() * (b - a);
   const ti = (side) => (side < 0 ? 0 : 1);
   const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0, jh: 0 };
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
@@ -464,6 +472,7 @@
     g.readyT = opts.ready == null ? 0 : opts.ready;
     if (g.readyT > 0) { g.state = 'ready'; g.stateT = 0; }
     g.rot0 = g.rot.map((r) => r.slice()); g.t0 = Date.now();
+    g.rs = opts.seed != null ? opts.seed | 0 : (Math.random() * 4294967296) | 0;
     return g;
   }
 
@@ -736,7 +745,7 @@
   function zonePreview(g, p, dir, serve) {
     if (!p.R0.T.zone) return;
     const human = g.human[ti(p.side)] === p.role;
-    if (!human && p.preZ == null) { p.preZ = Math.floor(Math.random() * 3); p.preRed = Math.random() < 0.4; }
+    if (!human && p.preZ == null) { p.preZ = Math.floor(rand() * 3); p.preRed = rand() < 0.4; }
     const fwd = dir * front(p), idx = human ? (serve ? (fwd < 0 ? 2 : fwd > 0 ? 1 : 2) : fwd > 0 ? 0 : fwd < 0 ? 2 : 1) : p.preZ;
     p.zIdx = idx;
     g.zone = [-p.side, idx, (human ? p.runUp : p.preRed) ? 1 : 0, 1]; // 마지막 1 = 미리 보기
@@ -810,7 +819,7 @@
         }
         if (inp.jp) {
           jump(p, 1);
-          p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && Math.random() < 0.3; p.bc = 0; p.bChg = false;
+          p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && rand() < 0.3; p.bc = 0; p.bChg = false;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
             const ax = attackX(g, p), tUp = jumpV(R.jump) / C.G;
@@ -891,7 +900,7 @@
   }
   function thunderCharge(g, p, inp, dt) {
     if (!p.R0.T.thunder || p.state !== 'run') { p.jChg = false; return inp; }
-    if (g.human[ti(p.side)] !== p.role) { if (inp.jp) p.thunderNext = Math.random() < 0.35 ? true : { full: false, close: rnd(0.3, 1) }; return inp; }
+    if (g.human[ti(p.side)] !== p.role) { if (inp.jp) p.thunderNext = rand() < 0.35 ? true : { full: false, close: rnd(0.3, 1) }; return inp; }
     if (inp.jp && !p.jChg) { p.jChg = true; p.jc = 0; p.jz = rnd(TH_LO, TH_HI); }
     if (!p.jChg) return inp;
     if (inp.jh) { p.jc = Math.min(1, p.jc + dt / 0.7); return Object.assign({}, inp, { jp: 0 }); }
@@ -906,7 +915,7 @@
   function serveInput(g, p, inp, dt, dir) {
     const isH = g.human[ti(p.side)] === p.role;
     if (!isH && !(g.svNow >= 0)) { // CPU: 서브 종류는 알아서(서브 특성 있으면 스파이크, 아니면 포지션별 확률)
-      const T = p.R0.T, r = Math.random();
+      const T = p.R0.T, r = rand();
       g.svNow = T.thunder || T.beast || T.longtoss ? 2 : p.role === 0 ? (r < 0.7 ? 2 : 1) : p.role === 1 ? (r < 0.4 ? 2 : r < 0.9 ? 1 : 0) : (r < 0.2 ? 2 : r < 0.8 ? 1 : 0);
     }
     // 사람: 원작처럼 서브 버튼 3개 — 슬라이드 자리 = 기본 서브, 리시브 자리 = 스파이크 서브(누르고 있으면 토스가 높아짐), 점프 자리 = 플로터 서브
@@ -1018,7 +1027,7 @@
     const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul * (1 + 0.25 * sbc) * svMul; // 특성: 강서브·비스트
     const cpu = g.human[ti(s)] !== p.role;
     // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
-    const smart = cpu && Math.random() < clamp((aiLv(g, p) - 0.6) * 1.5, 0, 0.8); // 실력 높은 CPU는 리시브하는 선수 사이 빈 곳으로
+    const smart = cpu && rand() < clamp((aiLv(g, p) - 0.6) * 1.5, 0, 0.8); // 실력 높은 CPU는 리시브하는 선수 사이 빈 곳으로
     let tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     if (p.R0.T.zone && p.zIdx != null && gq !== 'BAD') { tx = -s * clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); g.zone = [-s, p.zIdx, (g.human[ti(s)] === p.role ? p.runUp : p.preRed) ? 1 : 0]; p.zIdx = null; p.preZ = null; p.preRed = null; } // 사냥 구역 서브
     const dist = Math.hypot(tx - b.x, b.y);
@@ -1050,7 +1059,7 @@
     b.float = sv === 1; b.fT = 0; // 플로터: 네트를 넘은 뒤 흔들리며 떨어짐
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD' && sv === 2; b.fromServe = true; b.seq = (b.seq || 0) + 1;
     b.sky = false;
-    if (p.R0.T.skyserve && gq !== 'BAD' && Math.random() < Math.max(0.1, 0.4 - 0.1 * (p.skyRun || 0))) { // 하늘 서브: 하늘 높이 솟구쳤다 떨어짐
+    if (p.R0.T.skyserve && gq !== 'BAD' && rand() < Math.max(0.1, 0.4 - 0.1 * (p.skyRun || 0))) { // 하늘 서브: 하늘 높이 솟구쳤다 떨어짐
       b.x = bx0; b.y = by0; b.ts = 0; b.float = false; aim(b, -s * rnd(6.5, 8.3), 0, 2.9); b.sky = true; p.skyRun = (p.skyRun || 0) + 1; ev(g, 'sky', b.x, b.y);
     } else if (p.R0.T.skyserve) p.skyRun = 0;
     b.noSlide = !!p.thunderFull && b.y > 4.0; // 번개 점프(구역 안)로 뜬 서브만 // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
@@ -1195,11 +1204,11 @@
         b.vx = -front(p) * rnd(5, 9); b.vy = rnd(4, 7); b.spiked = false; g.attacker[k] = -1;
         ev(g, 'knock', b.x, b.y); return;
       }
-      if (Math.random() < pf) {
+      if (rand() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
         b.vx = -front(p) * rnd(0.3, 1.2); b.vy = rnd(-1.5, 0.3); b.spiked = false; // 팔에 맞고 바로 떨어짐(위로 뜨지 않음)
         g.attacker[k] = -1;
-        b.noSave = true; b.saveOK = Math.random() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
+        b.noSave = true; b.saveOK = rand() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
         ev(g, 'fail', b.x, b.y);
         return;
       }
@@ -1219,7 +1228,7 @@
       const humanMB = g.human[k] === 1;
       const mbReady = p.role !== 1 && (humanMB || (mb.state === 'run' && Math.abs(mb.x) < (light ? 5 : 3.5)));
       // 사람이 미들이면 미들에게도 토스가 자주 감(50%). 세터가 받았을 때는 사람 미들 대신 윙(CPU)이 토스하고 미들이 공격
-      let atk = p.role !== 2 && mbReady && Math.random() < (humanMB ? 0.5 : light ? 0.45 : 0.25) ? 1 : 0;
+      let atk = p.role !== 2 && mbReady && rand() < (humanMB ? 0.5 : light ? 0.45 : 0.25) ? 1 : 0;
       if (p.role === 2 && humanMB) atk = 1;
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? (humanMB ? 0 : 1) : -1;
@@ -1254,7 +1263,7 @@
     const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
     // CPU 미들이 뛰면 늘 속공은 아님: 일정 확률로만 속공 토스, 나머지는 속공 페이크(블로커 끌어내고 윙에게)
     if (hp && hp.quickReq && hp !== p && g.human[k] !== hr) {
-      const give = Math.random() < (hp.R0.T.lightstep ? 0.45 : 0.35);
+      const give = rand() < (hp.R0.T.lightstep ? 0.45 : 0.35);
       if (!give) { hp.quickReq = false; if (g.attacker[k] === hr || g.attacker[k] < 0) g.attacker[k] = 0; L(g, 'E', 'qfake', p.side, hr); }
     }
     if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
@@ -1272,7 +1281,7 @@
     // 회오리: 그 선수가 첫 터치를 했고 다른 팀원이 토스하면 회오리 볼
     const fr = g.firstR[k] >= 0 ? P(g, p.side, g.firstR[k]) : null;
     b.whirl = !!(fr && fr !== p && fr.R0.T.whirl);
-    if (p.R0.T.curetoss && Math.random() < 0.5) { g.tstam[k] = Math.min(tmaxOf(g, k), g.tstam[k] + 30); ev(g, 'cure', p.x, p.y); } // 큐어 토스
+    if (p.R0.T.curetoss && rand() < 0.5) { g.tstam[k] = Math.min(tmaxOf(g, k), g.tstam[k] + 30); ev(g, 'cure', p.x, p.y); } // 큐어 토스
     if (p.R0.T.pinpoint) g.attacker[k] = 0; // 핀포인트: 늘 윙스파이커에게
     const atk = g.attacker[k] >= 0 ? g.attacker[k] : 0;
     const H = HIT[atk];
@@ -1320,7 +1329,7 @@
     if (skillOn(g, p.side, 'fury') && P(g, p.side, p.role).sk === 'fury') speed *= 1.08; // 투지
     if (whirl && gq !== 'BAD') speed *= 1.1;
     // CPU(실력 높을수록): 상대 수비수가 없는 곳으로
-    if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && Math.random() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
+    if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && rand() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (p.aimD != null) { if (gq !== 'BAD') depth = clamp(p.aimD, 1.6, 8.7); p.aimD = null; } // 칼바람 목표 지점
     if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
     if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.7, 2.3), 1.6, 8.6); // 사냥 구역: 미리 보인 구역 안으로
@@ -1361,10 +1370,10 @@
       if (crossY(hx, hy, b.vx, b.vy, b.ts) < C.NET_H + C.BR + 0.05) { b.x = hx; b.y = hy; aim(b, tx, 0, T0); } // 네트에 걸리면 원래대로
     }
     void lastT;
-    b.pbFail = !!(pb && Math.random() < (pb.fail || 0));
+    b.pbFail = !!(pb && rand() < (pb.fail || 0));
     // 프론트 차징(관통) / 백차징(크게 튕김)
     b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD');
-    b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? p.spikeDir === -front(p) : !b.pierce && Math.random() < 0.25));
+    b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? p.spikeDir === -front(p) : !b.pierce && rand() < 0.25));
     p.fwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
@@ -1372,7 +1381,7 @@
     b.zone = null; g.zone = null;
     if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
-      const ru = g.human[ti(p.side)] === p.role ? p.runUp : p.preRed != null ? p.preRed : Math.random() < 0.4; // CPU는 가끔 도움닫기
+      const ru = g.human[ti(p.side)] === p.role ? p.runUp : p.preRed != null ? p.preRed : rand() < 0.4; // CPU는 가끔 도움닫기
       b.zone = ru ? 'red' : 'purple'; g.zone = [-p.side, p.zIdx != null ? p.zIdx : clamp(Math.floor(Math.abs(lx) / 3), 0, 2), b.zone === 'red' ? 1 : 0];
       p.preZ = null; p.preRed = null; p.zIdx = null;
     }
@@ -1454,7 +1463,7 @@
           for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.skT <= 0) q.cdT = Math.max(0, q.cdT - 2); // 우리 블로킹에 닿으면 절대방어 대기 -2초
           const absdef = skillOn(g, p.side, 'absdef'); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
           const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null;
-          const soft = !absdef && (ambushBall || Math.random() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)); // 기습 공은 킬블록되지 않음(원터치까지만)
+          const soft = !absdef && (ambushBall || rand() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)); // 기습 공은 킬블록되지 않음(원터치까지만)
           if (p.R0.T.armor) p.armor = Math.min(100, (p.armor || 0) + (soft ? 15 : 30)); // 갑옷: 블로킹에 닿을 때마다 에너지
           if (soft) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
@@ -1464,7 +1473,7 @@
           } else {
             // 킬 블록: 상대 코트로 떨어뜨림
             b.x = -p.side * (C.BR + 0.02);
-            b.vx = f * clamp(sp * 0.12, 1.5, 3.5); b.vy = -rnd(4, 7); b.blockKill = true; b.noSave = true; b.saveOK = !absdef && Math.random() < 0.12; // 킬블록: 네트 바로 앞에 꽂혀 웬만하면 못 받음
+            b.vx = f * clamp(sp * 0.12, 1.5, 3.5); b.vy = -rnd(4, 7); b.blockKill = true; b.noSave = true; b.saveOK = !absdef && rand() < 0.12; // 킬블록: 네트 바로 앞에 꽂혀 웬만하면 못 받음
             ev(g, 'block', b.x, b.y);
           }
           return;
@@ -1480,7 +1489,7 @@
       if (b.spiked && b.lastSide !== p.side && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
         const hgt = R.h;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
-          if (Math.random() < 0.5) { pass(g, p, 0.3, true); ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
+          if (rand() < 0.5) { pass(g, p, 0.3, true); ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
           if (touch(g, p)) {
             b.spiked = false;
             b.vy = rnd(3, 4.5); b.vx = -f * rnd(0.3, 1.5); // 위로 뜨며 뒤쪽으로
@@ -1651,6 +1660,9 @@
     ev(g, 'gust', x0, y0, perfect ? 'PERFECT' : 'GOOD', [p.x, p.y, g.players.indexOf(p)]);
   }
   function step(g, inputs, dt) {
+    RS = g; try { stepIn(g, inputs, dt); } finally { RS = null; }
+  }
+  function stepIn(g, inputs, dt) {
     dt *= C.SPEED;
     g.events = [];
     { const bb = g.ball, bh = g.bh || (g.bh = []); bh.push(bb.x, bb.y); if (bh.length > 80) bh.splice(0, 2); } // 공 위치 기록(온라인 지연 보정용, 틱마다)
@@ -1728,14 +1740,14 @@
     const swing = () => {
       const la = 0.1, err = Math.max(0, (1 - level) * 0.5);
       const d = Math.hypot(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
-      if (d < 0.3 + err * Math.random()) {
+      if (d < 0.3 + err * rand()) {
         // 페인트: 보통 15%. 실력 높은 CPU는 상대 수비가 모두 뒤에 있을 때 노려서 페인트
         const oppFront = g.players.some((q) => q.side === -side && !(q.state === 'air' && q.blocking) && Math.abs(q.x) < 3.2);
         // 맹호(홍시)는 페인트를 자주(약 3번에 1번) 섞지만 스파이크가 기본. 같은 공격이 너무 이어지면 반대로
         let fp = p.R0.T.tiger ? (oppFront ? 0.25 : 0.38) : level > 0.9 && !oppFront ? 0.3 : 0.15;
         if ((p.feintRun || 0) >= 2) fp = 0.05; else if ((p.spikeRun || 0) >= 3 && p.R0.T.tiger) fp = 0.6;
-        if (g.state === 'rally' && Math.random() < fp) { inp.rp = 1; p.feintRun = (p.feintRun || 0) + 1; p.spikeRun = 0; } else { inp.jp = 1; p.spikeRun = (p.spikeRun || 0) + 1; p.feintRun = 0; }
-        const r = Math.random();
+        if (g.state === 'rally' && rand() < fp) { inp.rp = 1; p.feintRun = (p.feintRun || 0) + 1; p.spikeRun = 0; } else { inp.jp = 1; p.spikeRun = (p.spikeRun || 0) + 1; p.feintRun = 0; }
+        const r = rand();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
       }
     };
@@ -1779,13 +1791,13 @@
     if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
       if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
       const ax = attackX(g, p);
-      if (p.state === 'run' && ax.t > 0 && ax.t <= tUp + 0.03 + (Math.random() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
+      if (p.state === 'run' && ax.t > 0 && ax.t <= tUp + 0.03 + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
       return inp;
     }
     // CPU 미들 속공: 우리 첫 터치가 세터에게 가는 중이면 가끔(30%, 가벼운 움직임 45%) 네트 앞으로 가서 미리 뜀
     if (mine && t === 1 && p.role === 1 && g.setFor[k] < 0 && g.subSetter[k] < 0 && b.lastT !== g.players.indexOf(p) && !rescueMe && !b.held) {
-      if (p.qSeq !== b.seq) { p.qSeq = b.seq; p.qGo = Math.random() < (p.R0.T.lightstep ? 0.65 : 0.55) && Math.abs(p.x) < 4; }
+      if (p.qSeq !== b.seq) { p.qSeq = b.seq; p.qGo = rand() < (p.R0.T.lightstep ? 0.65 : 0.55) && Math.abs(p.x) < 4; }
       if (p.qGo && p.state === 'run') {
         const st = P(g, side, 2), pr = predict(b, st.R.reach + SET_UP);
         moveTo(ownClamp(side, st.x + side * 0.0 - f * 0.0 + (Math.abs(st.x) > 1.2 ? -side * 0.4 : side * 0.5)), 0.15);
@@ -1806,7 +1818,7 @@
     // 아웃될 공은 받지 않고 흘려보냄(가끔 10%는 착각해서 받음)
     let letGo = false;
     if (incoming && !rescueMe && b.lastSide !== side) {
-      if (b.outSeq !== b.seq) { b.outSeq = b.seq; b.outMis = Math.random() < 0.1; }
+      if (b.outSeq !== b.seq) { b.outSeq = b.seq; b.outMis = rand() < 0.1; }
       const land = predict(b, C.BR);
       if (land.t > 0 && Math.abs(land.x) > C.HALF + 0.2 && land.x * side > 0 && !b.outMis) letGo = true;
     }
@@ -1895,5 +1907,15 @@
     };
   }
 
-  return { C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  // ===== 온라인 예측용: 엔진 상태 통째로 주고받기(능력치 표 R0·R은 빼고, 받은 쪽이 같은 설정의 게임에서 다시 붙임) =====
+  const ST_SKIP = new Set(['R', 'R0', 'log', 'events']);
+  function stateOf(g) { return JSON.stringify(g, (k, v) => (ST_SKIP.has(k) ? undefined : v === Infinity ? 1e300 : v === -Infinity ? -1e300 : v)); }
+  function fromState(base, str) {
+    const g = JSON.parse(str, (k, v) => (v === 1e300 ? Infinity : v === -1e300 ? -Infinity : v));
+    g.events = []; g.log = null; if (!g.bh) g.bh = [];
+    g.players.forEach((p, i) => { p.R0 = base.players[i].R0; p.R = p.R0; });
+    RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
+    return g;
+  }
+  return { stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });

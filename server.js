@@ -125,7 +125,7 @@ function sendLog(room, why) {
 }
 function makeGame(room) {
   sendLog(room, 'newgame');
-  room.game = V.createGame({
+  room.gopts = {
     teamNames: [room.clients[0] ? room.names[0] : '대기 중', room.clients[1] ? room.names[1] : '대기 중'],
     human: [room.clients[0] ? room.roles[0] : -1, room.clients[1] ? room.roles[1] : -1],
     lineup: [room.lineups[0], room.clients[1] ? room.lineups[1] : V.DEFAULT_LINEUP[1]],
@@ -134,8 +134,15 @@ function makeGame(room) {
     rot: [room.rots[0], room.clients[1] ? room.rots[1] : null],
     svt: [room.svts[0], room.clients[1] ? room.svts[1] : null],
     ready: 4, // 시작 전 4초 카운트다운
-  });
+    seed: (Math.random() * 4294967296) | 0,
+  };
+  room.game = V.createGame(room.gopts);
+  room.gtk = 0; room.fh = []; room.needInit = true; // 예측용: 경기 틱(실제로 계산한 횟수), 최근 입력 기록
+  for (const s of room.inputs || []) if (s) s.q = [];
 }
+// 예측용 입력 한 틱 묶음(숫자 배열로 작게): [l,r,rh,jh,sp,rp,jp,k0,k1,k2,lag,gz]
+const packIn = (i) => (i ? [i.l, i.r, i.rh, i.jh, i.sp, i.rp, i.jp, i.k0, i.k1, i.k2, i.lag || 0, i.gz != null ? Math.round(i.gz * 1000) : -1] : 0);
+function sendInit(room, ws) { const m = { t: 'init', opts: room.gopts, tk: room.gtk, s: V.stateOf(room.game) }; if (ws) send(ws, m); else broadcast(room, m); }
 const roleOf = (r) => (Number(r) === 1 ? 1 : 0);
 const cleanBt = (a) => [0, 1, 2].map((i) => Math.max(0, Math.min(V.BT_MAX, Math.round(Number(Array.isArray(a) ? a[i] : 0) || 0))));
 
@@ -176,6 +183,10 @@ function onMsg(ws, raw) {
       getTurnIce().then((ice) => send(ws, { t: 'joined', side: slot === 0 ? -1 : 1, code: room.code, ice }));
       broadcast(room, { t: 'info', msg: `${room.names[slot]} 입장! 새 경기 시작` });
       console.log(`[${room.code}] 참가`);
+    } else if (m.t === 'in' && ws.room && Number.isFinite(m.tk)) { // 예측 방식: 이 입력을 적용할 경기 틱이 붙어 옴
+      const s = ws.room.inputs[ws.slot], room = ws.room;
+      (s.q || (s.q = [])).push(m); if (s.q.length > 240) s.q.shift();
+      const sl = m.tk - (room.gtk + 1); s.slk = s.slk == null ? sl : Math.min(s.slk, sl); // 얼마나 일찍 도착했나(클라이언트가 앞서가는 정도를 맞추게)
     } else if (m.t === 'in' && ws.room) {
       const s = ws.room.inputs[ws.slot];
       s.l = m.l ? 1 : 0; s.r = m.r ? 1 : 0; s.rh = m.rh ? 1 : 0; s.jh = m.jh ? 1 : 0;
@@ -199,6 +210,19 @@ function onClose(ws) {
     broadcast(room, { t: 'info', msg: '상대가 나갔습니다 — 다른 친구를 기다리는 중' });
 }
 
+function applyIn(s, m) {
+  s.l = m.l ? 1 : 0; s.r = m.r ? 1 : 0; s.rh = m.rh ? 1 : 0; s.jh = m.jh ? 1 : 0;
+  for (const k of ['sc', 'rc', 'jc', 'k0', 'k1', 'k2']) if (Number.isFinite(m[k])) s[k] = m[k];
+}
+function drainQ(s, T) { // 이 틱(T)까지 적용할 입력: 늦게 온 건 지금 적용하고, 그만큼 공 판정을 되돌려 봄(lag)
+  if (!s.q || !s.q.length) return;
+  const rest = [];
+  for (const m of s.q) {
+    if (m.tk <= T) { const pressed = (m.sc > s.sc) || (m.rc > s.rc) || (m.jc > s.jc); applyIn(s, m); if (pressed) s.vt = m.tk; }
+    else rest.push(m);
+  }
+  s.q = rest;
+}
 function takeInput(s, tick) {
   const i = { lag: s.vt != null ? Math.max(0, Math.min(20, tick - s.vt)) : 0, l: s.l, r: s.r, rh: s.rh, jh: s.jh || 0, sp: s.sc > s.lsc ? 1 : 0, rp: s.rc > s.lrc ? 1 : 0, jp: s.jc > s.ljc ? 1 : 0 };
   for (const q of ['k0', 'k1', 'k2']) { i[q] = (s[q] || 0) > (s['l' + q] || 0) ? 1 : 0; s['l' + q] = s[q] || 0; } // 액티브 스킬 버튼
@@ -218,20 +242,25 @@ setInterval(() => {
     for (const room of rooms.values()) {
       const g = room.game;
       const waiting = !(room.clients[0] && room.clients[1]); // 두 명이 다 들어올 때까지 경기 멈춤(CPU와 미리 하지 않음)
-      const inputs = [0, 1].map((k) => room.clients[k] ? takeInput(room.inputs[k], room.tick) : null);
-      if (!waiting) V.step(g, inputs, DT);
+      if (room.needInit) { room.needInit = false; sendInit(room); }
+      let inputs = null;
+      if (!waiting) {
+        const T = room.gtk + 1;
+        inputs = [0, 1].map((k) => { const s = room.inputs[k]; if (!room.clients[k]) return null; drainQ(s, T); const i = takeInput(s, T); s.vt = T; return i; });
+        V.step(g, inputs, DT); room.gtk = T;
+        room.fh.push([T, packIn(inputs[0]), packIn(inputs[1])]); if (room.fh.length > 8) room.fh.shift();
+      }
       if (g.state === 'over' && !g.overLogged) { g.overLogged = true; sendLog(room, 'over'); }
       room.evs = (room.evs || []).concat(g.events);
       ++room.tick;
-      const anyDc = room.clients.some((c) => c && c.dc && c.dc.readyState === 'open');
-      if (anyDc || room.tick % 2 === 0) { // 직접 연결은 60Hz, 웹소켓은 30Hz
-        const snap = V.snapshot(g); if (waiting) snap.wait = 1;
-        // 이벤트는 직접 연결에서 패킷이 빠질 수 있어 최근 6번 것을 겹쳐 보냄(클라이언트가 중복 제거)
-        room.evHist = (room.evHist || []).concat([[room.tick, room.evs]]).slice(-6); room.evs = [];
-        snap.t = 'snap'; snap.tk = room.tick; snap.evs = room.evHist.filter((e) => e[1].length);
-        const str = JSON.stringify(snap);
-        for (const c of room.clients) if (c && ((c.dc && c.dc.readyState === 'open') || room.tick % 2 === 0)) sendFast(c, str);
+      room.evs = [];
+      // 예측 방식: 매 틱 두 사람의 입력(최근 4틱 겹쳐서 — 빠진 패킷 보충)을 보내고, 0.25초마다 경기 상태 전체로 어긋남을 바로잡음
+      if (!waiting) {
+        const str = JSON.stringify({ t: 'fr', f: room.fh.slice(-4), sl: room.inputs.map((s) => (s && s.slk != null ? s.slk : null)) });
+        for (const s of room.inputs) if (s && room.tick % 30 === 0) s.slk = null;
+        for (const c of room.clients) if (c) sendFast(c, str);
       }
+      if (room.tick % 15 === 0) { const m = { t: 'gs', tk: room.gtk, s: V.stateOf(g), w: waiting ? 1 : 0 }; broadcast(room, m); } // 0.25초마다 전체 상태
     }
   }
 }, 8);
