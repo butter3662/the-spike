@@ -1589,7 +1589,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1626,7 +1626,7 @@
   const DTn = 1 / 60;
   const unpackIn = (a) => (a ? Object.assign({ l: a[0], r: a[1], rh: a[2], jh: a[3], sp: a[4], rp: a[5], jp: a[6], k0: a[7], k1: a[8], k2: a[9], lag: a[10] }, a[11] >= 0 ? { gz: a[11] / 1000 } : {}) : null);
   const CONF_EV = new Set(['point', 'over', 'start']); // 득점·종료는 확정된 것만(예측이 틀려 가짜 득점이 뜨지 않게)
-  function netReset() { lastMsgAt = performance.now(); lostShown = false; netWaitK = 0; pzSt = 'none'; $('npz').classList.remove('on'); nb = null; conf = null; confTk = 0; frames = new Map(); ownHist = new Map(); oppLast = null; netWait = false; Pf = null; margin = 3; lastSentTk = 0; prevOwn = null; netCnt = null; playedEv = new Map(); snapPrev = snapCur = null; ftBase = null; foffs = []; }
+  function netReset() { pg = null; needRb = true; corr = null; snapA = snapB = null; lastMsgAt = performance.now(); lostShown = false; netWaitK = 0; pzSt = 'none'; $('npz').classList.remove('on'); nb = null; conf = null; confTk = 0; frames = new Map(); ownHist = new Map(); oppLast = null; netWait = false; Pf = null; margin = 3; lastSentTk = 0; prevOwn = null; netCnt = null; playedEv = new Map(); snapPrev = snapCur = null; ftBase = null; foffs = []; }
   function playEv(evs, t, fromConf) {
     for (const e of evs || []) {
       if (!fromConf && CONF_EV.has(e[0])) continue;
@@ -1640,7 +1640,7 @@
     let n = 0;
     while (conf && frames.has(confTk + 1) && n < 600) {
       const f = frames.get(confTk + 1), ins = [unpackIn(f[1]), unpackIn(f[2])];
-      V.step(conf, ins, DTn); confTk++; n++;
+      V.step(conf, ins, DTn); confTk++; n++; checkConf(confTk, ins);
       playEv(conf.events, confTk, true);
       const ok = mySide < 0 ? 1 : 0; if (ins[ok]) oppLast = ins[ok];
     }
@@ -1657,7 +1657,7 @@
     netWait = !!m.w; netWaitK = m.w || 0;
     if (netWait) { Pf = null; foffs = []; ftBase = null; } // 멈춘 동안은 틱이 안 늘어나서, 재개 뒤 시계를 새로 맞춤
     if (conf && m.tk < confTk - 100 && !netWait) return; // 너무 늦게 온 상태(그 뒤 입력 기록이 없음)는 버림
-    conf = V.fromState(nb, m.s); confTk = m.tk; // 주기적으로 서버 상태로 바로잡고(기기마다 계산이 미세하게 달라질 수 있어서), 그 뒤 입력으로 다시 따라잡음
+    needRb = true; conf = V.fromState(nb, m.s); confTk = m.tk; // 주기적으로 서버 상태로 바로잡고(기기마다 계산이 미세하게 달라질 수 있어서), 그 뒤 입력으로 다시 따라잡음
     advanceConf();
   }
   function netFrames(m) {
@@ -1673,9 +1673,17 @@
     advanceConf();
   }
   // 매 프레임: 지금 틱까지 내 입력을 기록·전송하고, 확정 상태에서 예측해 화면용 두 장(직전 틱·지금 틱)을 만듦
+  // 예측 결과는 들고 있다가, 확정 입력이 예측과 같으면 그대로 이어 감(매 프레임 처음부터 다시 계산하지 않아 배터리 절약).
+  // 예측이 틀렸을 때만 확정 상태에서 다시 계산하고, 그때 생기는 위치 차이는 화면에서 0.1초 남짓에 걸쳐 부드럽게 메움.
+  let netRb = 0, pg = null, pgTk = 0, usedIn = new Map(), needRb = true, snapA = null, snapB = null, corr = null;
+  const sameIn = (a, b) => { if (!a || !b) return !a && !b; for (const k of ['l', 'r', 'rh', 'jh', 'sp', 'rp', 'jp', 'k0', 'k1', 'k2']) if ((a[k] || 0) !== (b[k] || 0)) return false; return true; };
+  function checkConf(t, ins) { // 확정된 틱 t의 실제 입력이 예측에 쓴 입력과 다르면 다시 계산
+    if (!pg || t > pgTk) return;
+    const u = usedIn.get(t); if (!u || !sameIn(u[0], ins[0]) || !sameIn(u[1], ins[1])) needRb = true;
+  }
   function netTick(now, fdtMs) {
     if (!conf) return null;
-    if (netWait || !ftBase) { const s0 = V.snapshot(conf); s0.wait = netWaitK === 1 ? 1 : 0; return { A: s0, B: s0, a: 0 }; }
+    if (netWait || !ftBase) { pg = null; const s0 = V.snapshot(conf); s0.wait = netWaitK === 1 ? 1 : 0; return { A: s0, B: s0, a: 0 }; }
     const rttMs = rttN ? rttMin : 100;
     const tp = (now - ftBase) / TK + rttMs / TK + margin;
     if (Pf == null || Math.abs(tp - Pf) > 15) Pf = tp;
@@ -1692,27 +1700,53 @@
       netCnt = Object.assign({}, cur); prevOwn = cur; lastSentTk = P;
       fastSend(JSON.stringify(Object.assign({ t: 'in', tk: P }, cur)));
     }
-    // 예측
     const lim = confTk + 45; if (P > lim) P = lim;
     predN = P - confTk;
-    if (P <= confTk) { const s0 = V.snapshot(conf); return { A: s0, B: s0, a: 0 }; }
-    const g = V.fromState(nb, V.stateOf(conf));
+    if (P <= confTk) { pg = null; const s0 = V.snapshot(conf); return { A: s0, B: s0, a: 0 }; }
     const my = mySide < 0 ? 0 : 1, opp = oppLast ? Object.assign({}, oppLast, { sp: 0, rp: 0, jp: 0, k0: 0, k1: 0, k2: 0, lag: 0 }) : null;
     if (opp) delete opp.gz;
-    let A = null;
-    for (let t = confTk + 1; t <= P; t++) {
-      const own = ownHist.get(t) || null, ins = my === 0 ? [own, opp] : [opp, own];
-      V.step(g, ins, DTn);
-      playEv(g.events, t, false);
-      if (t === P - 1) A = V.snapshot(g);
+    const stepTo = (g, from, to, rec) => { // g를 from 다음 틱부터 to까지 진행
+      let A = null;
+      for (let t = from + 1; t <= to; t++) {
+        const own = ownHist.get(t) || null, ins = my === 0 ? [own, opp] : [opp, own];
+        V.step(g, ins, DTn); if (rec) { usedIn.set(t, ins); playEv(g.events, t, false); }
+        if (t === to - 1) A = V.snapshot(g);
+      }
+      return A;
+    };
+    if (needRb || !pg || pgTk < confTk) {
+      // 다시 계산: 바뀌기 전 화면 위치를 기억해 두었다가(아래 corr) 부드럽게 이어 줌
+      let oldB = null;
+      if (pg && pgTk >= confTk) { if (pgTk < P) stepTo(pg, pgTk, P, false); oldB = V.snapshot(pg); }
+      pg = V.fromState(nb, V.stateOf(conf)); pgTk = confTk; usedIn = new Map(); needRb = false; netRb++;
+      const A = stepTo(pg, pgTk, P, true); pgTk = P;
+      snapB = V.snapshot(pg); snapA = A || V.snapshot(conf);
+      if (oldB) {
+        const d = (a, b) => (Math.abs(a - b) < 2.5 ? a - b : 0); // 2.5m 넘게 차이 나면(순간이동 등) 메우지 않음
+        const nc = { b: [d(oldB.b[0], snapB.b[0]), d(oldB.b[1], snapB.b[1])], p: snapB.p.map((q, i) => [d(oldB.p[i][0], q[0]), d(oldB.p[i][1], q[1])]) };
+        if (corr) { nc.b[0] += corr.b[0]; nc.b[1] += corr.b[1]; nc.p.forEach((q, i) => { q[0] += corr.p[i][0]; q[1] += corr.p[i][1]; }); }
+        corr = nc;
+      }
+    } else if (pgTk < P) {
+      const A = stepTo(pg, pgTk, P, true); pgTk = P;
+      snapA = A || snapB; snapB = V.snapshot(pg);
     }
-    const B = V.snapshot(g);
-    if (!A) A = V.snapshot(conf);
+    for (const k of usedIn.keys()) if (k < confTk - 5) usedIn.delete(k);
+    const A = snapA, B = snapB;
     // 점수·득점 표시는 확정된 상태 기준
     const cs = V.snapshot(conf), endP = (s) => s === 'point' || s === 'over';
-    for (const s of [A, B]) { s.sc = cs.sc; s.msg = cs.msg; if (endP(s.st) !== endP(cs.st)) s.st = endP(cs.st) ? cs.st : 'rally'; }
-    return { A, B, a: clamp(Pf - P, 0, 1) };
+    const out = [A, B].map((s) => { const o = Object.assign({}, s); o.sc = cs.sc; o.msg = cs.msg; if (endP(s.st) !== endP(cs.st)) o.st = endP(cs.st) ? cs.st : 'rally'; return o; });
+    // 고친 차이를 점점 줄여 가며 더함(약 0.1초)
+    if (corr) {
+      const k = Math.exp(-fdtMs / 70);
+      corr.b[0] *= k; corr.b[1] *= k; corr.p.forEach((q) => { q[0] *= k; q[1] *= k; });
+      for (const o of out) { o.b = [o.b[0] + corr.b[0], Math.max(0.1, o.b[1] + corr.b[1])].concat(o.b.slice(2)); o.p = o.p.map((q, i) => [q[0] + corr.p[i][0], Math.max(0, q[1] + corr.p[i][1])].concat(q.slice(2))); }
+      if (Math.abs(corr.b[0]) + Math.abs(corr.b[1]) < 0.003 && corr.p.every((q) => Math.abs(q[0]) + Math.abs(q[1]) < 0.003)) corr = null;
+    }
+    window.__net = { rb: netRb, pred: predN };
+    return { A: out[0], B: out[1], a: clamp(Pf - P, 0, 1) };
   }
+
   function connect(msg) {
     netReset(); snapBuf = []; offs = []; evQ = []; delayTk = 3; dirLog = []; lastEvTk = -1; renderTk = null; ownX = null; ownY = null; jumpPred = null; actPred = null; rttMin = 1e9; rttN = 0; connAt = performance.now(); lastPointKey = '';
     if (STANDALONE) return;
