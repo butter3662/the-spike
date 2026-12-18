@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1680,10 +1680,11 @@
         let mn = 1e12, mx = -1e12; for (const o of offs) { if (o[1] < mn) mn = o[1]; if (o[1] > mx) mx = o[1]; }
         tBase = mn;
         const dir = link === '직접';
-        // 버퍼: 가장 늦게 온 것(최대)이 아니라 90%가 제때 오는 만큼만 기다림 — 가끔 늦는 건 이어서 예측(아래 보간)
-        let p90 = mx; if (dir && offs.length > 20) { const so = offs.map((o) => o[1]).sort((x, y) => x - y); p90 = so[Math.floor(so.length * 0.9)]; }
-        const target = clamp((p90 - mn) / TK + (dir ? 0.4 : 1.5), dir ? 1 : 3, 10); // 직접 연결: 흔들림(90%) + 여유 0.4틱, 최소 약 17ms
-        delayTk += (target - delayTk) * (target > delayTk ? 0.3 : offs.length < 90 ? 0.15 : 0.02); // 처음엔 빨리 맞춤
+        // 버퍼: 최근 3초 동안 가장 늦게 온 것까지 기다림. 랠리 중엔 넉넉하게 잡고 줄이지 않음(끊김 방지),
+        // 공이 안 움직이는 쉬는 시간(득점 후·서브 전)에만 줄여서 현재 쪽으로 따라잡음
+        const rally = m.st === 'rally' || (m.st === 'serve' && m.sst >= 1);
+        const target = clamp((mx - mn) / TK + (dir ? (rally ? 1.2 : 0.6) : 1.5), dir ? 1 : 3, 12);
+        delayTk += (target - delayTk) * (target > delayTk ? 0.3 : offs.length < 90 ? 0.15 : rally ? 0 : 0.08);
         // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
         for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }
       } else if (m.t === 'pong') {
@@ -2051,8 +2052,15 @@
     if (mode === 'online' && snapBuf.length > 1) {
       // 화면 시계: 실제 시간대로 흐르되 목표 시각 쪽으로 아주 조금씩만 당겨 맞춤(갑자기 튀지 않게)
       const target = (now - tBase) / TK - delayTk, fdt = Math.min(100, now - (lastFrameAt || now)) / TK;
-      if (renderTk == null || Math.abs(target - renderTk) > 12) renderTk = target;
-      else renderTk += fdt * (1 + clamp((target - renderTk) * 0.08, -0.08, 0.08));
+      // 화면 시계를 늘였다 줄였다(랠리 중 ±10%, 쉬는 시간엔 ±30%)해서 버퍼를 맞춤 — 툭 건너뛰지 않게
+      const Sl = snapBuf[snapBuf.length - 1], rallyNow = Sl.st === 'rally' || (Sl.st === 'serve' && Sl.sst >= 1), dev = rallyNow ? 0.1 : 0.3;
+      if (renderTk == null || Math.abs(target - renderTk) > 20) renderTk = target;
+      else {
+        let spd = 1 + clamp((target - renderTk) * 0.08, -dev, dev);
+        const lead = Sl.tk - renderTk; // 받아 둔 데이터가 화면보다 몇 틱 앞서 있나
+        if (lead < 1) spd = Math.min(spd, 1 - 0.15 * clamp(1 - lead, 0, 1)); // 데이터가 바닥나면 살짝 느리게 돌려 기다림(예측으로 메우다 튀는 것 방지)
+        renderTk += fdt * spd;
+      }
       const rt = renderTk;
       while (evQ.length && evQ[0][0] <= rt) handleEvents(evQ.shift()[1]); // 효과·소리도 화면 시각에 맞춰
       let i = snapBuf.length - 1;
@@ -2060,7 +2068,7 @@
       if (i > 0) {
         A = snapBuf[i - 1]; B = snapBuf[i];
         const span = Math.max(1, B.tk - A.tk);
-        a = clamp((rt - A.tk) / span, 0, 1 + 6 / span); // 늦게 오면 최대 0.1초까지 이어서 예측
+        a = clamp((rt - A.tk) / span, 0, 1 + 2 / span); // 늦게 오면 아주 조금만(2틱) 이어서 예측 — 나머지는 시계를 늦춰 기다림
         v = a < 0.5 ? A : B;
       }
     } else if ((mode === 'cpu' || mode === 'menu') && prevView && prevView !== view) {
@@ -2118,8 +2126,9 @@
           const e = (now - jumpPred.t0) / 1000 * sk;
           if (st === 'air') { // 서버도 점프함: 서버 위치를 왕복 시간만큼 앞당김
             const A2 = snapBuf.length > 1 ? snapBuf[snapBuf.length - 2] : null, py = A2 ? A2.p[idx][1] : y, dtk = A2 ? Math.max(1, S.tk - A2.tk) * TK / 1000 * sk : 1;
-            const vy = (y - py) / dtk;
-            y = Math.max(0, y + vy * tau - 0.5 * G * tau * tau);
+            const vy0 = (y - py) / dtk, ta = Math.min(0.4 * sk, tau + Math.max(0, now - (tBase + S.tk * TK)) / 1000 * sk); // 패킷이 늦게 와도 매 프레임 이어지게: 이 스냅샷 이후 흐른 시간까지 더함
+            const vy = vy0 - G * dtk * 0.5; // 두 스냅샷 사이 평균 속도 → 최신 스냅샷 시점 속도
+            y = Math.max(0, y + vy * ta - 0.5 * G * ta * ta);
             if (sp[1] < 0.02 && vy < 0) jumpPred = null;
           } else if (st === 'run' && e < tau + 0.25 * sk) { const v0 = Math.sqrt(2 * G * jumpPred.H); y = Math.max(0, v0 * e - 0.5 * G * e * e); }
           else if (st !== 'air') jumpPred = null; // 서버가 점프를 안 받아 줌(또는 끝남): 원래대로
