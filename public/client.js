@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1683,8 +1683,10 @@
         // 버퍼: 최근 3초 동안 가장 늦게 온 것까지 기다림. 랠리 중엔 넉넉하게 잡고 줄이지 않음(끊김 방지),
         // 공이 안 움직이는 쉬는 시간(득점 후·서브 전)에만 줄여서 현재 쪽으로 따라잡음
         const rally = m.st === 'rally' || (m.st === 'serve' && m.sst >= 1);
-        const target = clamp((mx - mn) / TK + (dir ? (rally ? 1.2 : 0.6) : 1.5), dir ? 1 : 3, 12);
-        delayTk += (target - delayTk) * (target > delayTk ? 0.3 : offs.length < 90 ? 0.15 : rally ? 0 : 0.08);
+        // 흔들림: 가장 늦은 것(최대) 대신 98%까지만 — 5G에서 가끔 튀는 패킷 하나 때문에 버퍼가 200ms까지 커졌음. 그보다 늦은 건 시계를 늦춰 기다림
+        let p95 = mx; if (offs.length > 20) { const so = offs.map((o) => o[1]).sort((x, y) => x - y); p95 = so[Math.floor(so.length * 0.98)]; }
+        const target = clamp((p95 - mn) / TK + (dir ? (rally ? 1.2 : 0.6) : 1.5), dir ? 1 : 3, dir ? 7 : 12); // 직접 연결은 최대 7틱(약 117ms)
+        delayTk += (target - delayTk) * (target > delayTk ? 0.3 : offs.length < 90 ? 0.15 : rally ? 0.01 : 0.08);
         // 이벤트(소리·효과)는 최근 몇 개를 겹쳐 보내므로, 처음 받은 것만
         for (const [etk, ev] of (m.evs || [])) if (etk > lastEvTk) { lastEvTk = etk; if (ev.length) evQ.push([etk, ev]); }
       } else if (m.t === 'pong') {

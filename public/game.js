@@ -773,7 +773,7 @@
     const R = p.R;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
     p.moveDir = dir;
-    if (inp.jp || inp.rp || inp.sp) p.lagTk = clamp(inp.lag | 0, 0, 15); // 온라인: 누른 순간 화면이 서버보다 몇 틱 늦었는지
+    if (inp.jp || inp.rp || inp.sp) p.lagTk = clamp(inp.lag | 0, 0, 20); // 온라인: 누른 순간 화면이 서버보다 몇 틱 늦었는지
     if (g.human[ti(p.side)] === p.role && (inp.jp || inp.rp || inp.sp)) L(g, 'I', p.side, p.role, (inp.jp ? 'J' : '') + (inp.rp ? 'R' : '') + (inp.sp ? 'S' : '') + (dir ? (dir > 0 ? '>' : '<') : ''), p.state, r2_(p.x), r2_(g.ball.x), r2_(g.ball.y));
     const k = ti(p.side);
     if (g.state === 'serve' && p === server(g)) { serveInput(g, p, inp, dt, dir); return; }

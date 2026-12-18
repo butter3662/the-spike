@@ -201,7 +201,7 @@ function onClose(ws) {
 }
 
 function takeInput(s, tick) {
-  const i = { lag: s.vt != null ? Math.max(0, Math.min(15, tick - s.vt)) : 0, l: s.l, r: s.r, rh: s.rh, jh: s.jh || 0, sp: s.sc > s.lsc ? 1 : 0, rp: s.rc > s.lrc ? 1 : 0, jp: s.jc > s.ljc ? 1 : 0 };
+  const i = { lag: s.vt != null ? Math.max(0, Math.min(20, tick - s.vt)) : 0, l: s.l, r: s.r, rh: s.rh, jh: s.jh || 0, sp: s.sc > s.lsc ? 1 : 0, rp: s.rc > s.lrc ? 1 : 0, jp: s.jc > s.ljc ? 1 : 0 };
   for (const q of ['k0', 'k1', 'k2']) { i[q] = (s[q] || 0) > (s['l' + q] || 0) ? 1 : 0; s['l' + q] = s[q] || 0; } // 액티브 스킬 버튼
   s.lsc = s.sc; s.lrc = s.rc; s.ljc = s.jc;
   if (s.gz != null) { i.gz = s.gz; if (!s.jh) s.gz = null; }
