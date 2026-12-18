@@ -9,6 +9,8 @@ let RTC = null;
 try { RTC = require('werift'); } catch (e) { console.log('werift 없음 — 웹소켓만 사용:', e.message); }
 
 const PORT = Number(process.env.PORT) || 3000;
+// WebRTC가 쓰는 UDP 포트 범위(공유기 포트포워딩과 맞춤). 바꾸려면 ICE_PORTS=50000-50100 처럼 환경 변수로
+const ICE_PORTS = (process.env.ICE_PORTS || '50000-50100').split('-').map(Number);
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 
@@ -54,7 +56,7 @@ function sendFast(ws, str) {
 }
 async function setupRtc(ws, sdp) {
   closeRtc(ws);
-  const pc = new RTC.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const pc = new RTC.RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }], icePortRange: ICE_PORTS }); // 공유기에서 이 UDP 포트들을 파이로 포트포워딩하면 데이터(LTE/5G)에서도 직접 연결
   ws.pc = pc;
   pc.iceConnectionStateChange.subscribe((st) => send(ws, { t: 'rtc-st', s: 'srv:' + st }));
   let answered = false; const pend = [];
