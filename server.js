@@ -9,6 +9,39 @@ let RTC = null;
 try { RTC = require('werift'); } catch (e) { console.log('werift 없음 — 웹소켓만 사용:', e.message); }
 
 const PORT = Number(process.env.PORT) || 3000;
+// Cloudflare TURN(중계): 직접 연결이 안 될 때(이중 NAT·통신사 NAT) UDP로 대신 이어 줌.
+// 키는 공개 저장소에 넣지 않고 파이에만: ~/.spike-turn.json = {"keyId":"...","token":"..."} (또는 환경 변수 CF_TURN_KEY_ID, CF_TURN_TOKEN)
+const os = require('os');
+let turnCfg = null;
+try {
+  const f = process.env.TURN_FILE || path.join(os.homedir(), '.spike-turn.json');
+  const j = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+  const keyId = process.env.CF_TURN_KEY_ID || j.keyId, token = process.env.CF_TURN_TOKEN || j.token;
+  if (keyId && token) turnCfg = { keyId: String(keyId).trim(), token: String(token).trim() };
+} catch (e) { console.log('TURN 설정 읽기 실패:', e.message); }
+console.log(turnCfg ? 'Cloudflare TURN 사용' : 'TURN 없음(직접 연결 안 되면 웹소켓)');
+let turnIce = null, turnAt = 0, turnBusy = null;
+async function getTurnIce() { // 24시간짜리 접속 정보를 받아 12시간마다 새로 받음
+  if (!turnCfg || typeof fetch !== 'function') return null;
+  if (turnIce && Date.now() - turnAt < 12 * 3600e3) return turnIce;
+  if (turnBusy) return turnBusy;
+  turnBusy = (async () => {
+    try {
+      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(turnCfg.keyId)}/credentials/generate-ice-servers`, {
+        method: 'POST', headers: { Authorization: 'Bearer ' + turnCfg.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400 }),
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (!Array.isArray(j.iceServers)) throw new Error('iceServers 없음');
+      // 포트 53은 브라우저가 막는 경우가 있어 뺌
+      turnIce = j.iceServers.map((s) => ({ ...s, urls: [].concat(s.urls).filter((u) => !/:53(\?|$)/.test(u)) })); turnAt = Date.now();
+      console.log('TURN 접속 정보 갱신');
+    } catch (e) { console.log('TURN 접속 정보 실패:', e.message); }
+    turnBusy = null; return turnIce;
+  })();
+  return turnBusy;
+}
+getTurnIce();
 // WebRTC가 쓰는 UDP 포트 범위(공유기 포트포워딩과 맞춤). 바꾸려면 ICE_PORTS=50000-50100 처럼 환경 변수로
 const ICE_PORTS = (process.env.ICE_PORTS || '50000-50100').split('-').map(Number);
 const PUB = path.join(__dirname, 'public');
@@ -128,7 +161,7 @@ function onMsg(ws, raw) {
       makeGame(room);
       rooms.set(code, room);
       ws.room = room; ws.slot = 0;
-      send(ws, { t: 'joined', side: -1, code });
+      getTurnIce().then((ice) => send(ws, { t: 'joined', side: -1, code, ice }));
       console.log(`[${code}] 방 생성`);
     } else if (m.t === 'join' && !ws.room) {
       const room = rooms.get(String(m.code));
@@ -140,7 +173,7 @@ function onMsg(ws, raw) {
       room.inputs[slot] = newInputState();
       ws.room = room; ws.slot = slot;
       makeGame(room); // 사람이 들어오면 새 경기
-      send(ws, { t: 'joined', side: slot === 0 ? -1 : 1, code: room.code });
+      getTurnIce().then((ice) => send(ws, { t: 'joined', side: slot === 0 ? -1 : 1, code: room.code, ice }));
       broadcast(room, { t: 'info', msg: `${room.names[slot]} 입장! 새 경기 시작` });
       console.log(`[${room.code}] 참가`);
     } else if (m.t === 'in' && ws.room) {

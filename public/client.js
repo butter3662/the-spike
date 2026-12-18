@@ -1572,7 +1572,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.3.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1624,13 +1624,22 @@
     if (ws && ws.readyState === 1) ws.send(str);
   }
   function closeRtc() { try { if (pc) pc.close(); } catch (e) {} pc = null; dc = null; link = '중계'; hasRemote = false; iceQ = []; nCand = 0; nRemote = 0; }
+  let relayed = false; // UDP 연결이 TURN 중계를 거치는지
+  function checkRelay() { // 실제로 고른 경로가 relay(중계)인지 확인해서 화면에 표시
+    relayed = false; const p0 = pc;
+    setTimeout(async () => { try { if (!p0 || p0 !== pc) return; const st = await p0.getStats(); let pair = null; const c = {};
+      st.forEach((r) => { if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r; if (r.type === 'local-candidate' || r.type === 'remote-candidate') c[r.id] = r; });
+      if (pair) { relayed = (c[pair.localCandidateId] || {}).candidateType === 'relay' || (c[pair.remoteCandidateId] || {}).candidateType === 'relay'; if (relayed) { info = '직접 연결됨(Cloudflare 중계)'; infoAt = performance.now(); } }
+    } catch (e) {} }, 800);
+  }
+  let turnIce = null; // 서버가 준 Cloudflare TURN 접속 정보(직접 연결이 안 될 때 중계)
   async function startRtc() {
     closeRtc();
     if (!window.RTCPeerConnection) return;
     try {
-      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] });
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }, ...(turnIce || [])] });
       dc = pc.createDataChannel('g', { ordered: false, maxRetransmits: 0 }); // 늦게 온 건 버림(실시간용)
-      dc.onopen = () => { offs = []; rttN = 0; rttMin = 1e9; connAt = performance.now(); link = '직접'; info = '직접 연결됨'; infoAt = performance.now(); lastSent = ''; sendInput(); };
+      dc.onopen = () => { offs = []; rttN = 0; rttMin = 1e9; connAt = performance.now(); link = '직접'; info = '직접 연결됨'; infoAt = performance.now(); lastSent = ''; sendInput(); checkRelay(); };
       dc.onclose = () => { link = '중계'; };
       dc.onmessage = (e) => { try { onMsg(JSON.parse(e.data)); } catch (er) {} };
       pc.onicecandidate = (e) => { if (e.candidate) { nCand++; wsSend({ t: 'rtc-ice', c: e.candidate.toJSON() }); } };
@@ -1655,7 +1664,7 @@
       if (m.t === 'joined') {
         mySide = m.side; mode = 'online';
         $('menu').style.display = 'none'; $('over').style.display = 'none';
-        roomCode = String(m.code || ''); waitFriend = m.side === -1;
+        roomCode = String(m.code || ''); waitFriend = m.side === -1; turnIce = Array.isArray(m.ice) ? m.ice : null;
         info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오기 전까지 CPU와 경기` : `방 ${m.code} 참가`; infoAt = performance.now();
         startRtc();
       } else if (m.t === 'snap') {
@@ -2207,7 +2216,7 @@
     }
     if (mode === 'online' && showDiag) { // 연결 상태: 직접(P2P) / 중계(웹소켓), 왕복 시간
       fpsN++; if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; gapMax = gapCur; gapCur = 0; }
-      const s2 = `${link}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + '·' + nRemote + ')'} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
+      const s2 = `${link}${relayed && link === '직접' ? '·TURN' : ''}${link === '직접' ? '' : '(' + (rtcSt || '-') + '/' + (rtcSrv || '-') + '/c' + nCand + '·' + nRemote + ')'} ${Math.round(rtt)}ms · 버퍼 ${Math.round(delayTk * TK)}ms · 최대공백 ${Math.round(gapMax)}ms · ${fps}fps · v${VER}`;
       ctx.font = '700 12px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(W - ctx.measureText(s2).width - 20, H - 26, ctx.measureText(s2).width + 12, 20);
       ctx.fillStyle = link === '직접' ? '#7dffa0' : '#ffd36b'; ctx.fillText(s2, W - 14, H - 11);
