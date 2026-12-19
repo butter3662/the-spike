@@ -13,9 +13,9 @@
     G: 9.81,          // 중력 가속도
     BR: 0.105,        // 공 반지름(지름 21 cm)
     DRAG: 0.022,      // 공기저항 계수 k (가속도 = -k|v|v)
-    LIMIT: 11.5,      // 선수 이동 한계(엔드라인 뒤)
+    LIMIT: 13.5,      // 선수 이동 한계(엔드라인 뒤)
     NEAR_NET: 1.7,    // 이 거리 안이면 리시브 → 블로킹
-    SERVE_X: 10.3,     // 서브 위치
+    SERVE_X: 11.0,     // 서브 시작 위치(뒤로 13 m까지 물러날 수 있음)
     WIN: 12,          // 12점 선승(2점 차)
     SUB: 4,           // 공 충돌 계산 세분화
     SPEED: 1.15,      // 게임 진행 배속
@@ -1173,6 +1173,7 @@
       // 사람: 점프 버튼을 누르고 있으면 토스가 점점 높아짐(최대 1초 충전), 떼면 토스
       const isHuman = g.human[ti(p.side)] === p.role;
       if (p.tossChg) {
+        if (dir) { p.tossChg = false; p.tc = 0; g.svNow = -1; return; } // 차징 중 움직이면 차징이 끊김(다시 눌러야 함)
         if ((inp.rh || inp.jh) && g.stateT <= 8) { p.tc = Math.min(1, p.tc + dt / 1.8); return; } // 1.8초에 걸쳐 천천히 높아짐
         p.tossChg = false; toss(g, p, p.tc); return;
       }
@@ -1346,7 +1347,7 @@
     }
     p.x += p.vx * dt;
     if (g.state === 'serve' && p === server(g) && p.state !== 'air') {
-      p.x = p.side < 0 ? clamp(p.x, -11, -9.35) : clamp(p.x, 9.35, 11); // 발이 엔드라인을 밟지 않게
+      p.x = p.side < 0 ? clamp(p.x, -13, -9.35) : clamp(p.x, 9.35, 13); // 발이 엔드라인을 밟지 않게
     } else {
       const nx = ownClamp(p.side, p.x);
       if (nx !== p.x) { p.x = nx; p.vx = 0; }

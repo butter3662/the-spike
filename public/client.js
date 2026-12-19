@@ -1913,7 +1913,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2642,10 +2642,15 @@
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
     // 카메라: 공을 바짝 따라감(서브 땐 서버 쪽), 스파이크 때 확대·기울임
     const halfView = W / (2 * s);
-    const lim = Math.max(0, 12.5 - halfView);
+    let lim = Math.max(0, 12.5 - halfView);
     let focus = v.b[0];
     if (v.st === 'serve' && v.srv >= 0) focus = v.p[v.srv][0] * 0.8;
-    const tgt = clamp(focus * mir() * 0.7, -lim, lim);
+    let tgt = clamp(focus * mir() * 0.7, -lim, lim);
+    if (v.st === 'serve' && v.srv >= 0) { // 서버가 엔드라인 뒤로 멀리 물러나도 화면 안(가장자리에서 1.5 m)에 보이게
+      const sx = v.p[v.srv][0] * mir(), need = sx - Math.sign(sx) * (halfView - 1.5);
+      lim = Math.max(lim, 14.5 - halfView);
+      if (Math.abs(need) > Math.abs(tgt) && Math.sign(need) === Math.sign(sx)) tgt = clamp(need, -lim, lim);
+    }
     camX += (tgt - camX) * (1 - Math.exp(-dt * 2.5));
     // 공이 높이 뜨면(토스·스파이크 서브·높은 공) 카메라가 위로 따라감(원작처럼 관중석이 보임). 바닥은 화면 안에 남게
     camYp = 0; // 위아래 카메라 이동 없음(원작처럼 고정)
