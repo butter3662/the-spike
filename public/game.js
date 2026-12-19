@@ -1230,13 +1230,13 @@
   }
   const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
-  const TOSS_FAR = 1.9, farToss = (cid) => cid === 45 || cid === 25; // 루카스·라울
+  const TOSS_FAR = 1.9, farToss = (cid) => (cid === 45 ? 2.85 : cid === 25 ? 1.9 : 0); // 서브 토스를 앞으로 보내는 배율: 루카스 2.85, 라울 1.9
   function toss(g, p, c, vy0) {
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
     const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - HOLD_Y)); // 손 높이에서 던져도 정점은 그대로
-    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid) ? TOSS_FAR : 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
+    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid) || 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
