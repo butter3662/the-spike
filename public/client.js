@@ -694,14 +694,14 @@
     }
     // 헬리오스(루카스): 공중에 있는 동안 발밑 큰 원, 아직 안 날아들었으면 노란 가이드선(앞으로 비스듬히 곧게, 가장 밝은 곳 = 레벨 6~8)
     { const chL = v.lu && V.CHARS[v.lu[team][role]];
-      if (chL && chL.traits.some((t) => t.id === 'helios' || t.id === 'dragon') && st === 'air' && !pp[7]) { const isHel = chL.traits.some((t) => t.id === 'helios');
+      if (chL && chL.traits.some((t) => t.id === 'helios' || t.id === 'dragon') && st === 'air' && !pp[7] && !pp[3]) { const isHel = chL.traits.some((t) => t.id === 'helios');
         const fr = idx < 3 ? 1 : -1, HL = V.HELIOS || { ang: 0.28, step: 0.5 };
         ctx.save();
         { const rx = s * 1.5, ry = s * 0.22, ex = SX(x), ey = SY(0); // 발밑 원(그림자 위치 표시)
           ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, TAU); ctx.fill();
           ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.stroke();
           ctx.fillStyle = 'rgba(20,30,20,.35)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx * 0.12, ry * 0.3, 0, 0, TAU); ctx.fill(); }
-        if (isHel && !pp[28] && V.heliosGuide) { // 처음부터 끝까지(네트 앞·착지) 다 보이게, 두께는 공 지름의 절반, 가운데로 갈수록 진함(가장 진한 곳 220 km/h)
+        if (isHel && !pp[28] && pp[29] && V.heliosGuide) { // 스파이크 점프일 때만 // 처음부터 끝까지(네트 앞·착지) 다 보이게, 두께는 공 지름의 절반, 가운데로 갈수록 진함(가장 진한 곳 220 km/h)
           const gd = V.heliosGuide(chL.id, x, y, idx < 3 ? -1 : 1), n = Math.max(8, Math.ceil(gd.L / 0.08));
           ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(5, C.BR * 1.7 * s);
           for (let i = 0; i < n; i++) {
@@ -1921,7 +1921,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.1.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

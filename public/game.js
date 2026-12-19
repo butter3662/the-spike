@@ -565,7 +565,7 @@
       sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
       power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기
       // 특성 효과(돌파할수록 강해짐)
-      grav: T.helios ? 0.7 : 1, // 저중력(루카스): 공중에서 중력 0.7배
+      grav: T.helios ? 0.7 : 1, helJ: T.helios ? 1.5 : 0, // 저중력(루카스): 스파이크 점프 때 중력 0.7배·점프 +1.5 m
       smash, slideMul: T.dash ? 1.2 + 0.03 * lv : 1, wallMul: T.wall ? 1 + tv('wall', 0.15) + 0.02 * lv : 1,
       quickMul: T.quick ? 1.1 + 0.015 * lv : 1, setErr: T.precise ? 1 - tv('precise', 0.4) - 0.05 * lv : 1, recvCost: T.guard ? 1 - tv('guard', 0.25) - 0.03 * lv : 1,
       serveMul: T.serveup ? 1.06 : 1,
@@ -955,8 +955,11 @@
       scale *= Math.max(0.12, (top - p.R.reach) * jm) / p.R.jump;
       if (full) { p.thunder = true; p.thunderFull = true; }
     }
-    p.vy = Math.sqrt(2 * C.G * (p.R.grav || 1) * p.R.jump * scale); p.state = 'air'; // 저중력이면 같은 높이를 천천히
-    p.jTop = p.R.reach + p.R.jump * scale; // 이번 점프 손끝 최고 높이(라이토 공 속도)
+    // 저중력(루카스)은 스파이크 점프만: 우리 공을 때리러 뛸 때·자기 서브 때. 블로킹·상대 공일 때 뛰는 건 보통 중력
+    const g0 = RS; p.lowG = (p.R.grav || 1) < 1 && !!g0 && ((g0.state === 'serve' && server(g0) === p) || (g0.ball.lastSide === p.side && !g0.ball.fromServe && g0.touches[ti(p.side)] >= 1));
+    const jH = (p.R.helJ && !p.lowG ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 약 5 m 점프는 스파이크 점프만(블로킹 등은 보통 높이)
+    p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
+    p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
 
@@ -1056,13 +1059,13 @@
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1)); // 재빠른 준비
-        if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; if ((p.R.grav || 1) < 1) p.vy /= Math.sqrt(p.R.grav); } // 저중력은 스파이크 점프만(블로킹은 보통)
+        if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } } // 블로킹은 보통 중력
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
         if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const vm = R.speed * AIR_MOVE * (p.R0.T.soar ? 2 : 1); if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
         // 헬리오스(루카스, 사람): 스파이크를 누르면 앞으로 몸을 던져 빠르게 내리꽂히며 떨어지는 동안 내내 때릴 수 있음
-        if (p.R0.T.helios && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
+        if (p.R0.T.helios && p.lowG && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
           heliosStart(g, p); p.feint = false; break;
         }
         // 청룡(류현, 사람): 공중에서 스파이크를 누르고 있으면 게이지로 기를 모으고, 떼는 순간 스윙
@@ -1381,14 +1384,14 @@
       if (p.kiOn) { p.vy = 0; p.vx = 0; } // 청룡(류현): 게이지를 쓰는 동안 공중에 멈춤
       else if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
-      else { p.vy -= C.G * (p.gMul || 1) * (p.blocking ? 1 : p.R.grav || 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
+      else { p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
       if (p.aimOn) p.aimX = -p.side * (5.1 + 3.4 * dsin((g.time - p.aimT0) * 3.4)); // 칼바람+태풍: 목표 지점이 상대 코트를 오감
       if (p.y <= 0) {
         p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15; if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
-        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null;
+        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
     }
@@ -1575,7 +1578,7 @@
     }
     if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
       hp.quickReq = false;
-      const R = hp.R, gH = C.G * (hp.blocking ? 1 : R.grav || 1), tA2 = hp.vy / gH;
+      const R = hp.R, gH = C.G * (hp.lowG && !hp.blocking ? R.grav : 1), tA2 = hp.vy / gH;
       const apexY = hp.y + hp.vy * tA2 - 0.5 * gH * tA2 * tA2;
       g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
       if (hp.R0.T.helios) { // 루카스 속공: 노란 가이드선의 가장 진한 곳(정점 손에서 3.5 m)으로
@@ -2320,7 +2323,7 @@
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
         p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
-        -1, p.kiOn ? Math.round(p.ki * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 100 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0]),
+        -1, p.kiOn ? Math.round(p.ki * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 100 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0, p.lowG ? 1 : 0]), // 29: 스파이크 점프(루카스 저중력·가이드선)
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };
