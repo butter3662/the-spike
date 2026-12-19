@@ -32,32 +32,32 @@
   // 기본 캐릭터 6명(포지션별 2명). 등급은 모두 C.
   // mul: 포지션 기본값에 곱하는 배율, def: 수비력(리시브 정확도), look: 화면용, trait: 특성(경기에 실제로 적용), bt: 돌파 단계마다 오르는 능력치
   const CHARS = [
-    { id: 0, name: '강윤', role: 0, grade: 'C', cm: 184, pers: '열혈', num: 7, bday: '3월 14일', motto: '한 방이면 충분해',
+    { id: 0, name: '정강윤', role: 0, grade: 'C', cm: 184, pers: '열혈', num: 7, bday: '3월 14일', motto: '한 방이면 충분해',
       quote: '"다 받아 내 봐. 그다음 걸로 끝낼 테니까."', story: '짧게 끊어 치는 걸 싫어하는 정면 승부형 윙스파이커. 연습 때도 전력으로 때리다 공을 터뜨린 적이 있다는 소문이 있다. 무뚝뚝해 보이지만 팀원이 실수하면 가장 먼저 어깨를 두드려 준다.',
       desc: '강한 스파이크', mul: { speed: 1.0, jump: 1.0, reach: 1.0, power: 1.04 }, def: 100,
       trait: { id: 'smash', name: '강타', desc: 'PERFECT 스파이크의 공 속도가 8% 빨라진다. 돌파할 때마다 1%씩 더 빨라진다.' },
       bt: ['power', 'jump'], look: { hair: ['spiky', '#b8463a'], skin: 0 } },
-    { id: 1, name: '서진', role: 0, grade: 'C', cm: 178, pers: '침착', num: 9, bday: '9월 2일', motto: '먼저 가 있으면 이긴다',
+    { id: 1, name: '박서진', role: 0, grade: 'C', cm: 178, pers: '침착', num: 9, bday: '9월 2일', motto: '먼저 가 있으면 이긴다',
       quote: '"공보다 먼저 도착하면 돼."', story: '팀에서 가장 빠른 발을 가진 윙스파이커. 말수가 적고 늘 경기장 구석에서 몸을 푼다. 상대의 빈 곳을 찾아내는 눈이 좋아서, 화려한 스파이크보다 정확한 코스 공략을 즐긴다.',
       desc: '가장 빠른 발 · 높은 점프', mul: { speed: 1.06, jump: 1.03, reach: 0.98, power: 0.97 }, def: 104,
       trait: { id: 'dash', name: '질주', desc: '슬라이딩으로 나가는 거리가 20% 늘어난다. 돌파할 때마다 3%씩 더 늘어난다.' },
       bt: ['speed', 'def'], look: { hair: ['short', '#2a2230'], skin: 1 } },
-    { id: 2, name: '태오', role: 1, grade: 'C', cm: 196, pers: '듬직', num: 12, bday: '11월 20일', motto: '여기는 못 지나가',
+    { id: 2, name: '윤태오', role: 1, grade: 'C', cm: 196, pers: '듬직', num: 12, bday: '11월 20일', motto: '여기는 못 지나가',
       quote: '"네트 앞은 내 집이야."', story: '큰 키와 긴 팔로 네트를 지키는 미들블로커. 느긋한 성격이라 경기 중에도 표정 변화가 거의 없다. 블로킹으로 점수를 내면 그제야 작게 주먹을 쥔다.',
       desc: '큰 키 · 넓은 블로킹', mul: { speed: 1.0, jump: 1.0, reach: 1.02, power: 1.0 }, def: 96,
       trait: { id: 'wall', name: '철벽', desc: '블로킹할 때 손이 막는 범위가 15% 넓어진다. 돌파할 때마다 2%씩 더 넓어진다.' },
       bt: ['reach', 'def'], look: { hair: ['short', '#3a2a22'], skin: 2 } },
-    { id: 3, name: '도현', role: 1, grade: 'C', cm: 190, pers: '장난꾸러기', num: 14, bday: '5월 5일', motto: '빠른 게 최고',
+    { id: 3, name: '최도현', role: 1, grade: 'C', cm: 190, pers: '장난꾸러기', num: 14, bday: '5월 5일', motto: '빠른 게 최고',
       quote: '"블로커가 뜨기 전에 끝내자!"', story: '세터와 눈빛만으로 속공을 맞추는 미들블로커. 장난이 심해서 자주 혼나지만, 경기에 들어가면 누구보다 먼저 뛰어오른다. 속공으로 득점하면 꼭 관중석을 향해 손을 흔든다.',
       desc: '빠른 속공 · 날카로운 스파이크', mul: { speed: 1.04, jump: 1.03, reach: 0.99, power: 1.05 }, def: 98,
       trait: { id: 'quick', name: '번개 속공', desc: '속공 스파이크의 공 속도가 10% 빨라진다. 돌파할 때마다 1.5%씩 더 빨라진다.' },
       bt: ['power', 'speed'], look: { hair: ['spiky', '#1e1a24'], skin: 0 } },
-    { id: 4, name: '하린', role: 2, grade: 'C', cm: 172, pers: '꼼꼼', num: 3, bday: '1월 27일', motto: '공은 거짓말을 안 해',
+    { id: 4, name: '송하린', role: 2, grade: 'C', cm: 172, pers: '꼼꼼', num: 3, bday: '1월 27일', motto: '공은 거짓말을 안 해',
       quote: '"가장 치기 좋은 곳에 올려 줄게."', story: '공격수마다 좋아하는 높이를 전부 외우고 있는 세터. 경기가 끝나면 그날 올린 토스를 노트에 하나하나 적는다. 조용하지만 작전 시간에는 누구보다 말이 많다.',
       desc: '정확한 토스', mul: { speed: 1.0, jump: 1.0, reach: 1.0, power: 1.0 }, def: 102,
       trait: { id: 'precise', name: '정밀 토스', desc: '토스가 빗나가는 정도가 40% 줄어든다. 돌파할 때마다 5%씩 더 줄어든다.' },
       bt: ['def', 'jump'], look: { hair: ['pony', '#6b3a2a'], skin: 2 } },
-    { id: 5, name: '유나', role: 2, grade: 'C', cm: 168, pers: '활발', num: 1, bday: '7월 30일', motto: '끝까지 쫓아간다',
+    { id: 5, name: '임유나', role: 2, grade: 'C', cm: 168, pers: '활발', num: 1, bday: '7월 30일', motto: '끝까지 쫓아간다',
       quote: '"떨어지기 전까진 아직 안 끝났어!"', story: '코트 어디든 뛰어다니는 에너지 넘치는 세터. 토스보다 수비 연습을 더 좋아해서, 동료들 사이에선 세터인지 리베로인지 모르겠다는 말을 듣는다.',
       desc: '빠른 발 · 넓은 수비', mul: { speed: 1.05, jump: 1.0, reach: 0.98, power: 1.0 }, def: 108,
       trait: { id: 'guard', name: '수비 달인', desc: '이 선수가 리시브할 때 팀 체력이 25% 덜 줄어든다. 돌파할 때마다 3%씩 더 덜 줄어든다.' },
@@ -435,7 +435,7 @@
     if (!Array.isArray(lu) || lu.length !== 3) return d.slice();
     return lu.map((id, r) => (CHARS[id] && CHARS[id].role === r ? id : d[r]));
   }
-  const NAMES = [['강윤', '태오', '하린'], ['서진', '도현', '유나']];
+  const NAMES = [['정강윤', '윤태오', '송하린'], ['박서진', '최도현', '임유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
   const SLOT_X = [C.SERVE_X, 5.2, 2.0];   // 로테이션 자리: [맨 뒤, 가운데, 네트 앞]
   const START_ROT = [0, 2, 1];             // 맨 뒤 WS, 가운데 S, 네트 앞 MB
