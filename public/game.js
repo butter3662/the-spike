@@ -1412,6 +1412,7 @@
       const pfb = 1 - Math.min(1, st / 100); let pf = 0.75 * pfb * pfb;
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
       if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - clamp((powIn - 0.6) * 0.6, 0, 0.27)); // 위력이 셀수록 체력과 상관없이 실패 확률↑(위력 0.6부터, 최대 +27%)
+      const dk = defK(p); pf *= 1 - dk; // 수비력: 수비 실패 확률 감소(C- 세터 수비력 118 = 0% … 240 = 100%). 아래의 무조건 실패(회오리·킬블록 등)는 그대로
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
       if (forceFail) pf = 1;     // 회오리 볼·파워 백어택·맹호 자국
@@ -1427,7 +1428,7 @@
         // 져서 꽉 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
         const powCost = 33 * (powIn || P_REF) / P_REF; // 위력 비례: C- PERFECT 스파이크 = 33
         const cost = (chemHit ? 25 : 0) + (b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? 60 : incomingSpike ? powCost : incomingServe ? 20 : 10); // 화학 반응 공은 +25
-        g.tstam[k] = Math.max(0, st - (b0.whirlAtk && oppAtk ? cost : cost * p.R.recvCost)); // 특성: 수비 달인
+        g.tstam[k] = Math.max(0, st - (b0.whirlAtk && oppAtk ? cost : cost * p.R.recvCost * (1 - dk))); // 특성: 수비 달인 · 수비력: 체력 감소량(118 = 그대로 … 240 = 0)
       }
       // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
       // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
@@ -1492,6 +1493,9 @@
   const SNIPE_X = 2.6; // 저격(NN) 표식: 네트에서 2.6 m
   // 스포트라이트 토스(제로): 정점에 가까워지면(올라가는 속도가 초속 1.5 m보다 느려지면) 빛남 — 그 전엔 스파이크 불가
   const spotLit = (g) => !!g.spot && g.ball.vy < 1.5;
+  // 수비력 효과(유저에게 안 보이는 수치): C- 세터 처음 수비력(118)이면 0, 240이면 1. 리시브 체력 감소량 ×(1-k), 수비 실패 확률 ×(1-k)
+  const DEF_LO = 118, DEF_HI = 240;
+  const defK = (p) => clamp(((p.R.sv ? p.R.sv[1] : DEF_LO) - DEF_LO) / (DEF_HI - DEF_LO), 0, 1);
   function spotFail(g) { // 스파이크하지 못함 → 그 공격수 기죽음
     const sp = g.spot; g.spot = null; if (!sp) return;
     dispirit(g, P(g, sp.side, sp.role), 1);
