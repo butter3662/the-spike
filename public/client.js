@@ -1033,11 +1033,14 @@
       ctx.moveTo(cxh - f * r * 0.85, cyh - r * 0.2);
       ctx.quadraticCurveTo(cxh - f * r * 0.95, cyh - r * 1.0, cxh + f * r * 0.05, cyh - r * 1.0);
       ctx.quadraticCurveTo(cxh + f * r * 0.95, cyh - r * 0.95, cxh + f * r * 0.92, cyh + r * 0.05);
-      if (LK.X && LK.X.face) { // 옆얼굴 윤곽(살짝): 콧날 → 코끝 → 인중 → 입술 → 갸름한 턱
-        ctx.quadraticCurveTo(cxh + f * r * 0.97, cyh + r * 0.22, cxh + f * r * 1.0, cyh + r * 0.34); // 코끝
-        ctx.quadraticCurveTo(cxh + f * r * 0.96, cyh + r * 0.43, cxh + f * r * 0.9, cyh + r * 0.45); // 인중
-        ctx.quadraticCurveTo(cxh + f * r * 0.93, cyh + r * 0.55, cxh + f * r * 0.89, cyh + r * 0.65); // 입술
-        ctx.quadraticCurveTo(cxh + f * r * 0.86, cyh + r * 0.88, cxh + f * r * 0.42, cyh + r * 1.08); // 갸름한 턱
+      if (LK.X && LK.X.face) { // 옆얼굴 윤곽(애니풍): 눈가 살짝 들어감 → 작고 오똑한 코끝 → 짧은 인중 → 작은 입술 → 뾰족하고 갸름한 V라인 턱
+        const P = (u, v) => [cxh + f * r * u, cyh + r * v], Q2 = (c, e) => { const a2 = P(...c), b2 = P(...e); ctx.quadraticCurveTo(a2[0], a2[1], b2[0], b2[1]); };
+        Q2([0.9, 0.12], [0.95, 0.24]);   // 눈가 → 콧대
+        Q2([0.99, 0.31], [0.97, 0.34]);  // 작은 코끝
+        Q2([0.92, 0.37], [0.91, 0.42]);  // 인중
+        Q2([0.94, 0.49], [0.895, 0.56]); // 입술(부드러운 볼록 하나)
+        Q2([0.86, 0.74], [0.72, 0.86]);  // 턱끝(작게)
+        Q2([0.6, 0.97], [0.42, 1.08]);   // 갸름한 턱선
       } else
       ctx.quadraticCurveTo(cxh + f * r * 0.9, cyh + r * 0.75, cxh + f * r * 0.42, cyh + r * 1.08); // 턱
       ctx.quadraticCurveTo(cxh - f * r * 0.25, cyh + r * 1.05, cxh - f * r * 0.6, cyh + r * 0.55);
