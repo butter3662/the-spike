@@ -63,6 +63,9 @@
     bt: () => S.lineup.map((id) => CS(id).bt), // 경기에 넘길 돌파 단계
     st: () => S.lineup.map((id) => V.cleanAlloc(id, CS(id).st)), // 경기에 넘길 능력치(코인으로 올린 것)
     pre: (f) => pre(f), // 경기 전 준비 화면
+    // 리그 계속하기: 이기면 다음 경기, 지면(리그 초기화) 1경기부터. 5경기까지 다 이기면 null(리그 화면으로)
+    leagueNext: (o, won) => (!won ? leagueMatch(o.L, 0) : o.m < 4 ? leagueMatch(o.L, o.m + 1) : null),
+    openLeague: (L) => { lgSel = L; go('league'); },
     onPoint(mine, reason, byMe) {
       if (!mine) return;
       if (reason === '블로킹') add('block', 1);

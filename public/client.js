@@ -1913,7 +1913,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2279,7 +2279,10 @@
     },
   };
   $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(cpuOpts); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };
-  $('btnMenu').onclick = toMenu;
+  let leagueNextO = null;
+  const lgOf = () => (mode === 'cpu' && cpuOpts && cpuOpts.L ? cpuOpts.L : 0);
+  $('btnNext').onclick = () => { const L = lgOf(); if (leagueNextO) startCpu(leagueNextO); else { toMenu(); if (L) setTimeout(() => LOBBY.openLeague(L), 10); } };
+  $('btnMenu').onclick = () => { const L = lgOf(); toMenu(); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
   if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 라즈베리파이 서버 주소로 접속하면 열립니다.</div>';
 
   // ---------- HUD ----------
@@ -2805,6 +2808,13 @@
       $('overTitle').textContent = won ? (/몰수/.test(v.msg || '') ? '몰수승! (상대 이탈)' : '승리!') : '패배';
       const extra = window.LOBBY ? LOBBY.onMatchEnd(won, mode === 'online', [v.sc[L], v.sc[1 - L]], mode === 'cpu' ? cpuOpts : null) : '';
       $('overScore').textContent = `${v.tn[L]} ${v.sc[L]} : ${v.sc[1 - L]} ${v.tn[1 - L]}` + (extra ? `  ·  ${extra}` : '');
+      // 리그 계속하기
+      const lgO = mode === 'cpu' && cpuOpts && cpuOpts.L ? cpuOpts : null;
+      leagueNextO = lgO && window.LOBBY && LOBBY.leagueNext ? LOBBY.leagueNext(lgO, won) : null;
+      $('btnNext').style.display = lgO ? '' : 'none';
+      $('btnNext').textContent = !lgO ? '' : !won ? '1경기부터 다시' : leagueNextO ? `다음 경기 (${leagueNextO.m + 1}/5)` : '리그 화면으로';
+      $('btnAgain').style.display = lgO && !won ? 'none' : ''; // 지면 리그가 초기화되니 같은 경기 다시 하기는 숨김
+      $('btnMenu').textContent = lgO ? '리그 목록' : '메뉴';
       $('over').style.display = 'flex';
     }
   }
