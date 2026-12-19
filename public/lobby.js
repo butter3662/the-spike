@@ -465,22 +465,24 @@
   }
   const LG = (L) => { if (S.lgVer !== 2) { S.league = {}; S.lgVer = 2; } return (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false }); }; // 리그 개편(2): 예전 진행 초기화
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
+  const lgAllWon = (L) => LG(L).r.every((x) => x > 0); // 5경기 모두 이겨야 보상
+  const lgCan = (L) => lgAllWon(L) && lgPts(L) >= needOf(L);
   // 승점 = 이긴 경기의 점수 차(진 경기 0). 경기당 최대 12(12:0), 리그 만점 60. 9점 넘으면 보상·다음 리그
   // 승점 만점 = 5점 경기 4개 + 12점 경기 1개 = 32. 보상 기준·보상: 리그 1~6 20점·배구공 500개, 7~10 25점·1000개, 11~ 30점·2000개
   const LG_MAX = 5 * 4 + 12;
   const needOf = (L) => (L <= 6 ? 20 : L <= 10 ? 25 : 30), rewardOf = (L) => (L <= 6 ? 500 : L <= 10 ? 1000 : 2000);
-  const lgOpen = (L) => tester || L === 1 || lgPts(L - 1) >= needOf(L - 1);
+  const lgOpen = (L) => tester || L === 1 || LG(L - 1).got || lgCan(L - 1); // 앞 리그 보상을 받았거나 받을 수 있으면 열림(초기화돼도 받은 리그는 그대로 열림)
   let lgSel = 1;
   function renderLeague() {
     while (lgSel > 1 && !lgOpen(lgSel)) lgSel--;
     $('lgList').innerHTML = Array.from({ length: LG_N }, (_, i) => {
       const L = i + 1, b = bandOf(L), p = lgPts(L), open = lgOpen(L);
-      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= needOf(L) ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
+      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${lgCan(L) ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
     }).join('');
     const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
     let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>${b.tip} · 1~4경기 5점 · 5경기 12점 · 보상: 배구공 ${rewardOf(L).toLocaleString()}개</small></div>` +
-      `<div class="lg-bar"><i style="width:${Math.min(1, p / LG_MAX) * 100}%"></i><em style="left:${needOf(L) / LG_MAX * 100}%"></em><span>승점(점수 차 합) ${p} / ${LG_MAX} · ${needOf(L)}점 이상 보상</span></div>` +
-      (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${p >= needOf(L) ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
+      `<div class="lg-bar"><i style="width:${Math.min(1, p / LG_MAX) * 100}%"></i><em style="left:${needOf(L) / LG_MAX * 100}%"></em><span>승점(점수 차 합) ${p} / ${LG_MAX} · 5경기 모두 승리 + ${needOf(L)}점 이상 보상</span></div>` +
+      (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${lgCan(L) ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
     for (let m = 0; m < 5; m++) {
       const mt = leagueMatch(L, m), r = st.r[m];
       const grades = mt.opp.map((id) => V.CHARS[id].grade).join(' · ');
@@ -493,7 +495,7 @@
   }
   $('lgList').addEventListener('click', (e) => { const el = e.target.closest('.lg-it'); if (!el || el.classList.contains('lock')) return; lgSel = Number(el.dataset.l); renderLeague(); });
   $('lgBody').addEventListener('click', (e) => {
-    if (e.target.id === 'lgClaim') { const st = LG(lgSel); if (st.got || lgPts(lgSel) < needOf(lgSel)) return; st.got = true; S.balls += rewardOf(lgSel); save(); renderLeague(); renderTop(); return; }
+    if (e.target.id === 'lgClaim') { const st = LG(lgSel); if (st.got || !lgCan(lgSel)) return; st.got = true; S.balls += rewardOf(lgSel); save(); renderLeague(); renderTop(); return; }
     const g = e.target.closest('.lg-go'); if (!g) return;
     const lm = leagueMatch(lgSel, Number(g.dataset.m)); pre(() => VB.startCpu(lm));
   });
@@ -501,6 +503,7 @@
   function leagueResult(o, won, sc) {
     const pt = won ? Math.max(0, sc[0] - sc[1]) : 0; // 이긴 경기의 점수 차
     const st = LG(o.L), before = st.r[o.m];
+    if (!won) { st.r = [-1, -1, -1, -1, -1]; save(); return `리그 ${o.L} ${o.m + 1}경기 패배 · 리그 기록 초기화(처음부터 다시)`; } // 한 경기라도 지면 그 리그 초기화
     st.r[o.m] = Math.max(before, pt); save();
     return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/${LG_MAX}`;
   }
