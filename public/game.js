@@ -495,8 +495,10 @@
   // 처음 능력치: 최대치 × 비율. 비율은 "아무 두 능력치든 최대치까지 올려도 등급 합을 안 넘게" 정함
   // (r ≤ (등급 합 - 가장 큰 두 최대치) / (최대치 합 - 가장 큰 두 최대치)) → 최소 두 능력은 만렙 가능
   const _base = {};
+  const BASE_OVR = { 33: [110, 170, 125, 110] }; // 이사벨: 기본 스피드를 낮춰 공격력·수비력·점프력은 최대치까지 찍을 수 있게(110+170+125+110 + 성장 70 = 585)
   function baseAlloc(cid) {
     if (_base[cid]) return _base[cid].slice();
+    if (BASE_OVR[cid]) { _base[cid] = BASE_OVR[cid].slice(); return _base[cid].slice(); }
     const cap = capsOf(cid), ch = CHARS[cid], G = gradeSum(ch ? ch.grade : 'C'), sc = cap.reduce((a, b) => a + b, 0);
     const top2 = cap.slice().sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
     const r = Math.min(0.85, (G - top2) / Math.max(1, sc - top2));
