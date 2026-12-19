@@ -307,7 +307,7 @@
     19: { hair: ['swept', '#2a1a12'], sleeve: '#e0405a' },
     20: { hair: ['short', '#141010'] }, 21: { hair: ['side', '#20181a'], bw: 1.05 }, 22: { hair: ['bun', '#2c2433'], bw: 1.02 },
     23: { hair: ['bob', '#100c0c'], bw: 0.9 }, 24: { hair: ['short', '#b57a3a'] },
-    26: { hair: ['hipony', '#121018'], ribbon: '#4a8cff', skin: 0, bw: 0.88, jersey: '#2f62b8', sleeveless: true, shortsCol: '#26508f', trimCol: '#f4f6fb', padCol: '#141418', shoeCol: '#f4f6fb', shoeAccCol: '#2f62b8' }, // 서사라: 높이 묶은 긴 흑발 포니테일+파란 리본, 파랑·흰 민소매
+    26: { hair: ['hipony', '#1a1a2c'], ribbon: '#23233a', clip: '#f4f4f8', skin: '#f9e7e2', bw: 0.82, fit: true, eye: '#2a2a40', jersey: '#2c4a8c', chestSide: '#3f64a8', sleeveless: true, shortsCol: '#3c5c98', trimCol: '#7fa2d8', padCol: '#cfe0f2', wrist: '#f4f4f8', calfB: '#1e2440', shoeCol: '#1c1c22', shoeAccCol: '#f4f4f8' }, // 서사라: 높이 묶은 긴 남흑발 포니테일+흰 머리핀, 몸에 붙는 남색 민소매·짧은 청색 반바지, 하늘빛 무릎 보호대, 뒷다리 남색 종아리 슬리브, 흰 손목밴드, 검정·흰 운동화
     27: { hair: ['short', '#1b1d24'], skin: 1, jersey: '#2b3f73', shortsCol: '#1f2d55', trimCol: '#f2f2f6' },
     28: { hair: ['swept', '#dfe4ec'], skin: 0, jersey: '#2d8a8a', shortsCol: '#1f5f60', trimCol: '#f2f2f6' },
     29: { hair: ['curly', '#2a1a10'], skin: 4, jersey: '#f2b632', shortsCol: '#1f6fa8', trimCol: '#1f6fa8', sleeveless: true },
