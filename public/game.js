@@ -276,14 +276,14 @@
       quote: '"관중이 원하는 걸 보여 줘야지."', story: '한때 이름난 팀에서 뛰다 밀려난 세터. 쇼맨십과 팬서비스로 인기가 많고, 스스로는 속물이라 말하지만 뒤에서는 동료들을 꼼꼼히 챙긴다.',
       desc: '심연의 토스 · 하이브리드 서브', mul: { speed: 1.02, jump: 1.05, reach: 1.02, power: 1.05 }, def: 108,
       traits: [
-        { id: 'abyss', name: '심연의 토스', desc: '엘리오가 올린 토스를 깊게(엔드라인 쪽으로) 때릴수록 공 속도가 빨라진다(최대 +12%, 돌파 1단계마다 최대치 +1%).' },
+        { id: 'abyss', name: '심연의 토스', desc: '토스를 네트 바로 앞(약 1 m)으로 올린다. 엘리오가 올린 토스를 깊게(엔드라인 쪽으로) 때릴수록 공 속도가 빨라진다(최대 +12%, 돌파 1단계마다 최대치 +1%).' },
         { id: 'hybrid', name: '하이브리드 플로터 서브', desc: '스파이크 서브 자세에서 35% 확률로 기습 플로터 서브를 넣는다. 이 서브를 슬라이딩으로 받으면 공이 멀리 튕겨 나간다.' },
       ], bt: ['power', 'def'], look: { hair: ['swept', '#222'], skin: 0 } },
     { id: 44, name: '제로', role: 2, grade: 'S', cm: 180, pers: '천재', num: 7, bday: '4월 1일', motto: '같은 실수는 두 번 하지 않는다.',
       quote: '"주인공은 이 토스를 때리는 사람이야."', story: '중학생 시절 "천재 세터"로 불리며 어느 포지션이든 잘할 거란 평을 들었다. 해외 활동을 위해 스스로 지은 이름을 쓰며, 결정적인 순간에는 공격수에게 무대를 만들어 주는 토스를 올린다.',
       desc: '스포트라이트 토스', mul: { speed: 1.04, jump: 1.05, reach: 1.02, power: 1.04 }, def: 108,
       traits: [
-        { id: 'spot', active: true, name: '스포트라이트 토스', desc: '발동하면 5초 동안 낮고 느리게 떨어지는 토스를 올린다. 이 토스는 정점에 가까워지면 빛나고, 그 전에는 스파이크할 수 없다. 스파이크하면 공 속도가 15% 빨라지지만, 스파이크하지 못하면 그 공격수가 기죽음 상태가 된다. 대기 20초.' },
+        { id: 'spot', active: true, name: '스포트라이트 토스', desc: '평소 토스는 네트 바로 앞(약 1 m)으로 올린다. 발동하면 5초 동안 낮고 느리게 떨어지는 토스를 올린다. 이 토스는 정점에 가까워지면 빛나고, 그 전에는 스파이크할 수 없다. 스파이크하면 공 속도가 15% 빨라지지만, 스파이크하지 못하면 그 공격수가 기죽음 상태가 된다. 대기 20초.' },
       ], bt: ['def', 'jump'], look: { hair: ['curly', '#222'], skin: 0 } },
   ];
   // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
@@ -1422,8 +1422,10 @@
     if (p.R0.T.speedtoss) { tsSet = rnd(5, 14); Tset *= 0.92; b.speedT = true; } // 스피드 토스(타니아): 무겁게 떨어짐(토스마다 다름)
     if (p.sk === 'spot' && p.skT > 0) { tsSet = -C.G * 0.5; Tset = Math.max(Tset, 1.2); g.spot = { side: p.side, role: atk }; b.speedT = false; ev(g, 'spotSet', b.x, b.y); } // 스포트라이트(제로): 낮고 느리게
     if (p.R0.T.abyss) b.abyss = 0.12 + 0.01 * p.R0.bt; // 심연의 토스(엘리오)
+    let nearSet = false;
+    if ((p.R0.T.abyss || p.R0.T.spot) && !g.spot) { hx = 1.0; nearSet = true; } // 엘리오·제로: 평소 토스는 네트 바로 앞(약 1 m)으로(스포트라이트 토스는 제외)
     b.ts = tsSet;
-    aim(b, p.side * (hx + err), Math.min(H.y, ar.reach + ar.jump - 0.06), Tset); // 공격수 타점에 맞춰 토스 높이
+    aim(b, p.side * (nearSet ? Math.max(0.6, hx + err * 0.5) : hx + err), Math.min(H.y, ar.reach + ar.jump - 0.06), Tset); // 공격수 타점에 맞춰 토스 높이
     g.setFor[k] = atk; g.attacker[k] = atk; // 토스 받는 사람 = 공격수(어긋나면 CPU가 제자리에서 떨었음)
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
     ev(g, 'set', b.x, b.y);
