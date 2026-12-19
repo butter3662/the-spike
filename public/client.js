@@ -703,12 +703,12 @@
           ctx.fillStyle = 'rgba(20,30,20,.35)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx * 0.12, ry * 0.3, 0, 0, TAU); ctx.fill(); }
         if (isHel && !pp[28] && y > 0.6) {
           const cs = Math.cos(HL.ang), sn = Math.sin(HL.ang), hx0 = x + fr * 0.3, hy0 = y + 2.25, dd = 0.25;
-          ctx.lineCap = 'round';
+          ctx.lineCap = 'butt'; // 이음새가 겹쳐 얼룩지지 않게
           for (let i = 0; i < 24; i++) {
             const d0 = i * dd, d1 = d0 + dd, x0 = hx0 + fr * cs * d0, y0 = hy0 - sn * d0, x1 = hx0 + fr * cs * d1, y1 = hy0 - sn * d1;
             if (y1 < 0.2 || x1 * fr > -0.5) break; // 바닥·네트 앞까지
             const lvl = Math.floor(d1 / HL.step), br = lvl >= 6 && lvl <= 8;
-            ctx.strokeStyle = br ? 'rgba(255,250,130,.95)' : `rgba(255,190,50,${0.22 + 0.05 * Math.min(10, lvl)})`; ctx.lineWidth = Math.max(2, m * (br ? 0.07 : 0.045));
+            ctx.strokeStyle = br ? 'rgba(255,250,130,.95)' : `rgba(255,190,50,${0.22 + 0.05 * Math.min(10, lvl)})`; ctx.lineWidth = Math.max(10, C.BR * 3.4 * s); // 화면의 공 지름과 같은 두께
             ctx.beginPath(); ctx.moveTo(SX(x0), SY(y0)); ctx.lineTo(SX(x1), SY(y1)); ctx.stroke();
           }
         }
@@ -1928,7 +1928,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2670,7 +2670,7 @@
         }
         // 높이: 점프 예측
         let y = sp[1];
-        const cid = S.lu ? S.lu[kk][hr] : -1, G = C.G, sk = C.SPEED, tau = Math.min(0.25, Math.max(0, rttMin) / 1000) * sk; // 서버보다 앞서야 하는 시간(게임 시간)
+        const cid = S.lu ? S.lu[kk][hr] : -1, G = C.G * (cid >= 0 && V.CHARS[cid] && V.CHARS[cid].traits.some((t) => t.id === 'helios') ? 0.7 : 1), sk = C.SPEED, tau = Math.min(0.25, Math.max(0, rttMin) / 1000) * sk; // 서버보다 앞서야 하는 시간(게임 시간) // G: 저중력(루카스) 반영
         if (st === 'air' && y > 0.05) ownJumpH[cid] = Math.max(ownJumpH[cid] || 0, y); // 이 선수의 실제 점프 높이를 배워 둠
         if (jumpPred) {
           const e = (now - jumpPred.t0) / 1000 * sk;

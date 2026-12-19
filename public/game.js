@@ -467,6 +467,7 @@
   const ti = (side) => (side < 0 ? 0 : 1);
   const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0, jh: 0 };
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
+  const upT = (p, h) => Math.sqrt(2 * Math.max(0, h) / (C.G * (p.R.grav || 1))); // 그 높이까지 올라가는 시간(저중력 반영)
 
   // ===== 능력치(공격력·수비력·스피드·점프력) =====
   // 선수마다 능력치별 최대치(CAPS)가 있고, 등급별로 네 능력치 합의 상한(GRADE_SUM)이 있음.
@@ -553,7 +554,7 @@
     const T = {}, TV = {}; if (ch) for (const x of ch.traits) { T[x.id] = true; TV[x.id] = x; }
     const tv = (id, d) => (TV[id] && TV[id].v != null ? TV[id].v : d);
     const smash = T.smash ? 1 + tv('smash', 0.08) + 0.01 * lv : 1;
-    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = T.zone ? Math.max(4.5, TOP_OF(sv[3])) : TOP_OF(sv[3]); // 서 있는 손 높이는 키로, 최고 타점은 점프력으로(라울: 4.5 m)
+    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = T.zone ? Math.max(4.5, TOP_OF(sv[3])) : T.helios ? TOP_OF(sv[3]) + 1.5 : TOP_OF(sv[3]); // 서 있는 손 높이는 키로, 최고 타점은 점프력으로(라울: 4.5 m, 루카스: 약 5 m — 실제 타점은 날아들며 낮아짐)
     const jumpH = Math.max(0.4, top - reach);
     // 돌파로 오른 공격력은 공 속도에 아주 조금만(단계당 +1.5 km/h) — 공 속도는 능력치 상한 기준으로 맞춤
     const btAtk = ch && ch.bt.some((k2) => BT_KEY[k2] === 0) ? 5 * lv : 0;
@@ -564,6 +565,7 @@
       sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
       power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기
       // 특성 효과(돌파할수록 강해짐)
+      grav: T.helios ? 0.7 : 1, // 저중력(루카스): 공중에서 중력 0.7배
       smash, slideMul: T.dash ? 1.2 + 0.03 * lv : 1, wallMul: T.wall ? 1 + tv('wall', 0.15) + 0.02 * lv : 1,
       quickMul: T.quick ? 1.1 + 0.015 * lv : 1, setErr: T.precise ? 1 - tv('precise', 0.4) - 0.05 * lv : 1, recvCost: T.guard ? 1 - tv('guard', 0.25) - 0.03 * lv : 1,
       serveMul: T.serveup ? 1.06 : 1,
@@ -954,7 +956,7 @@
       scale *= Math.max(0.12, (top - p.R.reach) * jm) / p.R.jump;
       if (full) { p.thunder = true; p.thunderFull = true; }
     }
-    p.vy = jumpV(p.R.jump * scale); p.state = 'air';
+    p.vy = Math.sqrt(2 * C.G * (p.R.grav || 1) * p.R.jump * scale); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + p.R.jump * scale; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep;
   }
@@ -1018,7 +1020,7 @@
           p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && rand() < 0.3; p.bc = 0; p.bChg = false;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
-            const ax = attackX(g, p), tUp = jumpV(R.jump) / C.G;
+            const ax = attackX(g, p), tUp = upT(p, R.jump);
             if (ax.t > 0) p.vx = clamp((ax.x - p.x) / Math.max(0.25, Math.min(ax.t, tUp)), -4, 4);
           }
           break;
@@ -1158,7 +1160,7 @@
           accelTo(p, dir * R.speed * 0.4, R.acc, dt);
           if (inp.jp) {
             p.thunderNext = null; jump(p, 0.5, 0.2);
-            if (!isH) { const pr = predict(g.ball, R.reach + R.jump * 0.5 - 0.05), tUp = jumpV(R.jump * 0.5) / C.G; if (pr.t > 0) p.vx = clamp((pr.x - front(p) * 0.22 - p.x) / Math.max(0.25, Math.min(pr.t, tUp)), -3, 3); }
+            if (!isH) { const pr = predict(g.ball, R.reach + R.jump * 0.5 - 0.05), tUp = upT(p, R.jump * 0.5); if (pr.t > 0) p.vx = clamp((pr.x - front(p) * 0.22 - p.x) / Math.max(0.25, Math.min(pr.t, tUp)), -3, 3); }
             g.serveStage = 2;
           }
         }
@@ -1200,7 +1202,7 @@
         jump(p, 1, 0); // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
-          const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = jumpV(R.jump) / C.G;
+          const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);
           if (pr.t > 0) p.vx = clamp((pr.x - front(p) * 0.22 - p.x) / Math.max(0.25, Math.min(pr.t, tUp)), -5, 5);
         }
         g.serveStage = 2;
@@ -1353,7 +1355,7 @@
     if (p.state === 'air') {
       if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
-      else { p.vy -= C.G * (p.gMul || 1) * dt; p.y += p.vy * dt; }
+      else { p.vy -= C.G * (p.gMul || 1) * (p.R.grav || 1) * dt; p.y += p.vy * dt; }
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
@@ -2117,7 +2119,7 @@
       if (Math.abs(dx) <= stop + (Math.abs(p.vx) < 0.05 ? 0.15 : 0)) return;
       if (dx > 0) inp.r = 1; else inp.l = 1;
     };
-    const tUp = jumpV(R.jump) / C.G;
+    const tUp = upT(p, R.jump);
     const swing = () => {
       const la = 0.1, err = Math.max(0, (1 - level) * 0.5);
       const d = hyp(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
@@ -2145,7 +2147,7 @@
         return inp;
       }
       if (sv === 1) {
-        if (p.state === 'run') { const pr = predict(b, R.reach + R.jump * 0.5 - 0.05), tU = jumpV(R.jump * 0.5) / C.G; if (pr.t > 0 && pr.t <= tU + 0.03) inp.jp = 1; }
+        if (p.state === 'run') { const pr = predict(b, R.reach + R.jump * 0.5 - 0.05), tU = upT(p, R.jump * 0.5); if (pr.t > 0 && pr.t <= tU + 0.03) inp.jp = 1; }
         else if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
         return inp;
       }
