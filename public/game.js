@@ -1072,7 +1072,7 @@
         if (p.R0.T.dragon && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = 0; break; }
           if (p.kiOn) {
-            if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); if (p.ki < 1) break; } // 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈), 0이 되면 바로 발사
+            if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * R.speed / 4; if (p.ki < 1) break; } // 게이지 중엔 땅에서의 1/4 속도로 움직임 // 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈), 0이 되면 바로 발사
             p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = false; break;
           }
         }
@@ -1211,10 +1211,10 @@
       }
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
-      if (g.human[ti(p.side)] === p.role && !p.dive) p.vx = dir * 2.95;
+      if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * 2.95;
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = 0; return; }
-        if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
+        if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * p.R.speed / 4; if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
       }
       if (p.R0.T.helios && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp) { heliosStart(g, p); return; } // 헬리오스(루카스): 서브도 가이드선을 따라 날아듦
       if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
@@ -1383,7 +1383,7 @@
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
       if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
-      if (p.kiOn) { p.vx = 0; p.vy = Math.min(p.vy, 0) - C.G * 0.1 * dt; p.y += p.vy * dt; } // 청룡(류현): 게이지를 쓰는 동안 중력 1/10로 천천히 떨어짐
+      if (p.kiOn) { p.vy = Math.min(p.vy, 0) - C.G * 0.1 * dt; p.y += p.vy * dt; } // 청룡(류현): 게이지를 쓰는 동안 중력 1/10로 천천히 떨어짐(좌우는 땅의 1/4 속도)
       else if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
@@ -1778,7 +1778,7 @@
   }
   // 스윙 중 공이 손에 가장 가까워진 순간(멀어지기 시작하거나 스윙 끝)에 타격
   function swingHit(p, d) {
-    const rg = p.R0.T.fang ? 0.85 : p.R0.T.lash ? 0.9 : 0.62; // 비스트 팽·템페스트 래시: 넓은 범위
+    const rg = p.R0.T.fang ? 0.85 : p.R0.T.lash ? 0.9 : p.R0.T.dragon ? 0.62 * 1.3 : 0.62; // 비스트 팽·템페스트 래시: 넓은 범위, 청룡(류현): 반지름 130%
     if (p.best == null || p.bestAct !== p.act) { p.best = 9; p.bestAct = p.act; }
     if (d < p.best) { p.best = d; return p.spikeT < 0.02 && d < rg; }
     return p.best < rg;
