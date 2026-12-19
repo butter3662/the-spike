@@ -90,7 +90,7 @@
       quote: '"어디 있든 거기로 올려 줄게."', story: '미국 출신 세터. 공격수가 어디에 서 있든 정확히 그 자리로 공을 띄우는 감각을 가졌다. 토스가 좋으면 팀 전체가 기운이 난다.',
       desc: '핀포인트 · 큐어 토스', mul: { speed: 1.04, jump: 1.04, reach: 1.03, power: 1.0 }, def: 108,
       traits: [
-        { id: 'farset', name: '천방지축', desc: '네트에서 멀리 떨어진 곳으로 토스를 올린다.' },
+        { id: 'farset', active: true, name: '천방지축', desc: '켜고 끌 수 있다(대기 없음). 켜 두면 네트에서 멀리 떨어진 곳으로 토스를 올린다.' },
         { id: 'curetoss', name: '큐어 토스', desc: '토스할 때 50% 확률로 팀 체력을 30 회복한다.' },
       ], bt: ['def', 'jump'], look: { hair: ['short', '#d7a24a'], skin: 0 } },
     { id: 11, name: '이영섭', role: 0, grade: 'S', cm: 169, pers: '완벽주의', num: 15, bday: '5월 5일', motto: '빛은 드러내지 않아도 빛난다',
@@ -300,7 +300,7 @@
       desc: '청룡 · 탑스핀 페인트 · 비상', mul: { speed: 1.03, jump: 1.06, reach: 1.03, power: 1.1 }, def: 112,
       condTend: { 2: 0.6, 3: 0.3, 1: 1.5, '-1': 0.6 }, // 컨디션 성향: 흥분↓ 방심↓↓ 몰입↑↑(오래감) 기죽음↓
       traits: [
-        { id: 'dragon', name: '청룡', desc: '공중에서(스파이크 서브 포함) 스파이크를 누르고 있으면 기를 모으고, 떼는 순간 때린다. 기를 많이 모을수록 공이 빨라지고(최대 +18%), 기를 딱 최대(100~112%)로 모아 때리면 슬라이딩 관통. 최대를 넘겨 모으면 공을 멀리 날려 버린다(아웃).' },
+        { id: 'dragon', name: '청룡', desc: '공중에서(스파이크 서브 포함) 스파이크를 누르고 있으면 공중에 멈춘 채 게이지가 위에서부터 줄어들고, 떼는 순간 때린다. 게이지가 적게 남을수록 공이 빨라지고(최대 +18%), 게이지를 다 쓰면(0이 되면 바로 발사) 슬라이딩 관통.' },
         { id: 'topfeint', name: '탑스핀 페인트', desc: '페인트한 공이 회전 때문에 더 빨리 떨어진다.' },
         { id: 'soar', name: '비상', desc: '스파이크 점프 중 공중에서 움직이는 속도가 빨라진다(2배).' },
       ], bt: ['power', 'jump'], look: { hair: ['messy', '#222'], skin: 0 } },
@@ -732,7 +732,7 @@
   // 팀 특성 도우미
   const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
-  const SKILL_T = { absdef: { dur: 6, cd: 10 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 } };
+  const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 } };
   const skillT = (id) => SKILL_T[id] || { dur: 12, cd: 25 };
   const skillOn = (g, side, id) => g.players.some((q) => q.side === side && q.sk === id && q.skT > 0);
   const tmaxOf = (g, k) => (g.tmax ? g.tmax[k] : 100);
@@ -1056,7 +1056,7 @@
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1)); // 재빠른 준비
-        if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; }
+        if (!inp.rh) { jump(p, 0.55 + 0.6 * p.charge); p.blocking = true; p.vx = 0; if ((p.R.grav || 1) < 1) p.vy /= Math.sqrt(p.R.grav); } // 저중력은 스파이크 점프만(블로킹은 보통)
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
@@ -1069,7 +1069,7 @@
         if (p.R0.T.dragon && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = 0; break; }
           if (p.kiOn) {
-            if (inp.jh) { p.ki += dt / 0.45; break; } // 0.45초에 기 1(땅 위 청룡 게이지는 없앰)
+            if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); if (p.ki < 1) break; } // 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈), 0이 되면 바로 발사
             p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = false; break;
           }
         }
@@ -1211,7 +1211,7 @@
       if (g.human[ti(p.side)] === p.role && !p.dive) p.vx = dir * 2.95;
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = 0; return; }
-        if (p.kiOn) { if (inp.jh) { p.ki += dt / 0.45; return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
+        if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
       }
       if (p.R0.T.helios && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp) { heliosStart(g, p); return; } // 헬리오스(루카스): 서브도 가이드선을 따라 날아듦
       if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
@@ -1253,14 +1253,15 @@
     p.spiked = true; p.spikeT = 0;
     const sbc = p.R0.T.beast && sv === 2 ? p.bc || 0 : 0; p.bc = 0;
     // 헬리오스(루카스) 서브: 날아든 거리(레벨)만큼 빠르게, 레벨 6 이상 관통 / 청룡(류현) 서브: 모은 기만큼(1.0 이상 관통, 1.12 넘으면 멀리 날아감)
-    let kiMul = 1, hLv = -1, kiK = -1, kiOver = false;
+    let kiMul = 1, hLv = -1, hBr = false, kiK = -1, kiOver = false;
     if (p.R0.T.dragon && sv === 2) {
-      if (p.kiShot == null && g.human[ti(s)] !== p.role) p.kiShot = rnd(0.6, 1.06);
-      if (p.kiShot != null) { kiK = p.kiShot; p.kiShot = null; if (kiK > 1.12) kiOver = true; else if (gq !== 'BAD') kiMul = 1 + 0.18 * Math.min(1, kiK); }
+      if (p.kiShot == null && g.human[ti(s)] !== p.role) p.kiShot = rnd(0.4, 1);
+      if (p.kiShot != null) { kiK = p.kiShot; p.kiShot = null; if (gq !== 'BAD') kiMul = 1 + 0.18 * Math.min(1, kiK); }
     }
+    let hVt = 0; // 헬리오스 서브: 노란 선 위치로 정한 공 속도(m/s)
     if (p.R0.T.helios && sv === 2 && gq !== 'BAD') {
-      hLv = p.dive ? heliosLv(p) : g.human[ti(s)] !== p.role && rand() < 0.7 ? Math.floor(rnd(3, 9)) : -1;
-      if (hLv >= 1) kiMul = 1 + 0.02 * hLv + (hLv >= 6 && hLv <= 8 ? 0.08 : 0); else hLv = -1;
+      const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(s)] !== p.role && rand() < 0.7 ? Math.sqrt(rand()) : -1;
+      if (w >= 0) { hVt = heliosV(p, w); hBr = w >= 0.9; hLv = Math.round(heliosKmh(w)); }
     }
     if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); }
     const svMul = sv === 0 ? 0.6 : sv === 1 ? 0.72 : 1; // 서브 종류별 세기
@@ -1277,7 +1278,7 @@
     const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
     const thBase = p.R.maxKmh + (p.thunderFull ? 20 : 0);
     const thS = p.R0.T.thunder && sv === 2 ? thBase * thTab[gq] * hiMul / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
-    let Ts = (dist / (thS || speed * hiMul * kiMul)) * 1.05;
+    let Ts = (dist / (thS || hVt || speed * hiMul * kiMul)) * 1.05;
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
     if (thS) { // 라이토: 속도는 고정하고 각도만 찾아서 코트 안(원하는 깊이에 가장 가깝게)으로
@@ -1293,7 +1294,7 @@
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = Math.min(KMH_CAP, (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thBase * thTab[gq] : p.R.maxKmh) * hiMul * kiMul) / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
+      const vmax = hVt ? hVt : Math.min(KMH_CAP, (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thBase * thTab[gq] : p.R.maxKmh) * hiMul * kiMul) / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
       if (vnow <= vmax) break;
       Ts *= vnow / vmax * 1.01;
     }
@@ -1324,8 +1325,8 @@
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
-    if (hLv >= 1) { if (hLv >= 6) b.pierce = true; ev(g, 'helios', bx0, by0, hLv >= 6 && hLv <= 8 ? 1 : 0, hLv); }
-    if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 1.0) b.pierce = true; ev(g, 'dragon', bx0, by0, kiK >= 1.0 ? 1 : 0, Math.round(kiK * 100)); } }
+    if (hVt) { if (hBr) b.pierce = true; ev(g, 'helios', bx0, by0, hBr ? 1 : 0, hLv); }
+    if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 0.95) b.pierce = true; ev(g, 'dragon', bx0, by0, kiK >= 0.95 ? 1 : 0, Math.round(kiK * 100)); } }
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
 
@@ -1354,19 +1355,33 @@
     // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
-  const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 60, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG), HELIOS_STEP = 0.5; // 헬리오스: 날아드는 각도·속도, 레벨 1당 거리(m)
+  const KI_T = 0.9; // 청룡 게이지가 다 줄어드는 시간(초)
+  const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 60, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG); // 헬리오스: 날아드는 각도·속도
   // 노란 가이드선(앞으로 16° 아래) 방향으로 곧게 빠르게 날아듦(중력 없이 직선). 날아드는 동안 가이드선 위의 공은 무조건 맞힘
-  function heliosStart(g, p) { p.dive = true; p.diveX0 = p.x; p.diveY0 = p.y; p.gMul = 0; p.vx = front(p) * HELIOS_V * HELIOS_C; p.vy = -HELIOS_V * HELIOS_S; p.spikeT = 0.2; p.spikeDir = 0; p.act = g.time; }
+  function heliosStart(g, p) { const gd = heliosGuide(p.cid, p.x, p.y, p.side); p.diveL = gd.L; p.diveHX = gd.hx; p.diveHY = gd.hy; p.dive = true; p.diveX0 = p.x; p.diveY0 = p.y; p.gMul = 0; p.vx = front(p) * HELIOS_V * HELIOS_C; p.vy = -HELIOS_V * HELIOS_S; p.spikeT = 0.2; p.spikeDir = 0; p.act = g.time; }
   // 헬리오스 판정: 손이 지나온 길(조금 앞까지 포함)과 공 사이 거리
   // 아주 빠르게(한 프레임에 1 m 넘게) 지나가므로 지난 프레임 손 위치 → 지금 손 위치 사이 전체를 검사
   const heliosNear = (p, b) => { const R = p.R, f = front(p), hx = p.x + f * 0.22, hy = p.y + R.reach + 0.05, ax = p.dhx != null ? p.dhx : hx, ay = p.dhy != null ? p.dhy : hy, bx2 = hx, by2 = hy, vx = bx2 - ax, vy = by2 - ay, L = vx * vx + vy * vy || 1, t = clamp(((b.x - ax) * vx + (b.y - ay) * vy) / L, 0, 1); return hyp(b.x - (ax + vx * t), b.y - (ay + vy * t)); };
-  const heliosLv = (p) => clamp(Math.floor(hyp(p.x - (p.diveX0 != null ? p.diveX0 : p.x), p.y - (p.diveY0 != null ? p.diveY0 : p.y)) / HELIOS_STEP), 0, 10);
+  const heliosDist = (p) => hyp(p.x - (p.diveX0 != null ? p.diveX0 : p.x), p.y - (p.diveY0 != null ? p.diveY0 : p.y));
+  // 노란 가이드선: 손이 지나갈 길(시작 손 위치 → 네트 앞 또는 착지까지). 선 위 위치 u(0~1)로 세기가 정해짐(가운데가 가장 진함)
+  function heliosGuide(cid, x, y, side) {
+    const ch = CHARS[cid], reach = (ch ? ch.cm : 185) / 100 * 0.95, f = -side, hx = x + f * 0.22, hy = y + reach + 0.05;
+    const Ln = (Math.abs(hx) - 0.33) / HELIOS_C, Lf = y / HELIOS_S;
+    return { hx, hy, f, cs: HELIOS_C, sn: HELIOS_S, L: Math.max(0.6, Math.min(Ln, Lf)) };
+  }
+  const heliosW = (u) => clamp(1 - Math.abs(u - 0.5) * 2, 0, 1); // 진한 정도: 가운데 1, 양 끝 0
+  const heliosKmh = (w) => 120 + 100 * w * w; // 가장 약한 곳 120, 가장 센 곳 220 km/h(돌파 없는 공격력 최대 기준) — 180 이상은 선의 약 22%
+  // 맞힌 곳 = 공이 노란 선 위 어디에 있었나(공 위치를 선에 내린 곳)
+  const heliosU = (p, b) => (b && p.diveHX != null ? clamp(((b.x - p.diveHX) * front(p) * HELIOS_C + (p.diveHY - b.y) * HELIOS_S) / (p.diveL || 1), 0, 1) : clamp(heliosDist(p) / (p.diveL || 1), 0, 1));
+  // 이 선수의 헬리오스 공 속도(m/s, 게임 단위): 공격력이 낮으면 비율대로
+  const heliosV = (p, w) => heliosKmh(w) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0])) / 3.6 / C.SPEED;
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
       if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
-      if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
+      if (p.kiOn) { p.vy = 0; p.vx = 0; } // 청룡(류현): 게이지를 쓰는 동안 공중에 멈춤
+      else if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
-      else { p.vy -= C.G * (p.gMul || 1) * (p.R.grav || 1) * dt; p.y += p.vy * dt; }
+      else { p.vy -= C.G * (p.gMul || 1) * (p.blocking ? 1 : p.R.grav || 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
@@ -1412,7 +1427,7 @@
   }
   const grade = (q) => (q >= 0.85 ? 'PERFECT' : q >= 0.55 ? 'GOOD' : 'BAD');
   // 공격 판정: 내 점프 정점에 얼마나 가까운 높이에서 때렸나
-  const hitGrade = (p) => { if (p.dive) { const l = heliosLv(p); return l >= 6 && l <= 8 ? 'PERFECT' : l >= 3 ? 'GREAT' : 'GOOD'; } const r = p.y / p.R.jump; return r >= 0.88 ? 'PERFECT' : r >= 0.7 ? 'GREAT' : r >= 0.45 ? 'GOOD' : 'BAD'; };
+  const hitGrade = (p) => { if (p.dive) { const w = heliosW(heliosU(p, RS && RS.ball)); return w >= 0.9 ? 'PERFECT' : w >= 0.5 ? 'GREAT' : 'GOOD'; } const r = p.y / p.R.jump; return r >= 0.88 ? 'PERFECT' : r >= 0.7 ? 'GREAT' : r >= 0.45 ? 'GOOD' : 'BAD'; };
 
   // 리시브·디그: q(0~1)가 정확도
   function pass(g, p, q, dig) {
@@ -1560,10 +1575,13 @@
     }
     if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
       hp.quickReq = false;
-      const R = hp.R;
-      const apexY = hp.y + hp.vy * tA - 0.5 * C.G * tA * tA;
+      const R = hp.R, gH = C.G * (hp.blocking ? 1 : R.grav || 1), tA2 = hp.vy / gH;
+      const apexY = hp.y + hp.vy * tA2 - 0.5 * gH * tA2 * tA2;
       g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
-      aim(b, hp.x + hp.vx * tA + front(hp) * 0.22, apexY + R.reach + 0.03, tA);
+      if (hp.R0.T.helios) { // 루카스 속공: 노란 가이드선의 가장 진한 곳(정점 손에서 3.5 m)으로
+        const gd = heliosGuide(hp.cid, hp.x + hp.vx * tA2, apexY, hp.side), dm = gd.L * 0.5;
+        aim(b, gd.hx + gd.f * gd.cs * dm, gd.hy - gd.sn * dm, tA2 + 0.05);
+      } else aim(b, hp.x + hp.vx * tA + front(hp) * 0.22, apexY + R.reach + 0.03, tA);
       b.qset = true;
       if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.3; }
       ev(g, 'quick', b.x, b.y);
@@ -1583,7 +1601,7 @@
     // 사람이 공격수면 지금 서 있는 자리로(블로킹 직후 네트 앞에 있어도 빈 자리로 올리지 않게)
     let hx = g.human[k] === atk || p.R0.T.pinpoint ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
     let Tset = H.T;
-    if (p.R0.T.farset) hx = Math.min(5.6, hx + 1.2); // 천방지축: 네트에서 멀리 떨어진 토스
+    if (p.sk === 'farset' && p.skT > 0) hx = Math.min(5.6, hx + 1.2); // 천방지축(켜 둔 동안): 네트에서 멀리 떨어진 토스
     if (p.R0.T.snipe && Math.abs(Math.abs(ap.x) - SNIPE_X) < 0.7 && ap.state === 'run') { hx = SNIPE_X - 0.22; Tset = 0.75; ev(g, 'snipe', b.x, b.y); } // 저격: 표식 아래 공격수에게 아주 빠른 토스
     let tsSet = 0;
     if (p.sk === 'sunflower' && p.skT > 0) { // 해바라기(소담): 공격수가 서 있는 자리로 — 가까우면 낮고 빠르게, 멀면 높고 길게
@@ -1645,8 +1663,7 @@
     else if (burn) { depth = rnd(1.0, 2.2); ev(g, 'burn', b.x, b.y); } // 수직 스파이크: 네트 바로 뒤로 내리꽂음
     else if (R.T.helios) depth = b.y < C.NET_H ? rnd(9.4, 10.6) : clamp(3 + (b.y - 2.6) * 3.5, 3, 8.6) + rnd(-0.4, 0.4); // 헬리오스: 방향은 타점 높이로 자동(네트보다 낮으면 들려서 아웃)
     if (R.T.dragon) {
-      if (p.kiShot == null && g.human[ti(p.side)] !== p.role) p.kiShot = rnd(0.6, 1.06); // CPU 류현
-      if (p.kiShot > 1.12 && gq !== 'BAD') depth = rnd(10.2, 12); // 기를 너무 모음: 멀리 날아감
+      if (p.kiShot == null && g.human[ti(p.side)] !== p.role) p.kiShot = rnd(0.4, 1); // CPU 류현
     }
     const hx = b.x, hy = b.y;
     const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' && !R.typh ? 1.1 : 1; // 높은 타점(태풍 중엔 겹치지 않음): 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
@@ -1667,6 +1684,7 @@
     // 파워 백어택: 어택 라인(3 m) 뒤에서 때리면 더 빠르게(같은 곳으로)
     const pb = R.T.powerback && Math.abs(hx) > 3 && gq !== 'BAD' ? R.TV.powerback : null;
     let extra = pb ? pb.v : 0;
+    let heliosVt = 0, heliosPierce = false; // 헬리오스: 정해진 공 속도(최고 속도 제한 215 km/h와 별개)
     const v00 = hyp(b.vx, b.vy) * C.SPEED;
     if (R.T.pride && gq !== 'BAD') extra += v00 * Math.min(0.18, 0.045 * Math.max(0, Math.abs(hx) - 3)); // 프라이드: 멀리서 때릴수록
     const chem = !!b.chemArm && gq !== 'BAD'; b.chemArm = false;
@@ -1678,26 +1696,30 @@
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
       if (abyss > 0) extra += v00 * abyss * clamp((depth - 3) / 5.4, 0, 1); // 심연의 토스: 깊게 때릴수록
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
-      if (R.T.helios) { // 헬리오스(루카스): 낙하 레벨 = 떨어지는 속도
-        const lvl = p.dive ? heliosLv(p) : (g.human[ti(p.side)] !== p.role && rand() < 0.7 ? Math.floor(rnd(3, 9)) : -1); // 날아든 거리 0.5 m마다 1레벨
-        if (lvl >= 1) {
-          const bright = lvl >= 6 && lvl <= 8;
-          extra += v00 * (0.02 * lvl + (bright ? 0.08 : 0)); if (lvl >= 6) b.pierce = true;
-          ev(g, 'helios', hx, hy, bright ? 1 : 0, lvl);
-        }
+      if (R.T.helios) { // 헬리오스(루카스): 노란 선의 어느 곳에서 맞혔냐로 공 속도(120~220 km/h)
+        const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(p.side)] !== p.role && rand() < 0.7 ? Math.sqrt(rand()) : -1; // CPU: 가끔 씀
+        if (w >= 0) { heliosVt = heliosV(p, w); heliosPierce = w >= 0.9; ev(g, 'helios', hx, hy, w >= 0.9 ? 1 : 0, Math.round(heliosKmh(w))); }
         if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); } // 때린 뒤엔 보통처럼 떨어짐
       }
       if (R.T.sunspot && rand() < 0.06) { extra += v00 * 0.3; ev(g, 'sunspot', hx, hy); } // 흑점 폭발
-      if (R.T.dragon && p.kiShot != null) { // 청룡(류현): 모은 기만큼
-        const kk = p.kiShot; p.kiShot = null;
-        if (kk > 1.12) { ev(g, 'dragonOver', hx, hy); } // 최대를 넘김: 멀리 날려 버림(깊이는 위에서)
-        else { extra += v00 * 0.18 * Math.min(1, kk); if (kk >= 1.0) b.pierce = true; ev(g, 'dragon', hx, hy, kk >= 1.0 ? 1 : 0, Math.round(kk * 100)); }
+      if (R.T.dragon && p.kiShot != null) { // 청룡(류현): 게이지를 많이 쓸수록(남은 게 적을수록) 셈, 다 쓰면 관통
+        const kk = Math.min(1, p.kiShot); p.kiShot = null;
+        extra += v00 * 0.18 * kk; if (kk >= 0.95) heliosPierce = true; ev(g, 'dragon', hx, hy, kk >= 0.95 ? 1 : 0, Math.round(kk * 100));
       }
+
       if (R.T.icarus) { const hh = Math.min(hy, icTop(p)), prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
     if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
-    { const vcap = KMH_CAP / 3.6 / C.SPEED, vn = hyp(b.vx, b.vy); extra = Math.min(extra, Math.max(0, (vcap - vn) * C.SPEED)); } // 어떤 공도 215 km/h를 넘지 않음
+    if (heliosVt > 0 && gq !== 'BAD') { // 헬리오스: 속도를 그대로 맞춤(느리게도). 네트를 넘는 데 필요한 만큼 깊게(낮은 곳에서 때리면 길어져 아웃)
+      const ax0 = Math.abs(hx), clr = C.NET_H + C.BR + 0.12, need = hy > clr + 0.05 ? clr * ax0 / (hy - clr) : 13;
+      const dep = Math.min(13, Math.max(depth, need)), tx = -p.side * dep;
+      let T = hyp(tx - hx, hy) / heliosVt;
+      for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, tx, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - heliosVt) < 0.05) break; T *= vn / heliosVt; }
+      { const vn = hyp(b.vx, b.vy); if (!(vn > 0) || !Number.isFinite(vn) || Math.abs(vn - heliosVt) > 1) { const dl = hyp(tx - hx, hy) || 1; b.x = hx; b.y = hy; b.vx = (tx - hx) / dl * heliosVt; b.vy = -hy / dl * heliosVt; } } // 계산이 안 맞으면 곧게
+      extra = 0;
+    }
+    { const vcap = KMH_CAP / 3.6 / C.SPEED, vn = hyp(b.vx, b.vy); extra = Math.min(extra, Math.max(0, (vcap - vn) * C.SPEED)); } // 어떤 공도 215 km/h를 넘지 않음(헬리오스 제외)
     if (extra > 0) {
       const v0 = hyp(b.vx, b.vy), tx = -p.side * depth, k2 = v0 / (v0 + extra / C.SPEED);
       const T0 = hyp(tx - hx, hy) / v0 * 1.08;
@@ -1707,7 +1729,7 @@
     void lastT;
     b.pbFail = !!(pb && rand() < (pb.fail || 0));
     // 프론트 차징(관통) / 백차징(크게 튕김)
-    b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD');
+    b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD') || (heliosPierce && gq !== 'BAD');
     b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? p.spikeDir === -front(p) : !b.pierce && rand() < 0.25));
     p.fwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
@@ -2314,5 +2336,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, step: HELIOS_STEP }, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V }, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });

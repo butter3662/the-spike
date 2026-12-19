@@ -701,14 +701,13 @@
           ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, TAU); ctx.fill();
           ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.stroke();
           ctx.fillStyle = 'rgba(20,30,20,.35)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx * 0.12, ry * 0.3, 0, 0, TAU); ctx.fill(); }
-        if (isHel && !pp[28] && y > 0.6) {
-          const cs = Math.cos(HL.ang), sn = Math.sin(HL.ang), hx0 = x + fr * 0.3, hy0 = y + 2.25, dd = 0.25;
-          ctx.lineCap = 'butt'; // 이음새가 겹쳐 얼룩지지 않게
-          for (let i = 0; i < 24; i++) {
-            const d0 = i * dd, d1 = d0 + dd, x0 = hx0 + fr * cs * d0, y0 = hy0 - sn * d0, x1 = hx0 + fr * cs * d1, y1 = hy0 - sn * d1;
-            if (y1 < 0.2 || x1 * fr > -0.5) break; // 바닥·네트 앞까지
-            const lvl = Math.floor(d1 / HL.step), br = lvl >= 6 && lvl <= 8;
-            ctx.strokeStyle = br ? 'rgba(255,250,130,.95)' : `rgba(255,190,50,${0.22 + 0.05 * Math.min(10, lvl)})`; ctx.lineWidth = Math.max(10, C.BR * 3.4 * s); // 화면의 공 지름과 같은 두께
+        if (isHel && !pp[28] && V.heliosGuide) { // 처음부터 끝까지(네트 앞·착지) 다 보이게, 두께는 공 지름의 절반, 가운데로 갈수록 진함(가장 진한 곳 220 km/h)
+          const gd = V.heliosGuide(chL.id, x, y, idx < 3 ? -1 : 1), n = Math.max(8, Math.ceil(gd.L / 0.08));
+          ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(5, C.BR * 1.7 * s);
+          for (let i = 0; i < n; i++) {
+            const d0 = gd.L * i / n, d1 = gd.L * (i + 1) / n, w = V.heliosW((d0 + d1) / 2 / gd.L), k = V.heliosKmh(w);
+            const x0 = gd.hx + gd.f * gd.cs * d0, y0 = gd.hy - gd.sn * d0, x1 = gd.hx + gd.f * gd.cs * d1, y1 = gd.hy - gd.sn * d1;
+            ctx.strokeStyle = k >= 200 ? 'rgba(255,120,10,.98)' : `rgba(255,${Math.round(240 - 90 * w * w)},${Math.round(140 - 130 * w * w)},${0.25 + 0.7 * w * w})`;
             ctx.beginPath(); ctx.moveTo(SX(x0), SY(y0)); ctx.lineTo(SX(x1), SY(y1)); ctx.stroke();
           }
         }
@@ -716,12 +715,12 @@
       }
     }
     // 청룡(류현): 발밑 청룡 게이지(파랑) + 공중에서 모으는 기 게이지(100~112%가 최대 구역, 넘으면 빨강)
-    if (pp[25] != null && pp[25] >= 0) { // 공중에서 모으는 기: 푸른 기운 + 큰 활 게이지(100~112%가 최대 구역, 넘으면 빨강)
-      const kv = Math.min(1.4, pp[25] / 100) / 1.4, zl = 1.0 / 1.4, zh = 1.12 / 1.4;
+    if (pp[25] != null && pp[25] >= 0) { // 청룡(류현): 공중에 멈춰 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈, 0이면 발사). 정해진 구역 없음
+      const used = clamp(pp[25] / 100, 0, 1), left = 1 - used;
       ctx.save(); const ar = gR * 0.95, rg = ctx.createRadialGradient(fx, gCy, ar * 0.2, fx, gCy, ar);
-      rg.addColorStop(0, 'rgba(160,220,255,.05)'); rg.addColorStop(0.75, `rgba(80,170,255,${0.12 + 0.2 * kv})`); rg.addColorStop(1, 'rgba(80,170,255,0)');
+      rg.addColorStop(0, 'rgba(160,220,255,.05)'); rg.addColorStop(0.75, `rgba(80,170,255,${0.12 + 0.3 * used})`); rg.addColorStop(1, 'rgba(80,170,255,0)');
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(fx, gCy, ar, 0, TAU); ctx.fill(); ctx.restore();
-      arcGauge(fx, gCy, gR, gBack, kv, [zl, zh], kv > zh ? '#ff5a5a' : kv >= zl ? '#ffffff' : '#7fd0ff', 'rgba(90,180,255,.9)');
+      arcGauge(fx, gCy, gR, gBack, left, null, used >= 0.95 ? '#ffffff' : `rgb(${Math.round(90 + 150 * used)},${Math.round(190 + 50 * used)},255)`, 'rgba(90,180,255,.9)');
     }
     // 몸풀기(데이브): 푸시업 개수
     if (pp[26] != null && pp[26] >= 100 && pp[26] % 100 > 0) {
@@ -1761,7 +1760,7 @@
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
       else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
-      else if (type === 'helios') { burst(x, y, '#fff27a', 40, 9); burst(x, y, '#ffb020', 24, 6); if (q) burst(x, y, '#ffffff', 16, 5); popup('HELIOS Lv.' + extra, x, y + 0.8, '#ffe066', true); shake = Math.max(shake, 1.2); }
+      else if (type === 'helios') { burst(x, y, '#fff27a', 40, 9); burst(x, y, '#ffb020', 24, 6); if (q) burst(x, y, '#ffffff', 16, 5); popup('HELIOS', x, y + 0.8, '#ffe066', true); shake = Math.max(shake, 1.2); }
       else if (type === 'sunspot') { burst(x, y, '#111114', 30, 7); burst(x, y, '#ffcc33', 20, 5); popup('흑점 폭발', x, y + 1.1, '#ffcc33', true); shake = Math.max(shake, 1.4); }
       else if (type === 'dragon') { burst(x, y, '#4ab0ff', q ? 36 : 22, q ? 8 : 5); if (q) popup('청룡', x, y + 0.8, '#bfe8ff', true); shake = Math.max(shake, q ? 1.1 : 0.6); }
       else if (type === 'dragonOver') { burst(x, y, '#ff5a5a', 20, 5); popup('기 과다!', x, y + 0.8, '#ff9a9a', true); }
@@ -1922,7 +1921,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2303,7 +2302,7 @@
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
-  const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
+  const SKFX = { farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
   // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
   const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   function skillAura(id, fx, fy, m, now, idx, back) {
@@ -2368,6 +2367,10 @@
     } else if (id === 'highlight') { // 하이라이트: 반짝이는 별 + 빛줄기
       P([0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? 0.16 : 0.46; return [Math.cos(a) * rr, Math.sin(a) * rr]; }), true); c.fill();
       c.lineWidth *= 0.8; for (const a of [-2.4, -0.75, 0.75, 2.4]) { P([[Math.cos(a) * 0.52, Math.sin(a) * 0.52], [Math.cos(a) * 0.68, Math.sin(a) * 0.68]]); c.stroke(); }
+    } else if (id === 'farset') { // 천방지축: 멀리 크게 휘어 날아가는 공
+      c.beginPath(); c.moveTo(-0.6 * r, 0.45 * r); c.quadraticCurveTo(-0.1 * r, -0.95 * r, 0.42 * r, 0.1 * r); c.stroke();
+      P([[0.2, 0.06], [0.44, 0.14], [0.5, -0.12]]); c.stroke();
+      c.beginPath(); c.arc(-0.6 * r, 0.45 * r, 0.12 * r, 0, TAU); c.fill(); c.beginPath(); c.arc(0.52 * r, 0.42 * r, 0.12 * r, 0, TAU); c.stroke();
     } else if (id === 'sunflower') { // 해바라기: 꽃잎 + 씨앗 가운데
       for (let i = 0; i < 10; i++) { c.save(); c.rotate(i * Math.PI / 5); c.beginPath(); c.ellipse(0, -0.42 * r, 0.1 * r, 0.2 * r, 0, 0, TAU); c.stroke(); c.restore(); }
       c.beginPath(); c.arc(0, 0, 0.22 * r, 0, TAU); c.fill();
