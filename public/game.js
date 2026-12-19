@@ -1210,6 +1210,13 @@
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role) p.vx = dir * 2.95;
+      if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
+        if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = 0; return; }
+        if (p.kiOn) {
+          if (inp.jh) { const add = Math.min((p.dg || 0) / 0.7, dt / 0.45); p.ki += add; p.dg = Math.max(0, (p.dg || 0) - add * 0.7); return; }
+          p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return;
+        }
+      }
       if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
         if (g.human[ti(p.side)] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / 0.85); zonePreview(g, p, 0, true); }
         else {
@@ -1223,12 +1230,13 @@
   }
   const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
+  const TOSS_FAR = 1.9, farToss = (cid) => cid === 46 || cid === 25; // 류현·라울
   function toss(g, p, c, vy0) {
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
     const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - HOLD_Y)); // 손 높이에서 던져도 정점은 그대로
-    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로
+    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid) ? TOSS_FAR : 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 류현·라울: 스파이크 서브 토스를 훨씬 앞으로
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
@@ -1246,12 +1254,19 @@
     if (sv === 0 && gq === 'BAD') gq = 'GOOD'; // 기본 서브: 약하지만 거의 실수가 없음
     p.spiked = true; p.spikeT = 0;
     const sbc = p.R0.T.beast && sv === 2 ? p.bc || 0 : 0; p.bc = 0;
+    // 청룡(류현) 서브: 모은 기만큼 빠르게(1.0 이상 관통), 1.12를 넘기면 멀리 날아감
+    let kiMul = 1, kiOver = false, kiK = -1;
+    if (p.R0.T.dragon && sv === 2) {
+      if (p.kiShot == null && g.human[ti(s)] !== p.role) { const kk = Math.min((p.dg || 0) / 0.7, rnd(0.6, 1.06)); p.kiShot = kk; p.dg = Math.max(0, (p.dg || 0) - kk * 0.7); }
+      if (p.kiShot != null) { kiK = p.kiShot; p.kiShot = null; if (kiK > 1.12) kiOver = true; else if (gq !== 'BAD') kiMul = 1 + 0.18 * Math.min(1, kiK); }
+    }
     const svMul = sv === 0 ? 0.6 : sv === 1 ? 0.72 : 1; // 서브 종류별 세기
     const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul * (1 + 0.25 * sbc) * svMul; // 특성: 강서브·비스트
     const cpu = g.human[ti(s)] !== p.role;
     // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
     const smart = cpu && rand() < clamp((aiLv(g, p) - 0.6) * 1.5, 0, 0.8); // 실력 높은 CPU는 리시브하는 선수 사이 빈 곳으로
     let tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
+    if (kiOver && gq !== 'BAD') tx = -s * rnd(10.2, 12);
     if (p.R0.T.zone && p.zIdx != null && gq !== 'BAD') { tx = -s * clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); g.zone = [-s, p.zIdx, (g.human[ti(s)] === p.role ? p.runUp : p.preRed) ? 1 : 0]; p.zIdx = null; p.preZ = null; p.preRed = null; } // 사냥 구역 서브
     const dist = hyp(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
@@ -1259,7 +1274,7 @@
     const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
     const thBase = p.R.maxKmh + (p.thunderFull ? 20 : 0);
     const thS = p.R0.T.thunder && sv === 2 ? thBase * thTab[gq] * hiMul / 3.6 / C.SPEED : 0; // 라이토 서브: 등급별 속도 고정(퍼펙트 190)
-    let Ts = (dist / (thS || speed * hiMul)) * 1.05;
+    let Ts = (dist / (thS || speed * hiMul * kiMul)) * 1.05;
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
     if (thS) { // 라이토: 속도는 고정하고 각도만 찾아서 코트 안(원하는 깊이에 가장 가깝게)으로
@@ -1275,7 +1290,7 @@
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = Math.min(KMH_CAP, (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thBase * thTab[gq] : p.R.maxKmh) * hiMul) / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
+      const vmax = Math.min(KMH_CAP, (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : thS ? thBase * thTab[gq] : p.R.maxKmh) * hiMul * kiMul) / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
       if (vnow <= vmax) break;
       Ts *= vnow / vmax * 1.01;
     }
@@ -1306,6 +1321,7 @@
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
+    if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 1.0) b.pierce = true; ev(g, 'dragon', bx0, by0, kiK >= 1.0 ? 1 : 0, Math.round(kiK * 100)); } }
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
 
@@ -2287,5 +2303,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, step: HELIOS_STEP }, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, step: HELIOS_STEP }, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });

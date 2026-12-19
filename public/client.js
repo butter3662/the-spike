@@ -748,7 +748,7 @@
     if (pp[12] != null && pp[12] >= 0) {
       const chT = view && view.lu ? V.CHARS[view.lu[team][role]] : null, tmx = chT && chT.traits.some((q) => q.id === 'longtoss') ? V.TOSS_LONG : V.TOSS_MAX;
       const cc = pp[12] / 100, fr = x < 0 ? 1 : -1, vy0 = V.TOSS_MIN + (tmx - V.TOSS_MIN) * cc;
-      let bx = x + fr * 0.3, by = 1.9, bvx = fr * 0.9 * 8.6 / vy0, bvy = vy0, apx = bx, apy = by;
+      let bx = x + fr * 0.3, by = 1.9, bvx = fr * 0.9 * (chT && V.farToss && V.farToss(chT.id) ? V.TOSS_FAR : 1) * 8.6 / vy0, bvy = vy0, apx = bx, apy = by;
       ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.92)'; // 원작처럼 흰 점선(점)
       for (let i = 0; i < 400 && (by > 0 || bvy > 0); i++) {
         const h = 1 / 60, sp = Math.hypot(bvx, bvy);
@@ -1928,7 +1928,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
