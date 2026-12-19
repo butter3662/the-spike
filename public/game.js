@@ -241,18 +241,20 @@
       traits: [
         { id: 'sunrecv', name: '태양 리시브', desc: '수비력이 12, 스피드가 8 오른다(리시브 범위가 넓어짐).' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
-    // ---- 신규 ----
+    // ---- 신규: 몰입·기죽음 상태와 함께 ----
+    // 몰입: 모든 능력치 +10(20초). 기죽음: 모든 능력치 -10(15초). 기죽음은 킬블록을 당하거나 리시브에 실패하면 가끔(50%), 스포트라이트 토스를 못 때리면 반드시 걸림
     { id: 39, name: '소담', role: 2, grade: 'S-', cm: 146, pers: '수줍음', num: 8, bday: '7월 29일', motto: '작아도 끝까지 해낸다.',
       quote: '"제가… 올려 볼게요!"', story: '무술보다 배구가 좋아 진로를 바꾼 작은 세터. 공격수가 어디에 있든 그 거리에 맞춰 토스 높이를 바꾸는 감각이 있다. 팀이 흔들릴 때 조용히 건네는 한마디가 분위기를 바꾸기도 한다.',
-      desc: '해바라기 토스', mul: { speed: 1.04, jump: 1.0, reach: 1.0, power: 1.0 }, def: 106,
+      desc: '해바라기 토스 · 희망의 빛', mul: { speed: 1.04, jump: 1.0, reach: 1.0, power: 1.0 }, def: 106,
       traits: [
         { id: 'sunflower', active: true, name: '해바라기', desc: '켜고 끌 수 있다(대기 없음). 켜 두면 공격수가 서 있는 자리로 토스하는데, 소담과 가까우면 낮고 빠르게, 멀수록 높고 길게 올린다. 슬라이딩으로 받은 공이어도 토스 위치는 그대로다.' },
+        { id: 'hope', name: '희망의 빛', desc: '우리 팀이 실점할 때마다 5% 확률(돌파 1단계마다 +1%)로, 아무 상태도 아닌 팀원 전원이 몰입 상태(모든 능력치 +10, 20초)가 된다. 기죽음 등 다른 상태인 선수는 그대로다.' },
       ], bt: ['def', 'speed'], look: { hair: ['bob', '#222'], skin: 0 } },
     { id: 40, name: '클라이드', role: 1, grade: 'S-', cm: 173, pers: '마이페이스', num: 35, bday: '8월 8일', motto: '고양이가 있으면 다 괜찮아.',
       quote: '"나비야, 가자."', story: '고양이와 늘 함께 다니는 미들블로커. 말수가 적고 자기 속도대로 움직이지만, 기가 죽은 팀원 곁으로 고양이를 보내 슬쩍 분위기를 바꿔 놓는다.',
       desc: '고양이 나비 · 팀 체력 +15%', mul: { speed: 1.03, jump: 1.03, reach: 1.0, power: 1.04 }, def: 104,
       traits: [
-        { id: 'butterfly', name: '나비', desc: '고양이 나비가 함께 등장해 우리 코트를 돌아다닌다. 팀 체력 최대치가 15% 늘어난다.' },
+        { id: 'butterfly', name: '나비', desc: '고양이 나비가 우리 코트를 돌아다니다가, 기죽음 상태(모든 능력치 -10)인 팀원에게 달려가 몰입 상태(모든 능력치 +10, 20초)로 바꾼다. 팀 체력 최대치가 15% 늘어난다.' },
       ], bt: ['reach', 'def'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 41, name: '타니아', role: 2, grade: 'S-', cm: 167, pers: '자기중심', num: 9, bday: '10월 28일', motto: '내 박자가 정답이야.',
       quote: '"내 토스, 따라올 수 있겠어?"', story: '빠른 토스를 고집하는 세터. 동료가 따라오든 말든 자기 박자대로 올리는 탓에 처음 맞춰 보는 공격수는 늘 당황한다. 대신 그 박자를 따라잡으면 누구보다 무거운 스파이크가 나온다.',
@@ -279,7 +281,7 @@
       quote: '"주인공은 이 토스를 때리는 사람이야."', story: '중학생 시절 "천재 세터"로 불리며 어느 포지션이든 잘할 거란 평을 들었다. 해외 활동을 위해 스스로 지은 이름을 쓰며, 결정적인 순간에는 공격수에게 무대를 만들어 주는 토스를 올린다.',
       desc: '스포트라이트 토스', mul: { speed: 1.04, jump: 1.05, reach: 1.02, power: 1.04 }, def: 108,
       traits: [
-        { id: 'spot', active: true, name: '스포트라이트 토스', desc: '발동하면 5초 동안 낮고 느리게 떨어지는 토스를 올린다. 이 토스는 정점에 가까워지면 빛나고, 그 전에는 스파이크할 수 없다. 스파이크하면 공 속도가 15% 빨라진다. 대기 20초.' },
+        { id: 'spot', active: true, name: '스포트라이트 토스', desc: '발동하면 5초 동안 낮고 느리게 떨어지는 토스를 올린다. 이 토스는 정점에 가까워지면 빛나고, 그 전에는 스파이크할 수 없다. 스파이크하면 공 속도가 15% 빨라지지만, 스파이크하지 못하면 그 공격수가 기죽음 상태가 된다. 대기 20초.' },
       ], bt: ['def', 'jump'], look: { hair: ['curly', '#222'], skin: 0 } },
   ];
   // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
@@ -646,6 +648,9 @@
   const skillT = (id) => SKILL_T[id] || { dur: 12, cd: 25 };
   const skillOn = (g, side, id) => g.players.some((q) => q.side === side && q.sk === id && q.skT > 0);
   const tmaxOf = (g, k) => (g.tmax ? g.tmax[k] : 100);
+  // 상태: 1 몰입(모든 능력치 +10, 20초) · -1 기죽음(모든 능력치 -10, 15초). 새로 걸린 상태가 앞의 상태를 바꿈
+  const COND_T = { 1: 20, '-1': 15 };
+  function setCond(g, p, c) { p.cond = c; p.condT = COND_T[c]; ev(g, c > 0 ? 'immerse' : 'dispirit', p.x, p.y, '', g.players.indexOf(p)); }
   // 상태 효과(록·발톱 자국·맹호 강화)를 반영한 능력치
   function refreshR(g, p) {
     const k = ti(p.side), R0 = p.R0;
@@ -673,6 +678,7 @@
     if (R0.T.armor && p.armor > 0) { const v = Math.round(p.armor * 0.2); add(v, 0, v, v); } // 갑옷: 에너지 100이면 +20
     if (R0.T.parry && p.parry > 0) { const v = Math.round(p.parry * 0.2); add(v, 0, 0, v); } // 패링: 쌓인 힘
     if (R0.T.sunrecv) add(0, 12, 8, 0); // 태양 리시브
+    if (p.cond && p.condT > 0) { const c = 10 * p.cond; add(c, c, c, c); } // 몰입 +10 · 기죽음 -10
     if (R0.T.icarus && p.icMax > 3.2) { const v = Math.round((Math.min(p.icMax, 3.7 + 0.03 * R0.bt) - 3.2) * 25); add(v, 0, 0, v); } // 이카로스의 날개
     const hasEx = ex.some((v) => v !== 0);
     if (typh) pw *= 1.25;
@@ -1282,6 +1288,7 @@
         g.attacker[k] = -1;
         b.noSave = true; b.saveOK = rand() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
         ev(g, 'fail', b.x, b.y);
+        if (rand() < 0.5) setCond(g, p, -1); // 리시브 실패: 가끔 기죽음
         return;
       }
       // 수비력: 기본 + 강화(연속 서브 에이스 × 15) + 집중(액티브 +12)
@@ -1317,7 +1324,10 @@
   const SNIPE_X = 2.6; // 저격(NN) 표식: 네트에서 2.6 m
   // 스포트라이트 토스(제로): 정점에 가까워지면(올라가는 속도가 초속 1.5 m보다 느려지면) 빛남 — 그 전엔 스파이크 불가
   const spotLit = (g) => !!g.spot && g.ball.vy < 1.5;
-  function spotFail(g) { g.spot = null; } // 스파이크하지 못하고 끝남
+  function spotFail(g) { // 스파이크하지 못함 → 그 공격수 기죽음
+    const sp = g.spot; g.spot = null; if (!sp) return;
+    const q = P(g, sp.side, sp.role); if (q) setCond(g, q, -1);
+  }
   function setBall(g, p, under) {
     if (!touch(g, p)) return;
     const b = g.ball, k = ti(p.side);
@@ -1396,6 +1406,7 @@
     const wasQuick = !!b.qset; b.qset = false;
     const burn = !!(p.feint && R.T.burnship); if (burn) p.feint = false; // Burn the Ship(제니): 페인트 대신 수직 스파이크
     if (p.feint) {
+      if (spotIn) { const q = P(g, spotIn.side, spotIn.role); if (q) setCond(g, q, -1); } // 스포트라이트 토스를 페인트로 넘김 = 스파이크 못 함
       // 페인트: 블로커 뒤 네트 앞으로 살짝
       const tx = -p.side * rnd(1.2, 3.0);
       // 라이토(번개): 같은 궤적을 3배 빠르게(중력 9배 = 낙하 속도 3배, 비행 시간 1/3)
@@ -1547,6 +1558,7 @@
         const absOn = skillOn(g, p.side, 'absdef');
         const pierced = ap0 && !absOn && (b.zone === 'red' || (b.zone === 'purple' ? !(p.R.sv[0] > ap0.R.sv[0]) : !(p.R.power >= ap0.R.power))); // 프론트 차징·사냥 구역: 관통(절대 방어는 막음)
         if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side && !pierced) {
+          const atkQ = b.lastSide && b.lastRole >= 0 ? P(g, b.lastSide, b.lastRole) : null; // 막힌 공격수
           const part = segT < 0.35 ? 'tip' : 'palm';
           g.touches = [0, 0]; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.float = false; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
@@ -1570,6 +1582,7 @@
             b.x = -p.side * (C.BR + 0.02);
             b.vx = f * clamp(sp * 0.12, 1.5, 3.5); b.vy = -rnd(4, 7); b.blockKill = true; b.noSave = true; b.saveOK = !absdef && rand() < 0.12; // 킬블록: 네트 바로 앞에 꽂혀 웬만하면 못 받음
             ev(g, 'block', b.x, b.y);
+            if (atkQ && atkQ.side !== p.side && rand() < 0.5) setCond(g, atkQ, -1); // 킬블록 당함: 가끔 기죽음
           }
           return;
         }
@@ -1659,6 +1672,8 @@
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
     if (g.spot) spotFail(g);
     g.score[ti(winner)]++;
+    { const loser = g.players.filter((q) => q.side === -winner), hp = loser.find((q) => q.R0.T.hope); // 희망의 빛(소담): 실점하면 가끔 팀 전원 몰입
+      if (hp && rand() < 0.05 + 0.01 * hp.R0.bt) { for (const q of loser) if (!(q.condT > 0)) setCond(g, q, 1); ev(g, 'hope', hp.x, hp.y); } }
     for (const q of g.players) if (q.sk && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - (q.side === winner ? 2 : 1)); // 점수 날 때도 충전(이긴 팀 2초, 진 팀 1초)
     const kw = ti(winner), kl = ti(-winner);
     for (const q of g.players) if (q.R0.T.armor && q.side === -winner) q.armor = Math.max(0, (q.armor || 0) - 15); // 갑옷: 실점하면 조금 줄어듦
@@ -1757,15 +1772,22 @@
     if (serve) g.serveStage = 2;
     ev(g, 'gust', x0, y0, perfect ? 'PERFECT' : 'GOOD', [p.x, p.y, g.players.indexOf(p)]);
   }
-  // 고양이 나비(클라이드): 코트를 어슬렁거림(효과 없음, 보이기만)
+  // 고양이 나비: 기죽음 팀원이 있으면 달려가 몰입으로 바꿈, 없으면 코트를 어슬렁거림
   function catStep(g, dt) {
     if (!g.cat) return;
     for (let k = 0; k < 2; k++) {
       const c = g.cat[k]; if (!c) continue;
-      const side = k ? 1 : -1;
-      c.wt -= dt; if (c.wt <= 0) { c.tx = side * rnd(1.0, 8.5); c.wt = rnd(2, 5); }
-      const d = c.tx - c.x;
-      if (Math.abs(d) > 0.05) { c.x += sgn(d) * Math.min(Math.abs(d), 1.0 * dt); c.f = d > 0 ? 1 : -1; c.run = 1; } else c.run = 0;
+      const side = k ? 1 : -1, sad = g.players.filter((q) => q.side === side && q.cond === -1 && q.condT > 0);
+      let tx;
+      if (sad.length) {
+        const q = sad.reduce((a, q2) => (Math.abs(q2.x - c.x) < Math.abs(a.x - c.x) ? q2 : a)); tx = q.x;
+        if (Math.abs(q.x - c.x) < 0.5 && q.y < 1.2) { setCond(g, q, 1); ev(g, 'cat', q.x, 0, '', g.players.indexOf(q)); }
+      } else {
+        c.wt -= dt; if (c.wt <= 0) { c.tx = side * rnd(1.0, 8.5); c.wt = rnd(2, 5); }
+        tx = c.tx;
+      }
+      const sp = sad.length ? 4.5 : 1.0, d = tx - c.x;
+      if (Math.abs(d) > 0.05) { c.x += sgn(d) * Math.min(Math.abs(d), sp * dt); c.f = d > 0 ? 1 : -1; c.run = sad.length ? 2 : 1; } else c.run = 0;
     }
   }
   function step(g, inputs, dt) {
@@ -1806,6 +1828,7 @@
         const p = P(g, side, r);
         if (p.lockT > 0) p.lockT = Math.max(0, p.lockT - dt);
         if (p.calmT > 0) p.calmT = Math.max(0, p.calmT - dt);
+        if (p.condT > 0) { p.condT = Math.max(0, p.condT - dt / C.SPEED); if (p.condT <= 0) p.cond = 0; } // 몰입·기죽음 시간
         if (p.sk) { // 액티브 스킬 시간(실제 초): 지속 → 대기 → 사용 가능. CPU는 쓸 수 있으면 바로 발동
           const rdt = dt / C.SPEED;
           if (skillT(p.sk).toggle) { if (g.human[k] < 0 && p.skT <= 0) activateSkill(g, p); } // 켜고 끄는 스킬: 시간이 흐르지 않음(CPU는 켜 둠)
@@ -2013,7 +2036,7 @@
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
-        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0]),
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0]),
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };

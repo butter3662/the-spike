@@ -613,6 +613,17 @@
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
       ctx.beginPath(); ctx.moveTo(fx - m * 0.08, ay - m * 0.11); ctx.lineTo(fx + m * 0.08, ay - m * 0.11); ctx.lineTo(fx, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+    // 몰입(주황 불꽃 고리 + 글자) · 기죽음(머리 위 먹구름 + 글자)
+    if (pp[20]) {
+      const imm = pp[20] > 0, z = Math.max(9, m * 0.13), ty = fy - m * 2.2;
+      ctx.save();
+      if (imm) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,150,40,${0.55 + 0.25 * Math.sin(now / 110)})`; ctx.lineWidth = Math.max(2, m * 0.035); ctx.beginPath(); ctx.ellipse(fx, fy, m * 0.48, m * 0.12, 0, 0, TAU); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+      else { ctx.fillStyle = 'rgba(70,80,105,.85)'; for (const [ox, oy, rr2] of [[-0.18, 0, 0.17], [0.02, -0.07, 0.21], [0.2, 0, 0.16]]) { ctx.beginPath(); ctx.arc(fx + ox * m, ty - m * 0.3 + oy * m, rr2 * m, 0, TAU); ctx.fill(); }
+        ctx.strokeStyle = 'rgba(140,170,220,.8)'; ctx.lineWidth = Math.max(1, m * 0.015); for (let i = -1; i <= 1; i++) { const dy2 = ((now / 400 + i * 0.33) % 1) * m * 0.25; ctx.beginPath(); ctx.moveTo(fx + i * m * 0.12, ty - m * 0.15 + dy2); ctx.lineTo(fx + i * m * 0.12 - m * 0.02, ty - m * 0.08 + dy2); ctx.stroke(); } }
+      ctx.font = `800 ${Math.round(z)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = z * 0.25; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+      const lb = imm ? '몰입' : '기죽음'; ctx.strokeText(lb, fx, ty + m * 0.02); ctx.fillStyle = imm ? '#ffb347' : '#a9bbdc'; ctx.fillText(lb, fx, ty + m * 0.02);
+      ctx.restore();
+    }
     // 상태 표시: 록(자물쇠), 발톱 자국(세 줄)
     if (pp[16]) {
       const ix = fx, iy = fy - m * 1.95, z = Math.max(6, m * 0.09);
@@ -1469,6 +1480,10 @@
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
       else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
+      else if (type === 'immerse') { burst(x, y + 1.0, '#ffa040', 18, 3); }
+      else if (type === 'dispirit') { burst(x, y + 1.6, '#8aa0c8', 10, 1.5); }
+      else if (type === 'hope') { burst(x, y + 1.2, '#fff3a0', 30, 4); popup('희망의 빛', x, y + 2.4, '#fff3a0', true); }
+      else if (type === 'cat') { burst(x, 0.4, '#ffd6e6', 12, 2); popup('냐옹!', x, 1.2, '#ffd6e6'); }
       else if (type === 'spotHit') { burst(x, y, '#fff6c0', 34, 7); burst(x, y, '#ffffff', 14, 4); popup('SPOTLIGHT!', x, y + 0.7, '#fff3c0', true); shake = Math.max(shake, 0.8); }
       else if (type === 'icarus') { burst(x, y, '#ffd890', 26, 5); popup('최고 타점 ' + extra + ' m', x, y + 0.8, '#ffe2a8', true); shake = Math.max(shake, 0.6); }
       else if (type === 'burn') { burst(x, y, '#ff5a3a', 26, 5); popup('Burn the Ship', x, y + 0.8, '#ffb0a0', true); }
@@ -1622,7 +1637,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
