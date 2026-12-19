@@ -1177,8 +1177,9 @@
     if (p.R0.T.hybrid && sv === 2 && gq !== 'BAD' && !b.sky && rand() < 0.35) { // 하이브리드 플로터 서브(엘리오): 스파이크 서브 자세에서 기습 플로터
       b.x = bx0; b.y = by0; b.ts = 0; aimOver(b, tx, 0, Ts * 1.45, 0.2); b.float = true; b.fT = 0; b.spiked = false; b.hybrid = true; ev(g, 'hybrid', b.x, b.y);
     }
-    if (p.R0.T.icarus && gq !== 'BAD' && by0 > (p.icMax || 3.0) + 0.03) { // 이카로스의 날개: 서브로도 최고 타점 갱신 → 공 속도 25%↑(떨어질 곳은 그대로)
-      p.icMax = by0; ev(g, 'icarus', bx0, by0, '', Math.round(by0 * 100) / 100);
+    const icH = p.R0.T.icarus ? Math.min(by0, icTop(p)) : by0; // 제니: 타점은 지금 뛸 수 있는 최고 높이까지만
+    if (p.R0.T.icarus && gq !== 'BAD' && icH > (p.icMax || 3.0) + 0.03) { // 이카로스의 날개: 서브로도 최고 타점 갱신 → 공 속도 25%↑(떨어질 곳은 그대로)
+      p.icMax = icH; ev(g, 'icarus', bx0, icH, '', Math.round(icH * 100) / 100);
       if (!b.float && !b.sky) {
         const ovx = b.vx, ovy = b.vy, lx = landX(bx0, by0, b.vx, b.vy, b.ts);
         if (lx != null && Math.abs(b.vx) > 0.5) {
@@ -1192,7 +1193,7 @@
     g.touches = [0, 0]; g.tmask = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
-    ev(g, 'serve', b.x, b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
+    ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
@@ -1521,7 +1522,7 @@
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
       if (abyss > 0) extra += v00 * abyss * clamp((depth - 3) / 5.4, 0, 1); // 심연의 토스: 깊게 때릴수록
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
-      if (R.T.icarus) { const hh = hy, prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
+      if (R.T.icarus) { const hh = Math.min(hy, icTop(p)), prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
     if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
@@ -1548,7 +1549,7 @@
       b.zone = ru ? 'red' : 'purple'; g.zone = [-p.side, p.zIdx != null ? p.zIdx : clamp(Math.floor(Math.abs(lx) / 3), 0, 2), b.zone === 'red' ? 1 : 0];
       p.preZ = null; p.preRed = null; p.zIdx = null;
     }
-    ev(g, 'spike', b.x, b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
+    ev(g, 'spike', b.x, R.T.icarus ? Math.min(b.y, icTop(p)) : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED)); // 제니: 타점은 지금 뛸 수 있는 최고 높이까지만(한 번에 크게 오르지 않게)
     if (R.T.gust) ev(g, 'saraHit', b.x, b.y, gq); // 서사라: 보라색 빛줄기 연출
   }
 
