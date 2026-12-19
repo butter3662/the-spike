@@ -300,7 +300,7 @@
       desc: '청룡 · 탑스핀 페인트 · 비상', mul: { speed: 1.03, jump: 1.06, reach: 1.03, power: 1.1 }, def: 112,
       condTend: { 2: 0.6, 3: 0.3, 1: 1.5, '-1': 0.6 }, // 컨디션 성향: 흥분↓ 방심↓↓ 몰입↑↑(오래감) 기죽음↓
       traits: [
-        { id: 'dragon', name: '청룡', desc: '땅에 있는 동안 청룡 게이지가 찬다. 공중에서 스파이크를 누르고 있으면 게이지를 써서 기를 모으고, 떼는 순간 때린다. 기를 많이 모을수록 공이 빨라지고(최대 +18%), 기를 딱 최대(100~112%)로 모아 때리면 슬라이딩 관통. 최대를 넘겨 모으면 공을 멀리 날려 버린다(아웃).' },
+        { id: 'dragon', name: '청룡', desc: '공중에서(스파이크 서브 포함) 스파이크를 누르고 있으면 기를 모으고, 떼는 순간 때린다. 기를 많이 모을수록 공이 빨라지고(최대 +18%), 기를 딱 최대(100~112%)로 모아 때리면 슬라이딩 관통. 최대를 넘겨 모으면 공을 멀리 날려 버린다(아웃).' },
         { id: 'topfeint', name: '탑스핀 페인트', desc: '페인트한 공이 회전 때문에 더 빨리 떨어진다.' },
         { id: 'soar', name: '비상', desc: '스파이크 점프 중 공중에서 움직이는 속도가 빨라진다(2배).' },
       ], bt: ['power', 'jump'], look: { hair: ['messy', '#222'], skin: 0 } },
@@ -908,7 +908,6 @@
   }
   function tickTimers(p, dt) {
     p.hitCd = Math.max(0, p.hitCd - dt);
-    if (p.R0.T.dragon && p.state !== 'air') p.dg = Math.min(1, (p.dg || 0) + dt / 1.5); // 청룡: 땅에 있으면 게이지 충전
     if (p.R0.T.pushup) { // 몸풀기(데이브): 가만히 서 있으면 1.2초마다 푸시업 1개(최대 20)
       if (p.state === 'run' && Math.abs(p.vx) < 0.05) { p.puT = (p.puT || 0) + dt; p.pushing = true; if (p.puT >= 1.2) { p.puT = 0; p.pu = Math.min(20, (p.pu || 0) + 1); } }
       else { p.puT = 0; p.pushing = false; }
@@ -1070,7 +1069,7 @@
         if (p.R0.T.dragon && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = 0; break; }
           if (p.kiOn) {
-            if (inp.jh) { const add = Math.min((p.dg || 0) / 0.7, dt / 0.45); p.ki += add; p.dg = Math.max(0, (p.dg || 0) - add * 0.7); break; } // 기 1 = 게이지 0.7
+            if (inp.jh) { p.ki += dt / 0.45; break; } // 0.45초에 기 1(땅 위 청룡 게이지는 없앰)
             p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = false; break;
           }
         }
@@ -1210,6 +1209,10 @@
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role && !p.dive) p.vx = dir * 2.95;
+      if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
+        if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = 0; return; }
+        if (p.kiOn) { if (inp.jh) { p.ki += dt / 0.45; return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
+      }
       if (p.R0.T.helios && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp) { heliosStart(g, p); return; } // 헬리오스(루카스): 서브도 가이드선을 따라 날아듦
       if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
         if (g.human[ti(p.side)] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / 0.85); zonePreview(g, p, 0, true); }
@@ -1249,19 +1252,24 @@
     if (sv === 0 && gq === 'BAD') gq = 'GOOD'; // 기본 서브: 약하지만 거의 실수가 없음
     p.spiked = true; p.spikeT = 0;
     const sbc = p.R0.T.beast && sv === 2 ? p.bc || 0 : 0; p.bc = 0;
-    // 헬리오스(루카스) 서브: 날아든 거리(레벨)만큼 빠르게, 레벨 6 이상 관통
-    let kiMul = 1, hLv = -1;
+    // 헬리오스(루카스) 서브: 날아든 거리(레벨)만큼 빠르게, 레벨 6 이상 관통 / 청룡(류현) 서브: 모은 기만큼(1.0 이상 관통, 1.12 넘으면 멀리 날아감)
+    let kiMul = 1, hLv = -1, kiK = -1, kiOver = false;
+    if (p.R0.T.dragon && sv === 2) {
+      if (p.kiShot == null && g.human[ti(s)] !== p.role) p.kiShot = rnd(0.6, 1.06);
+      if (p.kiShot != null) { kiK = p.kiShot; p.kiShot = null; if (kiK > 1.12) kiOver = true; else if (gq !== 'BAD') kiMul = 1 + 0.18 * Math.min(1, kiK); }
+    }
     if (p.R0.T.helios && sv === 2 && gq !== 'BAD') {
       hLv = p.dive ? heliosLv(p) : g.human[ti(s)] !== p.role && rand() < 0.7 ? Math.floor(rnd(3, 9)) : -1;
       if (hLv >= 1) kiMul = 1 + 0.02 * hLv + (hLv >= 6 && hLv <= 8 ? 0.08 : 0); else hLv = -1;
     }
-    if (p.dive) { p.dive = false; p.gMul = 1; p.vx *= 0.3; p.vy = Math.min(p.vy, 0); }
+    if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); }
     const svMul = sv === 0 ? 0.6 : sv === 1 ? 0.72 : 1; // 서브 종류별 세기
     const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul * (1 + 0.25 * sbc) * svMul; // 특성: 강서브·비스트
     const cpu = g.human[ti(s)] !== p.role;
     // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
     const smart = cpu && rand() < clamp((aiLv(g, p) - 0.6) * 1.5, 0, 0.8); // 실력 높은 CPU는 리시브하는 선수 사이 빈 곳으로
     let tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
+    if (kiOver && gq !== 'BAD') tx = -s * rnd(10.2, 12);
     if (p.R0.T.zone && p.zIdx != null && gq !== 'BAD') { tx = -s * clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); g.zone = [-s, p.zIdx, (g.human[ti(s)] === p.role ? p.runUp : p.preRed) ? 1 : 0]; p.zIdx = null; p.preZ = null; p.preRed = null; } // 사냥 구역 서브
     const dist = hyp(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
@@ -1317,6 +1325,7 @@
     ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
     if (hLv >= 1) { if (hLv >= 6) b.pierce = true; ev(g, 'helios', bx0, by0, hLv >= 6 && hLv <= 8 ? 1 : 0, hLv); }
+    if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 1.0) b.pierce = true; ev(g, 'dragon', bx0, by0, kiK >= 1.0 ? 1 : 0, Math.round(kiK * 100)); } }
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
 
@@ -1345,14 +1354,16 @@
     // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
-  const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 11, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG), HELIOS_STEP = 0.5; // 헬리오스: 날아드는 각도·속도, 레벨 1당 거리(m)
+  const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 60, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG), HELIOS_STEP = 0.5; // 헬리오스: 날아드는 각도·속도, 레벨 1당 거리(m)
   // 노란 가이드선(앞으로 16° 아래) 방향으로 곧게 빠르게 날아듦(중력 없이 직선). 날아드는 동안 가이드선 위의 공은 무조건 맞힘
   function heliosStart(g, p) { p.dive = true; p.diveX0 = p.x; p.diveY0 = p.y; p.gMul = 0; p.vx = front(p) * HELIOS_V * HELIOS_C; p.vy = -HELIOS_V * HELIOS_S; p.spikeT = 0.2; p.spikeDir = 0; p.act = g.time; }
   // 헬리오스 판정: 손이 지나온 길(조금 앞까지 포함)과 공 사이 거리
-  const heliosNear = (p, b) => { const R = p.R, f = front(p), hx = p.x + f * 0.22, hy = p.y + R.reach + 0.05, ax = hx - p.vx * 0.03, ay = hy - p.vy * 0.03, bx2 = hx + p.vx * 0.03, by2 = hy + p.vy * 0.03, vx = bx2 - ax, vy = by2 - ay, L = vx * vx + vy * vy || 1, t = clamp(((b.x - ax) * vx + (b.y - ay) * vy) / L, 0, 1); return hyp(b.x - (ax + vx * t), b.y - (ay + vy * t)); };
+  // 아주 빠르게(한 프레임에 1 m 넘게) 지나가므로 지난 프레임 손 위치 → 지금 손 위치 사이 전체를 검사
+  const heliosNear = (p, b) => { const R = p.R, f = front(p), hx = p.x + f * 0.22, hy = p.y + R.reach + 0.05, ax = p.dhx != null ? p.dhx : hx, ay = p.dhy != null ? p.dhy : hy, bx2 = hx, by2 = hy, vx = bx2 - ax, vy = by2 - ay, L = vx * vx + vy * vy || 1, t = clamp(((b.x - ax) * vx + (b.y - ay) * vy) / L, 0, 1); return hyp(b.x - (ax + vx * t), b.y - (ay + vy * t)); };
   const heliosLv = (p) => clamp(Math.floor(hyp(p.x - (p.diveX0 != null ? p.diveX0 : p.x), p.y - (p.diveY0 != null ? p.diveY0 : p.y)) / HELIOS_STEP), 0, 10);
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
+      if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
       if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * (p.R.grav || 1) * dt; p.y += p.vy * dt; }
@@ -1634,7 +1645,7 @@
     else if (burn) { depth = rnd(1.0, 2.2); ev(g, 'burn', b.x, b.y); } // 수직 스파이크: 네트 바로 뒤로 내리꽂음
     else if (R.T.helios) depth = b.y < C.NET_H ? rnd(9.4, 10.6) : clamp(3 + (b.y - 2.6) * 3.5, 3, 8.6) + rnd(-0.4, 0.4); // 헬리오스: 방향은 타점 높이로 자동(네트보다 낮으면 들려서 아웃)
     if (R.T.dragon) {
-      if (p.kiShot == null && g.human[ti(p.side)] !== p.role) { const kk = Math.min((p.dg || 0) / 0.7, rnd(0.6, 1.06)); p.kiShot = kk; p.dg = Math.max(0, (p.dg || 0) - kk * 0.7); } // CPU 류현
+      if (p.kiShot == null && g.human[ti(p.side)] !== p.role) p.kiShot = rnd(0.6, 1.06); // CPU 류현
       if (p.kiShot > 1.12 && gq !== 'BAD') depth = rnd(10.2, 12); // 기를 너무 모음: 멀리 날아감
     }
     const hx = b.x, hy = b.y;
@@ -1674,7 +1685,7 @@
           extra += v00 * (0.02 * lvl + (bright ? 0.08 : 0)); if (lvl >= 6) b.pierce = true;
           ev(g, 'helios', hx, hy, bright ? 1 : 0, lvl);
         }
-        if (p.dive) { p.dive = false; p.gMul = 1; p.vx *= 0.3; p.vy = Math.min(p.vy, 0); } // 때린 뒤엔 보통처럼 떨어짐
+        if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); } // 때린 뒤엔 보통처럼 떨어짐
       }
       if (R.T.sunspot && rand() < 0.06) { extra += v00 * 0.3; ev(g, 'sunspot', hx, hy); } // 흑점 폭발
       if (R.T.dragon && p.kiShot != null) { // 청룡(류현): 모은 기만큼
@@ -2287,7 +2298,7 @@
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
         p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
-        p.R0.T.dragon ? Math.round((p.dg || 0) * 100) : -1, p.kiOn ? Math.round(p.ki * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 100 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0]),
+        -1, p.kiOn ? Math.round(p.ki * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 100 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0]),
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };

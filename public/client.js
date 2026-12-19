@@ -716,12 +716,6 @@
       }
     }
     // 청룡(류현): 발밑 청룡 게이지(파랑) + 공중에서 모으는 기 게이지(100~112%가 최대 구역, 넘으면 빨강)
-    if (pp[24] != null && pp[24] >= 0) { // 발밑 청룡 게이지: 굵고 빛나게
-      const gw = m * 0.95, gh = Math.max(6, m * 0.07), gx0 = fx - gw / 2, gy0 = SY(0) + m * 0.12, dv = pp[24] / 100;
-      ctx.save(); ctx.fillStyle = 'rgba(8,10,24,.75)'; ctx.fillRect(gx0 - 2, gy0 - 2, gw + 4, gh + 4);
-      ctx.shadowColor = '#4ab0ff'; ctx.shadowBlur = dv >= 1 ? 12 : 4; ctx.fillStyle = dv >= 1 ? '#bfe8ff' : '#4ab0ff'; ctx.fillRect(gx0, gy0, gw * dv, gh);
-      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.strokeRect(gx0, gy0, gw, gh); ctx.restore();
-    }
     if (pp[25] != null && pp[25] >= 0) { // 공중에서 모으는 기: 푸른 기운 + 큰 활 게이지(100~112%가 최대 구역, 넘으면 빨강)
       const kv = Math.min(1.4, pp[25] / 100) / 1.4, zl = 1.0 / 1.4, zh = 1.12 / 1.4;
       ctx.save(); const ar = gR * 0.95, rg = ctx.createRadialGradient(fx, gCy, ar * 0.2, fx, gCy, ar);
@@ -1928,7 +1922,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
