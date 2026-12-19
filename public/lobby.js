@@ -520,26 +520,31 @@
   }
 
   // ---------- 선수 픽업(뽑기) ----------
-  // 배너: S- 이상 선수 중 하나를 골라서 뽑음. 천장 S- 60 · S 100 · S+ 150. 확률은 천장 10회 전부터 급격히 올라감(대부분 그 안에서 나옴)
+  // 배너: S- 이상 선수 중 하나를 골라서 뽑음. 모든 뽑기에서 S- 이상 3%(그 안에서 S- 60% · S 30% · S+ 10%).
+  // 뜬 등급이 픽업 선수 등급이면 50% 확률로 픽업 선수. 확률이 오르는 구간 없이 천장(S- 60 · S 100 · S+ 150회)에서 확정
   const CEIL = { 'S-': 60, S: 100, 'S+': 150 };
   const BANNERS = V.CHARS.filter((c) => CEIL[c.grade] && !c.npc).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
   let gaSel = BANNERS[0] ? BANNERS[0].id : 0, gaBusy = false;
-  const hitP = (n, ceil) => (n >= ceil ? 1 : n > ceil - 10 ? 0.06 + (n - (ceil - 10)) * 0.1 : 0.001);
+  const RATE_S = 0.03, RATE_A = 0.03, RATE_LOW = 0.12; // S- 이상 · A급 · C~B급(나머지는 코인)
   function pullOnce(tid) {
     const ch = V.CHARS[tid], ceil = CEIL[ch.grade];
     const n = (S.pity[tid] || 0) + 1;
-    if (Math.random() < hitP(n, ceil)) {
-      S.pity[tid] = 0;
-      const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; // 중복 1개 = 노력의 조각 1개
-      return { kind: 'target', id: tid, isNew, rare: 3 };
-    }
+    const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.npc && c.id !== not);
+    const hitTarget = () => { S.pity[tid] = 0; const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
+    if (n >= ceil) return hitTarget(); // 천장: 확정
     S.pity[tid] = n;
     const r = Math.random();
-    const pool = (gs) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.npc);
-    if (r < 0.03 || r < 0.15) {
-      const list = pool(r < 0.03 ? ['A-', 'A', 'A+'] : ['C', 'C+', 'B-', 'B', 'B+']), c = list[Math.floor(Math.random() * list.length)];
+    if (r < RATE_S) {
+      const r2 = Math.random(), gr = r2 < 0.6 ? 'S-' : r2 < 0.9 ? 'S' : 'S+';
+      if (gr === ch.grade && Math.random() < 0.5) return hitTarget(); // 픽업 등급이 뜨면 50%로 픽업 선수
+      const list = pool([gr], tid); if (!list.length) return hitTarget();
+      const c = list[Math.floor(Math.random() * list.length)], isNew = gain(c.id); if (!isNew) CS(c.id).sh += 1;
+      return { kind: 'char', id: c.id, isNew, rare: 3 };
+    }
+    if (r < RATE_S + RATE_A + RATE_LOW) {
+      const hiA = r < RATE_S + RATE_A, list = pool(hiA ? ['A-', 'A', 'A+'] : ['C', 'C+', 'B-', 'B', 'B+']), c = list[Math.floor(Math.random() * list.length)];
       const isNew = gain(c.id); if (!isNew) CS(c.id).sh += 1;
-      return { kind: 'char', id: c.id, isNew, rare: r < 0.03 ? 2 : 1 };
+      return { kind: 'char', id: c.id, isNew, rare: hiA ? 2 : 1 };
     }
     const coins = 30 + Math.floor(Math.random() * 6) * 10; S.coins += coins; return { kind: 'coin', n: coins, rare: 0 };
   }
