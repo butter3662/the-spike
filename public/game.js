@@ -198,7 +198,7 @@
       quote: '"서브는 하늘 높이!"', story: '작은 키의 세터. 가끔 하늘 높이 솟구치는 강력한 서브를 넣는다.',
       desc: '하늘 서브', mul: { speed: 1.05, jump: 1.05, reach: 1.03, power: 1.08 }, def: 105,
       traits: [
-        { id: 'skyserve', name: '하늘 서브', desc: '서브할 때 일정 확률로 하늘 높이 솟구쳤다 떨어지는 서브를 넣는다(슬라이딩 없이 받으면 30% 확률로 실패). 하늘 서브를 받은 상대는 그 랠리 동안 기죽음 컨디션이 된다. 연속으로 성공할수록 확률이 낮아진다.' },
+        { id: 'skyserve', name: '하늘 서브', desc: '서브할 때 일정 확률로 공을 하늘 높이 쳐올려, 상대 코트 앞쪽 30~50% 구간(네트에서 2.7~4.5 m)에 매우 빠르게 내리꽂는다(슬라이딩 없이 받으면 30% 확률로 실패). 하늘 서브를 받은 상대는 그 랠리 동안 기죽음 컨디션이 된다. 연속으로 성공할수록 확률이 낮아진다.' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 32, name: '상현', role: 1, grade: 'S', cm: 188, pers: '쇼맨', num: 7, bday: '4월 1일', motto: '남들처럼 해서는 안 된다.',
       quote: '"하이라이트 장면, 지금이야."', story: '코트 위의 스타 미들블로커. 순간 팀 전체의 분위기를 끌어올린다.',
@@ -919,7 +919,11 @@
       case 'recv': {
         if (inp.jp || (inp.sp && !(p.lockT > 0))) { p.state = 'run'; applyInput(g, p, Object.assign({}, inp, { rh: 0, rp: 0 }), dt); return; }
         const b = g.ball;
-        const incoming = g.state === 'rally' && (b.x * p.side > 0 || b.vx * p.side > 0) && !(b.lastSide === p.side && (g.touches[k] >= 1 || b.fromServe));
+        // 리시브 버튼을 누르고 있으면 우리 코트로 오는 공은 전부 자동으로 따라감(상대 공격·서브·블로킹 공·우리 팀이 만져 튄 공 모두). 우리 서브, 이미 3번 만진 공, 내가 방금 만진 공만 제외
+        const pr0 = g.state === 'rally' && !b.held ? predict(b, 0.9) : null;
+        const comes = !!pr0 && (b.x * p.side > 0 || b.vx * p.side > 0 || (pr0.t > 0 && pr0.x * p.side > 0));
+        const notMine = b.lastSide === p.side && (b.fromServe || g.touches[k] >= 3 || b.lastT === g.players.indexOf(p));
+        const incoming = comes && !notMine;
         if (inp.rh && dir === 0 && incoming && g.human[k] === p.role) { // 사람만(CPU는 스스로 움직임 — 둘이 겹치면 제자리에서 떨며 못 움직였음)
           // 누르고 있으면 공 오는 곳으로 자동 이동
           const pr = predict(b, 0.9);
@@ -1140,7 +1144,7 @@
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD' && sv === 2; b.fromServe = true; b.seq = (b.seq || 0) + 1;
     b.sky = false;
     if (p.R0.T.skyserve && gq !== 'BAD' && rand() < Math.max(0.1, 0.4 - 0.1 * (p.skyRun || 0))) { // 하늘 서브: 하늘 높이 솟구쳤다 떨어짐
-      b.x = bx0; b.y = by0; b.ts = 0; b.float = false; aim(b, -s * rnd(6.5, 8.3), 0, 2.9); b.sky = true; p.skyRun = (p.skyRun || 0) + 1; ev(g, 'sky', b.x, b.y);
+      b.x = bx0; b.y = by0; b.ts = 35; b.float = false; aim(b, -s * rnd(2.7, 4.5), 0, 1.7); b.sky = true; p.skyRun = (p.skyRun || 0) + 1; ev(g, 'sky', b.x, b.y);
     } else if (p.R0.T.skyserve) p.skyRun = 0;
     if (p.R0.T.hybrid && sv === 2 && gq !== 'BAD' && !b.sky && rand() < 0.35) { // 하이브리드 플로터 서브(엘리오): 스파이크 서브 자세에서 기습 플로터
       b.x = bx0; b.y = by0; b.ts = 0; aimOver(b, tx, 0, Ts * 1.45, 0.2); b.float = true; b.fT = 0; b.spiked = false; b.hybrid = true; ev(g, 'hybrid', b.x, b.y);
