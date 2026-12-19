@@ -480,11 +480,11 @@
     while (lgSel > 1 && !lgOpen(lgSel)) lgSel--;
     $('lgList').innerHTML = Array.from({ length: LG_N }, (_, i) => {
       const L = i + 1, b = bandOf(L), p = lgPts(L), open = lgOpen(L);
-      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${lgCan(L) ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
+      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${lgCan(L) ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${needOf(L)}` : '잠김'}</i></button>`;
     }).join('');
     const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
     let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>${b.tip} · 1~4경기 5점 · 5경기 12점 · 보상: 배구공 ${rewardOf(L).toLocaleString()}개</small></div>` +
-      `<div class="lg-bar"><i style="width:${Math.min(1, p / LG_MAX) * 100}%"></i><em style="left:${needOf(L) / LG_MAX * 100}%"></em><span>승점(점수 차 합) ${p} / ${LG_MAX} · 5경기 모두 승리 + ${needOf(L)}점 이상 보상</span></div>` +
+      `<div class="lg-bar"><i style="width:${Math.min(1, p / needOf(L)) * 100}%"></i><span>승점(점수 차 합) ${p} / ${needOf(L)} · 5경기 모두 승리 + 요구 승점 이상이면 보상</span></div>` +
       (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${lgCan(L) ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
     for (let m = 0; m < 5; m++) {
       const mt = leagueMatch(L, m), r = st.r[m];
@@ -508,7 +508,7 @@
     const st = LG(o.L), before = st.r[o.m];
     if (!won) { st.r = [-1, -1, -1, -1, -1]; save(); return `리그 ${o.L} ${o.m + 1}경기 패배 · 리그 기록 초기화(처음부터 다시)`; } // 한 경기라도 지면 그 리그 초기화
     st.r[o.m] = Math.max(before, pt); save();
-    return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/${LG_MAX}`;
+    return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/${needOf(o.L)}`;
   }
 
   // ---------- 선수 픽업(뽑기) ----------
