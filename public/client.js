@@ -1508,6 +1508,7 @@
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
       else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
+      else if (type === 'roar') { burst(x, y + 1.4, '#f2c230', 26, 5); popup('어흥!', x, y + 2.4, '#ffd24a', true); shake = Math.max(shake, 0.9); }
       else if (type === 'hope') { burst(x, y + 1.2, '#fff3a0', 30, 4); popup('희망의 빛', x, y + 2.4, '#fff3a0', true); }
       else if (type === 'cat') { burst(x, 0.4, '#ffd6e6', 12, 2); popup('냐옹!', x, 1.2, '#ffd6e6'); }
       else if (type === 'spotHit') { burst(x, y, '#fff6c0', 34, 7); burst(x, y, '#ffffff', 14, 4); popup('SPOTLIGHT!', x, y + 0.7, '#fff3c0', true); shake = Math.max(shake, 0.8); }
@@ -1663,7 +1664,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

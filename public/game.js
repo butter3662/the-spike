@@ -104,6 +104,7 @@
       desc: '맹호 · 집요한 강타', mul: { speed: 1.05, jump: 1.07, reach: 1.03, power: 1.13 }, def: 102,
       traits: [
         { id: 'tiger', name: '호랑이 발톱', desc: '스파이크를 받은 상대 선수에게 발톱 자국이 남는다(팀에 한 명). 자국이 있는 선수가 홍시의 공격을 다시 받으면 리시브에 실패하고 자국은 사라진다.' },
+        { id: 'roar', name: '어흥', desc: '홍시가 경기에서 처음 서브할 때 호랑이 울음소리와 함께, 상대 팀 전원이 높은 확률(80%)로 기죽음 컨디션이 된다.' },
         { id: 'tigerfang', name: '맹호', desc: '상대 팀에서 수비력이 가장 낮은 선수에게 자국이 있으면 공격력과 점프력이 오른다.' },
       ], bt: ['power', 'speed'], look: { hair: ['short', '#0f0c0c'], skin: 1, band: '#e0262e', wrist: '#f2c230' } },
     // ---- A 등급 ----
@@ -197,7 +198,7 @@
       quote: '"서브는 하늘 높이!"', story: '작은 키의 세터. 가끔 하늘 높이 솟구치는 강력한 서브를 넣는다.',
       desc: '하늘 서브', mul: { speed: 1.05, jump: 1.05, reach: 1.03, power: 1.08 }, def: 105,
       traits: [
-        { id: 'skyserve', name: '하늘 서브', desc: '서브할 때 일정 확률로 하늘 높이 솟구쳤다 떨어지는 서브를 넣는다(슬라이딩 없이 받으면 30% 확률로 실패). 연속으로 성공할수록 확률이 낮아진다.' },
+        { id: 'skyserve', name: '하늘 서브', desc: '서브할 때 일정 확률로 하늘 높이 솟구쳤다 떨어지는 서브를 넣는다(슬라이딩 없이 받으면 30% 확률로 실패). 하늘 서브를 받은 상대는 그 랠리 동안 기죽음 컨디션이 된다. 연속으로 성공할수록 확률이 낮아진다.' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 32, name: '상현', role: 1, grade: 'S', cm: 188, pers: '쇼맨', num: 7, bday: '4월 1일', motto: '남들처럼 해서는 안 된다.',
       quote: '"하이라이트 장면, 지금이야."', story: '코트 위의 스타 미들블로커. 순간 팀 전체의 분위기를 끌어올린다.',
@@ -239,6 +240,7 @@
       quote: '"한 수 배우겠소."', story: '수비력이 뛰어난 미들블로커. 리시브 범위가 넓고 빠르다.',
       desc: '태양 리시브', mul: { speed: 1.05, jump: 1.05, reach: 1.03, power: 1.08 }, def: 105,
       traits: [
+        { id: 'sunheart', name: '태양의 마음', desc: '팀에 한라가 있으면 우리 팀 선수 전체가 기죽음 컨디션에 걸릴 확률이 절반으로 줄어든다.' },
         { id: 'sunrecv', name: '태양 리시브', desc: '수비력이 12, 스피드가 8 오른다(리시브 범위가 넓어짐).' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
     // ---- 신규: 몰입·기죽음 상태와 함께 ----
@@ -655,9 +657,11 @@
   //  3 방심: 스피드·수비력 크게 -15 — 5랠리 이상 공을 안 만짐(안 만질수록 확률 증가)
   const COND_T = { 1: 20, '-1': 15, 2: 15, 3: 15 };
   const COND_EX = { 1: [12, 12, 12, 12], '-1': [-10, -10, -10, -10], 2: [12, -10, 12, -10], 3: [0, -15, -15, 0] };
-  function setCond(g, p, c) { p.cond = c; p.condT = COND_T[c]; ev(g, 'cond', p.x, p.y, c, g.players.indexOf(p)); }
+  function setCond(g, p, c, rally) { p.cond = c; p.condT = COND_T[c]; p.condRally = !!rally; ev(g, 'cond', p.x, p.y, c, g.players.indexOf(p)); } // rally: 그 랠리 동안만
+  // 기죽음은 확률로: 태양의 마음(한라)이 팀에 있으면 확률 절반
+  function dispirit(g, q, chance, rally) { if (!q) return false; if (teamHas(g, q.side, 'sunheart')) chance *= 0.5; if (rand() < chance) { setCond(g, q, -1, rally); return true; } return false; }
   // 공격 실패: 기죽음 30% · 흥분 20%
-  function atkFail(g, q) { if (!q) return; const r = rand(); if (r < 0.3) setCond(g, q, -1); else if (r < 0.5) setCond(g, q, 2); }
+  function atkFail(g, q) { if (!q) return; if (dispirit(g, q, 0.3)) return; if (rand() < 0.2 / 0.7) setCond(g, q, 2); }
   // 상태 효과(록·발톱 자국·맹호 강화)를 반영한 능력치
   function refreshR(g, p) {
     const k = ti(p.side), R0 = p.R0;
@@ -1093,6 +1097,7 @@
   }
   function serveHit(g, p, d) {
     const b = g.ball, s = p.side;
+    if (p.R0.T.roar && !p.roared) { p.roared = true; ev(g, 'roar', p.x, p.y); for (const q of g.players) if (q.side === -s) dispirit(g, q, 0.8); } // 어흥(홍시): 첫 서브
     let gq = hitGrade(p);
     const sv = svtOf(g, p);
     if (sv === 0 && gq === 'BAD') gq = 'GOOD'; // 기본 서브: 약하지만 거의 실수가 없음
@@ -1246,6 +1251,7 @@
     const hybridIn = !!b0.hybrid && incomingServe; // 하이브리드 플로터 서브
     if (!touch(g, p)) return;
     b0.chemHit = false;
+    if (skyBall) dispirit(g, p, 1, true); // 하늘 서브를 받음: 그 랠리 동안 기죽음
     if (chemHit) ev(g, 'chemBoom', p.x, p.y + 1); // 화학반응 공을 받음: 폭발
     const b = g.ball, k = ti(p.side), t = g.touches[k];
     b.whirl = false;
@@ -1332,7 +1338,7 @@
   const spotLit = (g) => !!g.spot && g.ball.vy < 1.5;
   function spotFail(g) { // 스파이크하지 못함 → 그 공격수 기죽음
     const sp = g.spot; g.spot = null; if (!sp) return;
-    const q = P(g, sp.side, sp.role); if (q) setCond(g, q, -1);
+    dispirit(g, P(g, sp.side, sp.role), 1);
   }
   function setBall(g, p, under) {
     if (!touch(g, p)) return;
@@ -1412,7 +1418,7 @@
     const wasQuick = !!b.qset; b.qset = false;
     const burn = !!(p.feint && R.T.burnship); if (burn) p.feint = false; // Burn the Ship(제니): 페인트 대신 수직 스파이크
     if (p.feint) {
-      if (spotIn) { const q = P(g, spotIn.side, spotIn.role); if (q) setCond(g, q, -1); } // 스포트라이트 토스를 페인트로 넘김 = 스파이크 못 함
+      if (spotIn) dispirit(g, P(g, spotIn.side, spotIn.role), 1); // 스포트라이트 토스를 페인트로 넘김 = 스파이크 못 함
       // 페인트: 블로커 뒤 네트 앞으로 살짝
       const tx = -p.side * rnd(1.2, 3.0);
       // 라이토(번개): 같은 궤적을 3배 빠르게(중력 9배 = 낙하 속도 3배, 비행 시간 1/3)
@@ -1688,7 +1694,7 @@
         q2.idle = (q2.idle || 0) + 1;
         if (q2.idle >= 5 && !(q2.condT > 0) && rand() < 0.1 * (q2.idle - 4)) { setCond(g, q2, 3); q2.idle = 0; }
       }
-      for (const q2 of g.players) q2.lockT = 0; // 록: 랠리가 끝나면 바로 풀림
+      for (const q2 of g.players) { q2.lockT = 0; if (q2.condRally) { q2.cond = 0; q2.condT = 0; q2.condRally = false; } } // 록·'그 랠리 동안' 컨디션: 랠리가 끝나면 바로 풀림
     }
     g.score[ti(winner)]++;
     { const loser = g.players.filter((q) => q.side === -winner), hp = loser.find((q) => q.R0.T.hope); // 희망의 빛(소담): 실점하면 가끔 팀 전원 몰입
