@@ -851,8 +851,8 @@
           { col: sk, noLine: true, path: () => { for (const [u, w2] of [[0.3, 0.022], [0.47, 0.016]]) { const q = at(hp, kn, u * 1.9), rr = w2 * m; ctx.moveTo(q[0] + rr, q[1]); ctx.ellipse(q[0], q[1], rr, rr * 0.7, 0, 0, TAU); } } }] : []), // 스타킹(찢어진 구멍)
         ...(back && XL.calfB ? [{ col: XL.calfB, noLine: true, path: () => tubePath(L, 0.56, 0.93, 0.004 * m, true, false) }] : []), // 뒷다리 종아리 슬리브
         ...(XL.warmer ? [{ col: back ? shade(XL.warmer, 0.85) : XL.warmer, path: () => tubePath(L, 0.6, 0.9, 0.016 * m, true, true) }] : []), // 레그워머
-        ...(XL.noPad ? [] : XL.padBig ? [{ col: back ? shade(look.pad, 0.82) : look.pad, path: () => tubePath(L, 0.42, 0.6, 0.012 * m, true, true) }, // 큰 무릎 보호대(무릎을 감싸는 통통한 패드)
-          { col: back ? shade(look.pad, 0.68) : shade(look.pad, 0.84), noLine: true, path: () => tubePath(L, 0.56, 0.6, 0.0125 * m, true, true) }] // 아래쪽 그늘(입체감)
+        ...(XL.noPad ? [] : XL.padBig ? [{ col: look.pad, path: () => tubePath(L, 0.42, 0.6, 0.012 * m, true, true) }, // 양쪽 무릎 보호대 같은 색(밝은 쪽으로 통일) // 큰 무릎 보호대(무릎을 감싸는 통통한 패드)
+          { col: shade(look.pad, 0.84), noLine: true, path: () => tubePath(L, 0.56, 0.6, 0.0125 * m, true, true) }] // 아래쪽 그늘(입체감)
           : [{ col: back ? shade(look.pad, 0.8) : look.pad, noLine: true, path: () => tubePath(L, 0.44, 0.57, 0.003 * m, true, true) }]), // 무릎 보호대(얇게, 다리 모양 따라)
         { col: sk2, noLine: true, path: () => tubePath(L, 0.88, 1, 0.003 * m, true, false) }, // 짧은 발목 양말
         foot(kn, ft, back ? shade(shoe, 0.85) : shoe),
