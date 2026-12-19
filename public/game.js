@@ -1328,7 +1328,7 @@
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
-    if (hVt) { if (hBr) b.pierce = true; ev(g, 'helios', bx0, by0, hBr ? 1 : 0, hLv); }
+    if (hVt && p.R0.T.helios) { if (hBr) b.pierce = true; ev(g, 'helios', bx0, by0, hBr ? 1 : 0, hLv); } // 헬리오스 연출은 루카스만
     if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 0.95) b.pierce = true; ev(g, 'dragon', bx0, by0, kiK >= 0.95 ? 1 : 0, Math.round(kiK * 100)); } }
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
