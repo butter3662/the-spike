@@ -324,7 +324,7 @@
     40: { hair: ['messy', '#c47a3a'], skin: 1, bw: 1.0, jersey: '#2f7a4a', shortsCol: '#1f4f32', trimCol: '#e8e2c8' },
     41: { hair: ['pony', '#e0b850'], skin: 0, bw: 0.88, jersey: '#d6304f', shortsCol: '#1e1e28', trimCol: '#f4f4f8' },
     42: { hair: ['side', '#1c1c24'], skin: 0, bw: 0.9, jersey: '#f08a24', shortsCol: '#2a2a34', trimCol: '#f4f4f8', sleeveless: true },
-    43: { hair: ['swept', '#d8d0c0'], skin: 0, bw: 1.0, jersey: '#1c3f7a', shortsCol: '#16305e', trimCol: '#e8c050' },
+    43: { hair: ['swept', '#d8d0c0'], skin: 0, bw: 1.0, jersey: '#f4f4f6', trimCol: '#d6d6de', pants: '#5a3f96' }, // 엘리오: 흰 티·보라 긴 바지
     44: { hair: ['short', '#7a4a2a'], skin: 1, bw: 0.98, jersey: '#f4f4f6', longSleeve: '#f4f4f6', trimCol: '#c9ccd4', pants: '#8a8d96', shoeCol: '#2a2a30' }, // 제로: 흰 가운(긴 소매)·회색 긴 바지
     25: { hair: ['swept', '#cfd2d8'], bw: 0.96, jersey: '#17171b', pants: '#141418', shoeCol: '#121216', trimCol: '#2a2a30' }, // 라울: 은발, 검은 상의·긴 바지·검은 신발
   };
