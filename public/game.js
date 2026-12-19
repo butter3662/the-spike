@@ -1750,14 +1750,25 @@
       // 블로킹: 손끝~팔뚝(네트 위로 넘어감). 손끝에 스치면 원터치(느려지며 위로), 정면이면 킬 블록
       if (p.state === 'air' && p.blocking && p.y > 0.15) {
         const top = p.y + R.reach + 0.05, hx = p.x + f * 0.3;
-        // 손끝~팔~어깨까지 막는 벽(공이 뚫고 지나가지 않음)
-        const dx0 = b.x - hx, segT = clamp((top - 0.08 - b.y) / 0.8, 0, 1);
-        const sx = hx - f * 0.08 * segT, sy = top - 0.08 - 0.8 * segT;
-        const ddx = b.x - sx, ddy = b.y - sy, rr = 0.17 * p.R.wallMul + C.BR; // 특성: 철벽
+        // 손끝~팔~어깨(팔 벽) + 몸통까지 막음. 빠른 공이 한 틱 사이에 지나가도 놓치지 않게 지난 위치→지금 위치 경로를 나눠서 검사
+        const rr = 0.17 * p.R.wallMul + C.BR, rb = 0.16 + C.BR; // 특성: 철벽(팔만)
+        const ax1 = hx, ay1 = top - 0.08, avx = -f * 0.08, avy = -0.8, aL = avx * avx + avy * avy;
+        const by1 = p.y + R.h * 0.82, by2 = p.y + R.h * 0.15;
+        const ox = b.px != null ? b.px : b.x, oy = b.py != null ? b.py : b.y;
+        let hitQ = null, segT = 0, sx = 0, sy = 0;
+        for (let s = 1; s <= 4 && !hitQ; s++) {
+          const u = s / 4, qx = ox + (b.x - ox) * u, qy = oy + (b.y - oy) * u;
+          const t = clamp(((qx - ax1) * avx + (qy - ay1) * avy) / aL, 0, 1), cx = ax1 + avx * t, cy = ay1 + avy * t;
+          if ((qx - cx) * (qx - cx) + (qy - cy) * (qy - cy) < rr * rr) { hitQ = [qx, qy]; segT = t; sx = cx; sy = cy; break; }
+          const cy2 = clamp(qy, by2, by1); // 몸통(세로 선분)
+          if ((qx - p.x) * (qx - p.x) + (qy - cy2) * (qy - cy2) < rb * rb) { hitQ = [qx, qy]; segT = 1; sx = p.x; sy = cy2; }
+        }
+        const ddx = hitQ ? hitQ[0] - sx : 0, dx0 = 0;
         const ap0 = b.pierce || b.zone ? P(g, b.lastSide, b.lastRole) : null;
         const absOn = skillOn(g, p.side, 'absdef');
         const pierced = ap0 && !absOn && (b.zone === 'red' || (b.zone === 'purple' ? !(p.R.sv[0] > ap0.R.sv[0]) : !(p.R.power >= ap0.R.power))); // 프론트 차징·사냥 구역: 관통(절대 방어는 막음)
-        if (ddx * ddx + ddy * ddy < rr * rr && b.lastSide !== p.side && !pierced) {
+        if (hitQ && b.lastSide !== p.side && !pierced) {
+          b.x = hitQ[0]; b.y = hitQ[1]; // 닿은 자리로
           const atkQ = b.lastSide && b.lastRole >= 0 ? P(g, b.lastSide, b.lastRole) : null; // 막힌 공격수
           const part = segT < 0.35 ? 'tip' : 'palm';
           g.touches = [0, 0]; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.float = false; b.lastT = -1; b.quickAtk = false;
@@ -1917,7 +1928,7 @@
       if (b.fT <= 0) { b.fT = rnd(0.12, 0.26); b.ts = rnd(-4, 7); }
     }
     for (let i = 0; i < C.SUB; i++) {
-      const px = b.x, py = b.y;
+      const px = b.x, py = b.y; b.px = px; b.py = py; // 블로킹 판정용(지난 위치)
       const sp = hyp(b.vx, b.vy);
       b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
       b.x += b.vx * h; b.y += b.vy * h;
