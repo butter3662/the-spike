@@ -425,7 +425,7 @@
     b.pow = (kmh / 210 + b.rpm / RPM_HI) / 2;
   }
   const BT_MAX = 5;                                      // 돌파 최대 단계
-  const BT_COST = [5, 10, 15, 20, 30];                   // 다음 단계로 가는 데 드는 조각 수
+  const BT_COST = [1, 1, 1, 1, 1];                       // 다음 단계로 가는 데 드는 조각 수(조각 1개 = 1돌파)
   const BT_STEP = 0.02;                                  // 돌파 한 단계마다 해당 능력치 +2%
   const BT_DEF = 3;                                      // 돌파 한 단계마다 수비력 +3
   const DEFAULT_LINEUP = [[0, 2, 4], [1, 3, 5]];

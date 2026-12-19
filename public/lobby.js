@@ -75,7 +75,6 @@
     },
     onSpike(grade, mine) { if (mine && grade === 'PERFECT') add('perfect', 1); },
     onMatchEnd(won, online, sc, lg) {
-      for (const id of S.lineup) CS(id).sh += won ? 2 : 1; // 경기한 선수에게 노력의 조각
       S.games++; if (won) { S.wins++; add('win', 1); add(S.main === 1 ? 'winMB' : 'winWS', 1); }
       if (online) add('online', 1);
       S.coins += won ? 120 : 40; save(); renderTop();
@@ -128,7 +127,7 @@
     if (b.dataset.go) return go(b.dataset.go);
     const id = b.dataset.claim; if (!id) return;
     const box = mTab === 'd' ? S.d : S.w;
-    if (id === 'daily') { if (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) { S.d.dClaim = true; S.coins += DAILY_REWARD; CS(S.lineup[S.main]).sh += 3; } }
+    if (id === 'daily') { if (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) { S.d.dClaim = true; S.coins += DAILY_REWARD; } }
     else if (id.startsWith('wm')) { const i = Number(id.slice(2)), x = WEEK_MS[i]; if (!S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at) { S.w.ms.push(i); S.coins += x.coins || 0; S.vp += x.vp || 0; } }
     else if (!box.got.includes(id)) box.got.push(id);
     save(); renderMission(); renderTop();
@@ -247,7 +246,7 @@
         (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${tester || cs.sh >= cost ? '' : 'disabled'}><span class="shard"></span>돌파 <small>×${cost}</small></button>` : `<button class="bt-go" disabled>최대 돌파</button>`) +
         (tester && lv > 0 ? `<button class="bt-go" id="btReset" style="min-width:0">초기화</button>` : '') + `</div>` +
         `<div class="bt-cmp"><div><h4>${lv ? '돌파 ' + lv : '기본'}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">${chev}</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
-        `<div class="ch-note">노력의 조각은 이 선수를 내 팀에 넣고 경기하면 모입니다(승리 2개, 패배 1개).</div>`;
+        `<div class="ch-note">노력의 조각은 픽업에서 이 선수가 중복으로 나오면 1개씩 생깁니다. 조각 1개로 1돌파.</div>`;
     } else if (chTab === 'info') {
       h += `<div class="info-q">${ch.quote}</div><div class="info-s">${ch.story}</div>` +
         `<div class="info-g"><div><b>생일</b><span>${ch.bday}</span></div><div><b>등번호</b><span style="color:#ffd36a">${ch.num}</span></div><div class="wide"><b>좌우명</b><span style="font-size:15px">${ch.motto}</span></div></div>`;
@@ -522,7 +521,7 @@
     const n = (S.pity[tid] || 0) + 1;
     if (Math.random() < hitP(n, ceil)) {
       S.pity[tid] = 0;
-      const isNew = gain(tid); if (!isNew) CS(tid).sh += 20;
+      const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; // 중복 1개 = 노력의 조각 1개
       return { kind: 'target', id: tid, isNew, rare: 3 };
     }
     S.pity[tid] = n;
@@ -530,10 +529,9 @@
     const pool = (gs) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.npc);
     if (r < 0.03 || r < 0.15) {
       const list = pool(r < 0.03 ? ['A-', 'A', 'A+'] : ['C', 'C+', 'B-', 'B', 'B+']), c = list[Math.floor(Math.random() * list.length)];
-      const isNew = gain(c.id); if (!isNew) CS(c.id).sh += 5;
+      const isNew = gain(c.id); if (!isNew) CS(c.id).sh += 1;
       return { kind: 'char', id: c.id, isNew, rare: r < 0.03 ? 2 : 1 };
     }
-    if (r < 0.45) { const ids = S.owned, id = ids[Math.floor(Math.random() * ids.length)]; CS(id).sh += 3; return { kind: 'shard', id, n: 3, rare: 0 }; }
     const coins = 30 + Math.floor(Math.random() * 6) * 10; S.coins += coins; return { kind: 'coin', n: coins, rare: 0 };
   }
   function renderGacha() {
