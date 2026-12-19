@@ -461,24 +461,26 @@
     const opp = ro(tm.lu), weak = ro(tm.weak || [false, false, false]);
     const bt = [0, 1, 2].map((r) => (weak[r] ? 0 : btL));
     const st = opp.map((id, r) => V.autoAlloc(id, weak[r] ? 0 : Math.round(V.poolOf(id) * upF)));
-    return { L, m, opp, lv, bt, st, cap: tm.cap ? ro(tm.cap) : null, name: tm.name };
+    return { L, m, opp, lv, bt, st, cap: tm.cap ? ro(tm.cap) : null, name: tm.name, win: m < 4 ? 5 : 12 }; // 1~4경기 5점, 5경기 12점
   }
   const LG = (L) => { if (S.lgVer !== 2) { S.league = {}; S.lgVer = 2; } return (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false }); }; // 리그 개편(2): 예전 진행 초기화
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
   // 승점 = 이긴 경기의 점수 차(진 경기 0). 경기당 최대 12(12:0), 리그 만점 60. 9점 넘으면 보상·다음 리그
-  const LG_MAX = V.C.WIN * 5, LG_NEED = 9;
-  const lgOpen = (L) => tester || L === 1 || lgPts(L - 1) >= LG_NEED;
+  // 승점 만점 = 5점 경기 4개 + 12점 경기 1개 = 32. 보상 기준·보상: 리그 1~6 20점·배구공 500개, 7~10 25점·1000개, 11~ 30점·2000개
+  const LG_MAX = 5 * 4 + 12;
+  const needOf = (L) => (L <= 6 ? 20 : L <= 10 ? 25 : 30), rewardOf = (L) => (L <= 6 ? 500 : L <= 10 ? 1000 : 2000);
+  const lgOpen = (L) => tester || L === 1 || lgPts(L - 1) >= needOf(L - 1);
   let lgSel = 1;
   function renderLeague() {
     while (lgSel > 1 && !lgOpen(lgSel)) lgSel--;
     $('lgList').innerHTML = Array.from({ length: LG_N }, (_, i) => {
       const L = i + 1, b = bandOf(L), p = lgPts(L), open = lgOpen(L);
-      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= LG_NEED ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
+      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= needOf(L) ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
     }).join('');
     const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
-    let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>${b.tip} · 보상: 배구공 ${(b.pulls * BALL_PER).toLocaleString()}개 (${b.pulls}회 뽑기)</small></div>` +
-      `<div class="lg-bar"><i style="width:${Math.min(1, p / LG_MAX) * 100}%"></i><em style="left:${LG_NEED / LG_MAX * 100}%"></em><span>승점(점수 차 합) ${p} / ${LG_MAX} · ${LG_NEED}점 이상 보상</span></div>` +
-      (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${p >= LG_NEED ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
+    let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>${b.tip} · 1~4경기 5점 · 5경기 12점 · 보상: 배구공 ${rewardOf(L).toLocaleString()}개</small></div>` +
+      `<div class="lg-bar"><i style="width:${Math.min(1, p / LG_MAX) * 100}%"></i><em style="left:${needOf(L) / LG_MAX * 100}%"></em><span>승점(점수 차 합) ${p} / ${LG_MAX} · ${needOf(L)}점 이상 보상</span></div>` +
+      (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${p >= needOf(L) ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
     for (let m = 0; m < 5; m++) {
       const mt = leagueMatch(L, m), r = st.r[m];
       const grades = mt.opp.map((id) => V.CHARS[id].grade).join(' · ');
@@ -491,7 +493,7 @@
   }
   $('lgList').addEventListener('click', (e) => { const el = e.target.closest('.lg-it'); if (!el || el.classList.contains('lock')) return; lgSel = Number(el.dataset.l); renderLeague(); });
   $('lgBody').addEventListener('click', (e) => {
-    if (e.target.id === 'lgClaim') { const st = LG(lgSel); if (st.got || lgPts(lgSel) < LG_NEED) return; st.got = true; S.balls += bandOf(lgSel).pulls * BALL_PER; save(); renderLeague(); renderTop(); return; }
+    if (e.target.id === 'lgClaim') { const st = LG(lgSel); if (st.got || lgPts(lgSel) < needOf(lgSel)) return; st.got = true; S.balls += rewardOf(lgSel); save(); renderLeague(); renderTop(); return; }
     const g = e.target.closest('.lg-go'); if (!g) return;
     const lm = leagueMatch(lgSel, Number(g.dataset.m)); pre(() => VB.startCpu(lm));
   });

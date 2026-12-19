@@ -614,6 +614,7 @@
     resetRally(g);
     // 시작 카운트다운(초). 온라인은 서로 화면이 준비될 시간을 줌
     g.readyT = opts.ready == null ? 0 : opts.ready;
+    g.win = opts.win > 0 ? opts.win | 0 : C.WIN; // 목표 점수(리그 1~4경기는 5점)
     if (g.readyT > 0) { g.state = 'ready'; g.stateT = 0; }
     g.rot0 = g.rot.map((r) => r.slice()); g.t0 = Date.now();
     g.rs = opts.seed != null ? opts.seed | 0 : (Math.random() * 4294967296) | 0;
@@ -1895,7 +1896,7 @@
     g.state = 'point'; g.stateT = 0;
     ev(g, 'point', b.x, b.y, why);
     const a = g.score[0], c = g.score[1];
-    if ((a >= C.WIN || c >= C.WIN) && Math.abs(a - c) >= 2) { g.state = 'over'; g.winner = a > c ? -1 : 1; }
+    if ((a >= (g.win || C.WIN) || c >= (g.win || C.WIN)) && Math.abs(a - c) >= 2) { g.state = 'over'; g.winner = a > c ? -1 : 1; }
   }
 
   function ballStep(g, dt, scoring) {
@@ -2239,6 +2240,7 @@
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       ls: g.ball.lastSide, sf: g.setFor.slice(), lr: g.ball.lastRole, lu: g.lineup, bt: g.bt, svt: g.svt, svn: g.svNow,
+      win: g.win || C.WIN,
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
