@@ -1039,8 +1039,8 @@
         Q2([0.99, 0.31], [0.97, 0.34]);  // 작은 코끝
         Q2([0.92, 0.37], [0.91, 0.42]);  // 인중
         Q2([0.94, 0.49], [0.895, 0.56]); // 입술(부드러운 볼록 하나)
-        Q2([0.86, 0.74], [0.72, 0.86]);  // 턱끝(작게)
-        Q2([0.6, 0.97], [0.42, 1.08]);   // 갸름한 턱선
+        Q2([0.86, 0.76], [0.7, 0.93]);   // 턱끝(작고 뾰족하게)
+        Q2([0.6, 1.02], [0.42, 1.03]);   // 갸름한 턱선
       } else
       ctx.quadraticCurveTo(cxh + f * r * 0.9, cyh + r * 0.75, cxh + f * r * 0.42, cyh + r * 1.08); // 턱
       ctx.quadraticCurveTo(cxh - f * r * 0.25, cyh + r * 1.05, cxh - f * r * 0.6, cyh + r * 0.55);
@@ -1083,7 +1083,8 @@
         lock(0.15, -0.25, -0.05, -0.05, 0.05);
       } else {
         // 앞머리: 이마를 덮는 한 장의 커튼, 아래 끝만 부드러운 뾰족 갈래(사이가 비지 않게 — 빗살처럼 보이던 문제)
-        const fr = [[0.98, -0.04], [0.86, -0.3], [0.7, 0.02], [0.56, -0.26], [0.4, -0.06], [0.26, -0.3], [0.1, -0.16], [-0.06, -0.36], [-0.22, -0.3]];
+        const fr = LK.X && LK.X.face ? [[0.98, 0.12], [0.9, -0.16], [0.83, 0.05], [0.72, -0.2], [0.6, 0.03], [0.46, -0.22], [0.32, 0.1], [0.12, -0.26], [-0.22, -0.3]] // 눈 높이까지 내려오는 길고 가는 앞머리(사이로 눈이 보임)
+          : [[0.98, -0.04], [0.86, -0.3], [0.7, 0.02], [0.56, -0.26], [0.4, -0.06], [0.26, -0.3], [0.1, -0.16], [-0.06, -0.36], [-0.22, -0.3]];
         ctx.moveTo(X(1.05), Y(-0.6)); ctx.lineTo(X(1.04), Y(-0.2));
         for (let i = 0; i < fr.length; i++) { const [px, py] = fr[i], prev = i ? fr[i - 1] : [1.04, -0.2]; ctx.quadraticCurveTo(X((px + prev[0]) / 2 + (i % 2 ? 0.02 : -0.02)), Y((py + prev[1]) / 2 + (i % 2 ? 0.06 : -0.04)), X(px), Y(py)); }
         ctx.quadraticCurveTo(X(-0.4), Y(-0.6), X(-0.3), Y(-1.0)); ctx.quadraticCurveTo(X(0.5), Y(-1.15), X(1.05), Y(-0.6)); ctx.closePath();
@@ -1120,6 +1121,15 @@
     if (LK.hood) sh0.push({ col: LK.hood, path: hoodBack });
     sh0.push({ col: hairCol, path: backHair }, { col: skin, path: face });
     layer(sh0);
+    if (LK.X && LK.X.face) { // 애니풍 눈(옆모습): 진한 위 속눈썹 + 세로로 긴 눈동자 + 반짝임 — 앞머리가 살짝 덮음
+      const FX = (u) => cxh + f * r * u, FY = (v) => cyh + r * (v + 0.1), ec = eyeCol || '#2a2a40';
+      ctx.save(); ctx.beginPath(); face(); ctx.clip(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.fillStyle = '#fbfbfd'; ctx.beginPath(); ctx.moveTo(FX(0.5), FY(0.0)); ctx.quadraticCurveTo(FX(0.68), FY(-0.1), FX(0.84), FY(0.0)); ctx.quadraticCurveTo(FX(0.72), FY(0.24), FX(0.56), FY(0.2)); ctx.closePath(); ctx.fill(); // 흰자
+      const ig = ctx.createLinearGradient(0, FY(-0.06), 0, FY(0.24)); ig.addColorStop(0, '#0e0e1a'); ig.addColorStop(1, shade(ec, 1.6));
+      ctx.fillStyle = ig; ctx.beginPath(); ctx.ellipse(FX(0.7), FY(0.08), r * 0.075, r * 0.14, 0, 0, TAU); ctx.fill(); // 눈동자(위는 진하고 아래는 밝게)
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(FX(0.72), FY(0.03), r * 0.035, 0, TAU); ctx.fill(); ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.arc(FX(0.67), FY(0.15), r * 0.018, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; // 반짝임
+      ctx.fillStyle = '#121220'; ctx.beginPath(); ctx.moveTo(FX(0.48), FY(0.04)); ctx.quadraticCurveTo(FX(0.64), FY(-0.14), FX(0.84), FY(-0.05)); ctx.lineTo(FX(0.93), FY(0.02)); ctx.lineTo(FX(0.84), FY(0.01)); ctx.quadraticCurveTo(FX(0.66), FY(-0.06), FX(0.48), FY(0.04)); ctx.closePath(); ctx.fill(); // 위 속눈썹: 뒤는 가늘고 앞으로 갈수록 두껍게, 끝은 살짝 올라감
+      ctx.restore(); }
     const sh1 = [{ col: hairCol, path: hair }];
     if (LK.hood) sh1.push({ col: shade(LK.hood, 1.1), path: hoodRim });
     layer(sh1);
