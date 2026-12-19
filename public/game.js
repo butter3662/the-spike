@@ -559,7 +559,7 @@
       const slot = g.rot[ti(p.side)].indexOf(p.role);
       p.x = p.side * SLOT_X[slot];
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
-      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, quickReq: false, tchd: false });
+      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null });
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
@@ -1071,6 +1071,13 @@
     if (p.state === 'run') {
       accelTo(p, dir * R.speed * 0.85, R.acc, dt);
       if (inp.jp && p.R0.T.gust && g.human[ti(p.side)] === p.role && !g.freeze) { gustStart(g, p); return; } // 돌풍 서브
+      if (p.R0.T.charge && g.human[ti(p.side)] === p.role) { // 충전(제니): 서브도 누르고 있다 떼면 게이지만큼 뜀
+        if (inp.jp && !p.cgOn) { p.cgOn = true; p.cg = 0; }
+        if (p.cgOn) {
+          if (inp.jh) { p.cg = Math.min(1, p.cg + dt / 0.6); return; }
+          p.cgOn = false; jump(p, 0.55 + 0.45 * p.cg, 0); g.serveStage = 2; return;
+        }
+      }
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role;
         jump(p, 1, 0); // 사람은 공중에서 조이스틱으로 이동
@@ -2079,7 +2086,7 @@
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
-        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus && p.icMax ? r2(p.icMax) : null, p.cgOn ? Math.round(p.cg * 100) : -1]),
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1]),
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };
