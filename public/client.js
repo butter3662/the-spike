@@ -891,6 +891,9 @@
     layer(legShapes(hip, kF, fF, skin, sock, false));
     if (!look.pants) {
       layer([{ col: shorts, path: () => tubePath(LFt, 0, SL, SG, true, false) }]);
+      if (XL.shortsCloud) { const q = at(hip, kF, SL * 0.75); ctx.strokeStyle = XL.shortsCloud; ctx.lineWidth = Math.max(0.8, m * 0.007); ctx.lineCap = 'round'; // 반바지 앞의 금빛 구름 소용돌이
+        for (const [ox, oy, s2] of [[-0.02, 0, 1], [0.03, -0.012, 0.8]]) { ctx.beginPath(); for (let k = 0; k <= 18; k++) { const a = k * 0.6, rr = m * 0.0035 * (1 + k * 0.11) * s2; const x = q[0] + f * m * ox + Math.cos(a) * rr, y = q[1] + m * oy + Math.sin(a) * rr; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(q[0] - f * m * 0.06, q[1] + m * 0.03); ctx.quadraticCurveTo(q[0], q[1] + m * 0.015, q[0] + f * m * 0.06, q[1] + m * 0.03); ctx.stroke(); }
       if (XL.thighBand) { ctx.save(); const q = at(hip, kF, 0.5); ctx.strokeStyle = XL.thighBand; ctx.lineWidth = Math.max(1, m * 0.012); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q[0] - m * 0.055, q[1] - m * 0.01); ctx.lineTo(q[0] + m * 0.055, q[1] + m * 0.01); ctx.stroke(); // 허벅지의 금빛 월계수 밴드
         ctx.fillStyle = XL.thighBand; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(q[0] - m * 0.045 + i * m * 0.03, q[1] - m * 0.012 + i * m * 0.005, m * 0.012, m * 0.005, -0.6, 0, TAU); ctx.fill(); } ctx.restore(); }
       if (XL.shortsPanel) { layer([{ col: XL.shortsPanel, noLine: true, path: () => tubePath(LFt, SL * 0.62, SL - 0.04, SG, true, true) }]); // 반바지 아래쪽 옆판(색 패널)
@@ -914,7 +917,10 @@
       ctx.fillStyle = XL.fade; ctx.globalAlpha = 0.75; // 경계에 흩어진 점(진한 색 → 밝은 색으로 번지는 느낌)
       for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) { const t = (XL.fadeFrom || 0.62) - 0.06 - i * 0.09, q = TP(t, -0.13 + j * 0.05 + (i % 2) * 0.025); ctx.beginPath(); ctx.arc(q[0], q[1], m * (0.0035 + i * 0.002), 0, TAU); ctx.fill(); }
       ctx.globalAlpha = 1; }
-    if (XL.chestTop) band2(0.74, 1.2, -0.4, 0.4, XL.chestTop); // 가슴 위쪽 색
+    if (XL.chestTop) band2(XL.yokeT || 0.74, 1.2, -0.4, 0.4, XL.chestTop); // 가슴 위쪽 색
+    if (XL.yokeEdge) { const t0 = XL.yokeT || 0.74; ctx.strokeStyle = XL.yokeEdge; ctx.lineWidth = Math.max(0.8, m * 0.008); ctx.fillStyle = XL.chestTop; // 가슴 위 색판 끝의 금빛 구름 무늬 테두리(물결)
+      for (let i = 0; i < 6; i++) { const w0 = -0.2 + i * 0.065, q = TP(t0, w0 + 0.032); ctx.beginPath(); ctx.arc(q[0], q[1], m * 0.022, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(q[0], q[1], m * 0.022, 0.2, Math.PI - 0.2); ctx.stroke(); }
+      const sp = TP(t0 + 0.07, 0.07); ctx.beginPath(); for (let k = 0; k <= 20; k++) { const a = k * 0.55, rr = m * 0.004 * (1 + k * 0.12); const x = sp[0] + Math.cos(a) * rr, y = sp[1] + Math.sin(a) * rr; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); } // 소용돌이
     if (XL.chestSide) band2(-0.2, 1.2, -0.4, -0.05, XL.chestSide); // 등·옆판 색
     if (XL.galaxy) { ctx.fillStyle = '#e8e4ff'; for (let i = 0; i < 9; i++) { const q = TP(((i * 37) % 100) / 100, (((i * 53) % 100) / 100 - 0.5) * 0.24); ctx.globalAlpha = 0.5 + (i % 3) * 0.2; ctx.beginPath(); ctx.arc(q[0], q[1], m * (0.006 + (i % 2) * 0.004), 0, TAU); ctx.fill(); }
       ctx.globalAlpha = 0.35; ctx.strokeStyle = '#9a8ce0'; ctx.lineWidth = Math.max(1, m * 0.008); const g0 = TP(0.05, 0.1), g1 = TP(0.25, -0.02), g2 = TP(0.15, -0.12); ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.quadraticCurveTo(g1[0], g1[1], g2[0], g2[1]); ctx.stroke(); ctx.globalAlpha = 1; } // 우주 무늬
@@ -1034,7 +1040,7 @@
           ctx.moveTo(cxh - f * r * 0.9, cyh + r * 0.0); ctx.bezierCurveTo(cxh - f * r * (1.25 + sw), cyh + r * 0.45, cxh - f * r * (0.85 + sw), cyh + r * 0.8, cxh - f * r * (1.1 + sw), cyh + r * 1.15); ctx.quadraticCurveTo(cxh - f * r * (0.7 + sw), cyh + r * 0.7, cxh - f * r * 0.7, cyh + r * 0.15); ctx.closePath(); // 뒷목으로 늘어진 웨이브 한 가닥
         } else { ctx.moveTo(cxh - f * r * bxu + r * brr, cyh + r * byv); ctx.arc(cxh - f * r * bxu, cyh + r * byv, r * brr, 0, TAU); }
       } else if (style === 'hipony') { // 높이 묶은 긴 포니테일: 묶은 곳에서 여러 가닥으로 갈라져 끝이 뾰족하게 휘날림(한 덩어리 X)
-        const bx = cxh - f * r * 0.7, by = cyh - r * 1.0, X2 = (u) => bx - f * r * u, Y2 = (v) => by + r * v;
+        const bx = cxh - f * r * 0.7, by = cyh - r * 1.0, PL = (LK.X && LK.X.ponyLen) || 1, X2 = (u) => bx - f * r * u, Y2 = (v) => by + r * (v > 0.3 ? 0.3 + (v - 0.3) * PL : v); // ponyLen: 포니테일 길이 배율
         const sw = Math.sin(now / 260 + idx) * 0.07, sw2 = Math.sin(now / 190 + idx * 1.7) * 0.05;
         // 묶은 곳에서 살짝 뒤로 나왔다가 무게 때문에 등 쪽으로 흘러내림(공중에 떠 있지 않게), 끝은 세 갈래
         ctx.moveTo(X2(-0.15), Y2(-0.12));
@@ -1182,9 +1188,11 @@
     layer(sh1);
     if (style === 'hipony') { // 포니테일 결: 가닥 사이 어두운 선 + 윤기(한 덩어리처럼 안 보이게)
       ctx.save(); ctx.beginPath(); backHair(); ctx.clip(); ctx.lineCap = 'round';
-      const bx = cxh - f * r * 0.7, by = cyh - r * 1.0, X2 = (u) => bx - f * r * u, Y2 = (v) => by + r * v, sw = Math.sin(now / 260 + idx) * 0.07;
+      const bx = cxh - f * r * 0.7, by = cyh - r * 1.0, PL = (LK.X && LK.X.ponyLen) || 1, X2 = (u) => bx - f * r * u, Y2 = (v) => by + r * (v > 0.3 ? 0.3 + (v - 0.3) * PL : v), sw = Math.sin(now / 260 + idx) * 0.07;
       ctx.strokeStyle = shade(hairCol, 0.55); ctx.lineWidth = Math.max(0.8, r * 0.07); ctx.globalAlpha = 0.7;
       for (const [e1, e2] of [[0.72, 2.45], [0.45, 2.1]]) { ctx.beginPath(); ctx.moveTo(X2(0.35), Y2(0.0)); ctx.quadraticCurveTo(X2(0.95 + sw), Y2(0.6), X2(e1 + sw), Y2(e2)); ctx.stroke(); }
+      if (LK.X && LK.X.ponyStreak) { ctx.strokeStyle = LK.X.ponyStreak; ctx.globalAlpha = 0.85; ctx.lineWidth = r * 0.16; // 포니테일 안쪽의 다른 색 가닥(브릿지)
+        for (const [e1, e2, s0] of [[0.7, 2.8, 0.75]]) { ctx.beginPath(); ctx.moveTo(X2(s0), Y2(0.1)); ctx.quadraticCurveTo(X2(1.0 + sw), Y2(0.9), X2(e1 + sw), Y2(e2)); ctx.stroke(); } }
       ctx.strokeStyle = hairHi; ctx.globalAlpha = 0.4; ctx.lineWidth = Math.max(0.8, r * 0.09);
       ctx.beginPath(); ctx.moveTo(X2(0.4), Y2(-0.3)); ctx.quadraticCurveTo(X2(1.0 + sw), Y2(-0.1), X2(1.02 + sw), Y2(1.1)); ctx.stroke();
       ctx.restore(); ctx.globalAlpha = 1;
@@ -1229,6 +1237,16 @@
       layer([{ col: hairCol, path: () => { ctx.moveTo(XX(0.05), YY(-0.45)); ctx.bezierCurveTo(XX(-0.2 + sw), YY(0.6), XX(-0.05 + sw), YY(L2 * 0.7), XX(0.12 + sw), YY(L2));
         ctx.quadraticCurveTo(XX(0.26 + sw), YY(L2 * 0.6), XX(0.3), YY(0.5)); ctx.quadraticCurveTo(XX(0.34), YY(-0.1), XX(0.36), YY(-0.4)); ctx.closePath(); } }]);
       ctx.strokeStyle = hairHi; ctx.globalAlpha = 0.35; ctx.lineWidth = Math.max(0.6, r * 0.05); ctx.beginPath(); ctx.moveTo(XX(0.15), YY(-0.2)); ctx.quadraticCurveTo(XX(0.02 + sw), YY(L2 * 0.5), XX(0.1 + sw), YY(L2 * 0.85)); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (XH.ponyBun && style === 'hipony') { const bx = XX(-0.72), by = YY(-1.02), br = r * 0.4; // 포니테일 묶은 곳의 똥머리 + 금빛 비녀와 늘어진 장식
+      ctx.fillStyle = hairCol; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.2; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = shade(hairCol, 0.6); ctx.lineWidth = Math.max(0.7, r * 0.05); ctx.beginPath(); ctx.arc(bx, by, br * 0.6, -0.5, 2.2); ctx.stroke();
+      if (XH.ponyStreak) { ctx.strokeStyle = XH.ponyStreak; ctx.lineWidth = r * 0.14; ctx.beginPath(); ctx.arc(bx, by, br * 0.75, 1.6, 3.4); ctx.stroke(); }
+      if (XH.hairpin) { const g = XH.hairpin, sw = Math.sin(now / 150 + idx) * r * 0.05; ctx.strokeStyle = g; ctx.lineWidth = Math.max(0.8, r * 0.06); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(bx + f * r * 0.25, by - r * 0.5); ctx.lineTo(bx - f * r * 0.35, by + r * 0.4); ctx.stroke(); // 비녀
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx + f * r * 0.27, by - r * 0.54, r * 0.07, 0, TAU); ctx.fill();
+        const tx = bx - f * r * 0.42, ty = by + r * 0.15; ctx.lineWidth = Math.max(0.6, r * 0.035);
+        for (let i = 0; i < 3; i++) { const x0 = tx - f * r * 0.12 * i, len = r * (0.6 + (i % 2) * 0.2); ctx.strokeStyle = g; ctx.beginPath(); ctx.moveTo(x0, ty); ctx.lineTo(x0 + sw, ty + len); ctx.stroke();
+          ctx.fillStyle = '#5fd8c8'; ctx.beginPath(); ctx.moveTo(x0 + sw, ty + len); ctx.lineTo(x0 + sw + r * 0.06, ty + len + r * 0.1); ctx.lineTo(x0 + sw, ty + len + r * 0.2); ctx.lineTo(x0 + sw - r * 0.06, ty + len + r * 0.1); ctx.closePath(); ctx.fill(); } } } // 장식 끝의 민트 보석
     if (XH.shades) { ctx.fillStyle = XH.shades; ctx.strokeStyle = '#111116'; ctx.lineWidth = Math.max(0.8, r * 0.06); // 얼굴에 쓴 선글라스(옆모습: 렌즈 하나 + 다리)
       ctx.beginPath(); ctx.moveTo(XX(0.52), YY(-0.12)); ctx.lineTo(XX(1.0), YY(-0.1)); ctx.lineTo(XX(0.96), YY(0.14)); ctx.quadraticCurveTo(XX(0.7), YY(0.2), XX(0.55), YY(0.08)); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(XX(0.52), YY(-0.1)); ctx.lineTo(XX(-0.1), YY(-0.06)); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(XX(0.68), YY(-0.06), f * r * 0.16, r * 0.04); }
@@ -1834,7 +1852,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
