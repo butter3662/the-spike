@@ -1432,7 +1432,8 @@
   }
   const grade = (q) => (q >= 0.85 ? 'PERFECT' : q >= 0.55 ? 'GOOD' : 'BAD');
   // 공격 판정: 내 점프 정점에 얼마나 가까운 높이에서 때렸나
-  const hitGrade = (p) => { if (p.dive) { const w = heliosW(heliosU(p, RS && RS.ball)); return w >= 0.9 ? 'PERFECT' : w >= 0.5 ? 'GREAT' : 'GOOD'; } const r = p.y / p.R.jump; return r >= 0.88 ? 'PERFECT' : r >= 0.7 ? 'GREAT' : r >= 0.45 ? 'GOOD' : 'BAD'; };
+  const hitGrade = (p) => { if (p.R0.T.dragon && p.kiShot != null) { const k = p.kiShot; return k >= 0.95 ? 'PERFECT' : k >= 0.6 ? 'GREAT' : 'GOOD'; } // 청룡(류현): 판정은 게이지로만(어디에 맞든)
+    if (p.dive) { const w = heliosW(heliosU(p, RS && RS.ball)); return w >= 0.9 ? 'PERFECT' : w >= 0.5 ? 'GREAT' : 'GOOD'; } const r = p.y / p.R.jump; return r >= 0.88 ? 'PERFECT' : r >= 0.7 ? 'GREAT' : r >= 0.45 ? 'GOOD' : 'BAD'; };
 
   // 리시브·디그: q(0~1)가 정확도
   function pass(g, p, q, dig) {
