@@ -1381,7 +1381,7 @@
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
       if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
-      if (p.kiOn) { p.vy = 0; p.vx = 0; } // 청룡(류현): 게이지를 쓰는 동안 공중에 멈춤
+      if (p.kiOn) { p.vx = 0; p.vy = Math.min(p.vy, 0) - C.G * 0.1 * dt; p.y += p.vy * dt; } // 청룡(류현): 게이지를 쓰는 동안 중력 1/10로 천천히 떨어짐
       else if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
