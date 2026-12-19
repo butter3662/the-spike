@@ -514,6 +514,23 @@
     return pairs[pairs.length - 1][1];
   };
 
+  // 큰 활 모양 게이지(서사라 돌풍 게이지처럼): 선수 등 뒤쪽에 아래→위로 차오름. zone = [lo, hi](빛나는 구간), col: 채움 색
+  function arcGauge(cx, cy, R, back, v, zone, col, glow) {
+    const h = Math.PI * 0.38, aB = back < 0 ? Math.PI - h : h, aT = back < 0 ? Math.PI + h : -h, A = (t) => aB + (aT - aB) * t;
+    const seg = (t0, t1) => { ctx.beginPath(); for (let i = 0; i <= 24; i++) { const a = A(t0 + (t1 - t0) * i / 24), px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); };
+    const lw = Math.max(6, R * 0.14);
+    ctx.save(); ctx.lineCap = 'round';
+    if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = lw * 1.2; }
+    ctx.lineWidth = lw + 4; ctx.strokeStyle = 'rgba(8,10,24,.75)'; seg(0, 1);
+    ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(255,255,255,.28)'; seg(0, 1);
+    if (zone) { ctx.strokeStyle = `rgba(255,236,110,${0.55 + 0.3 * Math.sin(performance.now() / 70)})`; seg(clamp(zone[0], 0, 1), clamp(zone[1], 0, 1)); }
+    ctx.shadowBlur = 0;
+    if (v > 0) { ctx.lineWidth = lw * 0.62; ctx.strokeStyle = col; seg(0, clamp(v, 0, 1)); }
+    if (zone) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; for (const z of zone) { const a = A(clamp(z, 0, 1)); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R - lw * 0.8), cy + Math.sin(a) * (R - lw * 0.8)); ctx.lineTo(cx + Math.cos(a) * (R + lw * 0.8), cy + Math.sin(a) * (R + lw * 0.8)); ctx.stroke(); } }
+    // 바늘 끝 점
+    if (v > 0) { const a = A(clamp(v, 0, 1)); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, lw * 0.42, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
   function drawPlayer(pp, idx, v, now, dt, isMe, isResp) {
     const [x, y, st, blk, spk, chg, sdir] = pp;
     const role = idx % 3, team = idx < 3 ? 0 : 1, R = ROLES[role];
@@ -670,26 +687,21 @@
       ctx.restore();
     }
     // 충전(제니): 점프를 누르고 있는 동안 게이지 — 니시카와처럼 빛나는 구역(구역 안이면 노랑, 넘으면 빨강)
+    const gBack = x * mir() < 0 ? -1 : 1, gR = Math.max(m * 0.95, s * 1.0), gCy = fy - m * 1.0; // 큰 활 게이지: 등 뒤쪽
     if (pp[22] != null && pp[22] >= 0) {
-      const gv = pp[22] / 100, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
-      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
-      const zc = (pp[23] >= 0 ? pp[23] : 50) / 100, zl = zc - V.TH_W / 2, zh = zc + V.TH_W / 2;
-      ctx.fillStyle = `rgba(255,230,90,${0.35 + 0.25 * Math.sin(now / 60)})`; ctx.fillRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
-      const inZone = gv >= zl && gv <= zh;
-      ctx.fillStyle = inZone ? '#fff27a' : gv > zh ? '#ff6a6a' : '#ffb84a';
-      ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+      const gv = pp[22] / 100, zc = (pp[23] >= 0 ? pp[23] : 50) / 100, zl = zc - V.TH_W / 2, zh = zc + V.TH_W / 2;
+      arcGauge(fx, gCy, gR, gBack, gv, [zl, zh], gv >= zl && gv <= zh ? '#fff27a' : gv > zh ? '#ff5a5a' : '#ffb84a', 'rgba(255,200,80,.8)');
     }
     // 헬리오스(루카스): 공중에 있는 동안 발밑 큰 원, 아직 안 날아들었으면 노란 가이드선(앞으로 비스듬히 곧게, 가장 밝은 곳 = 레벨 6~8)
     { const chL = v.lu && V.CHARS[v.lu[team][role]];
-      if (chL && chL.traits.some((t) => t.id === 'helios') && st === 'air' && !pp[7]) {
+      if (chL && chL.traits.some((t) => t.id === 'helios' || t.id === 'dragon') && st === 'air' && !pp[7]) { const isHel = chL.traits.some((t) => t.id === 'helios');
         const fr = idx < 3 ? 1 : -1, HL = V.HELIOS || { ang: 0.28, step: 0.5 };
         ctx.save();
         { const rx = s * 1.5, ry = s * 0.22, ex = SX(x), ey = SY(0); // 발밑 원(그림자 위치 표시)
           ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, TAU); ctx.fill();
           ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.stroke();
           ctx.fillStyle = 'rgba(20,30,20,.35)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx * 0.12, ry * 0.3, 0, 0, TAU); ctx.fill(); }
-        if (!pp[28] && y > 0.6) {
+        if (isHel && !pp[28] && y > 0.6) {
           const cs = Math.cos(HL.ang), sn = Math.sin(HL.ang), hx0 = x + fr * 0.3, hy0 = y + 2.25, dd = 0.25;
           ctx.lineCap = 'round';
           for (let i = 0; i < 24; i++) {
@@ -704,18 +716,18 @@
       }
     }
     // 청룡(류현): 발밑 청룡 게이지(파랑) + 공중에서 모으는 기 게이지(100~112%가 최대 구역, 넘으면 빨강)
-    if (pp[24] != null && pp[24] >= 0) {
-      const gw = m * 0.7, gh = Math.max(3, m * 0.035), gx0 = fx - gw / 2, gy0 = SY(0) + m * 0.12;
-      ctx.fillStyle = 'rgba(10,10,20,.6)'; ctx.fillRect(gx0 - 1, gy0 - 1, gw + 2, gh + 2);
-      ctx.fillStyle = '#4ab0ff'; ctx.fillRect(gx0, gy0, gw * pp[24] / 100, gh);
+    if (pp[24] != null && pp[24] >= 0) { // 발밑 청룡 게이지: 굵고 빛나게
+      const gw = m * 0.95, gh = Math.max(6, m * 0.07), gx0 = fx - gw / 2, gy0 = SY(0) + m * 0.12, dv = pp[24] / 100;
+      ctx.save(); ctx.fillStyle = 'rgba(8,10,24,.75)'; ctx.fillRect(gx0 - 2, gy0 - 2, gw + 4, gh + 4);
+      ctx.shadowColor = '#4ab0ff'; ctx.shadowBlur = dv >= 1 ? 12 : 4; ctx.fillStyle = dv >= 1 ? '#bfe8ff' : '#4ab0ff'; ctx.fillRect(gx0, gy0, gw * dv, gh);
+      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.strokeRect(gx0, gy0, gw, gh); ctx.restore();
     }
-    if (pp[25] != null && pp[25] >= 0) {
-      const kv = Math.min(1.4, pp[25] / 100) / 1.4, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
-      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
-      const zl = 1.0 / 1.4, zh = 1.12 / 1.4;
-      ctx.fillStyle = 'rgba(120,200,255,.35)'; ctx.fillRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
-      ctx.fillStyle = kv > zh ? '#ff5a5a' : kv >= zl ? '#bfe8ff' : '#4ab0ff'; ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - kv), gw * 0.6, gh * kv);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+    if (pp[25] != null && pp[25] >= 0) { // 공중에서 모으는 기: 푸른 기운 + 큰 활 게이지(100~112%가 최대 구역, 넘으면 빨강)
+      const kv = Math.min(1.4, pp[25] / 100) / 1.4, zl = 1.0 / 1.4, zh = 1.12 / 1.4;
+      ctx.save(); const ar = gR * 0.95, rg = ctx.createRadialGradient(fx, gCy, ar * 0.2, fx, gCy, ar);
+      rg.addColorStop(0, 'rgba(160,220,255,.05)'); rg.addColorStop(0.75, `rgba(80,170,255,${0.12 + 0.2 * kv})`); rg.addColorStop(1, 'rgba(80,170,255,0)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(fx, gCy, ar, 0, TAU); ctx.fill(); ctx.restore();
+      arcGauge(fx, gCy, gR, gBack, kv, [zl, zh], kv > zh ? '#ff5a5a' : kv >= zl ? '#ffffff' : '#7fd0ff', 'rgba(90,180,255,.9)');
     }
     // 몸풀기(데이브): 푸시업 개수
     if (pp[26] != null && pp[26] >= 100 && pp[26] % 100 > 0) {
@@ -729,14 +741,8 @@
     }
     // 번개 점프 게이지(점프를 누르고 있는 동안 선수 옆에)
     if (pp[11] != null && pp[11] >= 0) {
-      const gv = pp[11] / 100, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
-      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
-      const zc = (pp[13] >= 0 ? pp[13] : 50) / 100, zl = zc - V.TH_W / 2, zh = zc + V.TH_W / 2;
-      ctx.fillStyle = `rgba(255,230,90,${0.35 + 0.25 * Math.sin(now / 60)})`; ctx.fillRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
-      const inZone = gv >= zl && gv <= zh;
-      ctx.fillStyle = inZone ? '#fff27a' : gv > zh ? '#ff6a6a' : '#7fd3ff';
-      ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+      const gv = pp[11] / 100, zc = (pp[13] >= 0 ? pp[13] : 50) / 100, zl = zc - V.TH_W / 2, zh = zc + V.TH_W / 2;
+      arcGauge(fx, gCy, gR, gBack, gv, [zl, zh], gv >= zl && gv <= zh ? '#fff27a' : gv > zh ? '#ff5a5a' : '#7fd3ff', 'rgba(255,230,90,.8)');
     }
     // 서브 토스 포물선(점프를 누르고 있는 동안: 지금 떼면 공이 날아갈 길)
     if (pp[12] != null && pp[12] >= 0) {
@@ -1922,7 +1928,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.0.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
