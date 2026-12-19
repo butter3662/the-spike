@@ -1117,20 +1117,6 @@
     if (LK.hood) sh0.push({ col: LK.hood, path: hoodBack });
     sh0.push({ col: hairCol, path: backHair }, { col: skin, path: face });
     layer(sh0);
-    if (LK.X && LK.X.face) { // 얼굴 이목구비(살짝): 앞머리에 반쯤 가리는 눈·눈썹, 귀, 입, 볼 홍조 — 얼굴 안에서만
-      const FX = (u) => cxh + f * r * u, FY = (v) => cyh + r * v, ec = eyeCol || '#2a2a40';
-      ctx.save(); ctx.beginPath(); face(); ctx.clip(); ctx.lineCap = 'round';
-      ctx.fillStyle = 'rgba(240,140,150,.22)'; ctx.beginPath(); ctx.ellipse(FX(0.5), FY(0.45), r * 0.2, r * 0.1, 0, 0, TAU); ctx.fill(); // 볼 홍조
-      ctx.fillStyle = ec; ctx.beginPath(); // 옆에서 본 눈(아몬드꼴, 위 속눈썹 진하게)
-      ctx.moveTo(FX(0.5), FY(0.02)); ctx.quadraticCurveTo(FX(0.64), FY(-0.1), FX(0.8), FY(-0.02)); ctx.quadraticCurveTo(FX(0.7), FY(0.2), FX(0.58), FY(0.18)); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = shade(ec, 0.6); ctx.lineWidth = Math.max(0.8, r * 0.07); ctx.beginPath(); ctx.moveTo(FX(0.48), FY(0.0)); ctx.quadraticCurveTo(FX(0.64), FY(-0.12), FX(0.84), FY(-0.03)); ctx.stroke(); // 속눈썹
-      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(FX(0.66), FY(0.03), r * 0.045, 0, TAU); ctx.fill(); // 눈 하이라이트
-      ctx.strokeStyle = shade(hairCol, 1.2); ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(0.6, r * 0.04); ctx.beginPath(); ctx.moveTo(FX(0.5), FY(-0.26)); ctx.quadraticCurveTo(FX(0.66), FY(-0.33), FX(0.82), FY(-0.27)); ctx.stroke(); ctx.globalAlpha = 1; // 눈썹(앞머리 사이로)
-      ctx.strokeStyle = 'rgba(200,110,120,.75)'; ctx.lineWidth = Math.max(0.6, r * 0.04); ctx.beginPath(); ctx.moveTo(FX(0.78), FY(0.58)); ctx.lineTo(FX(0.88), FY(0.57)); ctx.stroke(); // 입
-      ctx.strokeStyle = shade(skin, 0.8); ctx.lineWidth = Math.max(0.6, r * 0.035); ctx.beginPath(); ctx.moveTo(FX(0.94), FY(0.4)); ctx.quadraticCurveTo(FX(0.9), FY(0.42), FX(0.88), FY(0.38)); ctx.stroke(); // 콧볼
-      ctx.fillStyle = shade(skin, 0.92); ctx.beginPath(); ctx.ellipse(FX(-0.12), FY(0.12), r * 0.13, r * 0.2, 0, 0, TAU); ctx.fill(); // 귀
-      ctx.strokeStyle = shade(skin, 0.78); ctx.beginPath(); ctx.arc(FX(-0.12), FY(0.12), r * 0.08, -1.2, 1.4); ctx.stroke();
-      ctx.restore(); }
     const sh1 = [{ col: hairCol, path: hair }];
     if (LK.hood) sh1.push({ col: shade(LK.hood, 1.1), path: hoodRim });
     layer(sh1);
