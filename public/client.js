@@ -502,7 +502,7 @@
       ctx.beginPath(); sh.path(); ctx.fillStyle = sh.col; ctx.fill();
       if (SHADE && !sh.noShade && !sh.noLine) {
         ctx.save(); ctx.clip();
-        ctx.translate(SHADE.dx * (sh.sk || 1), SHADE.dy * (sh.sk || 1));
+        ctx.translate(SHADE.dx * (sh.sk || 1), sh.shadeX ? 0 : SHADE.dy * (sh.sk || 1)); // shadeX: 등 쪽 그림자만(아래쪽 가장자리 그림자 없음)
         ctx.globalAlpha = 0.24; ctx.fillStyle = '#1a1030';
         ctx.beginPath(); ctx.rect(-1e4, -1e4, 2e4, 2e4); sh.path(); ctx.fill('evenodd'); // 밀린 모양 바깥 = 그림자
         ctx.restore();
@@ -899,11 +899,11 @@
     }
     if (XL.hoodDown) { const a = TP(1.02, -0.02), b = TP(1.04, -0.17), c = TP(0.72, -0.16), d = TP(0.8, -0.04); layer([{ col: XL.hoodDown, path: () => { ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.quadraticCurveTo(d[0], d[1], a[0], a[1]); ctx.closePath(); } }]); } // 등에 내려놓은 후드(몸통 뒤)
     // 상의는 반바지 위로(반바지 허리·허벅지 윗부분의 각진 끝을 상의 밑단이 덮음)
-    layer([{ col: jersey, path: torsoPath }]);
+    layer([{ col: jersey, path: torsoPath, shadeX: true, noShade: !!XL.bare }]); // 몸통: 등 그림자는 두고 아랫배 그림자는 없앰(맨몸은 등이 따로 떨어져 보이지 않게 가장자리 그림자 없음) // 몸통: 등 그림자는 두고 아랫배 그림자는 없앰
     // 유니폼 음영·옆줄·옷깃(입체감): 몸통 안에서만
     ctx.save(); ctx.beginPath(); torsoPath(); ctx.clip();
     { const g0 = TP(0.5, 0.14), g1 = TP(0.5, -0.14), gr = ctx.createLinearGradient(g0[0], g0[1], g1[0], g1[1]);
-      gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.22)');
+      gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, XL.bare ? 'rgba(0,0,0,.1)' : 'rgba(0,0,0,.22)'); // 맨몸: 등 음영을 팔·다리처럼 옅게
       ctx.fillStyle = gr; ctx.fillRect(Math.min(hip[0], shd[0]) - m, Math.min(hip[1], shd[1]) - m, 2 * m + Math.abs(dx), 2 * m + Math.abs(dy)); }
     const band2 = (t0, t1, w0, w1, col) => { const a = TP(t0, w0), b = TP(t0, w1), c = TP(t1, w1), d = TP(t1, w0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); };
     if (XL.stripes) for (let i = 0; i < 6; i++) band2(-0.1 + i * 0.2, 0.0 + i * 0.2, -0.4, 0.4, XL.stripes[i % 2]); // 가로 줄무늬
@@ -918,13 +918,6 @@
     if (XL.chestSide) band2(-0.2, 1.2, -0.4, -0.05, XL.chestSide); // 등·옆판 색
     if (XL.galaxy) { ctx.fillStyle = '#e8e4ff'; for (let i = 0; i < 9; i++) { const q = TP(((i * 37) % 100) / 100, (((i * 53) % 100) / 100 - 0.5) * 0.24); ctx.globalAlpha = 0.5 + (i % 3) * 0.2; ctx.beginPath(); ctx.arc(q[0], q[1], m * (0.006 + (i % 2) * 0.004), 0, TAU); ctx.fill(); }
       ctx.globalAlpha = 0.35; ctx.strokeStyle = '#9a8ce0'; ctx.lineWidth = Math.max(1, m * 0.008); const g0 = TP(0.05, 0.1), g1 = TP(0.25, -0.02), g2 = TP(0.15, -0.12); ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.quadraticCurveTo(g1[0], g1[1], g2[0], g2[1]); ctx.stroke(); ctx.globalAlpha = 1; } // 우주 무늬
-    if (XL.crop && SHADE) { // 드러난 배: 아래쪽 가장자리 그림자(아랫배 그림자)만 지우고, 등 쪽 가장자리 그림자와 몸통 음영은 그대로
-      ctx.save(); ctx.beginPath(); ctx.save(); ctx.translate(SHADE.dx, 0); torsoPath(); ctx.restore(); ctx.clip(); // 옆으로만 민 몸통 = 등 쪽 그림자 띠를 뺀 영역
-      ctx.beginPath(); [TP(-0.4, -0.4), TP(-0.4, 0.4), TP(0.47, 0.4), TP(0.47, -0.4)].forEach((p2, i) => i ? ctx.lineTo(p2[0], p2[1]) : ctx.moveTo(p2[0], p2[1])); ctx.closePath(); ctx.clip();
-      const R0 = [Math.min(hip[0], shd[0]) - m, Math.min(hip[1], shd[1]) - m, 2 * m + Math.abs(dx), 2 * m + Math.abs(dy)];
-      ctx.fillStyle = jersey; ctx.fillRect(...R0);
-      const g0 = TP(0.5, 0.14), g1 = TP(0.5, -0.14), gr2 = ctx.createLinearGradient(g0[0], g0[1], g1[0], g1[1]); gr2.addColorStop(0, 'rgba(255,255,255,.10)'); gr2.addColorStop(0.45, 'rgba(0,0,0,0)'); gr2.addColorStop(1, 'rgba(0,0,0,.22)');
-      ctx.fillStyle = gr2; ctx.fillRect(...R0); ctx.restore(); }
     if (XL.swimTop) band2(0.6, 0.86, -0.4, 0.4, XL.swimTop); // 안에 입은 수영복 상의
     if (XL.crop) { ctx.globalAlpha = XL.swimTop ? 0.62 : 1; band2(0.46, 1.25, -0.4, 0.4, XL.crop); ctx.globalAlpha = 1; // 크롭 티: 가슴 아래까지만, 배는 맨살(swimTop이 있으면 반투명해서 비침)
       const a = TP(0.46, -0.4), b = TP(0.46, 0.4); ctx.strokeStyle = shade(XL.crop, 0.82); ctx.lineWidth = Math.max(0.8, m * 0.006); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
