@@ -1000,7 +1000,7 @@
       const c1 = TP(1.0, 0.07), c0 = TP(0.86, 0.06), c2 = TP(0.97, -0.03); ctx.beginPath(); ctx.moveTo(c1[0], c1[1]); ctx.lineTo(c0[0], c0[1]); ctx.lineTo(c2[0], c2[1]); ctx.stroke(); }
     if (XL.skirt) { // 한복 치마: 가슴 높이에서 시작해 무릎 위까지 종 모양으로 퍼짐(저고리 위에 덮임), 물방울 무늬
       const dn = [hip[0] - shd[0], hip[1] - shd[1]], dl = Math.hypot(dn[0], dn[1]) || 1, ux = dn[0] / dl, uy = dn[1] / dl, D = (q, d, side) => [q[0] + ux * m * d + f * m * side, q[1] + uy * m * d];
-      const t0 = TP(0.66, 0.13), t1 = TP(0.66, -0.12), mF = TP(0.15, 0.23), mB = TP(0.15, -0.24), hf = D(hip, 0.32, 0.36), hb = D(hip, 0.34, -0.38); // 다리(반바지)가 밖으로 나오지 않게 넓게
+      const t0 = TP(0.66, 0.13), t1 = TP(0.66, -0.12), mF = TP(0.15, 0.21), mB = TP(0.15, -0.19), hf = D(hip, 0.32, 0.33), hb = D(hip, 0.33, -0.27); // 앞쪽만 넓게(다리가 앞으로 나와도 안 삐져나오게), 뒤는 원래에 가깝게
       const skirtPath = () => { ctx.moveTo(t0[0], t0[1]); ctx.quadraticCurveTo((t0[0] + t1[0]) / 2, (t0[1] + t1[1]) / 2 - m * 0.01, t1[0], t1[1]); ctx.bezierCurveTo(mB[0], mB[1], hb[0], hb[1] - m * 0.12, hb[0], hb[1]);
         ctx.quadraticCurveTo((hb[0] + hf[0]) / 2, (hb[1] + hf[1]) / 2 + m * 0.03, hf[0], hf[1]); ctx.bezierCurveTo(hf[0], hf[1] - m * 0.12, mF[0], mF[1], t0[0], t0[1]); ctx.closePath(); };
       layer([{ col: XL.skirt, path: skirtPath }]);
@@ -1910,7 +1910,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
