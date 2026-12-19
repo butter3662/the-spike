@@ -656,6 +656,22 @@
       ctx.fillStyle = gv >= 0.99 ? '#ffffff' : '#ff7a2a'; ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
       if (pp[16] & 4) { ctx.strokeStyle = `rgba(255,60,60,${0.6 + 0.4 * Math.sin(now / 70)})`; ctx.lineWidth = 2.5; ctx.strokeRect(gx2 - 3, gy - 3, gw + 6, gh + 6); }
     }
+    // 이카로스의 날개(제니): 경기 최고 타점 높이에 가로 점선 + 높이 글자
+    if (pp[21] != null) {
+      const ly = SY(pp[21]), lx0 = fx - m * 0.9, lx1 = fx + m * 0.9;
+      ctx.save(); ctx.setLineDash([Math.max(4, m * 0.06), Math.max(3, m * 0.045)]); ctx.lineWidth = Math.max(1.5, m * 0.02);
+      ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.moveTo(lx0, ly + 1); ctx.lineTo(lx1, ly + 1); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,214,120,.95)'; ctx.beginPath(); ctx.moveTo(lx0, ly); ctx.lineTo(lx1, ly); ctx.stroke(); ctx.setLineDash([]);
+      const fz = Math.max(10, Math.round(m * 0.12)); ctx.font = `800 ${fz}px sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.lineWidth = fz * 0.22; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.strokeText(pp[21].toFixed(2) + ' m', lx1 + 3, ly + fz * 0.5); ctx.fillStyle = '#ffd678'; ctx.fillText(pp[21].toFixed(2) + ' m', lx1 + 3, ly + fz * 0.5);
+      ctx.restore();
+    }
+    // 충전(제니): 점프를 누르고 있는 동안 게이지(가득 차면 흰색)
+    if (pp[22] != null && pp[22] >= 0) {
+      const gv = pp[22] / 100, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
+      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
+      ctx.fillStyle = gv >= 0.99 ? '#ffffff' : '#ffb84a'; ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
+    }
     // 번개 점프 게이지(점프를 누르고 있는 동안 선수 옆에)
     if (pp[11] != null && pp[11] >= 0) {
       const gv = pp[11] / 100, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
@@ -1713,7 +1729,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

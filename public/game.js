@@ -268,9 +268,9 @@
       quote: '"아무도 못 닿는 곳까지 올라갈 거야."', story: '어린 시절 부상을 딛고 돌아온 리그 최연소 스파이커. 기분에 따라 경기력이 크게 흔들리지만, 한번 불이 붙으면 누구보다 높이 뛴다.',
       desc: '이카로스의 날개 · 수직 스파이크', mul: { speed: 1.0, jump: 1.06, reach: 1.0, power: 1.04 }, def: 106,
       traits: [
-        { id: 'icarus', name: '이카로스의 날개', desc: '경기에서 스파이크한 손끝 최고 높이가 높을수록 공격력·점프력이 오른다(3.2 m 넘는 0.1 m마다 +2.5, 최대 높이 3.7 m — 돌파 1단계마다 +0.03 m). 최고 높이를 새로 갈아 치운 스파이크는 공 속도가 25% 빨라진다.' },
+        { id: 'icarus', name: '이카로스의 날개', desc: '점프력이 경기에서 찍은 최고 타점(스파이크한 손끝 높이)에 따라 정해진다. 처음엔 손끝 3.1 m까지만 뛰고, 최고 타점보다 10 cm 더 높이 뛸 수 있어 최고 타점을 갈아 치울수록 점점 높아진다(최대 4.2 m). 최고 타점이 3.2 m를 넘는 0.1 m마다 공격력 +2. 최고 타점을 새로 갈아 치운 스파이크는 공 속도가 25% 빨라진다.' },
         { id: 'burnship', name: 'Burn the Ship', desc: '공중에서 페인트를 하면, 페인트 대신 네트 바로 뒤로 내리꽂는 수직 스파이크를 한다.' },
-        { id: 'charge', name: '충전', desc: '도움닫기로 점프 높이가 달라진다. 제자리에서 뛰면 낮게(88%), 최고 속도로 달려와 뛰면 더 높이(105%) 뛴다.' },
+        { id: 'charge', name: '충전', desc: '점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 뛴다. 게이지가 많이 찰수록 높이 뛴다(가득 차면 지금 뛸 수 있는 최고 높이).' },
       ], bt: ['jump', 'power'], look: { hair: ['side', '#222'], skin: 0 } },
     { id: 43, name: '엘리오', role: 2, grade: 'S', cm: 182, pers: '쇼맨', num: 7, bday: '6월 6일', motto: '보는 사람이 즐거워야 진짜다.',
       quote: '"관중이 원하는 걸 보여 줘야지."', story: '한때 이름난 팀에서 뛰다 밀려난 세터. 쇼맨십과 팬서비스로 인기가 많고, 스스로는 속물이라 말하지만 뒤에서는 동료들을 꼼꼼히 챙긴다.',
@@ -664,7 +664,13 @@
   // 공격 실패: 기죽음 30% · 흥분 20%
   function atkFail(g, q) { if (!q) return; if (dispirit(g, q, 0.3)) return; if (rand() < 0.2 / 0.7) setCond(g, q, 2); }
   // 상태 효과(록·발톱 자국·맹호 강화)를 반영한 능력치
+  // 이카로스의 날개(제니): 손끝 최고 높이 = 경기 최고 타점 + 0.1 m(처음 3.1 m, 최대 4.2 m). 록·컨디션으로 줄어든 비율은 그대로
+  const icTop = (p) => clamp((p.icMax || 3.0) + 0.1, 3.1, 4.2);
   function refreshR(g, p) {
+    refreshR0(g, p);
+    if (p.R0.T.icarus) { const R = p.R, jm = p.R0.jump > 0 ? Math.min(1, R.jump / p.R0.jump) : 1, top = icTop(p); p.R = Object.assign({}, R, { top, jump: Math.max(0.4, top - R.reach) * jm }); }
+  }
+  function refreshR0(g, p) {
     const k = ti(p.side), R0 = p.R0;
     let sp = 1, jp = 1, pw = 1;
     if (p.lockT > 0) { sp *= 0.45; jp *= 0.2; } // 록: 걸린 동안은 사실상 못 쓰는 수준(점프 거의 못 함, 매우 느림)
@@ -691,7 +697,7 @@
     if (R0.T.parry && p.parry > 0) { const v = Math.round(p.parry * 0.2); add(v, 0, 0, v); } // 패링: 쌓인 힘
     if (R0.T.sunrecv) add(0, 12, 8, 0); // 태양 리시브
     if (p.cond && p.condT > 0 && COND_EX[p.cond]) { const c = COND_EX[p.cond]; add(c[0], c[1], c[2], c[3]); } // 컨디션
-    if (R0.T.icarus && p.icMax > 3.2) { const v = Math.round((Math.min(p.icMax, 3.7 + 0.03 * R0.bt) - 3.2) * 25); add(v, 0, 0, v); } // 이카로스의 날개
+    if (R0.T.icarus && p.icMax > 3.2) { const v = Math.round((Math.min(p.icMax, 4.2) - 3.2) * 20); add(v, 0, 0, 0); } // 이카로스의 날개: 공격력(점프는 아래 refreshR에서 최고 타점으로)
     const hasEx = ex.some((v) => v !== 0);
     if (typh) pw *= 1.25;
     if (!hasEx && sp === 1 && jp === 1 && pw === 1 && df === 1) { p.R = R0; return; }
@@ -872,6 +878,12 @@
     inp = thunderCharge(g, p, inp, dt);
     switch (p.state) {
       case 'run': {
+        // 충전(제니, 사람): 점프를 누르고 있으면 게이지가 차고 떼는 순간 뜀 — 게이지가 높이(55~100%)
+        if (p.R0.T.charge && g.human[k] === p.role && g.state === 'rally' && !p.cgOn && inp.jp) { p.cgOn = true; p.cg = 0; }
+        if (p.cgOn) {
+          if (inp.jh && g.state === 'rally') { p.cg = Math.min(1, p.cg + dt / 0.6); accelTo(p, dir * R.speed, R.acc, dt); break; }
+          p.cgOn = false; p.cgScale = 0.55 + 0.45 * p.cg; inp = Object.assign({}, inp, { jp: 1 });
+        }
         if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0 && g.human[k] !== p.role) { // CPU만 자동 접근(사람은 직접)
           steerTo(p, ownClamp(p.side, attackX(g, p).x), dt);
         } else accelTo(p, dir * R.speed, R.acc, dt);
@@ -889,7 +901,7 @@
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
         if (inp.jp && (g.human[k] === p.role || p.wantQuick) && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
           p.wantQuick = false;
-          jump(p, 1); p.quickReq = true; break; // 미리 뛰면 세터가 정점에 맞춰 속공 토스
+          jump(p, 1); p.cgScale = null; p.quickReq = true; break; // 미리 뛰면 세터가 정점에 맞춰 속공 토스
         }
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
@@ -898,7 +910,7 @@
           break;
         }
         if (inp.jp) {
-          jump(p, p.R0.T.charge && g.human[k] === p.role ? 0.88 + 0.17 * clamp(Math.abs(p.vx) / R.speed, 0, 1) : 1); // 충전(제니): 도움닫기 빠를수록 높이
+          jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
           p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && rand() < 0.3; p.bc = 0; p.bChg = false;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
@@ -1481,7 +1493,7 @@
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
       if (abyss > 0) extra += v00 * abyss * clamp((depth - 3) / 5.4, 0, 1); // 심연의 토스: 깊게 때릴수록
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
-      if (R.T.icarus) { const hh = p.y + R.reach, prev = p.icMax || 3.2; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
+      if (R.T.icarus) { const hh = p.y + R.reach, prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
     if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
@@ -2067,7 +2079,7 @@
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
-        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0]),
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus && p.icMax ? r2(p.icMax) : null, p.cgOn ? Math.round(p.cg * 100) : -1]),
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };
