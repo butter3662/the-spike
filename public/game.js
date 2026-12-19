@@ -268,7 +268,7 @@
       quote: '"아무도 못 닿는 곳까지 올라갈 거야."', story: '어린 시절 부상을 딛고 돌아온 리그 최연소 스파이커. 기분에 따라 경기력이 크게 흔들리지만, 한번 불이 붙으면 누구보다 높이 뛴다.',
       desc: '이카로스의 날개 · 수직 스파이크', mul: { speed: 1.0, jump: 1.06, reach: 1.0, power: 1.04 }, def: 106,
       traits: [
-        { id: 'icarus', name: '이카로스의 날개', desc: '점프력이 경기에서 찍은 최고 타점(스파이크한 공의 높이, 화면에 뜨는 타점과 같음)에 따라 정해진다. 처음엔 손끝 3.1 m까지만 뛰고, 최고 타점보다 15 cm 더 높이 뛸 수 있어 최고 타점을 갈아 치울수록 점점 높아진다(최대 4.2 m). 최고 타점이 3.2 m를 넘는 0.1 m마다 공격력 +2. 최고 타점을 새로 갈아 치운 스파이크는 공 속도가 25% 빨라진다.' },
+        { id: 'icarus', name: '이카로스의 날개', desc: '점프력이 경기에서 찍은 최고 타점(스파이크·서브한 공의 높이, 화면에 뜨는 타점과 같음)에 따라 정해진다. 최고 타점은 3 m에서 시작하고(그래서 처음엔 손끝 3.15 m까지), 최고 타점보다 15 cm 더 높이 뛸 수 있어 최고 타점을 갈아 치울수록 점점 높아진다(최대 4.2 m). 최고 타점이 3.2 m를 넘는 0.1 m마다 공격력 +2. 최고 타점을 새로 갈아 치운 스파이크·서브는 공 속도가 25% 빨라진다.' },
         { id: 'burnship', name: 'Burn the Ship', desc: '공중에서 페인트를 하면, 페인트 대신 네트 바로 뒤로 내리꽂는 수직 스파이크를 한다.' },
         { id: 'charge', name: '충전', desc: '점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 뛴다(서브 포함). 게이지의 빛나는 구역에서 떼면 지금 뛸 수 있는 최고 높이로, 구역에서 멀수록 낮게 뛴다.' },
       ], bt: ['jump', 'power'], look: { hair: ['side', '#222'], skin: 0 } },
@@ -665,7 +665,7 @@
   function atkFail(g, q) { if (!q) return; if (dispirit(g, q, 0.3)) return; if (rand() < 0.2 / 0.7) setCond(g, q, 2); }
   // 상태 효과(록·발톱 자국·맹호 강화)를 반영한 능력치
   // 이카로스의 날개(제니): 손끝 최고 높이 = 경기 최고 타점 + 0.15 m(처음 3.1 m, 최대 4.2 m). 록·컨디션으로 줄어든 비율은 그대로
-  const icTop = (p) => clamp((p.icMax || 2.95) + 0.15, 3.1, 4.2);
+  const icTop = (p) => clamp((p.icMax || 3.0) + 0.15, 3.15, 4.2);
   function refreshR(g, p) {
     refreshR0(g, p);
     if (p.R0.T.icarus) { const R = p.R, jm = p.R0.jump > 0 ? Math.min(1, R.jump / p.R0.jump) : 1, top = icTop(p); p.R = Object.assign({}, R, { top, jump: Math.max(0.4, top - R.reach) * jm }); }
@@ -1177,6 +1177,17 @@
     if (p.R0.T.hybrid && sv === 2 && gq !== 'BAD' && !b.sky && rand() < 0.35) { // 하이브리드 플로터 서브(엘리오): 스파이크 서브 자세에서 기습 플로터
       b.x = bx0; b.y = by0; b.ts = 0; aimOver(b, tx, 0, Ts * 1.45, 0.2); b.float = true; b.fT = 0; b.spiked = false; b.hybrid = true; ev(g, 'hybrid', b.x, b.y);
     }
+    if (p.R0.T.icarus && gq !== 'BAD' && by0 > (p.icMax || 3.0) + 0.03) { // 이카로스의 날개: 서브로도 최고 타점 갱신 → 공 속도 25%↑(떨어질 곳은 그대로)
+      p.icMax = by0; ev(g, 'icarus', bx0, by0, '', Math.round(by0 * 100) / 100);
+      if (!b.float && !b.sky) {
+        const ovx = b.vx, ovy = b.vy, lx = landX(bx0, by0, b.vx, b.vy, b.ts);
+        if (lx != null && Math.abs(b.vx) > 0.5) {
+          const v0 = hyp(b.vx, b.vy), vcap = KMH_CAP / 3.6 / C.SPEED, k2 = Math.min(1.25, vcap / v0);
+          aim(b, lx, 0, Math.abs(lx - bx0) / Math.abs(b.vx) / k2);
+          if (crossY(bx0, by0, b.vx, b.vy, b.ts) < C.NET_H + C.BR + 0.05) { b.vx = ovx; b.vy = ovy; } // 네트에 걸리면 원래대로
+        }
+      }
+    }
     b.noSlide = !!p.thunderFull && b.y > 4.0; // 번개 점프(구역 안)로 뜬 서브만 // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
     g.touches = [0, 0]; g.tmask = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
@@ -1510,7 +1521,7 @@
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
       if (abyss > 0) extra += v00 * abyss * clamp((depth - 3) / 5.4, 0, 1); // 심연의 토스: 깊게 때릴수록
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
-      if (R.T.icarus) { const hh = hy, prev = p.icMax || 2.95; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
+      if (R.T.icarus) { const hh = hy, prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
     if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
@@ -2096,7 +2107,7 @@
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
-        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 2.95) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1]),
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1]),
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };
