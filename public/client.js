@@ -899,11 +899,11 @@
     }
     if (XL.hoodDown) { const a = TP(1.02, -0.02), b = TP(1.04, -0.17), c = TP(0.72, -0.16), d = TP(0.8, -0.04); layer([{ col: XL.hoodDown, path: () => { ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.quadraticCurveTo(d[0], d[1], a[0], a[1]); ctx.closePath(); } }]); } // 등에 내려놓은 후드(몸통 뒤)
     // 상의는 반바지 위로(반바지 허리·허벅지 윗부분의 각진 끝을 상의 밑단이 덮음)
-    layer([{ col: jersey, path: torsoPath, shadeX: true, noShade: !!XL.bare }]); // 몸통: 등 그림자는 두고 아랫배 그림자는 없앰(맨몸은 등이 따로 떨어져 보이지 않게 가장자리 그림자 없음) // 몸통: 등 그림자는 두고 아랫배 그림자는 없앰
+    layer([{ col: jersey, path: torsoPath, shadeX: true }]); // 몸통: 등 그림자는 두고 아랫배 그림자는 없앰 // 몸통: 등 그림자는 두고 아랫배 그림자는 없앰
     // 유니폼 음영·옆줄·옷깃(입체감): 몸통 안에서만
     ctx.save(); ctx.beginPath(); torsoPath(); ctx.clip();
     { const g0 = TP(0.5, 0.14), g1 = TP(0.5, -0.14), gr = ctx.createLinearGradient(g0[0], g0[1], g1[0], g1[1]);
-      gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, XL.bare ? 'rgba(0,0,0,.1)' : 'rgba(0,0,0,.22)'); // 맨몸: 등 음영을 팔·다리처럼 옅게
+      gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(0.45, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.22)');
       ctx.fillStyle = gr; ctx.fillRect(Math.min(hip[0], shd[0]) - m, Math.min(hip[1], shd[1]) - m, 2 * m + Math.abs(dx), 2 * m + Math.abs(dy)); }
     const band2 = (t0, t1, w0, w1, col) => { const a = TP(t0, w0), b = TP(t0, w1), c = TP(t1, w1), d = TP(t1, w0); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); };
     if (XL.stripes) for (let i = 0; i < 6; i++) band2(-0.1 + i * 0.2, 0.0 + i * 0.2, -0.4, 0.4, XL.stripes[i % 2]); // 가로 줄무늬
@@ -976,7 +976,7 @@
     if (XL.swimTop) { const a = TP(0.86, 0.08), n = at(shd, hd, 0.35); ctx.strokeStyle = XL.swimTop; ctx.lineWidth = Math.max(0.8, m * 0.008); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(n[0] + f * m * 0.01, n[1]); ctx.stroke(); } // 목 뒤로 묶는 수영복 끈
     if (XL.sideTie) { const q = TP(-0.02, -0.03); ctx.strokeStyle = XL.sideTie; ctx.lineWidth = Math.max(0.8, m * 0.007); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] - f * m * 0.012, q[1] + m * 0.07); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + f * m * 0.01, q[1] + m * 0.06); ctx.stroke(); } // 수영복 옆 끈
     if (XL.pendant) { const q = TP(0.88, 0.1); ctx.fillStyle = XL.pendant; ctx.strokeStyle = shade(XL.pendant, 0.6); ctx.lineWidth = Math.max(0.6, m * 0.004); ctx.beginPath(); ctx.moveTo(q[0] - f * m * 0.03, q[1] - m * 0.02); ctx.lineTo(q[0] + f * m * 0.02, q[1] - m * 0.01); ctx.lineTo(q[0] + f * m * 0.004, q[1] + m * 0.04); ctx.closePath(); ctx.fill(); ctx.stroke(); } // 금빛 목 장식
-    if (XL.waistband) { const a = TP(0.02, -0.15), b = TP(0.02, 0.15), c = TP(-0.06, 0.15), d = TP(-0.06, -0.15); ctx.fillStyle = XL.waistband; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill();
+    if (XL.waistband) { const a = TP(0.04, -0.4), b = TP(0.04, 0.4), c = TP(-0.3, 0.4), d = TP(-0.3, -0.4); ctx.save(); ctx.beginPath(); torsoPath(); ctx.clip(); ctx.fillStyle = XL.waistband; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); ctx.restore(); // 허리 밴드: 몸통 윤곽 안에서만(밖으로 삐져나오지 않게)
       const k = TP(-0.04, 0.12); ctx.strokeStyle = '#f4f4f8'; ctx.lineWidth = Math.max(0.8, m * 0.006); ctx.beginPath(); ctx.moveTo(k[0], k[1]); ctx.lineTo(k[0] + f * m * 0.01, k[1] + m * 0.08); ctx.moveTo(k[0] - f * m * 0.02, k[1]); ctx.lineTo(k[0] - f * m * 0.012, k[1] + m * 0.07); ctx.stroke(); } // 반바지 허리 밴드 + 끈
     if (XL.necklace) { // 공작 깃털 무늬 원판 목걸이(옷깃을 따라)
       for (const [t, w, rr] of [[0.97, 0.06, 0.026], [0.91, 0.1, 0.03], [0.84, 0.12, 0.033], [0.95, 0.0, 0.024]]) { const q = TP(t, w), R2 = m * rr;
