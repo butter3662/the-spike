@@ -270,7 +270,7 @@
       traits: [
         { id: 'icarus', name: '이카로스의 날개', desc: '점프력이 경기에서 찍은 최고 타점(스파이크한 손끝 높이)에 따라 정해진다. 처음엔 손끝 3.1 m까지만 뛰고, 최고 타점보다 10 cm 더 높이 뛸 수 있어 최고 타점을 갈아 치울수록 점점 높아진다(최대 4.2 m). 최고 타점이 3.2 m를 넘는 0.1 m마다 공격력 +2. 최고 타점을 새로 갈아 치운 스파이크는 공 속도가 25% 빨라진다.' },
         { id: 'burnship', name: 'Burn the Ship', desc: '공중에서 페인트를 하면, 페인트 대신 네트 바로 뒤로 내리꽂는 수직 스파이크를 한다.' },
-        { id: 'charge', name: '충전', desc: '점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 뛴다. 게이지가 많이 찰수록 높이 뛴다(가득 차면 지금 뛸 수 있는 최고 높이).' },
+        { id: 'charge', name: '충전', desc: '점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 뛴다(서브 포함). 게이지의 빛나는 구역에서 떼면 지금 뛸 수 있는 최고 높이로, 구역에서 멀수록 낮게 뛴다.' },
       ], bt: ['jump', 'power'], look: { hair: ['side', '#222'], skin: 0 } },
     { id: 43, name: '엘리오', role: 2, grade: 'S', cm: 182, pers: '쇼맨', num: 7, bday: '6월 6일', motto: '보는 사람이 즐거워야 진짜다.',
       quote: '"관중이 원하는 걸 보여 줘야지."', story: '한때 이름난 팀에서 뛰다 밀려난 세터. 쇼맨십과 팬서비스로 인기가 많고, 스스로는 속물이라 말하지만 뒤에서는 동료들을 꼼꼼히 챙긴다.',
@@ -836,6 +836,14 @@
     p.zIdx = idx;
     g.zone = [-p.side, idx, (human ? p.runUp : p.preRed) ? 1 : 0, 1]; // 마지막 1 = 미리 보기
   }
+  // 충전(제니) 게이지: 니시카와처럼 0→1(0.7초)로 차고, 폭 0.16 구역(가운데 0.4~0.6 무작위) 안에서 떼면 최고 높이.
+  // 구역 밖이면 구역에 가까울수록 높게(55%~95%)
+  function cgStart(p) { p.cgOn = true; p.cg = 0; p.cgz = rnd(TH_LO, TH_HI); }
+  function cgScaleOf(p) {
+    const edge = Math.max(0, Math.abs(p.cg - p.cgz) - TH_W / 2);
+    if (edge === 0) return 1;
+    const e = clamp(1 - edge / 0.25, 0, 1); return 0.55 + 0.4 * e * e;
+  }
   function jump(p, scale, keep) {
     p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
     p.thunderFull = false;
@@ -879,10 +887,10 @@
     switch (p.state) {
       case 'run': {
         // 충전(제니, 사람): 점프를 누르고 있으면 게이지가 차고 떼는 순간 뜀 — 게이지가 높이(55~100%)
-        if (p.R0.T.charge && g.human[k] === p.role && g.state === 'rally' && !p.cgOn && inp.jp) { p.cgOn = true; p.cg = 0; }
+        if (p.R0.T.charge && g.human[k] === p.role && g.state === 'rally' && !p.cgOn && inp.jp) cgStart(p);
         if (p.cgOn) {
-          if (inp.jh && g.state === 'rally') { p.cg = Math.min(1, p.cg + dt / 0.6); accelTo(p, dir * R.speed, R.acc, dt); break; }
-          p.cgOn = false; p.cgScale = 0.55 + 0.45 * p.cg; inp = Object.assign({}, inp, { jp: 1 });
+          if (inp.jh && g.state === 'rally') { p.cg = Math.min(1, p.cg + dt / 0.7); accelTo(p, dir * R.speed, R.acc, dt); break; }
+          p.cgOn = false; p.cgScale = cgScaleOf(p); inp = Object.assign({}, inp, { jp: 1 });
         }
         if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0 && g.human[k] !== p.role) { // CPU만 자동 접근(사람은 직접)
           steerTo(p, ownClamp(p.side, attackX(g, p).x), dt);
@@ -1072,10 +1080,10 @@
       accelTo(p, dir * R.speed * 0.85, R.acc, dt);
       if (inp.jp && p.R0.T.gust && g.human[ti(p.side)] === p.role && !g.freeze) { gustStart(g, p); return; } // 돌풍 서브
       if (p.R0.T.charge && g.human[ti(p.side)] === p.role) { // 충전(제니): 서브도 누르고 있다 떼면 게이지만큼 뜀
-        if (inp.jp && !p.cgOn) { p.cgOn = true; p.cg = 0; }
+        if (inp.jp && !p.cgOn) cgStart(p);
         if (p.cgOn) {
-          if (inp.jh) { p.cg = Math.min(1, p.cg + dt / 0.6); return; }
-          p.cgOn = false; jump(p, 0.55 + 0.45 * p.cg, 0); g.serveStage = 2; return;
+          if (inp.jh) { p.cg = Math.min(1, p.cg + dt / 0.7); return; }
+          p.cgOn = false; jump(p, cgScaleOf(p), 0); g.serveStage = 2; return;
         }
       }
       if (inp.jp) {
@@ -2088,7 +2096,7 @@
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
-        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1]),
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1]),
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };
