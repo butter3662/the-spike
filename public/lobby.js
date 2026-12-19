@@ -139,7 +139,7 @@
     const ch = V.CHARS[id];
     const sn = statNums(id, CS(id).bt), KM = { speed: 'spd', jump: 'jmp', power: 'atk', reach: 'def' };
     const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.max(0.04, Math.min(1, (sn[KM[k]] - 90) / 120)) * 100)}%"></b></i>`;
-    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr"><span class="gt ${gk(ch.grade)}">${ch.grade}</span> · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div><div class="pd">${ch.desc}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
+    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr"><span class="gt ${gk(ch.grade)}">${ch.grade}</span> · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
       `<div class="stats">${st('power', '공격')}${st('reach', '수비')}${st('speed', '속도')}${st('jump', '점프')}</div><div class="pn">${ch.name}</div></div>`;
   }
   function renderTeam() {
@@ -230,7 +230,7 @@
       const canUp = (i) => owns(chId) && used < pool && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
       const row = (i) => { const full = 230, btv = sv[i] - al[i];
-        return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i]}</small><div class="sb"><u style="width:${cap[i] / full * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
+        return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i] + btv}</small><div class="sb"><u style="width:${Math.min(1, (cap[i] + btv) / full) * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
           `<div class="sv">${sv[i]}</div><button class="st-up st-dn" data-dn="${i}" ${owns(chId) && al[i] > b0[i] ? '' : 'disabled'}>−</button><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button></div>`; };
       const R = V.charStats(chId, lv, cs.st);
       h += `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>` +
