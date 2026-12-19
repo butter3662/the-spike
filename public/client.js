@@ -802,7 +802,7 @@
       const A = armT(s0, el, hn);
       return [
         { col: sk, path: () => armPath(A) },
-        ...(look.longSleeve ? [{ col: look.longSleeve, noLine: true, path: () => armPath(A, XL.sleeveFrom || 0, 0.86, 0.012 * m, !!XL.sleeveFrom, false) }, // 긴 소매(트레이닝 상의)
+        ...(look.longSleeve ? [{ col: look.longSleeve, noLine: true, path: () => armPath(A, XL.sleeveFrom || 0, 0.86, 0.012 * m, true, false) }, // 긴 소매(트레이닝 상의)
           { col: look.trim, noLine: true, path: () => armPath(A, 0.8, 0.86, 0.013 * m, true, true) }]
           : look.sleeveless ? [] : [{ col: look.sleeveCol || sleeve, noLine: true, path: () => armPath(A, 0, 0.25, 0.012 * m, true, false) },
           { col: look.trim, noLine: true, path: () => armPath(A, 0.21, 0.25, 0.013 * m, true, true) }]), // 짧은 소매 + 소매 끝 줄
@@ -1713,7 +1713,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
