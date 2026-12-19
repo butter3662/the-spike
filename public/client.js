@@ -680,16 +680,25 @@
       ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
     }
-    // 헬리오스(루카스): 공중에서 아직 안 때렸으면, 몸을 던졌을 때 떨어질 길을 노란 가이드선으로(가장 밝은 곳 = 낙하 레벨 6~8)
+    // 헬리오스(루카스): 공중에 있는 동안 발밑 큰 원, 아직 안 날아들었으면 노란 가이드선(앞으로 비스듬히 곧게, 가장 밝은 곳 = 레벨 6~8)
     { const chL = v.lu && V.CHARS[v.lu[team][role]];
-      if (chL && chL.traits.some((t) => t.id === 'helios') && st === 'air' && !pp[7] && !pp[28] && y > 0.6) {
-        const fr = idx < 3 ? 1 : -1, hx0 = x + fr * 0.3, hy0 = y + 2.25, G2 = 9.8 * 3.6;
-        ctx.save(); ctx.lineCap = 'round';
-        for (let i = 0; i < 14; i++) {
-          const t0 = i * 0.025, t1 = t0 + 0.025, yy0 = hy0 - 0.5 * G2 * t0 * t0, yy1 = hy0 - 0.5 * G2 * t1 * t1; if (yy1 < 0.2) break;
-          const lvl = G2 * t1 / 1.2, br = lvl >= 6 && lvl <= 9;
-          ctx.strokeStyle = br ? 'rgba(255,250,120,.95)' : `rgba(255,214,60,${0.25 + 0.04 * lvl})`; ctx.lineWidth = Math.max(2, m * (br ? 0.05 : 0.03));
-          ctx.beginPath(); ctx.moveTo(SX(hx0 + fr * 3 * t0), SY(yy0)); ctx.lineTo(SX(hx0 + fr * 3 * t1), SY(yy1)); ctx.stroke();
+      if (chL && chL.traits.some((t) => t.id === 'helios') && st === 'air' && !pp[7]) {
+        const fr = idx < 3 ? 1 : -1, HL = V.HELIOS || { ang: 0.28, step: 0.5 };
+        ctx.save();
+        { const rx = s * 1.5, ry = s * 0.22, ex = SX(x), ey = SY(0); // 발밑 원(그림자 위치 표시)
+          ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx, ry, 0, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.05); ctx.stroke();
+          ctx.fillStyle = 'rgba(20,30,20,.35)'; ctx.beginPath(); ctx.ellipse(ex, ey, rx * 0.12, ry * 0.3, 0, 0, TAU); ctx.fill(); }
+        if (!pp[28] && y > 0.6) {
+          const cs = Math.cos(HL.ang), sn = Math.sin(HL.ang), hx0 = x + fr * 0.3, hy0 = y + 2.25, dd = 0.25;
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 24; i++) {
+            const d0 = i * dd, d1 = d0 + dd, x0 = hx0 + fr * cs * d0, y0 = hy0 - sn * d0, x1 = hx0 + fr * cs * d1, y1 = hy0 - sn * d1;
+            if (y1 < 0.2 || x1 * fr > -0.5) break; // 바닥·네트 앞까지
+            const lvl = Math.floor(d1 / HL.step), br = lvl >= 6 && lvl <= 8;
+            ctx.strokeStyle = br ? 'rgba(255,250,130,.95)' : `rgba(255,190,50,${0.22 + 0.05 * Math.min(10, lvl)})`; ctx.lineWidth = Math.max(2, m * (br ? 0.07 : 0.045));
+            ctx.beginPath(); ctx.moveTo(SX(x0), SY(y0)); ctx.lineTo(SX(x1), SY(y1)); ctx.stroke();
+          }
         }
         ctx.restore();
       }
@@ -1913,7 +1922,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

@@ -289,7 +289,7 @@
       quote: '"슈퍼스타는 대본대로 움직이지 않아."', story: '팬텀 리그에서 99연승을 거둔 최강의 스파이커. 타고난 감각으로 무엇이든 평균 이상으로 해내고, 자기중심적인 만큼 슈퍼스타로서의 책임감도 확실하다.',
       desc: '헬리오스 · 플레어', mul: { speed: 1.04, jump: 1.06, reach: 1.02, power: 1.1 }, def: 112,
       traits: [
-        { id: 'helios', name: '헬리오스', desc: '공중에서 스파이크를 누르면 몸을 앞으로 던져 노란 가이드선을 따라 빠르게 내리꽂듯 떨어진다. 떨어진 거리가 충분할 때 때리면 헬리오스가 터지고, 떨어지는 속도가 빠를수록(낙하 레벨 0~10) 강해진다. 가이드선의 가장 밝은 구간(레벨 6~8)에서 때리면 더 강하고, 레벨 6 이상이면 상대가 슬라이딩으로 받아도 공이 크게 튀어 오른다(슬라이딩 관통). 네트보다 낮은 곳에서 때리면 각도가 들려 아웃된다. 스파이크 방향은 타점·거리·높이로 자동으로 정해진다.' },
+        { id: 'helios', name: '헬리오스', desc: '공중에서 스파이크를 누르면 노란 가이드선을 따라 앞으로 비스듬히 아주 빠르게 날아든다(네트 앞에서 멈춤). 날아드는 동안 공에 닿으면 때리고, 날아든 거리가 길수록(0.5 m마다 1레벨, 0~10) 강해진다. 가이드선의 가장 밝은 구간(레벨 6~8)에서 때리면 더 강하고, 레벨 6 이상이면 상대가 슬라이딩으로 받아도 공이 크게 튀어 오른다(슬라이딩 관통). 네트보다 낮은 곳에서 때리면 각도가 들려 아웃된다. 스파이크 방향은 타점·거리·높이로 자동으로 정해진다.' },
         { id: 'flare', active: true, name: '플레어', desc: '발동하면 잠시 모든 능력치가 크게(+18) 오른다(지속 6초 + 돌파 1단계마다 1.2초). 대신 쓸 때마다 꺼져 있는 동안의 모든 능력치가 3씩 줄어든다(최대 -15). 대기 25초.' },
         { id: 'sunspot', name: '흑점 폭발', desc: '낮은 확률(6%)로 흑점이 폭발해 훨씬 강한(공 속도 +30%) 스파이크가 나간다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
@@ -1062,7 +1062,8 @@
         if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const vm = R.speed * AIR_MOVE * (p.R0.T.soar ? 2 : 1); if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
         // 헬리오스(루카스, 사람): 스파이크를 누르면 앞으로 몸을 던져 빠르게 내리꽂히며 떨어지는 동안 내내 때릴 수 있음
         if (p.R0.T.helios && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
-          p.dive = true; p.diveY0 = p.y; p.gMul = 3.6; p.vx = front(p) * 3.0; p.vy = Math.min(p.vy, 0.5);
+          // 노란 가이드선(앞으로 16° 아래) 방향으로 곧게 빠르게 날아듦(중력 없이 직선)
+          p.dive = true; p.diveX0 = p.x; p.diveY0 = p.y; p.gMul = 0; p.vx = front(p) * HELIOS_V * HELIOS_C; p.vy = -HELIOS_V * HELIOS_S;
           p.spikeT = 0.2; p.spikeDir = 0; p.act = g.time; p.feint = false; break;
         }
         // 청룡(류현, 사람): 공중에서 스파이크를 누르고 있으면 게이지로 기를 모으고, 떼는 순간 스윙
@@ -1333,16 +1334,19 @@
     // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
+  const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 11, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG), HELIOS_STEP = 0.5; // 헬리오스: 날아드는 각도·속도, 레벨 1당 거리(m)
+  const heliosLv = (p) => clamp(Math.floor(hyp(p.x - (p.diveX0 != null ? p.diveX0 : p.x), p.y - (p.diveY0 != null ? p.diveY0 : p.y)) / HELIOS_STEP), 0, 10);
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
       if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * dt; p.y += p.vy * dt; }
       p.spikeT = Math.max(0, p.spikeT - dt);
-      if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 떨어지는 내내 때릴 수 있음
+      if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
+      if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
       if (p.aimOn) p.aimX = -p.side * (5.1 + 3.4 * dsin((g.time - p.aimT0) * 3.4)); // 칼바람+태풍: 목표 지점이 상대 코트를 오감
       if (p.y <= 0) {
-        p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15;
+        p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15; if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
         p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
@@ -1649,14 +1653,13 @@
       if (abyss > 0) extra += v00 * abyss * clamp((depth - 3) / 5.4, 0, 1); // 심연의 토스: 깊게 때릴수록
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
       if (R.T.helios) { // 헬리오스(루카스): 낙하 레벨 = 떨어지는 속도
-        const lvl = p.dive ? clamp(Math.floor(-p.vy / 1.2), 0, 10) : (g.human[ti(p.side)] !== p.role && rand() < 0.7 ? Math.floor(rnd(3, 9)) : -1);
-        const fell = p.dive ? (p.diveY0 || p.y) - p.y : 1;
-        if (lvl >= 0 && fell >= 0.3) {
+        const lvl = p.dive ? heliosLv(p) : (g.human[ti(p.side)] !== p.role && rand() < 0.7 ? Math.floor(rnd(3, 9)) : -1); // 날아든 거리 0.5 m마다 1레벨
+        if (lvl >= 1) {
           const bright = lvl >= 6 && lvl <= 8;
           extra += v00 * (0.02 * lvl + (bright ? 0.08 : 0)); if (lvl >= 6) b.pierce = true;
           ev(g, 'helios', hx, hy, bright ? 1 : 0, lvl);
         }
-        p.dive = false;
+        if (p.dive) { p.dive = false; p.gMul = 1; p.vx *= 0.3; p.vy = Math.min(p.vy, 0); } // 때린 뒤엔 보통처럼 떨어짐
       }
       if (R.T.sunspot && rand() < 0.06) { extra += v00 * 0.3; ev(g, 'sunspot', hx, hy); } // 흑점 폭발
       if (R.T.dragon && p.kiShot != null) { // 청룡(류현): 모은 기만큼
@@ -2284,5 +2287,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, step: HELIOS_STEP }, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
