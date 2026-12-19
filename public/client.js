@@ -918,7 +918,10 @@
     if (XL.chestSide) band2(-0.2, 1.2, -0.4, -0.05, XL.chestSide); // 등·옆판 색
     if (XL.galaxy) { ctx.fillStyle = '#e8e4ff'; for (let i = 0; i < 9; i++) { const q = TP(((i * 37) % 100) / 100, (((i * 53) % 100) / 100 - 0.5) * 0.24); ctx.globalAlpha = 0.5 + (i % 3) * 0.2; ctx.beginPath(); ctx.arc(q[0], q[1], m * (0.006 + (i % 2) * 0.004), 0, TAU); ctx.fill(); }
       ctx.globalAlpha = 0.35; ctx.strokeStyle = '#9a8ce0'; ctx.lineWidth = Math.max(1, m * 0.008); const g0 = TP(0.05, 0.1), g1 = TP(0.25, -0.02), g2 = TP(0.15, -0.12); ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.quadraticCurveTo(g1[0], g1[1], g2[0], g2[1]); ctx.stroke(); ctx.globalAlpha = 1; } // 우주 무늬
-    if (XL.crop) band2(-0.4, 0.47, -0.4, 0.4, jersey); // 드러난 배: 음영 없이 맨살 그대로(아랫배 그림자 없앰)
+    if (XL.crop) { band2(-0.4, 0.47, -0.4, 0.4, jersey); // 드러난 배: 배 쪽 그림자는 없애고(맨살 그대로), 등 쪽 그림자만 다시 칠함
+      const g0 = TP(0.3, -0.04), g1 = TP(0.3, -0.14), bg = ctx.createLinearGradient(g0[0], g0[1], g1[0], g1[1]); bg.addColorStop(0, 'rgba(0,0,0,0)'); bg.addColorStop(1, 'rgba(0,0,0,.22)');
+      ctx.save(); const q = [TP(-0.4, -0.4), TP(-0.4, 0.4), TP(0.47, 0.4), TP(0.47, -0.4)]; ctx.beginPath(); q.forEach((p2, i) => i ? ctx.lineTo(p2[0], p2[1]) : ctx.moveTo(p2[0], p2[1])); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = bg; ctx.fillRect(Math.min(hip[0], shd[0]) - m, Math.min(hip[1], shd[1]) - m, 2 * m + Math.abs(dx), 2 * m + Math.abs(dy)); ctx.restore(); }
     if (XL.swimTop) band2(0.6, 0.86, -0.4, 0.4, XL.swimTop); // 안에 입은 수영복 상의
     if (XL.crop) { ctx.globalAlpha = XL.swimTop ? 0.62 : 1; band2(0.46, 1.25, -0.4, 0.4, XL.crop); ctx.globalAlpha = 1; // 크롭 티: 가슴 아래까지만, 배는 맨살(swimTop이 있으면 반투명해서 비침)
       const a = TP(0.46, -0.4), b = TP(0.46, 0.4); ctx.strokeStyle = shade(XL.crop, 0.82); ctx.lineWidth = Math.max(0.8, m * 0.006); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
