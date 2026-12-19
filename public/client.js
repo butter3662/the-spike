@@ -375,7 +375,7 @@
   const pstate = []; // 선수별 부드러운 관절 상태
   const setAt = [], setPrev = [], setPh = []; // 토스 동작: 시작 시각 / 공 닿는 순간 기준 진행 시간(초, 음수 = 닿기 전)
 
-  const runSpd = []; window.__runSpd = runSpd;
+  const runSpd = [], backRun = []; window.__runSpd = runSpd;
   function targetPose(pp, idx, v, now) {
     const [x, y, st, blk, spk, chg, sdir, spiked, vx] = pp;
     let name = 'ready';
@@ -520,6 +520,9 @@
     const T = TEAM[team];
     let f = (x * mir() < 0) ? 1 : -1;
     if (st === 'slide' || st === 'down') f = sdir * mir();
+    // 뒤로 달릴 때: 달리는 방향으로 좌우 반전(빠를 때 뒤집고, 느려지거나 방향 바뀌면 원래대로 — 깜빡임 방지)
+    { const sv = st === 'run' ? (pp[8] || 0) * mir() : 0, bk = sv * f < 0 && Math.abs(sv) > (backRun[idx] ? 0.6 : 1.2);
+      backRun[idx] = bk; if (bk) f = -f; }
     // 달리기 동작용 속도: 빠르게 따라가되(상승 0.08초) 멈춤은 천천히(0.2초), 0.3 m/s 아래는 0
     { const sp0 = st === 'run' ? Math.abs(pp[8] || 0) : 0, cur = runSpd[idx] || 0, k2 = 1 - Math.exp(-dt / (sp0 > cur ? 0.08 : 0.2));
       runSpd[idx] = cur + (sp0 - cur) * k2; if (runSpd[idx] < 0.3 && sp0 < 0.3) runSpd[idx] = Math.max(0, runSpd[idx] - dt * 3); }
@@ -1910,7 +1913,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

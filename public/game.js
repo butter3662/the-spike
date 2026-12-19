@@ -1961,10 +1961,13 @@
   // 돌풍: 점프를 누르는 순간 타점(공을 때릴 자리)으로 순간이동 → 시간 정지 + 게이지(바늘 0→1→0 왕복 0.7초)
   // → 떼는 순간 그 자리에서 점프해 정점에서 공을 만남. 빨간 구간(0.72~0.9)에서 떼면 완벽(최고 높이 + 폭풍전야), 아니면 조금 낮게
   const GUST_RED = [0.72, 0.9], GUST_CYCLE = 0.7, GUST_FALL_G = 1; // 낙하 중력 배율(1이면 보통 점프 내려올 때와 같음)
+  // 대쉬는 앞(네트 쪽)으로만, 최대 코트 반의 반(4.5 m). 타점이 뒤면 대쉬 없이 그 자리에서 뜀
+  const GUST_DASH_MAX = C.HALF / 2;
+  const gustLim = (p, tx, x0) => { const d = (tx - x0) * front(p); return x0 + front(p) * clamp(d, 0, GUST_DASH_MAX); };
   function gustStart(g, p) {
     const pr = predict(g.ball, p.R.reach + p.R.jump - 0.05);
-    const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), x0 = p.x;
-    p.vx = 0; // 아주 빠르게 이동(시간이 멈춘 동안 0.12초에 걸쳐)
+    const x0 = p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), x0);
+    p.gustX0 = x0; p.vx = 0; // 아주 빠르게 이동(시간이 멈춘 동안 0.12초에 걸쳐)
     g.freeze = { pi: g.players.indexOf(p), t: 0, x0, x1: tx }; p.gz = 0;
     ev(g, 'gustDash', x0, tx, g.players.indexOf(p));
   }
@@ -1973,8 +1976,8 @@
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
     const pr = predict(g.ball, p.R.reach + h - 0.05);
-    const tx = ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22);
-    const x0 = p.x, y0 = p.y;
+    const gx0 = p.gustX0 != null ? p.gustX0 : p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), gx0);
+    const x0 = p.x, y0 = p.y; p.gustX0 = null;
     jump(p, 1, 0);
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
     p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
