@@ -256,11 +256,11 @@
       if (!ch.traits.length) h += `<div style="opacity:.6;padding:20px 4px">특별한 스킬이 없는 선수입니다.</div>`;
       for (const tr of ch.traits) {
         const now = TRAIT_NOW[tr.id] && (tr.v == null || ['smash', 'wall', 'precise', 'guard'].includes(tr.id)) ? TRAIT_NOW[tr.id](R) : '';
-        h += `<div class="tr-card${tr.active ? ' act' : ''}"><div class="tr-ic">${tr.name[0]}</div><div><h3>${tr.name}${tr.active ? ' <span class="tr-tag">액티브</span>' : ''}</h3><p>${tr.desc}</p>${now ? `<div class="tr-now">${now}</div>` : ''}</div></div>`;
+        h += `<div class="tr-card${tr.active ? ' act' : ''}">${tr.active ? `<canvas class="tr-ic" data-sk="${tr.id}"></canvas>` : ''}<div><h3>${tr.name}${tr.active ? ' <span class="tr-tag">액티브</span>' : ''}</h3><p>${tr.desc}</p>${now ? `<div class="tr-now">${now}</div>` : ''}</div></div>`;
       }
     }
     $('chBody').innerHTML = h;
-    requestAnimationFrame(() => { VB.drawGymBg && VB.drawGymBg($('chBg')); VB.drawPortrait($('chArt'), chId, { pose: 'ready', team: 0, stand: true }); });
+    requestAnimationFrame(() => { $('chBody').querySelectorAll('canvas[data-sk]').forEach((c) => VB.drawSkillIcon && VB.drawSkillIcon(c, c.dataset.sk)); VB.drawGymBg && VB.drawGymBg($('chBg')); VB.drawPortrait($('chArt'), chId, { pose: 'ready', team: 0, stand: true }); });
   }
   function refundAll(cid, used) { let t = 0; for (let u = 0; u < used; u++) t += V.upCost(cid, u); return t; } // 성장에 쓴 코인 합
   document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));

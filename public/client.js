@@ -1913,7 +1913,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2222,6 +2222,7 @@
   $('btnJoin').onclick = () => { const code = $('code').value.trim(); pre(() => connect(myMsg('join', { code }))); };
   // 메뉴에서 쓰는 기능
   window.VB = {
+    drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
     startCpu: (o) => startCpu(o),
     // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
     drawGymBg(cnv) {
@@ -2342,6 +2343,37 @@
       ctx.lineWidth = fs * 0.22; ctx.strokeStyle = c2; ctx.strokeText(nm, fx, yy); ctx.fillStyle = '#ffffff'; ctx.fillText(nm, fx, yy); ctx.restore();
     }
   }
+  // 스킬 문양(글자 없이 그림만): 경기 중 스킬 버튼·선수 화면 특성 탭에서 같이 씀
+  function skillIcon(c, id, x, y, r, col) {
+    c.save(); c.translate(x, y); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(1.5, r * 0.09); c.lineCap = 'round'; c.lineJoin = 'round';
+    const P = (pts, close) => { c.beginPath(); pts.forEach(([a, b], i) => (i ? c.lineTo(a * r, b * r) : c.moveTo(a * r, b * r))); if (close) c.closePath(); };
+    if (id === 'absdef') { // 절대 방어: 방패 + 가운데 벽돌
+      c.beginPath(); c.moveTo(0, -0.62 * r); c.quadraticCurveTo(0.32 * r, -0.48 * r, 0.52 * r, -0.5 * r); c.quadraticCurveTo(0.56 * r, 0.25 * r, 0, 0.66 * r); c.quadraticCurveTo(-0.56 * r, 0.25 * r, -0.52 * r, -0.5 * r); c.quadraticCurveTo(-0.32 * r, -0.48 * r, 0, -0.62 * r); c.closePath(); c.stroke();
+      c.lineWidth *= 0.8; P([[-0.34, -0.12], [0.34, -0.12]]); c.stroke(); P([[-0.26, 0.16], [0.26, 0.16]]); c.stroke(); P([[0, -0.12], [0, 0.16]]); c.stroke(); P([[-0.14, 0.16], [-0.14, 0.38]]); c.stroke(); P([[0.14, 0.16], [0.14, 0.38]]); c.stroke(); P([[-0.18, -0.38], [-0.18, -0.12]]); c.stroke(); P([[0.18, -0.38], [0.18, -0.12]]); c.stroke();
+    } else if (id === 'typhoon') { // 태풍: 소용돌이
+      c.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * Math.PI * 3.4, rr = r * (0.08 + 0.55 * t); const px = Math.cos(a) * rr, py = Math.sin(a) * rr * 0.92; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+      c.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40, a = Math.PI + t * Math.PI * 2.2, rr = r * (0.1 + 0.4 * t); const px = Math.cos(a) * rr, py = Math.sin(a) * rr * 0.92; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.globalAlpha = 0.6; c.stroke();
+    } else if (id === 'ambush') { // 기습: 비스듬히 내리꽂는 칼날 + 잔상
+      P([[-0.5, -0.5], [0.32, 0.32]]); c.stroke(); P([[0.12, 0.42], [0.42, 0.42], [0.42, 0.12]]); c.stroke();
+      c.globalAlpha = 0.55; P([[-0.58, -0.18], [-0.12, 0.28]]); c.stroke(); P([[-0.2, -0.6], [0.26, -0.14]]); c.stroke();
+    } else if (id === 'highlight') { // 하이라이트: 반짝이는 별 + 빛줄기
+      P([0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? 0.16 : 0.46; return [Math.cos(a) * rr, Math.sin(a) * rr]; }), true); c.fill();
+      c.lineWidth *= 0.8; for (const a of [-2.4, -0.75, 0.75, 2.4]) { P([[Math.cos(a) * 0.52, Math.sin(a) * 0.52], [Math.cos(a) * 0.68, Math.sin(a) * 0.68]]); c.stroke(); }
+    } else if (id === 'sunflower') { // 해바라기: 꽃잎 + 씨앗 가운데
+      for (let i = 0; i < 10; i++) { c.save(); c.rotate(i * Math.PI / 5); c.beginPath(); c.ellipse(0, -0.42 * r, 0.1 * r, 0.2 * r, 0, 0, TAU); c.stroke(); c.restore(); }
+      c.beginPath(); c.arc(0, 0, 0.22 * r, 0, TAU); c.fill();
+    } else if (id === 'spot') { // 스포트라이트 토스: 위에서 내리비추는 조명 + 아래 공
+      P([[-0.24, -0.66], [0.24, -0.66], [0.14, -0.4], [-0.14, -0.4]], true); c.fill();
+      c.globalAlpha = 0.35; P([[-0.12, -0.4], [0.12, -0.4], [0.5, 0.5], [-0.5, 0.5]], true); c.fill(); c.globalAlpha = 1;
+      c.beginPath(); c.arc(0, 0.3 * r, 0.16 * r, 0, TAU); c.stroke();
+    } else if (id === 'flare') { // 플레어: 불꽃
+      c.beginPath(); c.moveTo(0, -0.66 * r); c.bezierCurveTo(0.2 * r, -0.36 * r, 0.52 * r, -0.12 * r, 0.42 * r, 0.24 * r); c.bezierCurveTo(0.34 * r, 0.52 * r, 0.12 * r, 0.62 * r, 0, 0.62 * r); c.bezierCurveTo(-0.12 * r, 0.62 * r, -0.4 * r, 0.52 * r, -0.44 * r, 0.22 * r); c.bezierCurveTo(-0.48 * r, -0.04 * r, -0.28 * r, -0.16 * r, -0.2 * r, -0.36 * r); c.bezierCurveTo(-0.08 * r, -0.2 * r, -0.04 * r, -0.4 * r, 0, -0.66 * r); c.closePath(); c.stroke();
+      c.beginPath(); c.moveTo(0, -0.06 * r); c.bezierCurveTo(0.14 * r, 0.1 * r, 0.22 * r, 0.26 * r, 0.14 * r, 0.42 * r); c.bezierCurveTo(0.06 * r, 0.52 * r, -0.08 * r, 0.52 * r, -0.14 * r, 0.42 * r); c.bezierCurveTo(-0.2 * r, 0.28 * r, -0.1 * r, 0.12 * r, 0, -0.06 * r); c.fill();
+    } else { // 그 밖: 원 + 번개
+      P([[0.08, -0.56], [-0.22, 0.04], [0.04, 0.04], [-0.1, 0.56], [0.26, -0.1], [0, -0.1]], true); c.fill();
+    }
+    c.restore();
+  }
   // 스킬 카드 위에 겹치는 투명 버튼(터치로 발동). 캔버스 좌표 = #app 좌표라 회전 화면에서도 맞음
   const skBtns = [0, 1, 2].map((r) => {
     const el = document.createElement('button'); el.className = 'ui skbtn';
@@ -2379,11 +2411,11 @@
       ctx.strokeStyle = on || ready ? `rgba(255,200,70,${ready ? 0.7 + 0.3 * Math.sin(now / 140) : 1})` : 'rgba(255,255,255,.9)';
       ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
       if (pulse) { ctx.strokeStyle = `rgba(255,220,120,${pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 + (1 - pulse) * R0 * 0.8, 0, TAU); ctx.stroke(); }
-      // 문양(꽃잎 4개) + 스킬 첫 글자
+      // 스킬마다 다른 문양(글자 없음)
       const col = on || ready ? '#ffcf4a' : 'rgba(235,238,245,.85)';
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, R0 * 0.07);
-      for (let q2 = 0; q2 < 4; q2++) { ctx.save(); ctx.translate(x, y); ctx.rotate(q2 * Math.PI / 2); ctx.beginPath(); ctx.ellipse(0, -R0 * 0.36, R0 * 0.16, R0 * 0.3, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
-      ctx.fillStyle = col; ctx.font = `800 ${Math.round(R0 * 0.42)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ch.active.name[0], x, y + 1);
+      skillIcon(ctx, ch.active.id, x, y, R0 * 0.92, col);
+      ctx.textAlign = 'center';
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
       const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;

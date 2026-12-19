@@ -280,6 +280,7 @@
   .info-g .wide { grid-column: span 2; }
   .tr-card { display: flex; gap: 12px; background: rgba(255,255,255,.05); border-radius: 16px; padding: 14px; }
   .tr-ic { width: 54px; height: 54px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; background: linear-gradient(135deg, #ff9f43, #ff3d8b); box-shadow: 0 6px 16px rgba(255,90,100,.35); }
+  #app canvas.tr-ic, #pg-char canvas.tr-ic { position: static !important; width: 54px !important; height: 54px !important; flex: none; }
   .tr-card h3 { margin: 0 0 6px; font-size: 18px; } .tr-card p { margin: 0; font-size: 13px; line-height: 1.7; opacity: .9; }
   .tr-now { margin-top: 10px; font-size: 12px; color: #7dffb0; font-weight: 700; }
   .grade.gS { border-color: #ffb43a; color: #ffd36a; background: radial-gradient(circle, #5a3a10, #2a1a06); box-shadow: 0 0 16px rgba(255,180,60,.6); }
@@ -637,7 +638,7 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v1.9.7</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.9.8</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
@@ -655,7 +656,7 @@
      <button id="chMain"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.4"/><path d="M5 21 Q5 13 12 13 Q19 13 19 21 Z"/><path d="M17 3 L19 5 L22 2" fill="none" stroke-width="2"/></svg><span>주전으로</span></button>
     </div>
    </div>
-   <div class="ch-tabs"><button data-ct="grow" class="on">성장</button><button data-ct="info">정보</button><button data-ct="trait">특성</button></div>
+   <div class="ch-tabs"><button data-ct="grow" class="on">성장</button><button data-ct="trait">특성</button><button data-ct="info">소개</button></div>
    <div class="ch-body" id="chBody"></div>
   </div>
  </section>
