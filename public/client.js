@@ -550,6 +550,7 @@
     LW = Math.max(0.7, m * 0.0085);
     let look = lookOf(v, team, role);
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
+    if (pp[20] && COND_RGB[pp[20]]) look = condLook(look, COND_RGB[pp[20]]); // 컨디션: 몸 색(컨디션 동안 계속)
     // 그림자
     const shf = Math.max(0.25, 1 - y / 1.5);
     ctx.fillStyle = `rgba(20,10,10,${0.28 * shf})`;
@@ -613,15 +614,31 @@
       ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = OUT; ctx.lineWidth = LW * 1.5;
       ctx.beginPath(); ctx.moveTo(fx - m * 0.08, ay - m * 0.11); ctx.lineTo(fx + m * 0.08, ay - m * 0.11); ctx.lineTo(fx, ay); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
-    // 몰입(주황 불꽃 고리 + 글자) · 기죽음(머리 위 먹구름 + 글자)
-    if (pp[20]) {
-      const imm = pp[20] > 0, z = Math.max(9, m * 0.13), ty = fy - m * 2.2;
-      ctx.save();
-      if (imm) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,150,40,${0.55 + 0.25 * Math.sin(now / 110)})`; ctx.lineWidth = Math.max(2, m * 0.035); ctx.beginPath(); ctx.ellipse(fx, fy, m * 0.48, m * 0.12, 0, 0, TAU); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
-      else { ctx.fillStyle = 'rgba(70,80,105,.85)'; for (const [ox, oy, rr2] of [[-0.18, 0, 0.17], [0.02, -0.07, 0.21], [0.2, 0, 0.16]]) { ctx.beginPath(); ctx.arc(fx + ox * m, ty - m * 0.3 + oy * m, rr2 * m, 0, TAU); ctx.fill(); }
-        ctx.strokeStyle = 'rgba(140,170,220,.8)'; ctx.lineWidth = Math.max(1, m * 0.015); for (let i = -1; i <= 1; i++) { const dy2 = ((now / 400 + i * 0.33) % 1) * m * 0.25; ctx.beginPath(); ctx.moveTo(fx + i * m * 0.12, ty - m * 0.15 + dy2); ctx.lineTo(fx + i * m * 0.12 - m * 0.02, ty - m * 0.08 + dy2); ctx.stroke(); } }
-      ctx.font = `800 ${Math.round(z)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = z * 0.25; ctx.strokeStyle = 'rgba(0,0,0,.7)';
-      const lb = imm ? '몰입' : '기죽음'; ctx.strokeText(lb, fx, ty + m * 0.02); ctx.fillStyle = imm ? '#ffb347' : '#a9bbdc'; ctx.fillText(lb, fx, ty + m * 0.02);
+    // 컨디션 표시(서브 때만, 누가 서브하든): 흥분 연기 두 번 뿜뿜 · 방심 팔분음표(♫) · 몰입 별 · 기죽음 세로 물결 4줄. 몸 색은 컨디션 동안 계속
+    if (pp[20] && v.st === 'serve') {
+      const c = pp[20], hx = fx, hy = fy - m * 2.1, ts = (now - condServeT0) / 1000, M2 = m * 1.45;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (c === 2) { // 흥분: 머리 위로 김이 두 번 뿜뿜
+        for (const t0 of [0.15, 0.8]) { const u = (ts - t0) / 0.7; if (u < 0 || u > 1) continue;
+          for (const [ox, d] of [[-0.16, 0], [0.16, 0.05]]) { const uu = clamp(u - d, 0, 1), px = hx + ox * M2 * (1 + uu * 0.8), py = hy - uu * M2 * 0.45, rr2 = M2 * (0.07 + uu * 0.13);
+            ctx.fillStyle = `rgba(245,245,250,${0.9 * (1 - uu)})`; ctx.strokeStyle = `rgba(120,120,130,${0.6 * (1 - uu)})`; ctx.lineWidth = Math.max(1, M2 * 0.012);
+            for (const [ax, ay, ar] of [[0, 0, 1], [-0.6, 0.35, 0.7], [0.6, 0.3, 0.75]]) { ctx.beginPath(); ctx.arc(px + ax * rr2, py + ay * rr2, rr2 * ar, 0, TAU); ctx.fill(); ctx.stroke(); } } }
+      } else if (c === 3) { // 방심: 두 개 붙은 팔분음표(♫)
+        const bob = Math.sin(now / 260) * M2 * 0.04, x0 = hx + M2 * 0.05, y0 = hy - M2 * 0.05 + bob, w2 = M2 * 0.22, st2 = M2 * 0.32, rr2 = M2 * 0.07;
+        ctx.fillStyle = '#3fc86a'; ctx.strokeStyle = '#1d6b36'; ctx.lineWidth = Math.max(1.2, M2 * 0.025);
+        for (const nx of [0, w2]) { ctx.beginPath(); ctx.ellipse(x0 + nx - rr2 * 0.8, y0, rr2, rr2 * 0.72, -0.4, 0, TAU); ctx.fill(); ctx.stroke(); }
+        ctx.strokeStyle = '#1d6b36'; ctx.lineWidth = Math.max(1.5, M2 * 0.03);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y0 - st2); ctx.moveTo(x0 + w2, y0); ctx.lineTo(x0 + w2, y0 - st2); ctx.stroke();
+        ctx.lineWidth = Math.max(3, M2 * 0.07); ctx.strokeStyle = '#3fc86a'; ctx.beginPath(); ctx.moveTo(x0, y0 - st2); ctx.lineTo(x0 + w2, y0 - st2 - M2 * 0.03); ctx.stroke();
+      } else if (c === 1) { // 몰입: 노란 별(반짝)
+        const sc = 1 + 0.12 * Math.sin(now / 150), R1 = M2 * 0.17 * sc, R2 = R1 * 0.45, sy = hy - M2 * 0.1;
+        ctx.fillStyle = '#ffd93a'; ctx.strokeStyle = '#b07a00'; ctx.lineWidth = Math.max(1.2, M2 * 0.022);
+        ctx.beginPath(); for (let i = 0; i < 10; i++) { const a2 = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? R2 : R1; const px = hx + Math.cos(a2) * rr2, py = sy + Math.sin(a2) * rr2; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (c === -1) { // 기죽음: 세로 물결 4줄
+        ctx.strokeStyle = '#3a6ee0'; ctx.lineWidth = Math.max(1.5, M2 * 0.025);
+        for (let i = 0; i < 4; i++) { const lx = hx + (i - 1.5) * M2 * 0.1, top = hy - M2 * 0.35, len = M2 * 0.42, ph = now / 200 + i;
+          ctx.beginPath(); for (let j = 0; j <= 12; j++) { const yy = top + len * j / 12, xx = lx + Math.sin(j / 12 * TAU * 1.5 + ph) * M2 * 0.025; j ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }
+      }
       ctx.restore();
     }
     // 상태 표시: 록(자물쇠), 발톱 자국(세 줄)
@@ -686,6 +703,17 @@
     const h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0');
     return '#' + h(lerp(r, 40 + 150 * L, k2)) + h(lerp(g2, 6 + 30 * L, k2)) + h(lerp(b, 10 + 30 * L, k2));
   }
+  // 컨디션 몸 색: 흥분 빨강 · 방심 초록 · 몰입 노랑 · 기죽음 파랑(밝기는 살리고 색만 물들임)
+  const COND_RGB = { 2: [235, 60, 50], 3: [60, 200, 90], 1: [250, 210, 50], '-1': [60, 110, 235] };
+  function condLook(o, t) {
+    if (Array.isArray(o)) return o.map((x) => condLook(x, t));
+    if (o && typeof o === 'object') { const r = {}; for (const k2 in o) r[k2] = condLook(o[k2], t); return r; }
+    if (typeof o !== 'string' || !(o[0] === '#' || o.startsWith('rgb'))) return o;
+    let r, g2, b; if (o[0] === '#') { const n = parseInt(o.slice(1, 7), 16); r = (n >> 16) & 255; g2 = (n >> 8) & 255; b = n & 255; } else [r, g2, b] = o.match(/\d+/g).map(Number);
+    const L = (r * 0.3 + g2 * 0.59 + b * 0.11) / 255, f = 0.35 + 0.75 * L, k2 = 0.45, h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0');
+    return '#' + h(lerp(r, t[0] * f, k2)) + h(lerp(g2, t[1] * f, k2)) + h(lerp(b, t[2] * f, k2));
+  }
+  let condServeT0 = 0, condPrevSt = ''; // 서브 순간(컨디션 연기 타이밍)
   const ghostCache = new WeakMap();
   function ghostLook(look) { // 잔상용: 모든 색을 흰빛·하늘빛으로
     let gl = ghostCache.get(look); if (gl) return gl;
@@ -1480,8 +1508,6 @@
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
       else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
-      else if (type === 'immerse') { burst(x, y + 1.0, '#ffa040', 18, 3); }
-      else if (type === 'dispirit') { burst(x, y + 1.6, '#8aa0c8', 10, 1.5); }
       else if (type === 'hope') { burst(x, y + 1.2, '#fff3a0', 30, 4); popup('희망의 빛', x, y + 2.4, '#fff3a0', true); }
       else if (type === 'cat') { burst(x, 0.4, '#ffd6e6', 12, 2); popup('냐옹!', x, 1.2, '#ffd6e6'); }
       else if (type === 'spotHit') { burst(x, y, '#fff6c0', 34, 7); burst(x, y, '#ffffff', 14, 4); popup('SPOTLIGHT!', x, y + 0.7, '#fff3c0', true); shake = Math.max(shake, 0.8); }
@@ -1637,7 +1663,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2383,6 +2409,7 @@
     drawFloor();
     drawNet2D();
     window.__v = v;
+    if (v.st === 'serve' && condPrevSt !== 'serve') condServeT0 = now; condPrevSt = v.st;
     if (v.cat) for (const c of v.cat) if (c) drawCat(c, now);
     // 공보다 뒤에 있는 선수 먼저(동일 평면이라 순서만)
     const order = [0, 1, 2, 3, 4, 5];
