@@ -13,6 +13,7 @@
   try { const oldRole = Number(localStorage.getItem('vb-role')); if (S.main == null || (localStorage.getItem('vb-save') == null && oldRole === 1)) S.main = 1; } catch (e) {}
   S.lineup = V.cleanLineup(S.lineup, 0);
   S.chars = S.chars || {};
+  if (S.shVer !== 2) { for (const k in S.chars) if (S.chars[k]) S.chars[k].sh = 0; S.shVer = 2; } // 돌파 개편: 예전 노력의 조각 회수(한 번만)
   const CS = (id) => (S.chars[id] = S.chars[id] || { bt: 0, sh: 0 }); // 캐릭터별 돌파 단계·노력의 조각
   let tester = false; // 테스트 계정: 재화 무한 (서버 spike_testers 표로 판정)
   // 저장 칸: 로그인하면 계정마다 따로(vb-save:계정ID), 로그인 안 하면 vb-save
@@ -454,16 +455,24 @@
   ];
   const LG_N = LEAGUES.length;
   const bandOf = (L) => LEAGUES[L - 1];
+  // 경기 레벨: 리그 1의 1경기 = Lv.1, 경기마다 1씩(리그 10의 5경기 = Lv.50, 그 뒤로도 계속 오름)
+  const lgLevel = (L, m) => (L - 1) * 5 + m + 1;
+  // 레벨 → 상대 강도. ai: CPU 실력, up: 성장 포인트 비율, bt: 돌파 단계, plus: 유저 상한을 넘는 추가 능력치(전 능력치에 더함)
+  // Lv.31부터 상한 돌파(+0.6/레벨, Lv.50 +12), Lv.51(리그 11)부터 +3/레벨로 급격히 → S+ 없이는 사실상 불가
+  const lvPower = (n) => ({
+    ai: Math.min(2.0, 0.72 + 0.013 * (n - 1)),
+    up: clamp01(n / 40),
+    bt: Math.min(V.BT_MAX, Math.floor((n - 1) / 8)),
+    plus: Math.round(n <= 30 ? 0 : n <= 50 ? (n - 30) * 0.6 : 12 + (n - 50) * 3),
+  });
   function leagueMatch(L, m) {
-    const lg = LEAGUES[L - 1], tm = TEAMS[lg.t[m]], boss = m === 4;
-    const lv = Math.min(1.5, lg.lv + m * 0.01 + (boss ? 0.03 : 0));
-    const btL = Math.min(5, Math.floor((L - 1) * 0.6) + (boss ? 1 : 0)); // 상대 돌파 단계(뒤 리그일수록 높음)
-    const upF = clamp01(L / 10 + m * 0.01); // 상대 성장 포인트(리그 10에서 다 씀)
+    const lg = LEAGUES[L - 1], tm = TEAMS[lg.t[m]], n = lgLevel(L, m), P = lvPower(n);
     const ro = (a) => [a[2], a[0], a[1]]; // 명단은 [MB, 세터, WS] 순 → 게임은 [WS, MB, 세터] 순
     const opp = ro(tm.lu), weak = ro(tm.weak || [false, false, false]);
-    const bt = [0, 1, 2].map((r) => (weak[r] ? 0 : btL));
-    const st = opp.map((id, r) => V.autoAlloc(id, weak[r] ? 0 : Math.round(V.poolOf(id) * upF)));
-    return { L, m, opp, lv, bt, st, cap: tm.cap ? ro(tm.cap) : null, name: tm.name, win: m < 4 ? 5 : 12 }; // 1~4경기 5점, 5경기 12점
+    const bt = [0, 1, 2].map((r) => (weak[r] ? 0 : P.bt));
+    const st = opp.map((id, r) => V.autoAlloc(id, weak[r] ? 0 : Math.round(V.poolOf(id) * P.up)));
+    const plus = [0, 1, 2].map((r) => (weak[r] || !P.plus ? null : [P.plus, P.plus, P.plus, P.plus]));
+    return { L, m, n, opp, lv: P.ai, bt, st, plus, cap: tm.cap ? ro(tm.cap) : null, name: tm.name, win: m < 4 ? 5 : 12 }; // 1~4경기 5점, 5경기 12점
   }
   const LG = (L) => { if (S.lgVer !== 2) { S.league = {}; S.lgVer = 2; } return (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false }); }; // 리그 개편(2): 예전 진행 초기화
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
@@ -488,9 +497,9 @@
     for (let m = 0; m < 5; m++) {
       const mt = leagueMatch(L, m), r = st.r[m];
       const grades = mt.opp.map((id) => V.CHARS[id].grade).join(' · ');
-      h += `<div class="lg-m"><div class="lg-mt">${m + 1}경기 · ${mt.name}</div><div class="lg-art">${mt.opp.map((id) => `<canvas data-c="${id}"></canvas>`).join('')}</div>` +
+      h += `<div class="lg-m"><div class="lg-mt">${m + 1}경기 · Lv.${mt.n} · ${mt.name}</div><div class="lg-art">${mt.opp.map((id) => `<canvas data-c="${id}"></canvas>`).join('')}</div>` +
         `<div class="lg-g">${grades}</div><div class="lg-st">${r < 0 ? '<span class="none">기록 없음</span>' : `승점 ${r}`}</div>` +
-        `<button class="lg-go" data-m="${m}">${r < 0 ? '도전' : '다시 도전'}</button></div>`;
+        (m > 0 && !(st.r[m - 1] > 0) ? `<button class="lg-go" disabled>잠김</button></div>` : `<button class="lg-go" data-m="${m}">${r < 0 ? '도전' : '다시 도전'}</button></div>`); // 앞 경기를 이겨야 열림
     }
     $('lgBody').innerHTML = h + '</div>';
     requestAnimationFrame(() => document.querySelectorAll('#lgBody canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 1 }))); // 화면 배치가 끝난 뒤 그림
@@ -498,7 +507,7 @@
   $('lgList').addEventListener('click', (e) => { const el = e.target.closest('.lg-it'); if (!el || el.classList.contains('lock')) return; lgSel = Number(el.dataset.l); renderLeague(); });
   $('lgBody').addEventListener('click', (e) => {
     if (e.target.id === 'lgClaim') { const st = LG(lgSel); if (st.got || !lgCan(lgSel)) return; st.got = true; S.balls += rewardOf(lgSel); save(); renderLeague(); renderTop(); return; }
-    const g = e.target.closest('.lg-go'); if (!g) return;
+    const g = e.target.closest('.lg-go'); if (!g || g.disabled || g.dataset.m == null) return;
     const lm = leagueMatch(lgSel, Number(g.dataset.m)); pre(() => VB.startCpu(lm));
   });
   // 경기 결과 → 승점
@@ -660,6 +669,7 @@
   function useSave(obj) {
     S = Object.assign({}, DEF, obj || {});
     S.lineup = V.cleanLineup(S.lineup, 0); S.chars = S.chars || {};
+    if (S.shVer !== 2) { for (const k in S.chars) if (S.chars[k]) S.chars[k].sh = 0; S.shVer = 2; } // 돌파 개편: 예전 노력의 조각 회수(한 번만)
     if (typeof applyAll === 'function') applyAll();
   }
   async function onUser(u) {

@@ -569,13 +569,13 @@
       serveMul: T.serveup ? 1.06 : 1,
     });
   }
-  function makePlayer(side, role, cid, btLv, alloc) {
+  function makePlayer(side, role, cid, btLv, alloc, plus) {
     const base = ROLES[role];
-    const RR = charStats(cid, btLv, alloc);
+    const RR = charStats(cid, btLv, alloc, plus);
     const alloc0 = cleanAlloc(cid, alloc);
     const act = CHARS[cid] && CHARS[cid].active;
     return {
-      side, role, cid, alloc: alloc0, R: RR, R0: RR, sk: act ? act.id : '', skT: 0, cdT: act ? skillT(act.id).cd : 0, lockT: 0, x: side * base.home, y: 0, vx: 0, vy: 0,
+      side, role, cid, alloc: alloc0, plus: plus || null, R: RR, R0: RR, sk: act ? act.id : '', skT: 0, cdT: act ? skillT(act.id).cd : 0, lockT: 0, x: side * base.home, y: 0, vx: 0, vy: 0,
       state: 'run', t: 0, charge: 0, spikeT: 0, spiked: false, blocking: false,
       slideDir: -side, moveDir: 0, hitCd: 0, act: 0, stam: 100,
     };
@@ -608,7 +608,9 @@
     g.bt = [[0, 1, 2].map((r) => btOf(0, r)), [0, 1, 2].map((r) => btOf(1, r))];
     g.svt = [cleanSvt(opts.svt && opts.svt[0], g.lineup[0]), cleanSvt(opts.svt && opts.svt[1], g.lineup[1])];
     g.st = [0, 1].map((k) => [0, 1, 2].map((r) => cleanAlloc(g.lineup[k][r], opts.st && opts.st[k] && opts.st[k][r])));
-    for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r]));
+    // plus: 리그 CPU 전용 추가 능력치 [공, 수, 스, 점](유저 상한·돌파와 별개로 더해짐)
+    const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
+    for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
     if (opts.cap) for (const q of g.players) { const c = opts.cap[ti(q.side)] && opts.cap[ti(q.side)][q.role]; if (c) q.topCap = c; } // 리그용 약한 선수: 손끝 최고 높이 제한
     // 나비(클라이드): 고양이 한 마리 + 팀 체력 최대치 +15%
     g.cat = [-1, 1].map((side) => (g.players.some((q) => q.side === side && q.R0.T.butterfly) ? { x: side * 4.5, f: side, run: 0, tx: side * 4.5, wt: 0 } : null));
@@ -793,7 +795,7 @@
     let B = R0;
     if (hasEx) {
       const key = ex.map((v) => Math.round(v)).join(','); p.xc = p.xc || {};
-      B = p.xc[key] || (p.xc[key] = charStats(p.cid, R0.bt, p.alloc, ex.map((v) => Math.round(v))));
+      B = p.xc[key] || (p.xc[key] = charStats(p.cid, R0.bt, p.alloc, ex.map((v, i) => Math.round(v) + (p.plus ? p.plus[i] : 0)))); // 리그 CPU 추가 능력치(R0엔 이미 들어 있음)도 함께
     }
     p.R = Object.assign({}, B, { speed: B.speed * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1)), typh });
   }
