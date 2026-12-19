@@ -268,7 +268,7 @@
       quote: '"아무도 못 닿는 곳까지 올라갈 거야."', story: '어린 시절 부상을 딛고 돌아온 리그 최연소 스파이커. 기분에 따라 경기력이 크게 흔들리지만, 한번 불이 붙으면 누구보다 높이 뛴다.',
       desc: '이카로스의 날개 · 수직 스파이크', mul: { speed: 1.0, jump: 1.06, reach: 1.0, power: 1.04 }, def: 106,
       traits: [
-        { id: 'icarus', name: '이카로스의 날개', desc: '점프력이 경기에서 찍은 최고 타점(스파이크한 손끝 높이)에 따라 정해진다. 처음엔 손끝 3.1 m까지만 뛰고, 최고 타점보다 15 cm 더 높이 뛸 수 있어 최고 타점을 갈아 치울수록 점점 높아진다(최대 4.2 m). 최고 타점이 3.2 m를 넘는 0.1 m마다 공격력 +2. 최고 타점을 새로 갈아 치운 스파이크는 공 속도가 25% 빨라진다.' },
+        { id: 'icarus', name: '이카로스의 날개', desc: '점프력이 경기에서 찍은 최고 타점(스파이크한 공의 높이, 화면에 뜨는 타점과 같음)에 따라 정해진다. 처음엔 손끝 3.1 m까지만 뛰고, 최고 타점보다 15 cm 더 높이 뛸 수 있어 최고 타점을 갈아 치울수록 점점 높아진다(최대 4.2 m). 최고 타점이 3.2 m를 넘는 0.1 m마다 공격력 +2. 최고 타점을 새로 갈아 치운 스파이크는 공 속도가 25% 빨라진다.' },
         { id: 'burnship', name: 'Burn the Ship', desc: '공중에서 페인트를 하면, 페인트 대신 네트 바로 뒤로 내리꽂는 수직 스파이크를 한다.' },
         { id: 'charge', name: '충전', desc: '점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 뛴다(서브 포함). 게이지의 빛나는 구역에서 떼면 지금 뛸 수 있는 최고 높이로, 구역에서 멀수록 낮게 뛴다.' },
       ], bt: ['jump', 'power'], look: { hair: ['side', '#222'], skin: 0 } },
@@ -1510,7 +1510,7 @@
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
       if (abyss > 0) extra += v00 * abyss * clamp((depth - 3) / 5.4, 0, 1); // 심연의 토스: 깊게 때릴수록
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
-      if (R.T.icarus) { const hh = p.y + R.reach, prev = p.icMax || 2.95; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
+      if (R.T.icarus) { const hh = hy, prev = p.icMax || 2.95; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
     if (R.T.firstimpact && bc >= 0.99 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
