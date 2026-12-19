@@ -546,7 +546,7 @@
     const J = ps.j, k = R.h / 1.9;
     // 토스: 몸을 펴는 순간 살짝 뛰어오름(그림만)
     const sp2 = setPh[idx], hop = sp2 == null ? 0 : sp2 < 0 ? Math.max(0, Math.sin(Math.PI / 2 * clamp((sp2 + 0.24) / 0.24, 0, 1))) * 0.45 : Math.cos(Math.PI / 2 * clamp(sp2 / 0.34, 0, 1)) * 0.45; // 공에 닿는 순간이 점프 정점
-    const fx = SX(x), fy = SY(y + hop), m = s * k;
+    const fx = SX(x), fy = SY(y + hop), m = s * k * (pp[26] != null && pp[26] >= 0 ? 1 + 0.008 * (pp[26] % 100) : 1); // 몸풀기(데이브): 푸시업할수록 조금씩 커짐
     LW = Math.max(0.7, m * 0.0085);
     let look = lookOf(v, team, role);
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
@@ -676,6 +676,44 @@
       ctx.fillStyle = inZone ? '#fff27a' : gv > zh ? '#ff6a6a' : '#ffb84a';
       ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - gv), gw * 0.6, gh * gv);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+    }
+    // 헬리오스(루카스): 공중에서 아직 안 때렸으면, 몸을 던졌을 때 떨어질 길을 노란 가이드선으로(가장 밝은 곳 = 낙하 레벨 6~8)
+    { const chL = v.lu && V.CHARS[v.lu[team][role]];
+      if (chL && chL.traits.some((t) => t.id === 'helios') && st === 'air' && !pp[7] && !pp[28] && y > 0.6) {
+        const fr = idx < 3 ? 1 : -1, hx0 = x + fr * 0.3, hy0 = y + 2.25, G2 = 9.8 * 3.6;
+        ctx.save(); ctx.lineCap = 'round';
+        for (let i = 0; i < 14; i++) {
+          const t0 = i * 0.025, t1 = t0 + 0.025, yy0 = hy0 - 0.5 * G2 * t0 * t0, yy1 = hy0 - 0.5 * G2 * t1 * t1; if (yy1 < 0.2) break;
+          const lvl = G2 * t1 / 1.2, br = lvl >= 6 && lvl <= 9;
+          ctx.strokeStyle = br ? 'rgba(255,250,120,.95)' : `rgba(255,214,60,${0.25 + 0.04 * lvl})`; ctx.lineWidth = Math.max(2, m * (br ? 0.05 : 0.03));
+          ctx.beginPath(); ctx.moveTo(SX(hx0 + fr * 3 * t0), SY(yy0)); ctx.lineTo(SX(hx0 + fr * 3 * t1), SY(yy1)); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+    // 청룡(류현): 발밑 청룡 게이지(파랑) + 공중에서 모으는 기 게이지(100~112%가 최대 구역, 넘으면 빨강)
+    if (pp[24] != null && pp[24] >= 0) {
+      const gw = m * 0.7, gh = Math.max(3, m * 0.035), gx0 = fx - gw / 2, gy0 = SY(0) + m * 0.12;
+      ctx.fillStyle = 'rgba(10,10,20,.6)'; ctx.fillRect(gx0 - 1, gy0 - 1, gw + 2, gh + 2);
+      ctx.fillStyle = '#4ab0ff'; ctx.fillRect(gx0, gy0, gw * pp[24] / 100, gh);
+    }
+    if (pp[25] != null && pp[25] >= 0) {
+      const kv = Math.min(1.4, pp[25] / 100) / 1.4, gh = m * 1.1, gw = Math.max(7, m * 0.075), gx2 = fx + m * 0.42 * (x * mir() < 0 ? 1 : -1) - gw / 2, gy = fy - m * 1.35;
+      ctx.fillStyle = 'rgba(10,10,20,.7)'; ctx.fillRect(gx2 - 2, gy - 2, gw + 4, gh + 4);
+      const zl = 1.0 / 1.4, zh = 1.12 / 1.4;
+      ctx.fillStyle = 'rgba(120,200,255,.35)'; ctx.fillRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+      ctx.fillStyle = kv > zh ? '#ff5a5a' : kv >= zl ? '#bfe8ff' : '#4ab0ff'; ctx.fillRect(gx2 + gw * 0.2, gy + gh * (1 - kv), gw * 0.6, gh * kv);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(gx2, gy + gh * (1 - zh), gw, gh * (zh - zl));
+    }
+    // 몸풀기(데이브): 푸시업 개수
+    if (pp[26] != null && pp[26] >= 100 && pp[26] % 100 > 0) {
+      const fz = Math.max(10, Math.round(m * 0.12)); ctx.font = `800 ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.lineWidth = fz * 0.22; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const tx2 = '푸시업 ' + (pp[26] % 100); ctx.strokeText(tx2, fx, fy - m * 2.05); ctx.fillStyle = '#ffd080'; ctx.fillText(tx2, fx, fy - m * 2.05);
+    }
+    // 타이어(마이크): 끊어지기 전엔 허리에 타이어
+    if (pp[27] === 1) {
+      ctx.save(); ctx.strokeStyle = '#1a1a1c'; ctx.lineWidth = Math.max(3, m * 0.07); ctx.beginPath(); ctx.ellipse(fx, fy - m * 0.98, m * 0.27, m * 0.09, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#3a3a40'; ctx.lineWidth = Math.max(1, m * 0.02); ctx.beginPath(); ctx.ellipse(fx, fy - m * 0.98, m * 0.27, m * 0.09, 0, 0, TAU); ctx.stroke(); ctx.restore();
     }
     // 번개 점프 게이지(점프를 누르고 있는 동안 선수 옆에)
     if (pp[11] != null && pp[11] >= 0) {
@@ -1696,6 +1734,11 @@
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
       else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
+      else if (type === 'helios') { burst(x, y, '#fff27a', 40, 9); burst(x, y, '#ffb020', 24, 6); if (q) burst(x, y, '#ffffff', 16, 5); popup('HELIOS Lv.' + extra, x, y + 0.8, '#ffe066', true); shake = Math.max(shake, 1.2); }
+      else if (type === 'sunspot') { burst(x, y, '#111114', 30, 7); burst(x, y, '#ffcc33', 20, 5); popup('흑점 폭발', x, y + 1.1, '#ffcc33', true); shake = Math.max(shake, 1.4); }
+      else if (type === 'dragon') { burst(x, y, '#4ab0ff', q ? 36 : 22, q ? 8 : 5); if (q) popup('청룡', x, y + 0.8, '#bfe8ff', true); shake = Math.max(shake, q ? 1.1 : 0.6); }
+      else if (type === 'dragonOver') { burst(x, y, '#ff5a5a', 20, 5); popup('기 과다!', x, y + 0.8, '#ff9a9a', true); }
+      else if (type === 'tire') { burst(x, y, '#2a2a2e', 30, 6); popup('타이어가 끊어졌다!', x, y + 1.6, '#ffd080', true); shake = Math.max(shake, 0.8); }
       else if (type === 'roar') { burst(x, y + 1.4, '#f2c230', 26, 5); popup('어흥!', x, y + 2.4, '#ffd24a', true); shake = Math.max(shake, 0.9); }
       else if (type === 'hope') { burst(x, y + 1.2, '#fff3a0', 30, 4); popup('희망의 빛', x, y + 2.4, '#fff3a0', true); }
       else if (type === 'cat') { burst(x, 0.4, '#ffd6e6', 12, 2); popup('냐옹!', x, 1.2, '#ffd6e6'); }
@@ -1852,7 +1895,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -1873,10 +1916,10 @@
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
     myRole = sv.main;
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
-    const base = V.CHARS.filter((x) => x.grade === 'C');
+    const base = V.CHARS.filter((x) => x.grade === 'C' && !x.npc);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], st: [window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
+      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], st: [window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -2229,7 +2272,7 @@
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
-  const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
+  const SKFX = { absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
   // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
   const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   function skillAura(id, fx, fy, m, now, idx, back) {

@@ -147,7 +147,7 @@
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(c.grade);
-    $('tmGrid').innerHTML = V.CHARS.filter((c) => filt < 0 || c.role === filt).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.npc && (filt < 0 || c.role === filt)).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
     $('tmHint').textContent = pick >= 0 ? `${RK[pick]} 자리에 넣을 선수를 고르세요 (다시 누르면 취소)` : '';
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id), slot = el.dataset.slot;
@@ -403,52 +403,67 @@
 
   // ---------- 보유 선수 · 배구공 ----------
   // 처음엔 기본 C급 6명(+ 지금 라인업)만 보유. 테스트 계정은 전부 보유
-  if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C').map((c) => c.id).concat(S.lineup))];
+  if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))];
   S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
-  const ensureOwn = () => { if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C').map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
+  const ensureOwn = () => { if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
   const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
 
   // ---------- 리그 ----------
-  // 리그 20개 × 경기 5개. 승점: 승리 3(듀스 승 2), 듀스 패 1, 패 0. 경기마다 가장 좋은 결과만. 9점 넘으면 보상(배구공)
-  const LG_NAMES = ['새싹', '봄바람', '푸른물결', '햇살', '은방울', '별빛', '바람개비', '붉은노을', '은빛날개', '파도소리', '강철벽', '번개구름', '흰매', '모래폭풍', '불꽃', '설원', '용오름', '천둥', '태양', '전설'];
-  const TEAM_NAMES = [ // 리그 상대 학교(가상 고등학교, 리그 L의 m번째 경기 = (L-1)*5+m)
-    '새솔고', '푸름고', '다온고', '해솔고', '늘봄고', '꽃뫼고', '이슬고', '한울고', '미르고', '가람고', '누리고', '하람고', '솔빛고', '별하고', '단비고', '아라고', '온새고', '라온고', '다솜고', '들꽃고', '초록고', '바름고', '꿈길고', '해맑고', '새빛고', '한결고', '늘해고', '마루고', '소담고', '윤슬고', '청람고', '은솔고', '백송고', '금강고', '서림고', '동해고', '남산고', '북악고', '서해고', '운봉고', '청솔고', '백운고', '은하고', '송림고', '학산고', '반월고', '명륜고', '상록고', '신림고', '동림고', '해오름고', '청파고', '무궁고', '한빛나래고', '온누리고', '대륙고', '비룡고', '태백고', '한라고', '지리고', '설악고', '천마고', '백두고', '낙동고', '영산고', '한강고', '압록고', '금오고', '덕유고', '소백고', '화랑고', '충무고', '계림고', '단군고', '을지고', '광개토고', '세종고', '율곡고', '퇴계고', '다산고', '천룡고', '흑룡고', '청룡고', '백호고', '현무고', '주작고', '봉황고', '기린고', '해태고', '불새고', '제왕고', '패왕고', '무적고', '천하고', '승리고', '영광고', '정상고', '최강고', '전설고', '신화고',
+  // 리그 10개 × 경기 5개(팀 명단은 사용자가 정한 대로). 승점 = 이긴 경기의 점수 차. 9점 넘으면 보상·다음 리그
+  // 리그 1~9: 마지막 팀만 S- 이상 선수. 리그 10: 다섯 팀 모두 S- 이상
+  const N = V.NPC;
+  const TEAMS = { // 이름, [미들블로커, 세터, 윙스파이커], 약한 선수(cap: 손끝 최고 높이, weak: 성장·돌파 없음)
+    ama: { name: '아마레티 스파이크', lu: [N.ama_mb, N.ama_se, N.ama_ws] },
+    can: { name: '카놀리 타이거', lu: [N.can_mb, N.can_se, N.can_ws] },
+    tir: { name: '블랙 티라미수', lu: [N.tir_mb, N.tir_se, N.tir_ws] },
+    bis: { name: '비스코티 블로커', lu: [N.bis_mb, N.bis_se, N.bis_ws] },
+    jag: { name: '자강고', lu: [N.jag_mb, N.jag_se, 47] },
+    win: { name: '고져스 와인', lu: [N.win_mb, N.win_se, N.win_ws] },
+    her: { name: '프레시 허브', lu: [N.her_mb, N.her_se, N.her_ws] },
+    fru: { name: '블루 프루스타', lu: [N.fru_mb, N.fru_se, N.fru_ws] },
+    lan: { name: '블루란시아', lu: [N.lan_mb, N.lan_se, N.lan_ws] },
+    parA: { name: '평행 세계의 팀', lu: [N.parA_mb, N.parA_se, 27] },
+    yel: { name: '옐로 피스톨', lu: [N.yel_mb, N.yel_se, N.yel_ws] },
+    mus: { name: '머쉬룸 커피', lu: [N.mus_mb, N.mus_se, N.mus_ws] },
+    parB: { name: '평행 세계의 팀', lu: [N.parB_mb, N.parB_se, 33] },
+    col: { name: '마스터 콜로세움', lu: [35, 34, 33] },
+    all: { name: '올스타', lu: [7, 28, 11] },
+    val: { name: '발렌티아 스파이크스', lu: [8, 50, 6], cap: [null, null, 4.0], weak: [false, false, true] }, // 약한 니시카와: 손끝 4 m까지
+    roc: { name: '록웰 배구단', lu: [48, N.roc_se, N.roc_ws] },
+    inf: { name: '인페르노 네로', lu: [N.inf_mb, 43, 25], weak: [false, false, true] }, // 약한 라울
+    sun1: { name: '선림고', lu: [38, 39, 12] },
+    sun2: { name: '선림고', lu: [38, 37, 46] },
+    md: { name: '마이크&데이브', lu: [48, 41, 49] },
+    sm: { name: '서명고', lu: [8, 50, 6] },
+  };
+  const LEAGUES = [ // [팀 5개(마지막이 보스), CPU 실력, 보상(뽑기 수), 안내]
+    { t: ['ama', 'can', 'tir', 'bis', 'jag'], lv: 0.75, pulls: 5, tip: 'A급 상대 · 마지막은 마윤석' },
+    { t: ['win', 'her', 'fru', 'lan', 'parA'], lv: 0.82, pulls: 5, tip: '마지막은 남재현' },
+    { t: ['yel', 'mus', 'ama', 'can', 'parB'], lv: 0.88, pulls: 5, tip: '마지막은 이사벨' },
+    { t: ['tir', 'bis', 'mus', 'win', 'col'], lv: 0.94, pulls: 10, tip: '마지막은 마스터 콜로세움(NN)' },
+    { t: ['her', 'fru', 'lan', 'yel', 'all'], lv: 1.0, pulls: 10, tip: '마지막은 올스타(이영섭)' },
+    { t: ['ama', 'can', 'tir', 'bis', 'val'], lv: 1.06, pulls: 10, tip: '마지막은 발렌티아 스파이크스(니시카와)' },
+    { t: ['win', 'her', 'fru', 'mus', 'roc'], lv: 1.12, pulls: 15, tip: '마지막은 록웰 배구단(마이크)' },
+    { t: ['lan', 'yel', 'ama', 'can', 'inf'], lv: 1.18, pulls: 15, tip: '마지막은 인페르노 네로(라울)' },
+    { t: ['tir', 'bis', 'mus', 'win', 'sun1'], lv: 1.25, pulls: 15, tip: '마지막은 선림고(홍시)' },
+    { t: ['sun2', 'sun1', 'col', 'md', 'sm'], lv: 1.35, pulls: 30, tip: '모두 S- 이상 · 엔드 콘텐츠' },
   ];
-  const BANDS = [ // [리그 범위, 등급, CPU 실력(1 = 실수 거의 없음, 1 넘으면 더 정교), 보상(뽑기 수)] — 뒤로 갈수록 엔드 콘텐츠
-    { from: 1, to: 5, grades: ['C'], lv: [0.62, 0.85], pulls: 5, tip: 'C급 선수로도 가능' },
-    { from: 6, to: 7, grades: ['B-', 'B', 'B+'], lv: [0.9, 0.95], pulls: 10, tip: 'B급 추천' },
-    { from: 8, to: 10, grades: ['A-', 'A'], lv: [1.0, 1.06], pulls: 15, tip: 'A-·A급 추천' },
-    { from: 11, to: 13, grades: ['A+'], lv: [1.1, 1.16], pulls: 20, tip: 'A+급 추천' },
-    { from: 14, to: 15, grades: ['S-'], lv: [1.2, 1.24], pulls: 20, tip: 'S-급 추천' },
-    { from: 16, to: 18, grades: ['S'], lv: [1.28, 1.36], pulls: 25, tip: 'S급 추천' },
-    { from: 19, to: 20, grades: ['S+'], lv: [1.42, 1.5], pulls: 30, tip: 'S+급 추천' },
-  ];
-  const bandOf = (L) => BANDS.find((b) => L >= b.from && L <= b.to);
-  // 등급에 맞는 선수가 없으면 가까운 등급에서(아래 먼저)
-  function pickFor(role, grades, seed) {
-    const gi = grades.map((g) => V.GRADES.indexOf(g));
-    for (let d = 0; d < 12; d++) {
-      for (const s of [-1, 1]) {
-        const want = new Set(gi.map((x) => x + s * d));
-        const c = V.CHARS.filter((ch) => ch.role === role && want.has(V.GRADES.indexOf(ch.grade)));
-        if (c.length) return c[seed % c.length].id;
-      }
-    }
-    return V.DEFAULT_LINEUP[1][role];
-  }
+  const LG_N = LEAGUES.length;
+  const bandOf = (L) => LEAGUES[L - 1];
   function leagueMatch(L, m) {
-    const b = bandOf(L), span = b.to - b.from + 1, step = (L - b.from) / Math.max(1, span - 1 || 1);
-    const lv = b.lv[0] + (b.lv[1] - b.lv[0]) * Math.min(1, step) + m * 0.008;
-    const opp = [0, 1, 2].map((r) => pickFor(r, b.grades, L * 7 + m * 3 + r));
-    const bt = [0, 1, 2].map(() => Math.min(5, Math.floor(m / 2) + (L - b.from) + (L >= 8 ? 2 : 0))); // 상대 돌파 단계(뒤 리그일수록 높음)
-    // 상대 능력치: 뒤 리그일수록 성장 포인트를 많이 씀(리그 3부터 늘어 15부터 다 씀)
-    const upF = clamp01((L - 2 + m * 0.2) / 13);
-    const st = opp.map((id) => V.autoAlloc(id, Math.round(V.poolOf(id) * upF)));
-    return { L, m, opp, lv: Math.min(1.5, lv), bt, st, name: TEAM_NAMES[((L - 1) * 5 + m) % TEAM_NAMES.length] };
+    const lg = LEAGUES[L - 1], tm = TEAMS[lg.t[m]], boss = m === 4;
+    const lv = Math.min(1.5, lg.lv + m * 0.01 + (boss ? 0.03 : 0));
+    const btL = Math.min(5, Math.floor((L - 1) * 0.6) + (boss ? 1 : 0)); // 상대 돌파 단계(뒤 리그일수록 높음)
+    const upF = clamp01(L / 10 + m * 0.01); // 상대 성장 포인트(리그 10에서 다 씀)
+    const ro = (a) => [a[2], a[0], a[1]]; // 명단은 [MB, 세터, WS] 순 → 게임은 [WS, MB, 세터] 순
+    const opp = ro(tm.lu), weak = ro(tm.weak || [false, false, false]);
+    const bt = [0, 1, 2].map((r) => (weak[r] ? 0 : btL));
+    const st = opp.map((id, r) => V.autoAlloc(id, weak[r] ? 0 : Math.round(V.poolOf(id) * upF)));
+    return { L, m, opp, lv, bt, st, cap: tm.cap ? ro(tm.cap) : null, name: tm.name };
   }
-  const LG = (L) => (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false });
+  const LG = (L) => { if (S.lgVer !== 2) { S.league = {}; S.lgVer = 2; } return (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false }); }; // 리그 개편(2): 예전 진행 초기화
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
   // 승점 = 이긴 경기의 점수 차(진 경기 0). 경기당 최대 12(12:0), 리그 만점 60. 9점 넘으면 보상·다음 리그
   const LG_MAX = V.C.WIN * 5, LG_NEED = 9;
@@ -456,12 +471,12 @@
   let lgSel = 1;
   function renderLeague() {
     while (lgSel > 1 && !lgOpen(lgSel)) lgSel--;
-    $('lgList').innerHTML = Array.from({ length: 20 }, (_, i) => {
+    $('lgList').innerHTML = Array.from({ length: LG_N }, (_, i) => {
       const L = i + 1, b = bandOf(L), p = lgPts(L), open = lgOpen(L);
-      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= LG_NEED ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${LG_NAMES[i]}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
+      return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${p >= LG_NEED ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${LG_MAX}` : '잠김'}</i></button>`;
     }).join('');
     const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
-    let h = `<div class="lg-head"><div><h3>리그 ${L} · ${LG_NAMES[L - 1]}</h3><small>${b.tip} · 보상: 배구공 ${(b.pulls * BALL_PER).toLocaleString()}개 (${b.pulls}회 뽑기)</small></div>` +
+    let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>${b.tip} · 보상: 배구공 ${(b.pulls * BALL_PER).toLocaleString()}개 (${b.pulls}회 뽑기)</small></div>` +
       `<div class="lg-bar"><i style="width:${Math.min(1, p / LG_MAX) * 100}%"></i><em style="left:${LG_NEED / LG_MAX * 100}%"></em><span>승점(점수 차 합) ${p} / ${LG_MAX} · ${LG_NEED}점 이상 보상</span></div>` +
       (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${p >= LG_NEED ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
     for (let m = 0; m < 5; m++) {
@@ -491,7 +506,7 @@
   // ---------- 선수 픽업(뽑기) ----------
   // 배너: S- 이상 선수 중 하나를 골라서 뽑음. 천장 S- 60 · S 100 · S+ 150. 확률은 천장 10회 전부터 급격히 올라감(대부분 그 안에서 나옴)
   const CEIL = { 'S-': 60, S: 100, 'S+': 150 };
-  const BANNERS = V.CHARS.filter((c) => CEIL[c.grade]).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
+  const BANNERS = V.CHARS.filter((c) => CEIL[c.grade] && !c.npc).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
   let gaSel = BANNERS[0] ? BANNERS[0].id : 0, gaBusy = false;
   const hitP = (n, ceil) => (n >= ceil ? 1 : n > ceil - 10 ? 0.06 + (n - (ceil - 10)) * 0.1 : 0.001);
   function pullOnce(tid) {
@@ -504,7 +519,7 @@
     }
     S.pity[tid] = n;
     const r = Math.random();
-    const pool = (gs) => V.CHARS.filter((c) => gs.includes(c.grade));
+    const pool = (gs) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.npc);
     if (r < 0.03 || r < 0.15) {
       const list = pool(r < 0.03 ? ['A-', 'A', 'A+'] : ['C', 'C+', 'B-', 'B', 'B+']), c = list[Math.floor(Math.random() * list.length)];
       const isNew = gain(c.id); if (!isNew) CS(c.id).sh += 5;
