@@ -300,7 +300,7 @@
       desc: '청룡 · 탑스핀 페인트 · 비상', mul: { speed: 1.03, jump: 1.06, reach: 1.03, power: 1.1 }, def: 112,
       condTend: { 2: 0.6, 3: 0.3, 1: 1.5, '-1': 0.6 }, // 컨디션 성향: 흥분↓ 방심↓↓ 몰입↑↑(오래감) 기죽음↓
       traits: [
-        { id: 'dragon', name: '청룡', desc: '공중에서(스파이크 서브 포함) 스파이크를 누르고 있으면 공중에 멈춘 채 게이지가 위에서부터 줄어들고, 떼는 순간 때린다. 게이지가 적게 남을수록 공이 빨라지고(최대 +18%), 게이지를 다 쓰면(0이 되면 바로 발사) 슬라이딩 관통.' },
+        { id: 'dragon', name: '청룡', desc: '공중에서(스파이크 서브 포함) 스파이크를 누르고 있으면 공중에 멈춘 채 게이지가 위에서부터 줄어들고, 떼는 순간 때린다. 게이지를 많이 쓸수록(적게 남을수록) 공이 빨라지고(150~220 km/h), 게이지를 다 쓰면(0이 되면 바로 발사) 슬라이딩 관통.' },
         { id: 'topfeint', name: '탑스핀 페인트', desc: '페인트한 공이 회전 때문에 더 빨리 떨어진다.' },
         { id: 'soar', name: '비상', desc: '스파이크 점프 중 공중에서 움직이는 속도가 빨라진다(2배).' },
       ], bt: ['power', 'jump'], look: { hair: ['messy', '#222'], skin: 0 } },
@@ -1257,11 +1257,11 @@
     const sbc = p.R0.T.beast && sv === 2 ? p.bc || 0 : 0; p.bc = 0;
     // 헬리오스(루카스) 서브: 날아든 거리(레벨)만큼 빠르게, 레벨 6 이상 관통 / 청룡(류현) 서브: 모은 기만큼(1.0 이상 관통, 1.12 넘으면 멀리 날아감)
     let kiMul = 1, hLv = -1, hBr = false, kiK = -1, kiOver = false;
+    let hVt = 0; // 헬리오스·청룡 서브: 정해진 공 속도(m/s)
     if (p.R0.T.dragon && sv === 2) {
       if (p.kiShot == null && g.human[ti(s)] !== p.role) p.kiShot = rnd(0.4, 1);
-      if (p.kiShot != null) { kiK = p.kiShot; p.kiShot = null; if (gq !== 'BAD') kiMul = 1 + 0.18 * Math.min(1, kiK); }
+      if (p.kiShot != null) { kiK = p.kiShot; p.kiShot = null; if (gq !== 'BAD') hVt = dragonV(p, Math.min(1, kiK)); }
     }
-    let hVt = 0; // 헬리오스 서브: 노란 선 위치로 정한 공 속도(m/s)
     if (p.R0.T.helios && sv === 2 && gq !== 'BAD') {
       const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(s)] !== p.role && rand() < 0.7 ? Math.sqrt(rand()) : -1;
       if (w >= 0) { hVt = heliosV(p, w); hBr = w >= 0.9; hLv = Math.round(heliosKmh(w)); }
@@ -1377,6 +1377,8 @@
   // 맞힌 곳 = 공이 노란 선 위 어디에 있었나(공 위치를 선에 내린 곳)
   const heliosU = (p, b) => (b && p.diveHX != null ? clamp(((b.x - p.diveHX) * front(p) * HELIOS_C + (p.diveHY - b.y) * HELIOS_S) / (p.diveL || 1), 0, 1) : clamp(heliosDist(p) / (p.diveL || 1), 0, 1));
   // 이 선수의 헬리오스 공 속도(m/s, 게임 단위): 공격력이 낮으면 비율대로
+  // 청룡(류현): 게이지를 쓴 만큼 150~220 km/h(돌파 없는 공격력 최대 기준, 공격력이 낮으면 비율대로)
+  const dragonV = (p, kk) => (150 + 70 * clamp(kk, 0, 1)) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0])) / 3.6 / C.SPEED;
   const heliosV = (p, w) => heliosKmh(w) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0])) / 3.6 / C.SPEED;
   function integratePlayer(g, p, dt) {
     if (p.state === 'air') {
@@ -1707,7 +1709,7 @@
       if (R.T.sunspot && rand() < 0.06) { extra += v00 * 0.3; ev(g, 'sunspot', hx, hy); } // 흑점 폭발
       if (R.T.dragon && p.kiShot != null) { // 청룡(류현): 게이지를 많이 쓸수록(남은 게 적을수록) 셈, 다 쓰면 관통
         const kk = Math.min(1, p.kiShot); p.kiShot = null;
-        extra += v00 * 0.18 * kk; if (kk >= 0.95) heliosPierce = true; ev(g, 'dragon', hx, hy, kk >= 0.95 ? 1 : 0, Math.round(kk * 100));
+        heliosVt = dragonV(p, kk); if (kk >= 0.95) heliosPierce = true; ev(g, 'dragon', hx, hy, kk >= 0.95 ? 1 : 0, Math.round(kk * 100)); // 공 속도: 게이지를 안 쓰면 150, 다 쓰면 220 km/h
       }
 
       if (R.T.icarus) { const hh = Math.min(hy, icTop(p)), prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
