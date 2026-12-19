@@ -827,9 +827,9 @@
       return [
         { col: sk, path: () => armPath(A) },
         ...(look.longSleeve ? [{ col: look.longSleeve, noLine: true, path: () => armPath(A, XL.sleeveFrom || 0, 0.86, 0.012 * m, true, false) }, // 긴 소매(트레이닝 상의)
-          { col: look.trim, noLine: true, path: () => armPath(A, 0.8, 0.86, 0.013 * m, true, true) }]
+          { col: XL.cuff || look.trim, noLine: true, path: () => XL.cuff ? armPath(A, 0.7, 0.79, 0.013 * m, true, true) : armPath(A, 0.8, 0.86, 0.013 * m, true, true) }]
           : look.sleeveless ? [] : [{ col: look.sleeveCol || sleeve, noLine: true, path: () => armPath(A, 0, 0.25, 0.012 * m, true, false) },
-          { col: look.trim, noLine: true, path: () => armPath(A, 0.21, 0.25, 0.013 * m, true, true) }]), // 짧은 소매 + 소매 끝 줄
+          { col: XL.sleeveTrim || look.trim, noLine: true, path: () => armPath(A, 0.21, 0.25, 0.013 * m, true, true) }]), // 짧은 소매 + 소매 끝 줄
         ...(look.armSleeve ? [{ col: look.armSleeve, noLine: true, path: () => armPath(A, 0.42, 0.86, 0.004 * m, true, true) }] : []), // 팔토시
       ];
     };
@@ -883,6 +883,8 @@
     layer(legShapes(hip, kF, fF, skin, sock, false));
     if (!look.pants) {
       layer([{ col: shorts, path: () => tubePath(LFt, 0, SL, SG, true, false) }]);
+      if (XL.shortsPanel) { layer([{ col: XL.shortsPanel, noLine: true, path: () => tubePath(LFt, SL * 0.62, SL - 0.04, SG, true, true) }]); // 반바지 아래쪽 옆판(색 패널)
+        const q = at(hip, kF, SL * 0.85); ctx.fillStyle = look.shorts; for (const [a2, b2] of [[0, 0], [1, 0], [0.5, -0.9]]) ctx.fillRect(q[0] + f * m * (a2 * 0.024 - 0.012), q[1] + m * (b2 * 0.024), m * 0.02, m * 0.02); } // 작은 네모 무늬
       layer([{ col: XL.hemCol || look.trim, noLine: true, path: () => tubePath(LFt, SL - 0.05, SL, 0.014 * m, true, true) }]);
     }
     if (XL.hoodDown) { const a = TP(1.02, -0.02), b = TP(1.04, -0.17), c = TP(0.72, -0.16), d = TP(0.8, -0.04); layer([{ col: XL.hoodDown, path: () => { ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.quadraticCurveTo(d[0], d[1], a[0], a[1]); ctx.closePath(); } }]); } // 등에 내려놓은 후드(몸통 뒤)
@@ -906,6 +908,12 @@
     if (XL.chestSide) band2(-0.2, 1.2, -0.4, -0.05, XL.chestSide); // 등·옆판 색
     if (XL.galaxy) { ctx.fillStyle = '#e8e4ff'; for (let i = 0; i < 9; i++) { const q = TP(((i * 37) % 100) / 100, (((i * 53) % 100) / 100 - 0.5) * 0.24); ctx.globalAlpha = 0.5 + (i % 3) * 0.2; ctx.beginPath(); ctx.arc(q[0], q[1], m * (0.006 + (i % 2) * 0.004), 0, TAU); ctx.fill(); }
       ctx.globalAlpha = 0.35; ctx.strokeStyle = '#9a8ce0'; ctx.lineWidth = Math.max(1, m * 0.008); const g0 = TP(0.05, 0.1), g1 = TP(0.25, -0.02), g2 = TP(0.15, -0.12); ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.quadraticCurveTo(g1[0], g1[1], g2[0], g2[1]); ctx.stroke(); ctx.globalAlpha = 1; } // 우주 무늬
+    if (XL.raglan) { const a = TP(1.25, -0.45), b = TP(1.25, 0.02), c = TP(1.0, 0.0), d = TP(0.62, -0.45); ctx.fillStyle = XL.raglan; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.quadraticCurveTo(c[0], c[1], d[0], d[1]); ctx.closePath(); ctx.fill(); } // 래글런 소매(어깨에서 겨드랑이로 사선)
+    if (XL.motif) { ctx.strokeStyle = XL.motif; ctx.lineWidth = Math.max(1, m * 0.011); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; // 아래 앞판의 각진 소용돌이(번개무늬) 문양
+      const P2 = (t, w) => TP(t, w), pts = [[0.06, -0.06], [0.06, 0.1], [0.3, 0.1], [0.3, -0.02], [0.18, -0.02], [0.18, 0.05], [0.24, 0.05]]; ctx.beginPath(); pts.forEach(([t, w], i) => { const q = P2(t, w); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.stroke();
+      if (XL.motif2) { const a = TP(0.0, -0.02), b = TP(0.0, 0.1), c = TP(0.12, 0.1), d = TP(0.12, 0.03); ctx.fillStyle = XL.motif2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); } }
+    if (XL.zip) { const a = TP(1.0, 0.1), b = TP(0.5, 0.115), c = TP(-0.1, 0.11); ctx.strokeStyle = XL.zip; ctx.lineWidth = Math.max(0.8, m * 0.007); ctx.setLineDash([m * 0.008, m * 0.006]); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], c[0], c[1]); ctx.stroke(); ctx.setLineDash([]);
+      const z = TP(0.72, 0.112); ctx.fillStyle = XL.zip; ctx.fillRect(z[0] - m * 0.006, z[1], m * 0.012, m * 0.03); } // 지퍼 + 손잡이
     if (XL.sash) { const a = TP(0.95, -0.2), b = TP(0.05, 0.2); ctx.strokeStyle = XL.sash; ctx.lineWidth = m * 0.045; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } // 대각선 띠
     if (XL.numCol && look.num) { const q = TP(XL.numT || 0.5, 0.06); ctx.fillStyle = XL.numCol; ctx.font = `900 ${Math.max(6, m * 0.13)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(look.num), q[0], q[1]); } // 등번호
     if (XL.jacket) { // 열린 재킷: 등·옆을 덮고 앞은 열려 안감이 보임
@@ -933,6 +941,14 @@
     if (XL.choker) { const q = at(shd, hd, 0.42); ctx.strokeStyle = XL.choker; ctx.lineWidth = Math.max(1.2, m * 0.026); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(q[0] - m * 0.036, q[1]); ctx.lineTo(q[0] + m * 0.036, q[1]); ctx.stroke(); } // 초커
     if (XL.scarf) { const q = at(shd, hd, 0.3), t2 = TP(0.55, 0.12); layer([{ col: XL.scarf, path: () => { ctx.ellipse(q[0], q[1], m * 0.075, m * 0.042, 0, 0, TAU); } },
       { col: XL.scarf, path: () => { ctx.moveTo(q[0] + f * m * 0.02, q[1]); ctx.lineTo(q[0] + f * m * 0.07, q[1]); ctx.lineTo(t2[0] + f * m * 0.03, t2[1]); ctx.lineTo(t2[0] - f * m * 0.02, t2[1] + m * 0.01); ctx.closePath(); } }]); } // 목도리
+    if (XL.bow) { const q = at(shd, hd, 0.4), b = TP(0.9, 0.11); ctx.strokeStyle = XL.bow; ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1, m * 0.016); // 목에 두른 가는 리본 + 가슴 앞 나비매듭
+      ctx.beginPath(); ctx.moveTo(q[0] - f * m * 0.035, q[1] - m * 0.005); ctx.quadraticCurveTo(q[0] + f * m * 0.02, q[1] + m * 0.04, b[0], b[1]); ctx.stroke();
+      ctx.fillStyle = XL.bow; for (const s2 of [-1, 1]) { ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] + f * m * 0.035 * s2, b[1] - m * 0.022); ctx.lineTo(b[0] + f * m * 0.035 * s2, b[1] + m * 0.018); ctx.closePath(); ctx.fill(); }
+      ctx.lineWidth = Math.max(1, m * 0.013); for (const s2 of [-1, 1]) { ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] + f * m * 0.02 * s2, b[1] + m * 0.075); ctx.stroke(); } }
+    if (XL.necklace) { // 공작 깃털 무늬 원판 목걸이(옷깃을 따라)
+      for (const [t, w, rr] of [[0.97, 0.06, 0.026], [0.91, 0.1, 0.03], [0.84, 0.12, 0.033], [0.95, 0.0, 0.024]]) { const q = TP(t, w), R2 = m * rr;
+        ctx.fillStyle = '#4f86d8'; ctx.beginPath(); ctx.arc(q[0], q[1], R2, 0, TAU); ctx.fill(); ctx.fillStyle = '#62c9a8'; ctx.beginPath(); ctx.arc(q[0], q[1], R2 * 0.78, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#f2dc4a'; ctx.beginPath(); ctx.arc(q[0], q[1], R2 * 0.48, 0, TAU); ctx.fill(); ctx.fillStyle = '#1f2f6a'; ctx.beginPath(); ctx.arc(q[0], q[1], R2 * 0.28, 0, TAU); ctx.fill(); } }
     if (XL.goggleNeck) { const q = TP(0.84, 0.11); ctx.strokeStyle = '#2a2a2e'; ctx.lineWidth = Math.max(1, m * 0.014); const s0 = at(shd, hd, 0.25); ctx.beginPath(); ctx.moveTo(s0[0] - f * m * 0.04, s0[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
       ctx.fillStyle = XL.goggleNeck; ctx.beginPath(); ctx.ellipse(q[0], q[1], m * 0.065, m * 0.038, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(q[0] - m * 0.02, q[1] - m * 0.012, m * 0.018, m * 0.01, 0, 0, TAU); ctx.fill(); } // 목에 건 고글
     if (XL.tassel) { const a = TP(0.88, 0.1), b = TP(0.58, 0.13); ctx.strokeStyle = XL.tassel; ctx.lineWidth = Math.max(1, m * 0.012); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.lineWidth = Math.max(1.5, m * 0.03); ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(...TP(0.48, 0.135)); ctx.stroke(); } // 노리개
@@ -978,7 +994,12 @@
           ctx.quadraticCurveTo(cxh - f * r * (ox + 0.35), cyh + r * (oy + 0.7), cxh - f * r * (ox - 0.05), cyh + r * (oy + 0.15)); ctx.closePath();
         }
       } else if (style === 'bun') { // 뒤통수 위 똥머리
-        ctx.moveTo(cxh - f * r * 0.55 + r * 0.45, cyh - r * 1.05); ctx.arc(cxh - f * r * 0.55, cyh - r * 1.05, r * 0.45, 0, TAU);
+        const [bxu, byv, brr] = LK.X && LK.X.bunTop ? [-0.1, -1.42, 0.36] : [0.55, -1.05, 0.45]; // bunTop: 정수리 위로 높이 묶은 상투
+        if (LK.X && LK.X.bunTop) { const [bx2, by2] = [-bxu, byv]; ctx.moveTo(cxh - f * r * bx2 + r * brr, cyh + r * by2); ctx.arc(cxh - f * r * bx2, cyh + r * by2, r * brr, 0, TAU);
+          const sw = Math.sin(now / 200 + idx) * 0.05; ctx.moveTo(cxh - f * r * (bx2 + 0.1), cyh + r * (by2 - 0.3)); ctx.quadraticCurveTo(cxh - f * r * (bx2 + 0.45 + sw), cyh + r * (by2 - 0.5), cxh - f * r * (bx2 + 0.62 + sw), cyh + r * (by2 - 0.22)); ctx.quadraticCurveTo(cxh - f * r * (bx2 + 0.4), cyh + r * (by2 - 0.32), cxh - f * r * (bx2 + 0.2), cyh + r * (by2 - 0.1)); ctx.closePath(); // 상투에서 삐져나온 머리
+          ctx.moveTo(cxh - f * r * (bx2 - 0.1), cyh + r * (by2 - 0.3)); ctx.quadraticCurveTo(cxh - f * r * (bx2 - 0.3 - sw), cyh + r * (by2 - 0.62), cxh - f * r * (bx2 - 0.45 - sw), cyh + r * (by2 - 0.45)); ctx.quadraticCurveTo(cxh - f * r * (bx2 - 0.28), cyh + r * (by2 - 0.42), cxh - f * r * (bx2 - 0.15), cyh + r * (by2 - 0.1)); ctx.closePath();
+          ctx.moveTo(cxh - f * r * 0.9, cyh + r * 0.0); ctx.bezierCurveTo(cxh - f * r * (1.25 + sw), cyh + r * 0.45, cxh - f * r * (0.85 + sw), cyh + r * 0.8, cxh - f * r * (1.1 + sw), cyh + r * 1.15); ctx.quadraticCurveTo(cxh - f * r * (0.7 + sw), cyh + r * 0.7, cxh - f * r * 0.7, cyh + r * 0.15); ctx.closePath(); // 뒷목으로 늘어진 웨이브 한 가닥
+        } else { ctx.moveTo(cxh - f * r * bxu + r * brr, cyh + r * byv); ctx.arc(cxh - f * r * bxu, cyh + r * byv, r * brr, 0, TAU); }
       } else if (style === 'hipony') { // 높이 묶은 긴 포니테일: 묶은 곳에서 여러 가닥으로 갈라져 끝이 뾰족하게 휘날림(한 덩어리 X)
         const bx = cxh - f * r * 0.7, by = cyh - r * 1.0, X2 = (u) => bx - f * r * u, Y2 = (v) => by + r * v;
         const sw = Math.sin(now / 260 + idx) * 0.07, sw2 = Math.sin(now / 190 + idx * 1.7) * 0.05;
@@ -1170,6 +1191,10 @@
       layer([{ col: hairCol, path: () => { ctx.moveTo(XX(0.05), YY(-0.45)); ctx.bezierCurveTo(XX(-0.2 + sw), YY(0.6), XX(-0.05 + sw), YY(L2 * 0.7), XX(0.12 + sw), YY(L2));
         ctx.quadraticCurveTo(XX(0.26 + sw), YY(L2 * 0.6), XX(0.3), YY(0.5)); ctx.quadraticCurveTo(XX(0.34), YY(-0.1), XX(0.36), YY(-0.4)); ctx.closePath(); } }]);
       ctx.strokeStyle = hairHi; ctx.globalAlpha = 0.35; ctx.lineWidth = Math.max(0.6, r * 0.05); ctx.beginPath(); ctx.moveTo(XX(0.15), YY(-0.2)); ctx.quadraticCurveTo(XX(0.02 + sw), YY(L2 * 0.5), XX(0.1 + sw), YY(L2 * 0.85)); ctx.stroke(); ctx.globalAlpha = 1; }
+    if (XH.leaf) { // 입에 문 풀잎(줄기 + 잎 두 장)
+      ctx.strokeStyle = '#4f9a3a'; ctx.lineWidth = Math.max(0.7, r * 0.05); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(XX(0.92), YY(0.6)); ctx.quadraticCurveTo(XX(0.6), YY(0.55), XX(0.35), YY(0.3)); ctx.stroke();
+      ctx.fillStyle = '#7cc45a'; for (const [ox, oy, a] of [[0.38, 0.3, -2.2], [0.45, 0.36, -1.0]]) { ctx.save(); ctx.translate(XX(ox), YY(oy)); ctx.rotate(a * f); ctx.beginPath(); ctx.ellipse(r * 0.13, 0, r * 0.14, r * 0.055, 0, 0, TAU); ctx.fill(); ctx.restore(); } }
+    if (XH.bunTie && style === 'bun') { ctx.fillStyle = XH.bunTie; ctx.beginPath(); ctx.ellipse(XX(-0.1), YY(-1.12), r * 0.24, r * 0.08, 0, 0, TAU); ctx.fill(); } // 똥머리 묶은 끈
     if (XH.clip) { ctx.fillStyle = XH.clip; for (const [ox, oy, a] of [[0.55, -0.62, -0.5], [0.3, -0.72, -0.3]]) { ctx.save(); ctx.translate(XX(ox), YY(oy)); ctx.rotate(a * f); ctx.fillRect(-r * 0.22, -r * 0.05, r * 0.44, r * 0.1); ctx.restore(); } } // 흰 머리핀
     if (XH.ties) { ctx.fillStyle = XH.ties; for (const [ox, oy] of [[-0.55, 0.55], [-1.0, 0.45]]) { ctx.beginPath(); ctx.ellipse(XX(ox), YY(oy), r * 0.16, r * 0.1, 0.6, 0, TAU); ctx.fill(); } } // 빨간 머리끈
     if (XH.beanie) { // 고양이 귀 비니
@@ -1763,7 +1788,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

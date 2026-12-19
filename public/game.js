@@ -297,7 +297,7 @@
     9: { hair: ['wavy', '#3b2418'], hairTip: '#5fd36a', skin: 0, bw: 0.9, jersey: '#f2eef0', longSleeve: '#8a1f3a', trimCol: '#f4f4f8', shortsCol: '#7a1c3c', padCol: '#2a1a22' }, // 아연: 끝이 초록인 갈색 웨이브, 자주색 트레이닝 상의·반바지
     10: { hair: ['twinlong', '#c9a8ec'], skin: 0, sleeve: null, bw: 0.88, jersey: '#f4f1f8', sleeveCol: '#9a86d8', trimCol: '#9a86d8', shortsCol: '#7d70c6', padCol: '#2c2640', shoeAccCol: '#e8b84a' }, // 비올라: 연보라 긴 머리+작은 양갈래, 흰 티·보라 소매·보라 반바지
     11: { hair: ['short', '#2c2622'], skin: 0, bw: 1.08, jersey: '#141416', trimCol: '#ee6aa8', shortsCol: '#141416', padCol: '#1c1c22', shoeAccCol: '#ee6aa8' }, // 이영섭: 단정한 짙은 갈색 머리, 검은 유니폼·분홍 줄
-    12: { hair: ['buns', '#ee8a34'], skin: 0, band: null, wrist: null, bw: 0.9, goggles: '#f2d23a', jersey: '#bba9d2', longSleeve: '#1e1a1c', trimCol: '#f2b12a', shortsCol: '#1e1a1c', padCol: '#2a2224', shoeAccCol: '#f2b12a' }, // 홍시: 주황 양쪽 똥머리+컬, 머리 위 노란 고글, 연보라·검정 후드집업
+    12: { hair: ['buns', '#ee8a34'], skin: '#f9e6da', band: null, wrist: null, bw: 0.9, goggles: '#e8f25a', leaf: true, jersey: '#bfb3d8', chestTop: '#f4f2f6', chestSide: '#e8aa2a', hoodDown: '#262224', zip: '#4a4650', motif: '#1e1a1c', motif2: '#e8aa2a', bow: '#86dcd6', longSleeve: '#262224', sleeveFrom: 0, cuff: '#f2b12a', trimCol: '#f2b12a', shortsCol: '#1e1a1c', shortsPanel: '#e8aa2a', hemCol: '#1e1a1c', padCol: '#2a2224', shoeAccCol: '#f2b12a' }, // 홍시(일러스트 기준): 주황 양쪽 똥머리+드릴 컬, 머리 위 노란·연두 둥근 고글, 입에 문 풀잎 / 연보라 후드집업(가슴 위 흰색, 옆판 노랑, 지퍼, 검정 번개무늬), 검정 소매+노란 소맷단, 등에 내린 검정 후드, 민트 리본 / 검정 반바지에 노란 옆판
     13: { hair: ['spiky', '#4a2c1c'], sleeve: '#16161c' },
     14: { hair: ['bun', '#3a2a50'], bw: 0.93 },
     15: { hair: ['buzz', '#121010'], bw: 1.04, padCol: '#f4f4f8' },
@@ -318,7 +318,7 @@
     34: { hair: ['short', '#1e2a4a'], skin: 0, jersey: '#22243a', shortsCol: '#22243a', trimCol: '#4ab0ff' },
     35: { hair: ['swept', '#c9a66b'], skin: 1, bw: 1.18, jersey: '#e6e6ea', shortsCol: '#2a3550', trimCol: '#c9a040', sleeveless: true },
     36: { hair: ['spiky', '#1f6b46'], skin: 0, jersey: '#2f6b3a', shortsCol: '#1e3f24', trimCol: '#d8e8d0' },
-    37: { hair: ['side', '#1a1a1a'], skin: 0, jersey: '#f0f0f4', shortsCol: '#2a2a30', trimCol: '#8a8f98' },
+    37: { hair: ['bun', '#6ad8c2'], bunTop: true, bunTie: '#2f4fa8', skin: '#f6e6dc', bw: 1.08, jersey: '#f2f2f4', raglan: '#232326', sleeveCol: '#232326', sleeveTrim: '#232326', trimCol: '#d2d4da', necklace: true, wrist: '#232326', shortsCol: '#232326', hemCol: '#3a3a42', padCol: '#232326' }, // 무영(일러스트 기준): 민트색 머리를 정수리에 상투로 묶고(파란 끈) 앞·옆으로 흘러내린 가닥, 뒷목 웨이브 / 흰 티에 검정 래글런 반소매, 흰 V넥, 공작 깃털 무늬 원판 목걸이, 검정 손목 밴드, 다부진 체격
     38: { hair: ['pony', '#c8302a'], skin: 0, bw: 0.92, jersey: '#f4f4f8', shortsCol: '#b0201c', trimCol: '#e0a020' },
     // 일러스트팀 설정화 기준(v1.6.2)
     39: { hair: ['bob', '#b9bdc6'], skin: 0, bw: 0.84, eye: '#e0507a', jersey: '#f6f3f5', longSleeve: '#f6f3f5', trimCol: '#f2c84a', skirt: '#f5e27a', skirtDot: '#e4f6f8', shortsCol: '#f5e27a', ties: '#e0302a', tassel: '#7cc84a', noPad: true, shoeCol: '#f6f3f5', shoeAccCol: '#f2c84a' }, // 소담: 은회색 땋은 단발+빨간 끈, 흰 저고리(노란 깃)·초록 노리개, 물방울 노란 치마
