@@ -666,6 +666,7 @@
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
     }
     g.state = 'serve'; g.stateT = 0; g.serveStage = 0; g.msg = ''; b.ts = 0; b.float = false; g.svNow = -1;
+    { const q = server(g); if (q.R0.T.pounce && g.human[ti(q.side)] === q.role) q.x = q.side * 13; } // 라울(사람): 엔드라인 앞까지 가속할 거리를 두고 더 뒤에서 서브
     holdBall(g);
   }
   const HOLD_X = 0.3, HOLD_Y = 1.2; // 서브 전에 공을 든 손 위치(토스도 여기서 시작 — 공이 손에서 떠남)
@@ -1249,7 +1250,7 @@
       }
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role, fc = pf ? p.fcg || 0 : 0;
-        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
+        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.svAir = Math.max(2.95, dir === front(p) ? R.speed * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);
@@ -1259,7 +1260,7 @@
       }
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
-      if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * 2.95;
+      if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * (p.R0.T.pounce && dir === front(p) ? p.svAir || 2.95 : 2.95); // 라울: 달리며 붙은 속도로 앞으로 날아듦
       if (p.fwd && p.R0.T.pounce && g.human[ti(p.side)] === p.role && dir !== front(p)) p.fwd = false; // 앞 방향이 끊기면 풀림
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = p.kiShot || 0; return; }
@@ -1277,18 +1278,18 @@
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
-  const SV_PNC = 0.4; // 서브 도움닫기 때 와일드 파운스 속도 비율(토스한 공까지의 거리에 맞춤)
+  const SV_PNC = 0.85; // 서브 도움닫기 속도 비율(보통 선수와 같음). 와일드 파운스는 여기에 가속 배율(0.4 → 1.3)이 곱해짐
   const SV_MISS = 0.2; // B- 이하 봇이 서브를 헛칠 확률
   const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
-  const TOSS_FAR = 1.9, farToss = (cid) => (cid === 45 ? 2.85 : cid === 25 ? 1.9 : 0); // 서브 토스를 앞으로 보내는 배율: 루카스 2.85, 라울 1.9
+  const TOSS_FAR = 1.9, farToss = (cid, c) => (cid === 45 ? 2.85 : cid === 25 ? 1.9 + 2 * (c || 0) : 0); // 서브 토스를 앞으로 보내는 배율: 루카스 2.85, 라울 1.9(높이 올릴수록 3.9까지 — 가속하며 달려갈 거리)
   function toss(g, p, c, vy0) {
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
     p.svMiss = g.human[ti(p.side)] !== p.role && GRADES.indexOf((CHARS[p.cid] || {}).grade) <= GRADES.indexOf('B-') && rand() < SV_MISS; // B- 이하 봇만 가끔 헛침
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
     const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - HOLD_Y)); // 손 높이에서 던져도 정점은 그대로
-    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid) || 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
+    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid, g.human[ti(p.side)] === p.role ? c || 0 : 0) || 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
