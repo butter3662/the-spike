@@ -148,9 +148,9 @@
       quote: '"짓이겨주지."', story: '세계 5대 스파이커 중 한 명. 압도적인 파워로 상대를 찍어누른다. 단순히 힘이 좋을 뿐만 아니라 볼 컨트롤 또한 무서울 정도로 뛰어나 사이드 라인에 대포 같은 서브를 망설임 없이 꽂아 넣는다. 한때 5대 리그를 통틀어 역대 최고 이적료를 기록하고, 개인 수상 기록을 갈아치우며 전 세계 팬들의 이목을 집중시켰다. 당시 그는 5대 리그 MVP를 모두 차지하겠다고 선언한 뒤 팀을 옮겨 빅토르와 우승 경쟁을 펼쳤다. 하지만 모종의 사건으로 큰 소동을 일으켜 징계를 받았고, 이후 팬텀 리그에서 재기를 노리고 있다.',
       desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
       traits: [
-        { id: 'beast', name: '비스트 스파이커', desc: '땅에서 앞이나 뒤로 달리며 모은 게이지가 그대로 스파이크 게이지가 된다(서브 포함). 공중에서는 더 차지 않고, 버튼을 누르면 바로 스윙한다. 방향 입력을 놓으면 바로, 네트 등에 막혀 0.3초 동안 못 움직이면 게이지가 끊긴다. 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 220 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
-        { id: 'frontcharge', name: '프론트 차징', desc: '와일드 파운스 게이지를 거의 다 채우고(90% 이상) 뛰어, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
-        { id: 'backcharge', name: '백차징', desc: '뒤로 달려 게이지를 90% 이상 채우고 뛰어, 뒤쪽 방향을 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
+        { id: 'beast', name: '비스트 스파이커', desc: '앞이나 뒤로 움직이는 동안 게이지가 차고, 땅에서 모은 게이지는 공중으로 이어져 같은 속도로 계속 찬다(서브 포함). 버튼을 누르면 바로 스윙한다. 방향 입력을 놓으면 바로, 네트 등에 막혀 0.3초 동안 못 움직이면 게이지가 끊긴다. 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 220 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
+        { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 움직여 와일드 파운스 게이지를 90% 이상 채우고, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
+        { id: 'backcharge', name: '백차징', desc: '뒤로 움직여 게이지를 90% 이상 채우고, 뒤쪽 방향을 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 공을 몸 앞에서 때리면 앞 구역, 바로 위에서 때리면 가운데, 몸 뒤에서 때리면 뒤 구역으로 간다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
@@ -858,7 +858,7 @@
   const runOK = (q, x, t) => (q.state === 'run' || q.state === 'recv' || q.state === 'land' || (q.state === 'air' && q.blocking && t > 0.7)) && Math.abs(q.x - x) < q.R.speed * Math.max(0, t - (q.state === 'air' ? 0.6 : 0.1)) + 0.5;
   function updateRoles(g, side) {
     const k = ti(side), b = g.ball;
-    g.backup = g.backup || [-1, -1]; g.backup[k] = -1;
+    g.backup = g.backup || [-1, -1]; const bk0 = g.backup[k]; g.backup[k] = -1;
     if (g.state !== 'rally') return;
     if (g.attacker[k] >= 0) { g.ctrl[k] = g.attacker[k]; return; }
     const incoming = comingTo(g, side) && !(b.lastSide === side && b.fromServe);
@@ -882,7 +882,7 @@
     // 받을 사람이 '나(사람)'여도 CPU 한 명은 늘 예상 지점으로(느린 공을 둘 다 안 받아 실점하는 일 없게)
     if (best === g.human[k]) {
       let bb = -1;
-      for (const r of [0, 1, 2]) if (r !== best && cost(r) < 99 && (bb < 0 || cost(r) < cost(bb))) bb = r;
+      for (const r of [0, 1, 2]) if (r !== best && cost(r) < 99 && (bb < 0 || cost(r) - (r === bk0 ? 1 : 0) < cost(bb) - (bb === bk0 ? 1 : 0))) bb = r; // 맡던 사람을 웬만하면 유지(둘이 번갈아 맡으며 왔다갔다하던 문제)
       g.backup[k] = bb;
     }
   }
@@ -938,6 +938,12 @@
     // 가속 없이 바로 속도. 목표 근처(6 cm)에선 멈추고, 가까우면 천천히(목표가 조금씩 흔들려도 발을 동동 구르지 않게)
     const v = Math.abs(dx) < 0.06 ? 0 : sgn(dx) * Math.min(sp || R.speed, Math.abs(dx) * 6);
     accelTo(p, v, R.acc, dt);
+  }
+  // CPU가 방향을 바꿔도 되는지: 한쪽으로 뛰기 시작했으면 0.25초 안에는 반대로 못 돎(잠깐 멈춤) — 상황이 바뀔 때마다 좌우로 빠르게 떨던 문제
+  function turnOK(g, p, d) {
+    if (d === p.mvD) { p.mvL = g.time; return true; }
+    if (p.mvD && g.time - (p.mvL || 0) < 0.3 && g.time - (p.mvT || 0) < 0.25) return false;
+    p.mvD = d; p.mvT = p.mvL = g.time; return true;
   }
   // 토스가 올라간 공격수의 최적 타점 x
   function attackX(g, p) {
@@ -997,6 +1003,12 @@
     p.fcs = (p.fcs || 0) + dt / C.SPEED; return p.fcs >= 0.3 ? 'cut' : 'hold';
   }
   const fcReset = (p) => { p.fcg = 0; p.fcx = null; p.fcs = 0; };
+  // 라울(사람) 공중 게이지: 땅에서와 똑같은 속도로, 방향키를 누르고 움직이는 동안 참. 놓으면 바로, 막혀서 0.3초 못 움직이면 끊기고, 방향을 바꾸면 처음부터
+  function airCharge(p, dir, dt) {
+    if (dir !== p.airD) { p.bc = 0; p.airD = dir; p.fcx = null; p.fcs = 0; }
+    if (dir) { const mv = fcMove(p, dt); if (mv === 'cut') p.bc = 0; else if (mv === 'ok') p.bc = Math.min(1, (p.bc || 0) + dt / C.SPEED / 0.9); }
+    p.fwd = !!dir && dir === front(p) && p.bc >= 0.9; p.bwd = !!dir && dir !== front(p) && p.bc >= 0.9; p.runUp = p.bc >= 0.6;
+  }
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
   function jump(p, scale, keep) {
     p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
@@ -1143,7 +1155,7 @@
         }
         if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
         if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
-          if (g.human[k] === p.role && p.bc > 0 && p.airD && (dir !== p.airD || fcMove(p, dt) === 'cut')) { p.bc = 0; p.fwd = false; p.bwd = false; p.airD = 0; } // 공중에서도: 방향키를 떼면 바로, 막혀서 0.3초 못 움직이면 게이지가 끊김 // 방향 입력이 끊기면 프론트 차징 풀림
+          if (g.human[k] === p.role && g.state === 'rally' && ourBall(g, p)) airCharge(p, dir, dt);
           if (g.human[k] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / BEAST_T); zonePreview(g, p, 0); } // 자동 조작: 공중에서 자동 충전(천천히)
           else if (g.state === 'rally' && ourBall(g, p)) zonePreview(g, p, dir); // 사람: 게이지는 땅에서 달려야만 참. 버튼을 누르면 바로 스윙
         }
@@ -1260,7 +1272,7 @@
       }
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role, fc = pf ? p.fcg || 0 : 0;
-        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.svAir = Math.max(2.95, dir === front(p) ? R.speed * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
+        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; p.svAir = Math.max(2.95, dir === front(p) ? R.speed * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);
@@ -1271,7 +1283,7 @@
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * (p.R0.T.pounce && dir === front(p) ? p.svAir || 2.95 : 2.95); // 라울: 달리며 붙은 속도로 앞으로 날아듦
-      if (p.bc > 0 && p.R0.T.pounce && g.human[ti(p.side)] === p.role && dir !== front(p) && p.spikeT <= 0) { p.fwd = false; p.bc = 0; } // 앞 방향이 끊기면 게이지도 끊김
+      if (p.R0.T.pounce && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) airCharge(p, dir, dt);
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = p.kiShot || 0; return; }
         if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * p.R.speed / 4; if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
@@ -1408,7 +1420,7 @@
       tx = p.side * homeX(g, p);
     }
     tx = ownClamp(p.side, tx);
-    steerTo(p, tx, dt);
+    if (Math.abs(tx - p.x) < 0.06 || turnOK(g, p, sgn(tx - p.x))) steerTo(p, tx, dt); else accelTo(p, 0, R.acc, dt);
     // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
@@ -2262,7 +2274,7 @@
       const stop = Math.max(tol || 0.1, R.speed * C.SPEED / 60) + brake;
       // 멈춰 있으면 목표가 조금 더 멀어질 때까지(+0.15 m) 기다림: 멈춤↔출발을 매 틱 반복하며 떠는 것 방지
       if (Math.abs(dx) <= stop + (Math.abs(p.vx) < 0.05 ? 0.15 : 0)) return;
-      if (dx > 0) inp.r = 1; else inp.l = 1;
+      if (turnOK(g, p, sgn(dx))) { if (dx > 0) inp.r = 1; else inp.l = 1; }
     };
     const tUp = upT(p, R.jump);
     const swing0 = () => {
@@ -2445,7 +2457,7 @@
       b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0) | (g.ball.abyss ? 16 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
-        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0) | (p.bwd ? 8 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked && !p.blocking && (p.bChg || p.bc > 0) ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
+        p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0) | (p.bwd ? 8 : 0) | (p.R0.T.pounce && (p.y > 0 ? p.airD : p.fcd) === p.side ? 16 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked && !p.blocking && (p.bChg || p.bc > 0) ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
         -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0, p.lowG ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0]), // 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),

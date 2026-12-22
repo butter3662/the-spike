@@ -774,11 +774,11 @@
       ctx.strokeStyle = '#c9a060'; ctx.lineWidth = Math.max(2, m * 0.035); ctx.beginPath(); ctx.moveTo(wx - m * 0.13, wy); ctx.lineTo(wx + m * 0.13, wy); ctx.stroke(); // 허리 밧줄
       ctx.restore();
     } else if (tirePos[idx]) tirePos[idx] = null;
-    // 라울 게이지: 땅에서 모은 것이 공중으로 그대로 이어지는 한 게이지라 색도 같음. 주황 = 모으는 중, 빨강 = 프론트 차징(관통) 준비, 파랑 = 백차징 준비
-    { const air = pp[17] != null && pp[17] >= 0, gd = !air && pp[31] != null && pp[31] >= 0;
-      if (air || gd) {
-        const gv = (air ? pp[17] : pp[31]) / 100, fwdRun = pp[8] * (idx < 3 ? 1 : -1) > 0, fw = air ? pp[16] & 4 : gv >= 0.9 && fwdRun, bw = air ? pp[16] & 8 : gv >= 0.9 && !fwdRun;
-        arcGauge(fx, gCy, gR, gBack, gv, [0.9, 1], fw ? '#ff4040' : bw ? '#40a0ff' : '#ff8a2a', fw ? 'rgba(255,50,50,.95)' : bw ? 'rgba(60,150,255,.95)' : 'rgba(255,130,40,.8)');
+    // 라울 게이지(땅·공중 같은 게이지): 보라 = 프론트 차징, 주황 = 백차징. 90% 이상이면 밝게 빛나며 준비 완료
+    { const gv = pp[17] != null && pp[17] >= 0 ? pp[17] / 100 : pp[31] != null && pp[31] >= 0 ? pp[31] / 100 : -1;
+      if (gv >= 0) {
+        const auto = !(v.hu && v.hu[team] === role), back = !auto && pp[16] & 16, rdy = gv >= 0.9;
+        arcGauge(fx, gCy, gR, gBack, gv, [0.9, 1], back ? (rdy ? '#ffb347' : '#ff8a2a') : rdy ? '#d77bff' : '#9a55e8', back ? 'rgba(255,140,40,.95)' : 'rgba(190,80,255,.95)');
       } }
     // 패링(이사벨): 옆에 교차한 칼 문양, 테두리가 차오르고 숫자로 스택 표시
     if (pp[30] != null && pp[30] >= 0) {
@@ -2070,7 +2070,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.2.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
