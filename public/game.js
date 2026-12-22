@@ -151,7 +151,7 @@
         { id: 'beast', name: '비스트 스파이커', desc: '땅에서 앞이나 뒤로 달리며 모은 게이지가 그대로 스파이크 게이지가 된다(서브 포함). 공중에서는 더 차지 않고, 버튼을 누르면 바로 스윙한다. 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 220 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
         { id: 'frontcharge', name: '프론트 차징', desc: '와일드 파운스 게이지를 거의 다 채우고(90% 이상) 뛰어, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '뒤로 달려 게이지를 90% 이상 채우고 뛰어, 뒤쪽 방향을 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
-        { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
+        { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 공을 몸 앞에서 때리면 앞 구역, 바로 위에서 때리면 가운데, 몸 뒤에서 때리면 뒤 구역으로 간다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
@@ -965,12 +965,17 @@
   }
 
   // 사냥 구역 미리 보기(라울): 게이지를 채우는 동안 공이 떨어질 1/3 구역을 바닥에 표시
-  // 사람: 지금 방향 입력(네트 쪽 = 앞 구역, 반대 = 뒤 구역, 없음 = 가운데) / CPU: 충전 시작 때 구역·색을 미리 정함
+  // 사람: 공과의 상대 위치(relZone) / CPU: 충전 시작 때 구역·색을 미리 정함
+  // 공이 라울의 때리는 손보다 앞(네트 쪽)이면 앞 구역, 바로 위면 가운데, 뒤면 뒤 구역. 서브는 앞이면 가운데, 아니면 뒤
+  function relZone(g, p, serve) {
+    const r = (g.ball.x - (p.x + front(p) * 0.22)) * front(p);
+    return serve ? (r > 0 ? 1 : 2) : r > 0.2 ? 0 : r < -0.2 ? 2 : 1;
+  }
   function zonePreview(g, p, dir, serve) {
     if (!p.R0.T.zone) return;
     const human = g.human[ti(p.side)] === p.role;
     if (!human && p.preZ == null) { p.preZ = Math.floor(rand() * 3); p.preRed = rand() < 0.4; }
-    const fwd = dir * front(p), idx = human ? (serve ? (fwd < 0 ? 2 : fwd > 0 ? 1 : 2) : fwd > 0 ? 0 : fwd < 0 ? 2 : 1) : p.preZ;
+    const idx = human ? relZone(g, p, serve) : p.preZ;
     p.zIdx = idx;
     g.zone = [-p.side, idx, (human ? p.runUp : p.preRed) ? 1 : 0, 1]; // 마지막 1 = 미리 보기
   }
@@ -1320,6 +1325,7 @@
     const smart = cpu && rand() < clamp((aiLv(g, p) - 0.6) * 1.5, 0, 0.8); // 실력 높은 CPU는 리시브하는 선수 사이 빈 곳으로
     let tx = -s * (gq === 'BAD' ? rnd(1.5, 10.5) : smart ? clamp(gapDepth(g, -s, 3.2, 8.6) + rnd(-0.4, 0.4), 3.2, 8.6) : cpu ? rnd(3.2, 8.6) : gq === 'GOOD' ? rnd(3.5, 8.6) : rnd(5, 8.6));
     if (kiOver && gq !== 'BAD') tx = -s * rnd(10.2, 12);
+    if (p.R0.T.zone && sv === 2 && g.human[ti(s)] === p.role) p.zIdx = relZone(g, p, true);
     if (p.R0.T.zone && p.zIdx != null && gq !== 'BAD') { tx = -s * clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); g.zone = [-s, p.zIdx, (g.human[ti(s)] === p.role ? p.runUp : p.preRed) ? 1 : 0]; p.zIdx = null; p.preZ = null; p.preRed = null; } // 사냥 구역 서브
     const dist = hyp(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
@@ -1719,6 +1725,7 @@
     // CPU(실력 높을수록): 상대 수비수가 없는 곳으로
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && rand() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     let cwB = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; cwB = KMH_OF(R.sv[0] + 10 * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
+    if (R.T.zone && gq !== 'BAD' && g.human[ti(p.side)] === p.role) p.zIdx = relZone(g, p); // 사냥 구역(사람): 때린 순간 공과의 상대 위치로
     if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
     if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.7, 2.3), 1.6, 8.6); // 사냥 구역: 미리 보인 구역 안으로
     if (gq === 'BAD') depth = rnd(1.5, 10.5);
