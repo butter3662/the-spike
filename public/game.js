@@ -65,7 +65,7 @@
     { id: 6, name: '니시카와', role: 0, grade: 'S+', cm: 188, pers: '번개', num: 25, bday: '1월 2일', motto: '1%라도 좋다. 어제의 나를 뛰어넘자',
       quote: '"내가 널 증명해 줄게."', story: '세계 5대 스파이커 중 한 명. 그가 스파이크를 날리면 체육관에 천둥소리가 울린다고 하여 사람들은 그를 ‘천둥의 니시카와’라 부른다. 5대 스파이커 가운데서도 가장 뛰어난 점프력을 지닌 선수로 평가받으며, 배구를 막 시작한 유소년 선수들은 모두 그처럼 되기를 꿈꾼다. ‘안경을 벗으면 잘생겨진다’는 클리셰를 현실로 보여주는 인물이기도 하다. 평소엔 두꺼운 뿔테 안경을 쓰고 있지만, 안경을 벗으면 날카로운 눈매가 드러난다. 어린 시절 날카로운 눈빛 때문에 자주 오해를 받았던 탓에 안경을 쓰기 시작했다고 한다. 안경 디자인이 촌스러운 이유는 그의 은사가 골라줬기 때문이다.',
       desc: '번개 점프 · 높은 타점 서브', mul: { speed: 1.04, jump: 1.04, reach: 1.02, power: 1.2 }, def: 104,
-      traits: [{ id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 4 m보다 높은 곳에서 때린 서브는 슬라이딩으로 받을 수 없고 리시브로만 받아야 한다.' },
+      traits: [{ id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 번개 점프로 때리면 보통 점프보다 시속 30 km 빠르다(최고 240 km). 번개 점프로 때린 서브는 슬라이딩으로 받을 수 없고 리시브로만 받아야 한다.' },
         { id: 'sp_nishi', name: '뇌신의 손', desc: '[S+ 전용] 공격력이 20 높아진다.' }],
       bt: ['power', 'speed'], look: { hair: ['messy', '#d8b673'], skin: 0, jersey: '#17171d', sleeveless: true } },
     // ---- S 등급(직접 설계한 스킬) ----
@@ -1332,9 +1332,9 @@
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
     const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' && !p.R.typh ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
     const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
-    const thBase = p.R.maxKmh + (p.thunderFull ? 20 : 0);
+    const thBase = p.R.maxKmh + (p.thunderFull ? TH_PLUS : 0);
     const svK = p.R0.T.beast ? beastKmh(p.R, sbc) : thBase; // 스파이크 서브는 누구나 자기 스파이크와 같은 속도(등급별 비율)
-    const thS = sv === 2 ? bossV(p, gq) || hVt || Math.min(capKmh(p), svK * p.R.serveMul * hiMul) * thTab[gq] / 3.6 / C.SPEED : 0;
+    const thS = sv === 2 ? bossV(p, gq) || hVt || Math.min(p.R0.T.thunder ? TH_CAP : capKmh(p), svK * p.R.serveMul * (p.R0.T.thunder ? 1 : hiMul)) * thTab[gq] / 3.6 / C.SPEED : 0;
     let Ts = (dist / (thS || hVt || speed * hiMul * kiMul)) * 1.05;
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
@@ -1780,7 +1780,8 @@
     if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
     const bv = bossV(p, gq); // 리그 보스: 정해진 속도로
     if (R.T.beast) heliosVt = Math.min(250, beastKmh(R, bc) + extra * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
-    if (bv > 0 || (heliosVt > 0 && (R.T.dragon || R.T.beast))) { // 류현·보스: 어디에 맞든 정해진 속도로 코트 안에(낮게 맞으면 회전을 더 걸어서)
+    if (R.T.thunder && gq !== 'BAD') heliosVt = Math.min(TH_CAP, thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
+    if (bv > 0 || (heliosVt > 0 && (R.T.dragon || R.T.beast || R.T.thunder))) { // 류현·보스: 어디에 맞든 정해진 속도로 코트 안에(낮게 맞으면 회전을 더 걸어서)
       if (!(bv > 0) || !heliosVt) heliosVt = bv > 0 ? bv : heliosVt;
       b.x = hx; b.y = hy; if (fixedShot(b, p.side, heliosVt, clamp(depth, 1.5, 8.5), 160, 0.02, R.T.zone ? 1 : 0)) heliosVt = -1; // 찾음
       extra = 0;
@@ -2007,7 +2008,8 @@
   // 라이토: 이번 점프 손끝 높이가 번개 점프(4.3 m)에 가까울수록 빠르게 — 2.4 m면 최대 시속 140, 4.3 m면 등급 최대(200)
   // 라이토: 번개 구간에 가깝게 뛸수록 120→최고 속도(200). 구간 가장자리에서 게이지 0.25 이상 떨어지면 120(가까울수록 급하게 빨라짐), 모으지 않은 보통 점프는 퍼펙트 120 km/h(등급별로 낮아짐)
   // 라이토: 번개 점프(구간 안)가 뜨면 최고 속도(200), 안 뜨면 S- 선수 스파이크 수준(최고 165)
-  const thunderKmh = (R, p) => (p.thFull ? R.maxKmh + 20 : R.maxKmh); // 번개 점프면 +20 km/h(최대치 기준 170 → 190)
+  const TH_PLUS = 30, TH_CAP = 240; // 번개 점프면 시속 30 km 더(최고 240)
+  const thunderKmh = (R, p) => (p.thFull ? R.maxKmh + TH_PLUS : R.maxKmh); // 번개 점프면 +20 km/h(최대치 기준 170 → 190)
   // 빈 곳 찾기: 상대 코트(네트에서 lo~hi m)에서 상대 선수들(블로킹·공중 제외)과 가장 먼 곳
   function gapDepth(g, oppSide, lo, hi) {
     const def = g.players.filter((q) => q.side === oppSide && !(q.state === 'air' && q.blocking) && q.state !== 'blockCharge').map((q) => Math.abs(q.x));

@@ -1970,7 +1970,7 @@
   $('ctrlReset').addEventListener('click', () => { edPos = {}; edSel = null; edDraw(); });
   $('ctrlNo').addEventListener('click', () => $('ctrlEd').classList.remove('on'));
   $('ctrlOk').addEventListener('click', () => { ctrl.pos = edPos; ctrlSave(); applyCtrl(); $('ctrlEd').classList.remove('on'); });
-  $('btnCtrl').addEventListener('click', edOpen); $('pvCtrl').addEventListener('click', edOpen);
+  $('btnCtrl').addEventListener('click', edOpen);
   addEventListener('resize', () => { if ($('ctrlEd').classList.contains('on')) { const keep = edPos; edOpen(); edPos = keep; edDraw(); } });
   let stickDir = 0;
   function syncDir() { keys.l = keys.kl || stickDir < 0 ? 1 : 0; keys.r = keys.kr || stickDir > 0 ? 1 : 0; sendInput(); }
@@ -2068,7 +2068,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.2.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.2.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
