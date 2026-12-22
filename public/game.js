@@ -148,8 +148,8 @@
       quote: '"짓이겨주지."', story: '세계 5대 스파이커 중 한 명. 압도적인 파워로 상대를 찍어누른다. 단순히 힘이 좋을 뿐만 아니라 볼 컨트롤 또한 무서울 정도로 뛰어나 사이드 라인에 대포 같은 서브를 망설임 없이 꽂아 넣는다. 한때 5대 리그를 통틀어 역대 최고 이적료를 기록하고, 개인 수상 기록을 갈아치우며 전 세계 팬들의 이목을 집중시켰다. 당시 그는 5대 리그 MVP를 모두 차지하겠다고 선언한 뒤 팀을 옮겨 빅토르와 우승 경쟁을 펼쳤다. 하지만 모종의 사건으로 큰 소동을 일으켜 징계를 받았고, 이후 팬텀 리그에서 재기를 노리고 있다.',
       desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
       traits: [
-        { id: 'beast', name: '비스트 스파이커', desc: '공중에서 점프 버튼을 누르고 있으면 게이지가 차고, 떼는 순간 스윙한다(서브 포함). 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 220 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
-        { id: 'frontcharge', name: '프론트 차징', desc: '와일드 파운스 게이지를 거의 다 채우고(90% 이상) 뛰어, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
+        { id: 'beast', name: '비스트 스파이커', desc: '달리며 모은 게이지(와일드 파운스)가 공중으로 그대로 이어지고, 공중에서 점프 버튼을 누르고 있으면 더 찬다. 떼는 순간 스윙한다(서브 포함). 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 220 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
+        { id: 'frontcharge', name: '프론트 차징', desc: '와일드 파운스 게이지를 거의 다 채우고(90% 이상) 뛰어, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '공중에서 뒤쪽 방향을 누른 채 스파이크하면(게이지를 떼는 순간 기준), 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
@@ -853,6 +853,8 @@
     if (b.lastSide !== -side || b.spiked || b.feint) return true;
     const ld = predict(b, C.BR); return ld.t > 0 && ld.x * side > 0;
   }
+  // 걸어서(슬라이딩 없이) 제때 갈 수 있는지. 블로킹하고 내려오는 중인 사람도 셈
+  const runOK = (q, x, t) => (q.state === 'run' || q.state === 'recv' || q.state === 'land' || (q.state === 'air' && q.blocking && t > 0.7)) && Math.abs(q.x - x) < q.R.speed * Math.max(0, t - (q.state === 'air' ? 0.6 : 0.1)) + 0.5;
   function updateRoles(g, side) {
     const k = ti(side), b = g.ball;
     g.backup = g.backup || [-1, -1]; g.backup[k] = -1;
@@ -871,7 +873,8 @@
     const hq = g.human[k] === 1 ? P(g, side, 1) : null, mbBlock = hq && (hq.state === 'blockCharge' || (hq.state === 'air' && hq.blocking));
     // 세터 양보 정도는 로테이션 자리에 따라: 뒤에 있으면 다른 선수처럼 받음(첫 터치 특성이 살게), 네트 앞이면 웬만하면 양보
     const setPen = [0.3, 1.2, 2.8][slotOf(g, P(g, side, 2))];
-    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? setPen : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
+    const blk = b.lastSide === side && b.fromBlock && [0, 1].some((r) => runOK(P(g, side, r), lx, tt)); // 블로킹에 맞고 뜬 공: 윙·미들이 갈 수 있으면 세터는 토스 준비
+    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? (blk ? 20 : setPen) : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
     let best = g.ctrl[k];
     for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
     g.ctrl[k] = best;
@@ -903,9 +906,9 @@
       const ps = predict(b, sp.R.reach + SET_UP);
       if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < sp.R.speed * ps.t + 0.5) return -1;
     }
-    let best = -1, bd = 1e9;
+    let best = -1, bd = 1e9; const noSe = t === 0 && [0, 1].some((r) => runOK(P(g, side, r), pr.x, pr.t)); // 첫 공을 윙·미들(유저 포함)이 받을 수 있으면 세터는 빠짐
     for (let r = 0; r < 3; r++) {
-      if (r === g.human[k]) continue;
+      if (r === g.human[k] || (r === 2 && noSe)) continue;
       const q = P(g, side, r);
       if (g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
       if (t < 2 && g.tmask && (g.tmask[k] >> r) & 1 && r !== g.attacker[k]) continue; // 이미 만진 CPU는 다시 받지 않음(공격수 제외). 마지막(3번째) 터치는 직전 사람만 빼고 누구든
@@ -1058,7 +1061,7 @@
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
-          const fc = p.fcg || 0; jump(p, 1, 0); p.vx = dir * R.speed * (dir === front(p) ? pounceMul(fc) : 0.2); p.fwd = dir !== 0 && dir === front(p) && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = 0; p.bChg = false; p.fcg = 0; // 관통은 게이지를 거의 다 채웠을 때만
+          const fc = p.fcg || 0; jump(p, 1, 0); p.vx = dir * R.speed * (dir === front(p) ? pounceMul(fc) : 0.2); p.fwd = dir !== 0 && dir === front(p) && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = dir === front(p) ? fc : 0; p.bChg = false; p.fcg = 0; // 달리며 모은 게이지는 공중 게이지로 그대로 이어짐 // 관통은 게이지를 거의 다 채웠을 때만
           break;
         }
         if (inp.jp) {
@@ -1071,8 +1074,9 @@
           }
           break;
         }
-        if ((inp.rp || (p.blockBuf && inp.rh)) && near) { p.blockBuf = false; p.state = 'blockCharge'; p.charge = 0; break; }
-        if ((inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
+        const slN = inp.sp && !(p.lockT > 0); // 리시브와 슬라이딩을 같이 누르면 슬라이딩이 먼저
+        if (!slN && (inp.rp || (p.blockBuf && inp.rh)) && near) { p.blockBuf = false; p.state = 'blockCharge'; p.charge = 0; break; }
+        if (!slN && (inp.rp || inp.rh) && !near) { p.state = 'recv'; p.t = 0.45; p.act = g.time; break; }
         if (inp.sp && p.lockT > 0) { /* 록: 슬라이딩 불가 */ }
         else if (inp.sp) {
           p.state = 'slide'; p.t = 0.45; p.act = g.time; p.slideX0 = p.x; p.slideAt = g.time;
@@ -1232,7 +1236,9 @@
       return;
     }
     if (p.state === 'run') {
-      accelTo(p, dir * R.speed * 0.85, R.acc, dt);
+      const pf = p.R0.T.pounce && g.human[ti(p.side)] === p.role;
+      if (pf && dir !== 0 && dir === front(p)) { p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); accelTo(p, dir * R.speed * SV_PNC * pounceMul(p.fcg), R.acc, dt); } // 와일드 파운스(라울): 서브 도움닫기에서도 앞으로 달리면 게이지가 참
+      else { p.fcg = 0; accelTo(p, dir * R.speed * 0.85, R.acc, dt); }
       if (inp.jp && p.R0.T.gust && g.human[ti(p.side)] === p.role && !g.freeze) { gustStart(g, p); return; } // 돌풍 서브
       if (p.R0.T.charge && g.human[ti(p.side)] === p.role) { // 충전(제니): 서브도 누르고 있다 떼면 게이지만큼 뜀
         if (inp.jp && !p.cgOn) cgStart(p);
@@ -1242,8 +1248,8 @@
         }
       }
       if (inp.jp) {
-        const isHuman = g.human[ti(p.side)] === p.role;
-        jump(p, 1, 0); // 사람은 공중에서 조이스틱으로 이동
+        const isHuman = g.human[ti(p.side)] === p.role, fc = pf ? p.fcg || 0 : 0;
+        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);
@@ -1254,6 +1260,7 @@
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * 2.95;
+      if (p.fwd && p.R0.T.pounce && g.human[ti(p.side)] === p.role && dir !== front(p)) p.fwd = false; // 앞 방향이 끊기면 풀림
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = p.kiShot || 0; return; }
         if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * p.R.speed / 4; if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
@@ -1270,6 +1277,7 @@
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
+  const SV_PNC = 0.4; // 서브 도움닫기 때 와일드 파운스 속도 비율(토스한 공까지의 거리에 맞춤)
   const SV_MISS = 0.2; // B- 이하 봇이 서브를 헛칠 확률
   const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
@@ -1306,7 +1314,7 @@
     if (p.R0.T.dragon && sv === 2) {
       if (p.kiShot != null) { kiK = p.kiShot; p.kiShot = null; if (gq !== 'BAD') hVt = dragonV(p, Math.min(1, kiK)); }
     }
-    if (p.R0.T.beast && sv === 2) hVt = beastKmh(p.R, sbc) / 3.6 / C.SPEED; // 비스트(라울): 서브도 게이지로 정해진 속도
+    if (p.R0.T.beast && sv === 2) hVt = (beastKmh(p.R, sbc) + (p.fwd ? 15 : 0)) / 3.6 / C.SPEED; // 비스트(라울): 서브도 게이지로 정해진 속도
     if (p.R0.T.helios && sv === 2 && gq !== 'BAD') {
       const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(s)] !== p.role && rand() < 0.7 ? Math.sqrt(rand()) : -1;
       if (w >= 0) { hVt = heliosV(p, w); hBr = w >= 0.9; hLv = Math.round(heliosKmh(w)); }
@@ -1340,7 +1348,7 @@
     }
     b.float = sv === 1; b.fT = 0; // 플로터: 네트를 넘은 뒤 흔들리며 떨어짐
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD' && sv === 2; b.fromServe = true; b.seq = (b.seq || 0) + 1;
-    b.sky = false;
+    b.sky = false; b.pierce = !!(p.R0.T.frontcharge && p.fwd && sv === 2 && gq !== 'BAD'); p.fwd = false; // 서브 프론트 차징: 슬라이딩으로 받아도 크게 튕김
     if (p.R0.T.skyserve && gq !== 'BAD' && rand() < Math.max(0.1, 0.4 - 0.1 * (p.skyRun || 0))) { // 하늘 서브: 하늘 높이 솟구쳤다 떨어짐
       b.x = bx0; b.y = by0; b.ts = 35; b.float = false; aim(b, -s * rnd(2.7, 4.5), 0, 1.7); b.sky = true; p.skyRun = (p.skyRun || 0) + 1; ev(g, 'sky', b.x, b.y);
     } else if (p.R0.T.skyserve) p.skyRun = 0;
@@ -1360,7 +1368,7 @@
       }
     }
     if (p.R0.T.parry && gq !== 'BAD') p.parry = 0; // 패링 스택은 공격(서브 포함)에 씀
-    b.noSlide = !!p.thunderFull && b.y > 4.0; // 번개 점프(구역 안)로 뜬 서브만 // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
+    b.noSlide = !!p.thunderFull && gq !== 'BAD'; // 번개 점프(구역 안)로 뜬 서브만 // 4 m 넘는 곳에서 때린 서브: 슬라이딩으로는 못 받음
     g.touches = [0, 0]; g.tmask = [0, 0];
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
@@ -1843,6 +1851,19 @@
     if (d < p.best) { p.best = d; return p.spikeT < 0.02 && d < rg; }
     return p.best < rg;
   }
+  // 세터가 유저에게 첫 터치를 양보할지: 유저가 공 떨어질 곳에서 리시브 자세이거나, 몸을 날린 길 위에 떨어지거나, 블로킹 뒤 뜬 공 바로 옆에 있음
+  function yieldTo(g, p) {
+    const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
+    const q = P(g, p.side, h), own = b.lastSide === p.side, pr = predict(b, 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
+    if (q.state === 'slide' || (q.state === 'down' && q.t > 0.25)) { // 슬라이딩이 리시브보다 우선: 공이 떨어질 때까지 손끝이 닿을 길 위면 동료는 손대지 않음(슬라이딩으로 못 받는 번개 서브는 제외)
+      if (b.noSlide) return false;
+      const a = q.slideX0 != null ? q.slideX0 : q.x, u = q.state === 'slide' ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = q.state === 'slide' ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
+      return pr.x > Math.min(a, e) - 0.1 && pr.x < Math.max(a, e) + 0.1;
+    }
+    if (p.role !== 2) return false;
+    if (q.state === 'recv') return Math.abs(q.x + front(q) * 0.36 - pr.x) < 0.7;
+    return own && q.state === 'run' && Math.abs(q.x - pr.x) < 1.2;
+  }
   function contacts(g) {
     const b = g.ball;
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
@@ -1864,6 +1885,8 @@
       if (b.lastSide === p.side && g.tmask && (g.tmask[ti(p.side)] >> p.role) & 1 && g.human[k] !== p.role && !(g.setFor[k] === p.role && p.state === 'air')) continue;
       if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
       const mySide = b.x * p.side > -0.25;
+      if (g.human[k] >= 0 && g.human[k] !== p.role && !(p.state === 'air' && p.blocking) && yieldTo(g, p)) continue; // 유저가 첫 공을 받으려는 중이면 세터는 손대지 않음(바닥에 닿기 직전엔 살림)
+      if (p.role !== 2 && g.human[k] !== p.role && b.lastSide === p.side && g.touches[k] === 1 && g.subSetter[k] < 0 && g.rescueR && g.rescueR[k] !== p.role && p.state !== 'air') continue; // 세터에게 가는 공을 지나가던 CPU가 건드리지 않음
       // 블로킹: 손끝~팔뚝(네트 위로 넘어감). 손끝에 스치면 원터치(느려지며 위로), 정면이면 킬 블록
       if (p.state === 'air' && p.blocking && p.y > 0.15) {
         const top = p.y + R.reach + 0.05, hx = p.x + f * 0.3;
