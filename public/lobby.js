@@ -66,7 +66,8 @@
     st: () => S.lineup.map((id) => V.cleanAlloc(id, CS(id).st)), // 경기에 넘길 능력치(코인으로 올린 것)
     pre: (f) => pre(f), // 경기 전 준비 화면
     // 리그 계속하기: 이기면 다음 경기, 지면(리그 초기화) 1경기부터. 5경기까지 다 이기면 null(리그 화면으로)
-    leagueNext: (o, won) => (!won ? leagueMatch(o.L, 0) : o.m < 4 ? leagueMatch(o.L, o.m + 1) : null),
+    leagueCleared: (L) => LG(L).got || lgCan(L),
+    leagueNext: (o, won) => (!won ? (LG(o.L).got || lgCan(o.L) ? null : leagueMatch(o.L, 0)) : o.m < 4 ? leagueMatch(o.L, o.m + 1) : null),
     openLeague: (L) => { lgSel = L; go('league'); },
     onPoint(mine, reason, byMe) {
       if (!mine) return;
@@ -521,7 +522,8 @@
   function leagueResult(o, won, sc) {
     const pt = won ? Math.max(0, sc[0] - sc[1]) : 0; // 이긴 경기의 점수 차
     const st = LG(o.L), before = st.r[o.m];
-    if (!won) { st.r = [-1, -1, -1, -1, -1]; save(); return `리그 ${o.L} ${o.m + 1}경기 패배 · 리그 기록 초기화(처음부터 다시)`; } // 한 경기라도 지면 그 리그 초기화
+    if (!won && (st.got || lgCan(o.L))) return `리그 ${o.L} ${o.m + 1}경기 패배 · 이미 깬 리그라 승점은 그대로 · 리그 승점 ${lgPts(o.L)}/${needOf(o.L)}`; // 한 번 깬 리그: 올라가기만 하고 떨어지지 않음
+    if (!won) { st.r = [-1, -1, -1, -1, -1]; save(); return `리그 ${o.L} ${o.m + 1}경기 패배 · 리그 기록 초기화(처음부터 다시)`; } // 아직 못 깬 리그: 한 경기라도 지면 그 리그 초기화
     st.r[o.m] = Math.max(before, pt); save();
     return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/${needOf(o.L)}`;
   }

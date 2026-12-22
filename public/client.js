@@ -2070,7 +2070,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.2.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.2.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3002,10 +3002,11 @@
       $('overScore').textContent = `${v.tn[L]} ${v.sc[L]} : ${v.sc[1 - L]} ${v.tn[1 - L]}` + (extra ? `  ·  ${extra}` : '');
       // 리그 계속하기
       const lgO = mode === 'cpu' && cpuOpts && cpuOpts.L ? cpuOpts : null;
+      const lgClr = !!(lgO && window.LOBBY && LOBBY.leagueCleared && LOBBY.leagueCleared(lgO.L));
       leagueNextO = lgO && window.LOBBY && LOBBY.leagueNext ? LOBBY.leagueNext(lgO, won) : null;
       $('btnNext').style.display = lgO ? '' : 'none';
-      $('btnNext').textContent = !lgO ? '' : !won ? '1경기부터 다시' : leagueNextO ? `다음 경기 (${leagueNextO.m + 1}/5)` : '리그 화면으로';
-      $('btnAgain').style.display = lgO && !won ? 'none' : ''; // 지면 리그가 초기화되니 같은 경기 다시 하기는 숨김
+      $('btnNext').textContent = !lgO ? '' : !won && !lgClr ? '1경기부터 다시' : leagueNextO ? `다음 경기 (${leagueNextO.m + 1}/5)` : '리그 화면으로';
+      $('btnAgain').style.display = lgO && !won && !lgClr ? 'none' : ''; // 이미 깬 리그는 져도 그대로라 다시 하기 가능. 못 깬 리그는 지면 리그가 초기화되니 같은 경기 다시 하기는 숨김
       $('btnMenu').textContent = lgO ? '리그 목록' : '메뉴';
       $('over').style.display = 'flex';
     }

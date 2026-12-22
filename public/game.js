@@ -167,7 +167,7 @@
       traits: [
         { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 12초 동안 점프력이 9 오르고 공 속도가 25% 빨라진다(4 m 타점 보너스와는 겹치지 않음). 끝나면 12초 뒤 다시 쓸 수 있다.' },
         { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다.' },
-        { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 1.5초 동안 시간이 멈추고, 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 10씩 오르지만, 네 번째 점부터는 코트 밖이다.' },
+        { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 시간이 20분의 1로 느려지고, 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 10씩 오르지만, 네 번째 점부터는 코트 밖이다.' },
         { id: 'lash', name: '템페스트 래시', desc: '평소보다 넓은 범위에서 스파이크할 수 있다.' },
         { id: 'stormeve', name: '폭풍전야', desc: '돌풍으로 뛰어오른 직후, 상대 선수들이 잠시 느리게 움직인다.' },
         { id: 'sp_sara', name: '바람길', desc: '[S+ 전용] 스피드가 40, 공격력이 10 높아진다.' },
@@ -924,6 +924,8 @@
   }
 
   // ---------- 선수 ----------
+  const CW_T = 0.8; // 칼바람 최대 지속 시간(실제 초)
+  const CW_SLOW = 20; // 칼바람 중 시간이 느려지는 배율
   const CW_X = (n) => 1.5 + 3 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·4.5·7.5 m는 코트 안, 10.5·13.5·16.5 m는 밖)
   const AIR_MOVE = 0.35, AIR_ACC = 14; // 공중 이동: 최고 속도(달리기 대비), 가속(m/s²)
   function accelTo(p, target, acc, dt) {
@@ -1438,7 +1440,7 @@
       if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
       if (p.kiA && !p.blocking && !p.spiked) p.ki = Math.min(1, (p.ki || 0) + dt * p.kiR);
       if (p.kiOn) { p.vy = Math.min(p.vy, 0) - C.G * 0.1 * dt; p.y += p.vy * dt; } // 청룡(류현): 게이지를 쓰는 동안 중력 1/10로 천천히 떨어짐(좌우는 땅의 1/4 속도)
-      else if (p.hover) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
+      else if (p.hover && !p.cwHold) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
       p.spikeT = Math.max(0, p.spikeT - dt);
@@ -2181,13 +2183,14 @@
     dt *= C.SPEED;
     g.events = [];
     { const bb = g.ball, bh = g.bh || (g.bh = []); bh.push(bb.x, bb.y); if (bh.length > 80) bh.splice(0, 2); } // 공 위치 기록(온라인 지연 보정용, 틱마다)
-    if (g.freeze && g.freeze.cw) { // 칼바람: 스파이크를 누르고 있는 동안 시간 정지. 태풍 중이면 목표 점이 500 bpm으로 하나씩 멀어짐
+    if (g.freeze && g.freeze.cw && g.state !== 'rally') { const p = g.players[g.freeze.pi]; g.freeze = null; p.cwHold = false; p.hover = false; p.aimOn = false; p.aimN = 0; } // 느려진 사이 점수가 나면 풀림
+    if (g.freeze && g.freeze.cw) { // 칼바람: 스파이크를 누르고 있는 동안 게임 시간이 1/20로 흐름. 태풍 중이면 목표 점이 500 bpm으로 하나씩 멀어짐
       const fz = g.freeze, p = g.players[fz.pi], inp = (inputs && inputs[ti(p.side)]) || EMPTY; fz.t += dt / C.SPEED;
       if (p.aimOn) { p.aimN = Math.min(6, 1 + Math.floor(fz.t / 0.12)); p.aimX = -p.side * CW_X(p.aimN); }
-      if (!inp.jh || fz.t >= 1.5) { g.freeze = null; p.cwHold = false; p.hover = false; p.aimD = p.aimOn ? Math.abs(p.aimX) : null; if (!p.aimOn) p.aimN = 0; p.aimOn = false; p.spikeT = 0.2; p.spikeDir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); p.act = g.time; p.feint = false; p.moveDir = 0; }
-      return;
+      if (!inp.jh || fz.t >= CW_T) { g.freeze = null; p.cwHold = false; p.hover = false; p.aimD = p.aimOn ? Math.abs(p.aimX) : null; if (!p.aimOn) p.aimN = 0; p.aimOn = false; p.spikeT = 0.2; p.spikeDir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); p.act = g.time; p.feint = false; p.moveDir = 0; return; }
+      dt /= CW_SLOW; { const kk = ti(p.side); inputs = [inputs && inputs[0], inputs && inputs[1]]; inputs[kk] = { l: inp.l, r: inp.r }; } // 다른 사람은 그대로 조작됨(느리게)
     }
-    if (g.freeze) { // 돌풍 게이지 중: 모두 시간 정지(게이지만 움직임)
+    if (g.freeze && !g.freeze.cw) { // 돌풍 게이지 중: 모두 시간 정지(게이지만 움직임)
       const fz = g.freeze, p = g.players[fz.pi], k = ti(p.side), inp = (inputs && inputs[k]) || EMPTY;
       fz.t += dt / C.SPEED; const u = (fz.t % GUST_CYCLE) / (GUST_CYCLE / 2); p.gz = u <= 1 ? u : 2 - u;
       if (fz.x1 != null) { const kd = clamp(fz.t / 0.12, 0, 1); p.x = fz.x0 + (fz.x1 - fz.x0) * (1 - (1 - kd) * (1 - kd)); } // 돌진
