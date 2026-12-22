@@ -774,8 +774,8 @@
       ctx.strokeStyle = '#c9a060'; ctx.lineWidth = Math.max(2, m * 0.035); ctx.beginPath(); ctx.moveTo(wx - m * 0.13, wy); ctx.lineTo(wx + m * 0.13, wy); ctx.stroke(); // 허리 밧줄
       ctx.restore();
     } else if (tirePos[idx]) tirePos[idx] = null;
-    // 비스트(라울) 공중 게이지: 달리기 게이지와 같은 자리에 하나만. 95%부터 PERFECT, 프론트 차징(관통) 중이면 빨간빛
-    if (pp[17] != null && pp[17] >= 0) { const gv = pp[17] / 100, fw = pp[16] & 4; arcGauge(fx, gCy, gR, gBack, gv, [0.95, 1], gv >= 0.95 ? '#ffffff' : fw ? '#ff4040' : '#ff8a2a', fw ? 'rgba(255,50,50,.95)' : 'rgba(255,130,40,.8)'); }
+    // 비스트(라울) 공중 게이지: 달리기 게이지와 같은 자리에 하나만. 95%부터 PERFECT, 프론트 차징(관통) 중이면 빨강, 백차징 중이면 파랑
+    if (pp[17] != null && pp[17] >= 0) { const gv = pp[17] / 100, fw = pp[16] & 4, bw = pp[16] & 8; arcGauge(fx, gCy, gR, gBack, gv, [0.95, 1], fw ? '#ff4040' : bw ? '#40a0ff' : gv >= 0.95 ? '#ffffff' : '#ff8a2a', fw ? 'rgba(255,50,50,.95)' : bw ? 'rgba(60,150,255,.95)' : 'rgba(255,130,40,.8)'); }
     // 와일드 파운스(라울) 게이지: 90% 넘으면 블로킹 관통
     else if (pp[31] != null && pp[31] >= 0) { const gv = pp[31] / 100; arcGauge(fx, gCy, gR, gBack, gv, [0.9, 1], gv >= 0.9 ? '#ffffff' : gv >= 0.6 ? '#ff4ad0' : '#8a5ad0', 'rgba(220,80,255,.9)'); }
     // 패링(이사벨): 옆에 교차한 칼 문양, 테두리가 차오르고 숫자로 스택 표시
@@ -2068,7 +2068,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.2.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.2.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
