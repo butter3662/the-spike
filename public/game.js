@@ -1854,11 +1854,11 @@
   // 세터가 유저에게 첫 터치를 양보할지: 유저가 공 떨어질 곳에서 리시브 자세이거나, 몸을 날린 길 위에 떨어지거나, 블로킹 뒤 뜬 공 바로 옆에 있음
   function yieldTo(g, p) {
     const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
-    const q = P(g, p.side, h), own = b.lastSide === p.side, pr = predict(b, 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
+    const q = P(g, p.side, h), own = b.lastSide === p.side, pr = predict(b, q.state === 'slide' || q.state === 'down' ? 0.3 : 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
     if (q.state === 'slide' || (q.state === 'down' && q.t > 0.25)) { // 슬라이딩이 리시브보다 우선: 공이 떨어질 때까지 손끝이 닿을 길 위면 동료는 손대지 않음(슬라이딩으로 못 받는 번개 서브는 제외)
       if (b.noSlide) return false;
       const a = q.slideX0 != null ? q.slideX0 : q.x, u = q.state === 'slide' ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = q.state === 'slide' ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
-      return pr.x > Math.min(a, e) - 0.1 && pr.x < Math.max(a, e) + 0.1;
+      return pr.x > Math.min(a, e) - 0.3 && pr.x < Math.max(a, e) + 0.3;
     }
     if (p.role !== 2) return false;
     if (q.state === 'recv') return Math.abs(q.x + front(q) * 0.36 - pr.x) < 0.7;
