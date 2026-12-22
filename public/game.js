@@ -148,14 +148,14 @@
       quote: '"짓이겨주지."', story: '세계 5대 스파이커 중 한 명. 압도적인 파워로 상대를 찍어누른다. 단순히 힘이 좋을 뿐만 아니라 볼 컨트롤 또한 무서울 정도로 뛰어나 사이드 라인에 대포 같은 서브를 망설임 없이 꽂아 넣는다. 한때 5대 리그를 통틀어 역대 최고 이적료를 기록하고, 개인 수상 기록을 갈아치우며 전 세계 팬들의 이목을 집중시켰다. 당시 그는 5대 리그 MVP를 모두 차지하겠다고 선언한 뒤 팀을 옮겨 빅토르와 우승 경쟁을 펼쳤다. 하지만 모종의 사건으로 큰 소동을 일으켜 징계를 받았고, 이후 팬텀 리그에서 재기를 노리고 있다.',
       desc: '비스트 스파이크 · 관통', mul: { speed: 1.08, jump: 1.12, reach: 1.04, power: 1.18 }, def: 100, // 손끝 최고 높이 약 3.95 m(간신히 4 m)
       traits: [
-        { id: 'beast', name: '비스트 스파이커', desc: '땅에서 앞이나 뒤로 달리며 모은 게이지가 그대로 스파이크 게이지가 된다(서브 포함). 공중에서는 더 차지 않고, 버튼을 누르면 바로 스윙한다. 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 220 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
+        { id: 'beast', name: '비스트 스파이커', desc: '땅에서 앞이나 뒤로 달리며 모은 게이지가 그대로 스파이크 게이지가 된다(서브 포함). 공중에서는 더 차지 않고, 버튼을 누르면 바로 스윙한다. 방향 입력을 놓으면 바로, 네트 등에 막혀 0.3초 동안 못 움직이면 게이지가 끊긴다. 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 220 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
         { id: 'frontcharge', name: '프론트 차징', desc: '와일드 파운스 게이지를 거의 다 채우고(90% 이상) 뛰어, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '뒤로 달려 게이지를 90% 이상 채우고 뛰어, 뒤쪽 방향을 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 공을 몸 앞에서 때리면 앞 구역, 바로 위에서 때리면 가운데, 몸 뒤에서 때리면 뒤 구역으로 간다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
-        { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 앞이나 뒤로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 멈추거나 방향을 바꾸면 게이지가 사라진다.' },
+        { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 앞이나 뒤로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
         { id: 'lowstrike', name: '로우 스트라이크', desc: '손끝 타점이 낮을수록 스파이크 공 속도가 빨라진다. 2.6 m 이하에서 +10%, 0.1 m 높아질 때마다 0.75%씩 줄어 약 3.9 m부터는 효과가 없다.' },
         { id: 'sp_raul', name: '야수의 다리', desc: '[S+ 전용] 점프력이 20 높아진다.' },
@@ -988,6 +988,13 @@
     const e = clamp(1 - edge / 0.25, 0, 1); return 0.55 + 0.4 * e * e;
   }
   // 와일드 파운스 속도 배율: 게이지 60%까지는 아주 느리다가(0.4 → 0.6) 그 뒤로 급하게 빨라져 가득이면 1.3배
+  // 라울 게이지: 방향키를 누르고 있어도 네트·엔드라인 등에 막혀 0.3초 동안 못 움직이면 끊김. 'ok' 움직이는 중 · 'hold' 잠깐 막힘(안 참) · 'cut' 끊김
+  function fcMove(p, dt) {
+    const d = p.fcx == null ? 9 : Math.abs(p.x - p.fcx) / dt; p.fcx = p.x;
+    if (d > 0.3) { p.fcs = 0; return 'ok'; }
+    p.fcs = (p.fcs || 0) + dt / C.SPEED; return p.fcs >= 0.3 ? 'cut' : 'hold';
+  }
+  const fcReset = (p) => { p.fcg = 0; p.fcx = null; p.fcs = 0; };
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
   function jump(p, scale, keep) {
     p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
@@ -1046,9 +1053,9 @@
         if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0 && g.human[k] !== p.role) { // CPU만 자동 접근(사람은 직접)
           steerTo(p, ownClamp(p.side, attackX(g, p).x), dt);
         } else if (p.R0.T.pounce && g.human[k] === p.role && g.state === 'rally' && ourBall(g, p) && dir !== 0) {
-          if (p.fcd !== dir) { p.fcg = 0; p.fcd = dir; } // 앞으로 = 프론트 차징, 뒤로 = 백차징. 방향을 바꾸면 처음부터
-          p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); accelTo(p, dir * R.speed * pounceMul(p.fcg), R.acc, dt); // 와일드 파운스(라울): 네트 쪽으로 달리면 게이지가 차며 점점 빨라짐
-        } else { p.fcg = 0; accelTo(p, dir * R.speed, R.acc, dt); }
+          if (p.fcd !== dir) { fcReset(p); p.fcd = dir; } // 앞으로 = 프론트 차징, 뒤로 = 백차징. 방향을 바꾸면 처음부터
+          { const mv = fcMove(p, dt); if (mv === 'cut') p.fcg = 0; else if (mv === 'ok') p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); } accelTo(p, dir * R.speed * pounceMul(p.fcg), R.acc, dt); // 와일드 파운스(라울): 네트 쪽으로 달리면 게이지가 차며 점점 빨라짐
+        } else { fcReset(p); accelTo(p, dir * R.speed, R.acc, dt); }
         // 서브 전: 네트 앞에서 블로킹 버튼을 누르고 있으면 미리 차징
         if (g.state === 'serve' && Math.abs(p.x) < C.NEAR_NET && (inp.rp || inp.rh)) { p.state = 'blockCharge'; p.charge = 0; break; }
         if (g.state !== 'rally') {
@@ -1069,7 +1076,7 @@
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
           const fc = p.fcd === dir ? p.fcg || 0 : 0, fw = dir !== 0 && dir === front(p); jump(p, 1, 0); p.vx = dir * R.speed * (fw ? pounceMul(fc) : 0.3 * pounceMul(fc));
-          p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; p.fcg = 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
+          p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
           break;
         }
         if (inp.jp) {
@@ -1134,7 +1141,7 @@
         }
         if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
         if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
-          if (p.bwd && dir !== -front(p)) p.bwd = false; if (p.fwd && g.human[k] === p.role && dir !== front(p)) p.fwd = false; // 방향 입력이 끊기면 프론트 차징 풀림
+          if (g.human[k] === p.role && p.bc > 0 && p.airD && (dir !== p.airD || fcMove(p, dt) === 'cut')) { p.bc = 0; p.fwd = false; p.bwd = false; p.airD = 0; } // 공중에서도: 방향키를 떼면 바로, 막혀서 0.3초 못 움직이면 게이지가 끊김 // 방향 입력이 끊기면 프론트 차징 풀림
           if (g.human[k] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / BEAST_T); zonePreview(g, p, 0); } // 자동 조작: 공중에서 자동 충전(천천히)
           else if (g.state === 'rally' && ourBall(g, p)) zonePreview(g, p, dir); // 사람: 게이지는 땅에서 달려야만 참. 버튼을 누르면 바로 스윙
         }
@@ -1239,8 +1246,8 @@
     }
     if (p.state === 'run') {
       const pf = p.R0.T.pounce && g.human[ti(p.side)] === p.role;
-      if (pf && dir !== 0 && dir === front(p)) { p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); accelTo(p, dir * R.speed * SV_PNC * pounceMul(p.fcg), R.acc, dt); } // 와일드 파운스(라울): 서브 도움닫기에서도 앞으로 달리면 게이지가 참
-      else { p.fcg = 0; accelTo(p, dir * R.speed * 0.85, R.acc, dt); }
+      if (pf && dir !== 0 && dir === front(p)) { const mv = fcMove(p, dt); if (mv === 'cut') p.fcg = 0; else if (mv === 'ok') p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); accelTo(p, dir * R.speed * SV_PNC * pounceMul(p.fcg), R.acc, dt); } // 와일드 파운스(라울): 서브 도움닫기에서도 앞으로 달리면 게이지가 참
+      else { fcReset(p); accelTo(p, dir * R.speed * 0.85, R.acc, dt); }
       if (inp.jp && p.R0.T.gust && g.human[ti(p.side)] === p.role && !g.freeze) { gustStart(g, p); return; } // 돌풍 서브
       if (p.R0.T.charge && g.human[ti(p.side)] === p.role) { // 충전(제니): 서브도 누르고 있다 떼면 게이지만큼 뜀
         if (inp.jp && !p.cgOn) cgStart(p);
@@ -1262,7 +1269,7 @@
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * (p.R0.T.pounce && dir === front(p) ? p.svAir || 2.95 : 2.95); // 라울: 달리며 붙은 속도로 앞으로 날아듦
-      if (p.fwd && p.R0.T.pounce && g.human[ti(p.side)] === p.role && dir !== front(p)) p.fwd = false; // 앞 방향이 끊기면 풀림
+      if (p.bc > 0 && p.R0.T.pounce && g.human[ti(p.side)] === p.role && dir !== front(p) && p.spikeT <= 0) { p.fwd = false; p.bc = 0; } // 앞 방향이 끊기면 게이지도 끊김
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = p.kiShot || 0; return; }
         if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * p.R.speed / 4; if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
