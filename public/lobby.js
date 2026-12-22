@@ -18,7 +18,8 @@
   let tester = false; // 테스트 계정: 재화 무한 (서버 spike_testers 표로 판정)
   // 저장 칸: 로그인하면 계정마다 따로(vb-save:계정ID), 로그인 안 하면 vb-save
   const saveKey = () => (typeof user !== 'undefined' && user ? 'vb-save:' + user.id : 'vb-save');
-  const save = () => { try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) {} if (typeof cloudSave === 'function') cloudSave(); };
+  // 저장할 때마다 번호(sid)를 새로 붙이고 최근 번호들(hist)을 같이 저장 — 다른 기기 기록과 비교할 때 이미 반영된 저장인지 알 수 있음
+  const save = () => { S.hist = (S.hist || []).concat(S.sid || []).slice(-30); S.sid = Math.random().toString(36).slice(2, 10); S.savedAt = Date.now(); try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) {} if (typeof cloudSave === 'function') cloudSave(); };
   function rollDays() {
     const t = today(), w = weekKey();
     if (S.lastDay !== t) { S.lastDay = t; S.attend = (S.attend || 0) + 1; }
@@ -433,13 +434,13 @@
     parB: { name: '평행 세계의 팀', lu: [N.parB_mb, N.parB_se, 33] },
     col: { name: '마스터 콜로세움', lu: [35, 34, 33] },
     all: { name: '올스타', lu: [7, 28, 11] },
-    val: { name: '발렌티아 스파이크스', lu: [8, 50, 6], cap: [null, null, 4.0], weak: [false, false, true] }, // 약한 니시카와: 손끝 4 m까지
+    val: { name: '발렌티아 스파이크스', lu: [8, 50, 6], weak: [false, false, true], boss: [null, null, { top: 3.9, kmh: 160, th: 0 }] }, // 니시카와: 3.9 m, 160 km/h(번개 없음)
     roc: { name: '록웰 배구단', lu: [48, N.roc_se, N.roc_ws] },
     inf: { name: '인페르노 네로', lu: [N.inf_mb, 43, 25], weak: [false, false, true] }, // 약한 라울
     sun1: { name: '선림고', lu: [38, 39, 12] },
     sun2: { name: '선림고', lu: [38, 37, 46] },
     md: { name: '마이크&데이브', lu: [48, 41, 49] },
-    sm: { name: '서명고', lu: [8, 50, 6] },
+    sm: { name: '서명고', lu: [8, 50, 6], boss: [{ kmh: 180 }, null, { top: 4.5, kmh: 260, th: 1 }] }, // 리그 10 보스: 니시카와 4.5 m·260 km/h·번개 점프 100%, 야마데라 180 km/h
   };
   const LEAGUES = [ // [팀 5개(마지막이 보스), CPU 실력, 보상(뽑기 수), 안내]
     { t: ['ama', 'can', 'tir', 'bis', 'jag'], lv: 0.75, pulls: 5, tip: 'A급 상대 · 마지막은 마윤석' },
@@ -465,14 +466,20 @@
     bt: Math.min(V.BT_MAX, Math.floor((n - 1) / 8)),
     plus: Math.round(n <= 30 ? 0 : n <= 50 ? (n - 30) * 0.6 : 12 + (n - 50) * 3),
   });
+  // 리그 10 보스부터 보스전이 급격히 어려워짐. 리그 11부터 1~4경기는 예전 리그 10 보스(Lv.50) 수준
+  const matchPower = (L, m) => {
+    if (L >= 10 && m === 4) return { ai: Math.min(2.2, 1.8 + 0.05 * (L - 10)), up: 1, bt: V.BT_MAX, plus: 30 + 8 * (L - 10) };
+    if (L >= 11) { const P = lvPower(50); return Object.assign(P, { plus: P.plus + Math.round(1.5 * (L - 11)) }); }
+    return lvPower(lgLevel(L, m));
+  };
   function leagueMatch(L, m) {
-    const lg = LEAGUES[L - 1], tm = TEAMS[lg.t[m]], n = lgLevel(L, m), P = lvPower(n);
+    const lg = LEAGUES[L - 1], tm = TEAMS[lg.t[m]], n = lgLevel(L, m), P = matchPower(L, m);
     const ro = (a) => [a[2], a[0], a[1]]; // 명단은 [MB, 세터, WS] 순 → 게임은 [WS, MB, 세터] 순
     const opp = ro(tm.lu), weak = ro(tm.weak || [false, false, false]);
     const bt = [0, 1, 2].map((r) => (weak[r] ? 0 : P.bt));
     const st = opp.map((id, r) => V.autoAlloc(id, weak[r] ? 0 : Math.round(V.poolOf(id) * P.up)));
     const plus = [0, 1, 2].map((r) => (weak[r] || !P.plus ? null : [P.plus, P.plus, P.plus, P.plus]));
-    return { L, m, n, opp, lv: P.ai, bt, st, plus, cap: tm.cap ? ro(tm.cap) : null, name: tm.name, win: m < 4 ? 5 : 12 }; // 1~4경기 5점, 5경기 12점
+    return { L, m, n, opp, lv: P.ai, bt, st, plus, cap: tm.cap ? ro(tm.cap) : null, boss: tm.boss ? ro(tm.boss) : null, name: tm.name, win: m < 4 ? 5 : 12 }; // 1~4경기 5점, 5경기 12점
   }
   const LG = (L) => { if (S.lgVer !== 2) { S.league = {}; S.lgVer = 2; } return (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false }); }; // 리그 개편(2): 예전 진행 초기화
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
@@ -618,15 +625,84 @@
   var sb = null, user = null, cloudT = 0; // var: 위쪽 save()가 먼저 불려도 안전
   try { if (window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, storageKey: 'spike-auth' } }); } catch (e) {}
   var syncing = false; // 계정 바꾸는 중엔 서버에 올리지 않음(다른 계정 기록이 섞이던 문제)
+  // ===== 여러 기기 저장 맞추기 =====
+  // seen: 마지막으로 확인한 서버 기록 시각, base: 그때의 내용. 서버에 올릴 때 'seen 그대로일 때만' 바꾸고,
+  // 그 사이 다른 기기가 저장했으면 서버 것을 받아 내 변화(base→지금)를 합친 뒤 다시 올림. base는 기기에도 남겨서 앱을 껐다 켜도 이어짐
+  var seen = null, base = null, pushing = false, again = false, dirty = false, retryT = 0, pulled = false;
+  const baseKey = () => 'vb-base:' + user.id;
+  const setBase = (at, obj) => { seen = at; base = JSON.parse(JSON.stringify(obj)); try { localStorage.setItem(baseKey(), JSON.stringify({ at, d: base })); } catch (e) {} };
+  const SUM = new Set(['coins', 'vp', 'balls', 'wins', 'games', 'attend', 'sh']), UNI = new Set(['owned', 'got', 'ms', 'hist']);
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b), isO = (x) => x && typeof x === 'object' && !Array.isArray(x);
+  // 셋 합치기: sv 서버, me 이 기기, bs 마지막으로 같았던 내용
+  function merge3(sv, me, bs, key, par) {
+    if (me === undefined) return sv; if (sv === undefined) return me; if (eq(sv, me)) return sv;
+    if (UNI.has(key) && Array.isArray(sv) && Array.isArray(me)) return [...new Set(sv.concat(me))];
+    if (typeof sv === 'number' && typeof me === 'number') {
+      if (SUM.has(key) || par === 'c' || par === 'pity') return Math.max(0, sv + me - (typeof bs === 'number' ? bs : Math.min(sv, me)));
+      if (key === 'bt') return Math.max(sv, me);
+    }
+    if (typeof sv === 'boolean' && (key === 'got' || key === 'dClaim')) return sv || me;
+    if (isO(sv) && isO(me)) {
+      if ((key === 'd' || key === 'w') && sv.key !== me.key) return bs && me.key !== bs.key ? me : sv; // 날짜가 바뀐 미션 칸은 새 날짜 쪽
+      const o = {}; for (const k of new Set(Object.keys(sv).concat(Object.keys(me)))) o[k] = merge3(sv[k], me[k], isO(bs) ? bs[k] : undefined, k, key); return o;
+    }
+    return eq(me, bs) ? sv : me; // 그 밖(라인업·설정 등): 이 기기에서 바꿨으면 이 기기 것
+  }
+  const contains = (a, b) => !!(a && b && b.sid && (a.sid === b.sid || (a.hist || []).includes(b.sid))); // a가 b의 저장을 이미 담고 있는지
+  const setStat = (m) => { const e = $('acSyncAt'); if (e) e.textContent = m; };
+  const clock = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+  // 서버 기록을 받아 맞춤. 돌려줌: 'none'(서버 기록 없음) · 'same' · 'pulled'(서버 것으로) · 'merged'(합침, 올려야 함). 실패하면 예외
+  async function pull() {
+    const uid = user.id, { data, error } = await sb.from('spike_saves').select('data,updated_at').eq('user_id', uid).maybeSingle();
+    if (error) throw error; if (!user || user.id !== uid) return 'same';
+    pulled = true;
+    const sv = data && data.data && Object.keys(data.data).length ? data.data : null;
+    if (!sv) { seen = data ? data.updated_at : null; return 'none'; }
+    if (contains(sv, S)) { const same = sv.sid === S.sid; setBase(data.updated_at, sv); if (!same) useSave(sv); storeLocal(); dirty = false; return same ? 'same' : 'pulled'; }
+    if (contains(S, sv)) { setBase(data.updated_at, sv); return 'merged'; } // 내 것이 더 앞섬
+    const m = base ? merge3(sv, JSON.parse(JSON.stringify(S)), base, '', '') : sv; // 비교할 기준이 없으면 서버 것을 믿음
+    setBase(data.updated_at, sv); useSave(m); if (!base || eq(m, sv)) { storeLocal(); dirty = false; return 'pulled'; }
+    S.hist = [...new Set((sv.hist || []).concat(sv.sid || [], S.hist || [], S.sid || []))].slice(-40); S.sid = Math.random().toString(36).slice(2, 10); storeLocal(); return 'merged';
+  }
+  const storeLocal = () => { try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) {} };
+  async function push() { // 서버에 올림(다른 기기가 먼저 저장했으면 합쳐서)
+    if (!sb || !user || syncing) return false;
+    if (pushing) { again = true; return false; }
+    pushing = true; clearTimeout(retryT); let ok = false;
+    try {
+      for (let n = 0; n < 4 && !ok; n++) {
+        if (!pulled) { const r = await pull(); if (r === 'pulled' || r === 'same') { ok = true; break; } }
+        const uid = user.id, snap = JSON.parse(JSON.stringify(S)), at = new Date().toISOString();
+        const q = seen ? sb.from('spike_saves').update({ data: snap, updated_at: at }).eq('user_id', uid).eq('updated_at', seen).select('updated_at')
+          : sb.from('spike_saves').upsert({ user_id: uid, data: snap, updated_at: at }).select('updated_at');
+        const { data, error } = await q; if (error) throw error; if (!user || user.id !== uid) break;
+        if (data && data.length) { setBase(data[0].updated_at, snap); ok = true; if (S.sid === snap.sid) dirty = false; } else pulled = false; // 그 사이 서버가 바뀜: 다시 받아 합침
+      }
+      if (ok) setStat('마지막 저장 ' + clock());
+    } catch (e) { setStat('저장 실패 — 잠시 뒤 다시 시도합니다'); retryT = setTimeout(push, 5000); }
+    pushing = false; if (again || (ok && dirty)) { again = false; clearTimeout(cloudT); cloudT = setTimeout(push, 800); }
+    return ok;
+  }
   function cloudSave(now) {
     if (!sb || !user || syncing) return;
-    clearTimeout(cloudT);
-    cloudT = setTimeout(async () => {
-      const { error } = await sb.from('spike_saves').upsert({ user_id: user.id, data: S, updated_at: new Date().toISOString() });
-      if (now) acMsg(error ? '저장 실패: ' + error.message : '서버에 저장했습니다');
-    }, now ? 0 : 1500);
+    dirty = true; clearTimeout(cloudT);
+    cloudT = setTimeout(async () => { const ok = await push(); if (now) acMsg(ok ? '서버에 저장했습니다' : '저장 실패 — 인터넷 연결을 확인해 주세요'); }, now ? 0 : 700);
   }
   window.cloudSave = cloudSave;
+  const inLobby = () => $('menu').style.display !== 'none';
+  async function refreshCloud() { // 로비에 있을 때 다른 기기의 최신 기록을 받아 옴
+    if (!sb || !user || syncing || pushing || !inLobby()) return;
+    try { const r = await pull(); if (r === 'merged') cloudSave(); else { if (r === 'pulled') window.LOBBY.refresh(); setStat('최신 상태 확인 ' + clock()); } } catch (e) {}
+  }
+  setInterval(() => { if (!document.hidden) refreshCloud(); }, 45000);
+  addEventListener('focus', refreshCloud); addEventListener('online', () => { if (dirty) push(); else refreshCloud(); });
+  let lastTok = '';
+  function leaveSave() { // 화면을 끄거나 창을 닫을 때: 남은 저장을 끊기지 않게 바로 보냄
+    if (!user || !dirty || syncing || !seen || !lastTok) return;
+    try { fetch(`${SB_URL}/rest/v1/spike_saves?user_id=eq.${user.id}&updated_at=eq.${encodeURIComponent(seen)}`, { method: 'PATCH', keepalive: true, headers: { apikey: SB_KEY, Authorization: 'Bearer ' + lastTok, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ data: S, updated_at: new Date().toISOString() }) }).catch(() => {}); } catch (e) {}
+  }
+  addEventListener('pagehide', leaveSave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leaveSave(); else refreshCloud(); });
   // 경기 기록(버그 추적용) 올리기
   window.LOBBY.sendLog = (rec) => { if (!sb) return; try { sb.from('spike_logs').insert(Object.assign({ user_id: user ? user.id : null }, rec)).then(() => {}, () => {}); } catch (e) {} };
   const acMsg = (m) => { $('acStat').innerHTML = m; };
@@ -643,7 +719,8 @@
   let adding = false;
   async function flushSave() { // 바꾸기 전에 지금 계정 기록을 서버에 확실히 올림
     clearTimeout(cloudT);
-    if (sb && user && !syncing) { try { await sb.from('spike_saves').upsert({ user_id: user.id, data: S, updated_at: new Date().toISOString() }); } catch (e) {} }
+    for (let i = 0; i < 40 && pushing; i++) await new Promise((r) => setTimeout(r, 100));
+    if (sb && user && !syncing && dirty) await push();
   }
   function renderAccts() {
     const a = accts();
@@ -683,24 +760,28 @@
     let had = false;
     if (u) {
       try { const r = await sb.rpc('spike_is_tester'); tester = r.data === true; } catch (e) {}
-      const { data } = await sb.from('spike_saves').select('data').eq('user_id', u.id).maybeSingle();
-      user = u;
-      had = !!(data && data.data && Object.keys(data.data).length);
-      // 서버 기록이 있으면 그것, 없으면 이 계정의 이 기기 기록, 그것도 없으면 새로 시작(다른 계정·비로그인 기록은 가져오지 않음)
-      useSave(had ? data.data : readLocal('vb-save:' + u.id));
+      user = u; pulled = false; dirty = false; seen = null; base = null;
+      { const b = readLocal(baseKey()); if (b && b.d) { base = b.d; seen = b.at; } }
+      // 이 기기에 남은 기록에서 시작해 서버 것과 맞춤(못 올린 저장이 있으면 합침). 서버에 못 닿으면 기기 기록으로 하다가 나중에 맞춤
+      const loc = readLocal('vb-save:' + u.id); useSave(loc);
+      try {
+        if (!loc) base = null;
+        const r = await pull(); had = r !== 'none'; if (r === 'merged' || r === 'none') dirty = true;
+        setStat('최신 상태 확인 ' + clock());
+      } catch (e) { had = true; setStat('서버에 연결하지 못했습니다 — 자동으로 다시 시도합니다'); dirty = !!loc; retryT = setTimeout(() => (dirty ? push() : refreshCloud()), 4000); }
     } else {
       user = null;
       useSave(readLocal('vb-save'));
     }
     try { localStorage.setItem(saveKey(), JSON.stringify(S)); } catch (e) {}
     syncing = false;
-    if (u && !had) cloudSave(true);
+    if (u && dirty) cloudSave();
     renderAcct();
   }
   if (sb) {
-    sb.auth.getSession().then(({ data }) => onUser(data.session ? data.session.user : null));
+    sb.auth.getSession().then(({ data }) => { if (data.session) lastTok = data.session.access_token; onUser(data.session ? data.session.user : null); });
     sb.auth.onAuthStateChange((ev, ses) => {
-      if (ses) rememberSes(ses);
+      if (ses) { rememberSes(ses); lastTok = ses.access_token; }
       if (ev === 'SIGNED_IN' && (!user || user.id !== ses.user.id)) { adding = false; onUser(ses.user); }
       if (ev === 'SIGNED_OUT') onUser(null);
     });
