@@ -1882,7 +1882,7 @@
       // CPU는 같은 사람이 연속으로 공을 건드리지 않음(사람은 그대로 두고 더블 컨택 반칙)
       if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1 && g.human[k] !== p.role) continue;
       // CPU는 이번 차례에 이미 만진 공을 다시 받지 않음(공격수가 때리는 것만 예외)
-      if (b.lastSide === p.side && g.tmask && (g.tmask[ti(p.side)] >> p.role) & 1 && g.human[k] !== p.role && !(g.setFor[k] === p.role && p.state === 'air')) continue;
+      if (b.lastSide === p.side && g.tmask && (g.tmask[ti(p.side)] >> p.role) & 1 && g.human[k] !== p.role && !(g.setFor[k] === p.role && p.state === 'air') && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)) continue; // 공격이 안 된 공을 받으러 간 봇은 앞서 만졌어도 세 번째 터치로 넘김(전엔 자세만 잡고 안 받았음)
       if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
       const mySide = b.x * p.side > -0.25;
       if (g.human[k] >= 0 && g.human[k] !== p.role && !(p.state === 'air' && p.blocking) && yieldTo(g, p)) continue; // 유저가 첫 공을 받으려는 중이면 세터는 손대지 않음(바닥에 닿기 직전엔 살림)
