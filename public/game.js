@@ -989,7 +989,7 @@
       const full = tn === true || tn.full;
       // 번개 점프(구간 안): 손끝 4.1 m + 번개. 구간 밖: 구간에 가깝게 뗄수록 높이(3.8 → 바로 앞이면 4.0 m, S- 수준)
       const top = full ? p.R.reach + p.R.thunderJ : p.R.reach + p.R.jump - 0.2 * (1 - (tn.close || 0)); // 번개: 능력치 타점 +0.28 m / 아니면 구간에 가까울수록 능력치 타점에 가깝게
-      const jm = (p.R.jump / p.R0.jump) || 1; // 록·자국으로 줄어든 비율은 그대로
+      const jm = (p.bs && p.bs.top ? p.R.jump / p.R.thunderJ : p.R.jump / p.R0.jump) || 1; // 보스는 정해진 높이 그대로(전엔 두 번 늘어나 5~6 m까지 뛰었음) // 록·자국으로 줄어든 비율은 그대로
       scale *= Math.max(0.12, (top - p.R.reach) * jm) / p.R.jump;
       if (full) { p.thunder = true; p.thunderFull = true; }
     }
@@ -1269,11 +1269,13 @@
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
     }
   }
+  const SV_MISS = 0.2; // B- 이하 봇이 서브를 헛칠 확률
   const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
   const TOSS_FAR = 1.9, farToss = (cid) => (cid === 45 ? 2.85 : cid === 25 ? 1.9 : 0); // 서브 토스를 앞으로 보내는 배율: 루카스 2.85, 라울 1.9
   function toss(g, p, c, vy0) {
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
+    p.svMiss = g.human[ti(p.side)] !== p.role && GRADES.indexOf((CHARS[p.cid] || {}).grade) <= GRADES.indexOf('B-') && rand() < SV_MISS; // B- 이하 봇만 가끔 헛침
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
     const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - HOLD_Y)); // 손 높이에서 던져도 정점은 그대로
@@ -2222,7 +2224,7 @@
       if (dx > 0) inp.r = 1; else inp.l = 1;
     };
     const tUp = upT(p, R.jump);
-    const swing = () => {
+    const swing0 = () => {
       const la = 0.1, err = Math.max(0, (1 - level) * 0.5);
       const d = hyp(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
       if (d < 0.3 + err * rand()) {
@@ -2236,6 +2238,7 @@
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
       }
     };
+    const swing = swing0;
     // 서브
     if (g.state === 'serve') {
       if (p !== server(g)) {
@@ -2243,7 +2246,8 @@
         return inp;
       }
       if (g.serveStage === 0) { if (g.stateT > 1.0) inp.jp = 1; return inp; }
-      const sv = g.svt ? g.svt[k] [p.role] : 2;
+      const sv = g.svNow >= 0 ? g.svNow : g.svt ? g.svt[k][p.role] : 2; // 이번에 실제로 넣는 서브 종류에 맞춰 움직임(전엔 설정값을 봐서 플로터인데 스파이크 서브처럼 뛰어 헛쳤음)
+      const swing = () => { if (!p.svMiss) swing0(); };
       if (sv === 0) { // 기본: 공이 손끝 높이로 내려올 때 스윙
         if (p.state === 'run' && b.vy < 0 && b.y < R.reach + 0.45 && !p.spiked && p.spikeT <= 0) swing();
         return inp;

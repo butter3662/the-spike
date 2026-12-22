@@ -234,6 +234,16 @@
   #app.short .lb-top { height: 50px; } #app.short .lb-page { top: calc(50px + var(--st, 0px)); } #app.short #pg-home { top: 0; }
   #app.short .lb-nav button span { font-size: 12px; } #app.short .lb-nav button { padding: 6px 11px; }
 
+  /* 조작 배치 */
+  .kb { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); padding: 12px 16px; border-radius: 14px; font-size: 14px; }
+  .kb small { opacity: .65; font-size: 11px; } .kb summary { padding: 10px 0 6px; font-weight: 700; cursor: pointer; }
+  .kb-h, .kb-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .kb-row { padding: 5px 0; }
+  .kb button { padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.1); color: #fff; font-weight: 700; font-size: 13px; min-width: 96px; flex: none; } .kb button.wait { background: #f08a24; border-color: #ffc46b; }
+  #ctrlEd { position: absolute; inset: 0; z-index: 60; display: none; background: linear-gradient(#1a2036 0 55%, #2f6f9c 55% 62%, #4f9a6c 62% 88%, #2f6f9c 88%); touch-action: none; } #ctrlEd.on { display: block; }
+  .ct-bar { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: rgba(12,14,30,.92); font-size: 12px; font-weight: 700; white-space: nowrap; max-width: 98%; }
+  .ct-bar input { width: 120px; } .ct-bar button { padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.12); color: #fff; font-weight: 800; } .ct-bar button.ok { background: linear-gradient(#ffb84d, #f08a24); color: #2a1606; }
+  .ct-it { position: absolute; border-radius: 999px; display: flex; align-items: center; justify-content: center; background: rgba(60,100,160,.75); border: 2px solid rgba(220,232,250,.7); color: #fff; font-size: 12px; cursor: grab; touch-action: none; } .ct-it.sel { border-color: #ffd24a; box-shadow: 0 0 14px #ffb84d; }
+
   /* 캐릭터 상세 */
   #pg-char { inset: 0; z-index: 5; display: none; background: #0c0f22; }
   #pg-char.on { display: flex; }
@@ -522,7 +532,8 @@
 </div>
 <button id="quit" class="ui"><span class="qt">일시정지</span></button>
 <div id="npz"><div class="t" id="npzT"></div><div class="s" id="npzS"></div><div class="b"><button id="npzOk" class="ok"></button><button id="npzNo"></button></div></div>
-<div id="pauseOv"><div class="pv-box"><h2>일시정지</h2><p id="pvNote"></p><button id="pvResume" class="pv-ok">재개</button><button id="pvReq" class="pv-ok" style="display:none">일시정지 요청</button><button id="pvRestart">다시 시작</button><button id="pvMenu">메뉴로 돌아가기</button></div></div>
+<div id="pauseOv"><div class="pv-box"><h2>일시정지</h2><p id="pvNote"></p><button id="pvResume" class="pv-ok">재개</button><button id="pvReq" class="pv-ok" style="display:none">일시정지 요청</button><button id="pvCtrl">버튼 배치</button><button id="pvRestart">다시 시작</button><button id="pvMenu">메뉴로 돌아가기</button></div></div>
+<div id="ctrlEd"><div class="ct-bar"><span id="ctrlMsg"></span><input type="range" id="ctrlSize" min="60" max="170" step="5" value="100"><button id="ctrlReset">기본값</button><button id="ctrlNo">취소</button><button id="ctrlOk" class="ok">저장</button></div><div id="ctrlBox"></div></div>
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
@@ -638,9 +649,11 @@
    </div>
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
-   <details class="help"><summary>규칙 · 조작법 · v2.1.7</summary>
+   <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
+    <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
+   <details class="help"><summary>규칙 · 조작법 · v2.1.8</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
-    <div class="keys">키보드: ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
+    <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
   </div>
  </section>

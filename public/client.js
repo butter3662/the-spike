@@ -10,6 +10,8 @@
   const lerp = (a, b, t) => a + (b - a) * t;
 
   // ---------- 화면·카메라 ----------
+  var ctrl = null, applyCtrl = null; // 조작 설정(아래 '입력'에서 채움)
+  const skR = () => Math.max(24, Math.min(40, H * 0.042)); // 스킬 버튼 반지름
   let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0, hq = true, showDiag = true;
   const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
   function resize() {
@@ -52,6 +54,7 @@
     ds = s * 0.16;                              // 깊이 1 m 당 화면 y
     cx = W / 2;
     buildWall();
+    if (applyCtrl) applyCtrl();
   }
   addEventListener('resize', resize);
   if (window.visualViewport) visualViewport.addEventListener('resize', resize);
@@ -1881,28 +1884,99 @@
     sendInput();
   }
   function setHeld(src, v) { keys[src] = v; keys.rh = keys.rhKey || keys.rhBtn ? 1 : 0; keys.jh = keys.jhKey || keys.jhBtn ? 1 : 0; sendInput(); }
+  // ----- 조작 설정: 화면 버튼 위치·크기, 키보드 키. 기기마다 화면이 달라서 이 기기에만 저장 -----
+  const KEY_DEF = { l: ['ArrowLeft', 'KeyA'], r: ['ArrowRight', 'KeyD'], s: ['KeyJ'], v: ['KeyK'], j: ['KeyL', 'Space'], k0: ['KeyU'], k1: ['KeyI'], k2: ['KeyO'] };
+  const KEY_NM = { l: '왼쪽 이동', r: '오른쪽 이동', s: '슬라이드 · 기본 서브', v: '리시브 · 블로킹 · 페인트', j: '점프 · 스파이크', k0: '스킬 (윙스파이커)', k1: '스킬 (미들블로커)', k2: '스킬 (세터)' };
+  const CT_EL = ['stick', 'bSlide', 'bRecv', 'bJump'];
+  ctrl = { pos: {}, keys: {} };
+  try { const c0 = JSON.parse(localStorage.getItem('vb-ctrl') || 'null'); if (c0 && c0.pos && c0.keys) ctrl = c0; } catch (e) {}
+  const ctrlSave = () => { try { localStorage.setItem('vb-ctrl', JSON.stringify(ctrl)); } catch (e) {} };
+  const keysOf = (a) => (Array.isArray(ctrl.keys[a]) && ctrl.keys[a].length ? ctrl.keys[a] : KEY_DEF[a]);
+  const actOf = (code) => { for (const a in KEY_DEF) if (keysOf(a).includes(code)) return a; return null; };
+  const KN = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: '스페이스', Enter: '엔터', Tab: 'Tab', ShiftLeft: '왼쪽 Shift', ShiftRight: '오른쪽 Shift', ControlLeft: '왼쪽 Ctrl', ControlRight: '오른쪽 Ctrl', AltLeft: '왼쪽 Alt', AltRight: '오른쪽 Alt', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`' };
+  const keyNm = (c) => KN[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, '숫자패드 ');
+  const keyTx = (a) => keysOf(a).map(keyNm).join(' / ');
+  // 글자가 아니라 키 자리(code)로 봄: 한글 입력 상태에서도 조작됨
   addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT') return;
-    const k = e.key.toLowerCase();
-    if (k === 'arrowleft' || k === 'a') { keys.kl = 1; syncDir(); }
-    else if (k === 'arrowright' || k === 'd') { keys.kr = 1; syncDir(); }
-    else if (e.repeat) return;
-    else if (k === 'j') press('s');
-    else if (k === 'k') { press('r'); setHeld('rhKey', 1); }
-    else if (k === 'l' || k === ' ') { press('j'); setHeld('jhKey', 1); }
-    else if (k === 'u') press('k0');
-    else if (k === 'i') press('k1');
-    else if (k === 'o') press('k2');
-    else return;
-    e.preventDefault();
+    if (e.target.tagName === 'INPUT' || $('ctrlEd').classList.contains('on')) return;
+    const a = e.ctrlKey && !/^Control/.test(e.code) || e.metaKey ? null : actOf(e.code); if (!a) return;
+    if (a === 'l') { keys.kl = 1; syncDir(); } else if (a === 'r') { keys.kr = 1; syncDir(); }
+    else if (!e.repeat) {
+      if (a === 's') press('s');
+      else if (a === 'v') { press('r'); setHeld('rhKey', 1); }
+      else if (a === 'j') { press('j'); setHeld('jhKey', 1); }
+      else press(a);
+    }
+    if (mode !== 'menu') e.preventDefault();
   });
   addEventListener('keyup', (e) => {
-    const k = e.key.toLowerCase();
-    if (k === 'arrowleft' || k === 'a') { keys.kl = 0; syncDir(); }
-    else if (k === 'arrowright' || k === 'd') { keys.kr = 0; syncDir(); }
-    else if (k === 'k') setHeld('rhKey', 0);
-    else if (k === 'l' || k === ' ') setHeld('jhKey', 0);
+    const a = actOf(e.code);
+    if (a === 'l') { keys.kl = 0; syncDir(); } else if (a === 'r') { keys.kr = 0; syncDir(); }
+    else if (a === 'v') setHeld('rhKey', 0); else if (a === 'j') setHeld('jhKey', 0);
   });
+  // 키 바꾸기 목록(설정)
+  let keyWait = null;
+  function renderKeys() {
+    $('keyList').innerHTML = Object.keys(KEY_DEF).map((a) => `<div class="kb-row"><span>${KEY_NM[a]}</span><button data-a="${a}" class="${keyWait === a ? 'wait' : ''}">${keyWait === a ? '바꿀 키를 누르세요' : keyTx(a)}</button></div>`).join('') + '<div class="kb-row"><small>버튼을 누르고 새 키를 누르면 바뀝니다. 이미 쓰는 키면 서로 맞바뀝니다. (Esc: 취소)</small><button id="keyReset">기본값</button></div>';
+    $('hint').textContent = `${keyTx('l')} · ${keyTx('r')} 이동 · ${keyTx('s')} 슬라이드 · ${keyTx('v')} 리시브/블로킹(누르고 떼기) · ${keyTx('j')} 점프/스파이크 · 공중에서 ${keyTx('v')} 페인트`;
+  }
+  $('keyList').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.id === 'keyReset') { ctrl.keys = {}; keyWait = null; ctrlSave(); } else { keyWait = keyWait === b.dataset.a ? null : b.dataset.a; b.blur(); }
+    renderKeys();
+  });
+  addEventListener('keydown', (e) => {
+    if (!keyWait) return; e.preventDefault(); e.stopImmediatePropagation();
+    if (e.code !== 'Escape' && e.code) {
+      const o = actOf(e.code), mine = keysOf(keyWait).slice();
+      if (o && o !== keyWait) { const rest = keysOf(o).filter((c) => c !== e.code); ctrl.keys[o] = rest.length ? rest : mine; }
+      ctrl.keys[keyWait] = [e.code]; ctrlSave();
+    }
+    keyWait = null; renderKeys();
+  }, true);
+  renderKeys();
+  // 화면 버튼: 저장한 자리(화면 비율)로 옮김. pos = { x, y: 가운데 위치(0~1), s: 크기 배율 }
+  const gameRect = (el) => { const a = $('app').getBoundingClientRect(), r = el.getBoundingClientRect(); return rotated ? { x: r.top - a.top, y: a.right - r.right, w: r.height, h: r.width } : { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height }; };
+  const ctPlace = (c, w, h) => { const hw = Math.min(W / 2, w * c.s / 2), hh = Math.min(H / 2, h * c.s / 2); return [clamp(c.x * W, hw, W - hw), clamp(c.y * H, hh, H - hh)]; };
+  applyCtrl = function () {
+    for (const id of CT_EL) {
+      const el = $(id), c = ctrl.pos[id]; el.style.transform = ''; if (!c) continue;
+      const r = gameRect(el), [x, y] = ctPlace(c, r.w, r.h);
+      el.style.transform = `translate(${x - r.x - r.w / 2}px, ${y - r.y - r.h / 2}px) scale(${c.s})`;
+    }
+  };
+  applyCtrl();
+  // 배치 편집 화면
+  let edPos = null, edSel = null, edBase = {};
+  const ED_NM = { stick: '이동', bSlide: '슬라이드', bRecv: '리시브', bJump: '점프', sk: '스킬' };
+  function edOpen() {
+    edPos = JSON.parse(JSON.stringify(ctrl.pos)); edSel = null; edBase = {};
+    for (const id of CT_EL) { const el = $(id), t = el.style.transform; el.style.transform = ''; edBase[id] = gameRect(el); el.style.transform = t; }
+    { const R = skR(), d = R * 2; edBase.sk = { x: Math.max(16, W * 0.025), y: H * 0.36 - R, w: d, h: d }; }
+    const box = $('ctrlBox'); box.innerHTML = '';
+    for (const id of [...CT_EL, 'sk']) {
+      const d = document.createElement('div'); d.className = 'ct-it' + (id === 'stick' ? ' st' : ''); d.dataset.id = id; const b = edBase[id];
+      d.style.width = b.w + 'px'; d.style.height = b.h + 'px'; d.innerHTML = `<b>${ED_NM[id]}</b>`; box.appendChild(d);
+      let pid = null, gx0 = 0, gy0 = 0, c0 = null;
+      const gp = (e) => (rotated ? [e.clientY, -e.clientX] : [e.clientX, e.clientY]);
+      d.addEventListener('pointerdown', (e) => { e.preventDefault(); pid = e.pointerId; d.setPointerCapture(pid); [gx0, gy0] = gp(e); c0 = Object.assign({}, edGet(id)); edSel = id; edDraw(); });
+      d.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; const [x, y] = gp(e); const c = { x: c0.x + (x - gx0) / W, y: c0.y + (y - gy0) / H, s: c0.s }, q = ctPlace(c, b.w, b.h); edPos[id] = { x: q[0] / W, y: q[1] / H, s: c.s }; edDraw(); });
+      const up = (e) => { if (e.pointerId === pid) pid = null; }; d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up);
+    }
+    $('ctrlEd').classList.add('on'); edDraw();
+  }
+  const edGet = (id) => { const b = edBase[id]; return edPos[id] || { x: (b.x + b.w / 2) / W, y: (b.y + b.h / 2) / H, s: 1 }; };
+  function edDraw() {
+    for (const d of $('ctrlBox').children) { const id = d.dataset.id, b = edBase[id], c = edGet(id), [x, y] = ctPlace(c, b.w, b.h); d.style.left = x - b.w / 2 + 'px'; d.style.top = y - b.h / 2 + 'px'; d.style.transform = `scale(${c.s})`; d.classList.toggle('sel', id === edSel); }
+    const z = $('ctrlSize'); z.disabled = !edSel; if (edSel) z.value = Math.round(edGet(edSel).s * 100);
+    $('ctrlMsg').textContent = edSel ? `${ED_NM[edSel]} · 크기 ${Math.round(edGet(edSel).s * 100)}%` : '끌어서 옮기고, 눌러서 고른 뒤 크기를 조절하세요';
+  }
+  $('ctrlSize').addEventListener('input', () => { if (!edSel) return; const c = Object.assign({}, edGet(edSel), { s: Number($('ctrlSize').value) / 100 }), b = edBase[edSel], q = ctPlace(c, b.w, b.h); edPos[edSel] = { x: q[0] / W, y: q[1] / H, s: c.s }; edDraw(); });
+  $('ctrlReset').addEventListener('click', () => { edPos = {}; edSel = null; edDraw(); });
+  $('ctrlNo').addEventListener('click', () => $('ctrlEd').classList.remove('on'));
+  $('ctrlOk').addEventListener('click', () => { ctrl.pos = edPos; ctrlSave(); applyCtrl(); $('ctrlEd').classList.remove('on'); });
+  $('btnCtrl').addEventListener('click', edOpen); $('pvCtrl').addEventListener('click', edOpen);
+  addEventListener('resize', () => { if ($('ctrlEd').classList.contains('on')) { const keep = edPos; edOpen(); edPos = keep; edDraw(); } });
   let stickDir = 0;
   function syncDir() { keys.l = keys.kl || stickDir < 0 ? 1 : 0; keys.r = keys.kr || stickDir > 0 ? 1 : 0; sendInput(); }
   (function stick() {
@@ -1911,9 +1985,9 @@
     el.addEventListener('pointerdown', (e) => { id = e.pointerId; el.setPointerCapture(id); const r = el.getBoundingClientRect(); ox = rotated ? r.top + r.height / 2 : r.left + r.width / 2; move(e); audio(); });
     const move = (e) => {
       if (e.pointerId !== id) return;
-      const max = el.offsetWidth / 2 - knob.offsetWidth / 2;
+      const sc = ctrl.pos.stick ? ctrl.pos.stick.s : 1, max = (el.offsetWidth / 2 - knob.offsetWidth / 2) * sc;
       const dx = Math.max(-max, Math.min(max, gx(e) - ox));
-      knob.style.transform = `translate(calc(-50% + ${dx}px), -50%)`;
+      knob.style.transform = `translate(calc(-50% + ${dx / sc}px), -50%)`;
       const nd = dx > 12 ? 1 : dx < -12 ? -1 : 0;
       if (nd !== stickDir) { stickDir = nd; syncDir(); }
     };
@@ -1999,7 +2073,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.1.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.1.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2481,15 +2555,16 @@
   function drawSkills(v) {
     for (let r = 0; r < 3; r++) skShown[r] = false;
     if (!v.lu || !v.p) { skBtns.forEach((b) => (b.style.display = 'none')); return; }
-    const myK = mySide < 0 ? 0 : 1, now = performance.now(), R0 = Math.max(24, Math.min(40, H * 0.042));
+    const myK = mySide < 0 ? 0 : 1, now = performance.now(), sp = ctrl.pos.sk;
     for (const k of [myK, 1 - myK]) { // 우리 팀은 왼쪽(누르면 발동), 상대 팀은 오른쪽(보기만)
     const mine = k === myK;
-    let y = H * 0.36 + hudTop * 0.5;
+    const cs = mine && sp, R0 = skR() * (cs ? sp.s : 1); let y = H * 0.36 + hudTop * 0.5, yd = 1, cxs = 0; // 옮긴 스킬 버튼: 아래쪽에 두면 위로 쌓임
+    if (cs) { const q = ctPlace(sp, skR() * 2, skR() * 2); cxs = q[0]; y = q[1]; if (y > H * 0.55) yd = -1; }
     for (let r = 0; r < 3; r++) {
       const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null || pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
-      const on = pp[15] > 0, ready = !tog && !on && pp[14] >= 100, x = mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      const on = pp[15] > 0, ready = !tog && !on && pp[14] >= 100, x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
@@ -2510,10 +2585,10 @@
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
       const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
-      { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (mine ? x - 4 : W - x - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
+      { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (Math.min(x, W - x) - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
       ctx.fillText(lb, x, y + R0 + 4);
       ctx.restore();
-      y += R0 * 2 + 30;
+      y += yd * (R0 * 2 + 30);
     }
     }
     for (let r = 0; r < 3; r++) if (!skShown[r]) skBtns[r].style.display = 'none';
