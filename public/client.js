@@ -82,7 +82,100 @@
   // 체육관 벽(원작 구도): 위에서부터 빨간 좌석 관중석 → 노란 난간·회색 발코니 → 나무 벽(문·현수막·전광판) → 흰·파란 광고판
   // 카메라가 공을 따라 위로 올라가도 보이게 위쪽(EXT)을 더 그려 둠
   let WALL_EXT = 0, wallBoards = [];
+  // 경기장 종류: 'gym'(체육관) · 'tower:층'(무한의 탑)
+  let arena = 'gym', wallTorch = [];
+  const inTower = () => arena !== 'gym';
+  function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
+  // 무한의 탑: 어두운 피사의 사탑 안쪽. 둥근 벽을 안에서 바라본 원근(가운데가 멀고 양옆이 가까움) + 살짝 기울어짐
+  function buildTower() {
+    const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(26 * u + W), T = base + EXT;
+    wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * dpr); wallCv.height = Math.round(T * dpr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
+    const b = wallCv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let seed = 77; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const X0 = wpx / 2, F = wpx / 2 / 0.93, eye = T - u * 1.1, HB = -1.1, LEAN = 0.055;
+    // 벽 위의 점(각도 a, 눈높이에서의 높이 h m, 벽에서 뒤로 들어간 깊이 dp) → 그림 좌표
+    const M = (a, h, dp = 0) => { const r = 1 + dp, z = 0.9 + r * Math.cos(a), y = eye - h * u * 1.9 / z; return [X0 + F * r * Math.sin(a) / z + (T - y) * LEAN, y]; };
+    const path = (pts) => { b.beginPath(); pts.forEach((q, i) => (i ? b.lineTo(q[0], q[1]) : b.moveTo(q[0], q[1]))); b.closePath(); };
+    const fill = (pts, c) => { path(pts); b.fillStyle = c; b.fill(); };
+    const band = (h0, h1, c, dp = 0) => { const p = []; for (let a = -1.5; a <= 1.501; a += 0.05) p.push(M(a, h0, dp)); for (let a = 1.5; a >= -1.501; a -= 0.05) p.push(M(a, h1, dp)); fill(p, c); };
+    const RM = 12.5, A = (m) => m / RM; // 벽 둘레 m → 각도
+    const arch = (a, w, h0, hs, dp = 0) => { const p = [M(a - A(w), h0, dp), M(a - A(w), hs, dp)]; for (let i = 1; i < 14; i++) { const t = Math.PI * (1 - i / 14); p.push(M(a + A(w) * Math.cos(t), hs + w * Math.sin(t), dp)); } p.push(M(a + A(w), hs, dp), M(a + A(w), h0, dp)); return p; };
+    const line = (pts, c, w) => { b.beginPath(); pts.forEach((q, i) => (i ? b.lineTo(q[0], q[1]) : b.moveTo(q[0], q[1]))); b.strokeStyle = c; b.lineWidth = w; b.stroke(); };
+    b.fillStyle = '#14161f'; b.fillRect(0, 0, wpx, T);
+    // 돌 벽돌(한 장씩 밝기 조금 다르게)
+    for (let h = HB, row = 0; h < 13; h += 0.46, row++) for (let a = -1.45 + (row % 2) * A(0.55); a < 1.45; a += A(1.1)) {
+      const k = 0.82 + rr() * 0.3, g = A(0.02), dk = Math.max(0.45, 1 - Math.max(0, h) * 0.06);
+      fill([M(a + g, h + 0.02), M(a + A(1.1) - g, h + 0.02), M(a + A(1.1) - g, h + 0.44), M(a + g, h + 0.44)], `rgb(${Math.round(74 * k * dk)},${Math.round(76 * k * dk)},${Math.round(90 * k * dk)})`);
+    }
+    // 돌림띠(층 사이)
+    const cornice = (h) => { band(h - 0.1, h, 'rgba(0,0,0,.55)'); band(h, h + 0.16, '#7d7f8e'); band(h + 0.16, h + 0.3, '#9a9aa6'); band(h + 0.3, h + 0.34, '#b9b7bd'); };
+    // 1층: 막힌 큰 아치(안쪽에 피사의 사탑처럼 마름모 무늬)와 기둥. 가운데는 층수가 새겨진 나무 문
+    const step = A(3.1), h1 = 3.25, hs1 = 1.35;
+    for (let i = -6; i <= 6; i++) {
+      const a = i * step, out = arch(a, 1.12, HB, hs1), inn = arch(a, 0.94, HB, hs1);
+      fill(out, '#8a8996'); fill(inn, '#1d1f2b');
+      const gd = b.createLinearGradient(0, M(a, hs1 + 1)[1], 0, M(a, HB)[1]); gd.addColorStop(0, 'rgba(8,9,16,.75)'); gd.addColorStop(1, 'rgba(60,58,70,.55)'); path(inn); b.fillStyle = gd; b.fill();
+      line(out, 'rgba(0,0,0,.5)', Math.max(1, u * 0.03));
+      for (let q = 1; q < 9; q++) { const t = Math.PI * q / 9; line([M(a + A(0.94) * Math.cos(t), hs1 + 0.94 * Math.sin(t)), M(a + A(1.12) * Math.cos(t), hs1 + 1.12 * Math.sin(t))], 'rgba(0,0,0,.35)', 1); } // 아치 돌 이음매
+      if (i === 0) {
+        fill(arch(a, 0.8, HB, hs1 - 0.12), '#33231a'); for (let q = -3; q <= 3; q++) line([M(a + A(q * 0.22), HB), M(a + A(q * 0.22), hs1 + 0.5)], 'rgba(0,0,0,.5)', Math.max(1, u * 0.025));
+        for (const h of [-0.5, 0.75]) line([M(a - A(0.78), h), M(a + A(0.78), h)], '#15161c', u * 0.09);
+        b.strokeStyle = '#8f8f98'; b.lineWidth = u * 0.035; const rg = M(a + A(0.4), 0.15); b.beginPath(); b.arc(rg[0], rg[1], u * 0.1, 0, TAU); b.stroke();
+      } else {
+        for (const [w, c] of [[0.42, '#77757f'], [0.3, '#2a2b38'], [0.16, '#8a7a5c']]) fill([M(a, hs1 + 0.1 + w), M(a + A(w), hs1 + 0.1), M(a, hs1 + 0.1 - w), M(a - A(w), hs1 + 0.1)], c);
+      }
+      // 반기둥
+      const c = a + step / 2, cw = 0.17, c0 = M(c - A(cw), 0), c1 = M(c + A(cw), 0), cg = b.createLinearGradient(c0[0], 0, c1[0], 0); cg.addColorStop(0, '#4a4b58'); cg.addColorStop(0.4, '#a5a3ab'); cg.addColorStop(1, '#3a3b47');
+      fill([M(c - A(cw), HB), M(c + A(cw), HB), M(c + A(cw), 2.7), M(c - A(cw), 2.7)], cg);
+      for (const [h, w] of [[2.55, 0.24], [2.7, 0.3], [HB, 0.28]]) fill([M(c - A(w), h), M(c + A(w), h), M(c + A(w), h + 0.15), M(c - A(w), h + 0.15)], '#96949e');
+      if ((i & 1) === 0) { const q = M(c, 1.25), z = 1.9 / (0.9 + Math.cos(c)); b.fillStyle = '#1b1a20'; b.fillRect(q[0] - u * 0.05 * z, q[1], u * 0.1 * z, u * 0.5 * z); b.beginPath(); b.moveTo(q[0] - u * 0.17 * z, q[1]); b.lineTo(q[0] + u * 0.17 * z, q[1]); b.lineTo(q[0] + u * 0.08 * z, q[1] + u * 0.2 * z); b.lineTo(q[0] - u * 0.08 * z, q[1] + u * 0.2 * z); b.closePath(); b.fill(); wallTorch.push({ x: q[0], y: q[1], u: u * z, p: rr() * 9 }); }
+    }
+    // 위층들: 가는 기둥이 늘어선 회랑(기둥 뒤는 어둡고, 군데군데 밤하늘이 보이는 창)
+    for (let f = 0; f < 4; f++) {
+      const h0 = h1 + 0.34 + f * 2.75, hs = h0 + 1.45, st2 = A(1.55), dim = 1 - f * 0.12;
+      cornice(h0 - 0.34);
+      for (let i = -13; i <= 13; i++) {
+        const a = i * st2, inn = arch(a, 0.6, h0, hs);
+        fill(arch(a, 0.74, h0, hs), `rgb(${Math.round(112 * dim)},${Math.round(112 * dim)},${Math.round(126 * dim)})`); fill(inn, '#0b0c14');
+        const win = (i + f * 2) % 4 === 0;
+        b.save(); path(inn); b.clip();
+        if (win) { // 안쪽 벽의 창: 밤하늘과 별
+          const wi = arch(a, 0.3, h0 + 0.35, hs - 0.1, 0.12), g0 = M(a, hs + 0.3, 0.12), g9 = M(a, h0 + 0.3, 0.12), sk = b.createLinearGradient(0, g0[1], 0, g9[1]); sk.addColorStop(0, '#1d3568'); sk.addColorStop(1, '#6f93cf'); fill(wi, sk);
+          b.fillStyle = '#e8f0ff'; for (let q = 0; q < 5; q++) { const z = M(a + A((rr() - 0.5) * 0.5), h0 + 0.5 + rr(), 0.12); b.fillRect(z[0], z[1], 1.5, 1.5); }
+          const gl = M(a, h0 + 1, 0.12), rg = b.createRadialGradient(gl[0], gl[1], 0, gl[0], gl[1], u * 1.1); rg.addColorStop(0, 'rgba(120,160,230,.4)'); rg.addColorStop(1, 'rgba(120,160,230,0)'); b.fillStyle = rg; b.fillRect(gl[0] - u * 2, gl[1] - u * 2, u * 4, u * 4);
+        }
+        b.restore();
+        const c = a + st2 / 2, cw = 0.085, c0 = M(c - A(cw), h0), c1 = M(c + A(cw), h0), cg = b.createLinearGradient(c0[0], 0, c1[0], 0); cg.addColorStop(0, '#4d4e5c'); cg.addColorStop(0.45, '#b2b1ba'); cg.addColorStop(1, '#3d3e4b');
+        fill([M(c - A(cw), h0), M(c + A(cw), h0), M(c + A(cw), hs), M(c - A(cw), hs)], cg);
+        for (const h of [h0, hs - 0.06]) fill([M(c - A(0.15), h), M(c + A(0.15), h), M(c + A(0.15), h + 0.14), M(c - A(0.15), h + 0.14)], '#a5a4ae');
+      }
+    }
+    // 문 위에 새긴 층수
+    { const q = M(0, 2.78); b.save(); b.fillStyle = '#17181f'; b.fillRect(q[0] - u * 0.75, q[1] - u * 0.27, u * 1.5, u * 0.54); b.strokeStyle = '#a98f58'; b.lineWidth = Math.max(1, u * 0.035); b.strokeRect(q[0] - u * 0.75, q[1] - u * 0.27, u * 1.5, u * 0.54); b.fillStyle = '#e6c983'; b.font = `800 ${u * 0.38}px serif`; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(`${arena.split(':')[1] || 1}층`, q[0], q[1] + u * 0.02); b.restore(); }
+    softenWall();
+    // 어둠(위·양옆) → 횃불 빛 → 위에서 비스듬히 드는 달빛
+    b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dk = b.createLinearGradient(0, 0, 0, T); dk.addColorStop(0, 'rgba(5,6,14,.6)'); dk.addColorStop(0.55, 'rgba(8,9,18,.3)'); dk.addColorStop(1, 'rgba(8,9,18,.18)'); b.fillStyle = dk; b.fillRect(0, 0, wpx, T);
+    b.globalCompositeOperation = 'overlay';
+    for (const t of wallTorch) { const rg = b.createRadialGradient(t.x, t.y - t.u * 0.2, 0, t.x, t.y - t.u * 0.2, t.u * 3.2); rg.addColorStop(0, 'rgba(255,170,80,.95)'); rg.addColorStop(1, 'rgba(255,140,60,0)'); b.fillStyle = rg; b.fillRect(t.x - t.u * 3.2, t.y - t.u * 3.4, t.u * 6.4, t.u * 6.4); }
+    b.globalCompositeOperation = 'lighter';
+    for (const [x, w, al] of [[-5.5, 2.2, 0.13], [-2.4, 1, 0.08], [4.4, 1.6, 0.09]]) { const g = b.createLinearGradient(0, 0, 0, T); g.addColorStop(0, `rgba(130,165,235,${al * 1.5})`); g.addColorStop(1, `rgba(130,165,235,${al * 0.25})`); fill([[X0 + (x - 1.5) * u, 0], [X0 + (x - 1.5 + w) * u, 0], [X0 + (x + 2.6 + w * 1.7) * u, T], [X0 + (x + 2.6) * u, T]], g); }
+    b.globalCompositeOperation = 'source-over';
+  }
+  // 횃불 불꽃(매 프레임 흔들림)
+  let glowCv = null;
+  function drawTorches(ox) {
+    if (!glowCv) { glowCv = document.createElement('canvas'); glowCv.width = glowCv.height = 128; const c = glowCv.getContext('2d'), g = c.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,190,100,.75)'); g.addColorStop(0.35, 'rgba(255,140,50,.28)'); g.addColorStop(1, 'rgba(255,110,30,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }
+    const t = performance.now() / 1000;
+    for (const q of wallTorch) {
+      const x = q.x - ox, y = q.y - WALL_EXT + camYp, z = q.u; if (x < -z * 2.5 || x > W + z * 2.5) continue;
+      const fl = 0.85 + 0.1 * Math.sin(t * 9 + q.p) + 0.07 * Math.sin(t * 17.3 + q.p * 2), sw = Math.sin(t * 6.1 + q.p) * z * 0.05, r = z * 1.7 * fl;
+      ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glowCv, x - r, y - z * 0.25 - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over';
+      for (const [w, h, c] of [[0.15, 0.55, '#ff7a1e'], [0.1, 0.38, '#ffc247'], [0.05, 0.22, '#fff3c4']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - z * w, y); ctx.quadraticCurveTo(x - z * w * 1.3, y - z * h * 0.5 * fl, x + sw, y - z * h * fl); ctx.quadraticCurveTo(x + z * w * 1.3, y - z * h * 0.5 * fl, x + z * w, y); ctx.closePath(); ctx.fill(); }
+    }
+  }
   function buildWall() {
+    if (inTower()) { buildTower(); return; }
     const span = 26; // 벽 폭(m)
     const base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2);
     const wpx = Math.ceil(span * s * 0.75 + W), T = base + EXT;
@@ -224,31 +317,38 @@
     }
     // 벽~바닥 사이
     const far = SY(0, -4.6) - 0.9 * ds, wb = wallCv.h - WALL_EXT + camYp;
-    if (wb < far) { ctx.fillStyle = '#3f7fc8'; ctx.fillRect(0, wb, W, far - wb); }
+    if (inTower()) drawTorches(ox);
+    if (wb < far) { ctx.fillStyle = inTower() ? '#14161f' : '#3f7fc8'; ctx.fillRect(0, wb, W, far - wb); }
   }
 
   // ---------- 바닥(원근 코트) ----------
   function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
   const P = (x, z) => [cx + (x * mir() - camX) * s * (1 + z * 0.045), SY(0, z)]; // 바닥 라인만 원근
   function drawFloor() {
-    const zF = -4.6 - 0.9, zN = (H - floorY - camYp) / ds + 1;
+    const zF = -4.6 - 0.9, zN = (H - floorY - camYp) / ds + 1, tw = inTower();
     // 바깥(파란 바닥)
     const g1 = ctx.createLinearGradient(0, SY(0, zF), 0, H);
-    g1.addColorStop(0, '#3b78cc'); g1.addColorStop(1, '#4f92e2');
+    g1.addColorStop(0, tw ? '#23252f' : '#3b78cc'); g1.addColorStop(1, tw ? '#3a3c49' : '#4f92e2');
     poly([P(-30, zF), P(30, zF), P(30, zN), P(-30, zN)], g1);
     // 코트(연한 초록)
     const g2 = ctx.createLinearGradient(0, SY(0, -4.5), 0, SY(0, 4.5));
-    g2.addColorStop(0, '#6fae78'); g2.addColorStop(1, '#86c08c');
+    g2.addColorStop(0, tw ? '#4c5464' : '#6fae78'); g2.addColorStop(1, tw ? '#667083' : '#86c08c');
     poly([P(-9, -4.5), P(9, -4.5), P(9, 4.5), P(-9, 4.5)], g2);
+    if (tw) { // 돌바닥 이음매
+      ctx.strokeStyle = 'rgba(8,9,16,.32)'; ctx.lineWidth = Math.max(1, s * 0.018); ctx.beginPath();
+      const zs = []; for (let z = zF; z < zN; z += 1.25) zs.push(z);
+      zs.forEach((z, i) => { const a = P(-22, z), c = P(22, z); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); for (let x = -21 + (i % 2) * 0.9; x < 22; x += 1.8) { const p0 = P(x, z), p1 = P(x, Math.min(zN, z + 1.25)); if (p0[0] < -40 || p0[0] > W + 40) continue; ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); } });
+      ctx.stroke();
+    }
     // 사냥 구역(라울): 공이 떨어질 1/3 구역 — 보라(공격력 높은 선수만 블로킹)·빨강(블로킹 불가)
     { const zv = window.__v && window.__v.zn; if (zv) { const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
       const al = zv[3] ? pl * 0.6 : pl; poly([P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)], red ? `rgba(255,40,50,${al})` : `rgba(160,60,255,${al})`); } }
     // 얼룩·광택
     const rg = ctx.createRadialGradient(SX(0), SY(0, 0.5), 0, SX(0), SY(0, 0.5), s * 10);
-    rg.addColorStop(0, 'rgba(255,255,255,.14)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    rg.addColorStop(0, tw ? 'rgba(170,195,255,.2)' : 'rgba(255,255,255,.14)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = rg; ctx.fillRect(-W, SY(0, zF), 3 * W, H);
     // 라인(굵은 흰색)
-    ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'butt';
+    ctx.strokeStyle = tw ? '#e4e2da' : '#ffffff'; ctx.lineCap = 'butt';
     const ln = (a, b, w) => { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
     const lw = Math.max(2.5, s * 0.09);
     // 바깥 테두리는 한 번에 이어서 그려 모서리가 깔끔하게(따로 그리면 모서리가 계단처럼 튀어나왔음)
@@ -1815,7 +1915,7 @@
   function clap(t, v) { for (let i = 0; i < 6; i++) nz(t + Math.random() * 0.03, 0.014, 0.07 * v, 'bandpass', 1500 + Math.random() * 1000, 1.1, 0.4); }
   // 매 프레임: 웅성거림 크기를 천천히 흔들고, 응원 북 박자를 미리 예약
   function crowdTick(v) {
-    if (mode === 'menu' || muted || !actx || actx.state !== 'running') { crowdStop(); return; }
+    if (mode === 'menu' || inTower() || muted || !actx || actx.state !== 'running') { crowdStop(); return; }
     crowdStart(); if (!crowd) return;
     const a = actx, t = a.currentTime, rally = v && v.st === 'rally';
     if (t > crowd.next) { // 0.4~0.9초마다 웅성거림 크기·음색을 살짝 바꿈
@@ -2119,7 +2219,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.8.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.8.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2137,7 +2237,7 @@
   let TT = null, ttSeen = '';
   function startTut(li) {
     sendLog('restart'); mySide = -1; audio(); setPause(false); cpuOpts = null;
-    TT = VolleyTut.start(li); game = TT.g; myRole = TT.L.role || 0; mode = 'cpu'; acc = 0; ttSeen = ''; clearBallFx();
+    setArena('gym'); TT = VolleyTut.start(li); game = TT.g; myRole = TT.L.role || 0; mode = 'cpu'; acc = 0; ttSeen = ''; clearBallFx();
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none'; tutUI();
   }
@@ -2190,7 +2290,7 @@
   function startCpu(o) {
     sendLog('restart'); TT = null; tutUI();
     mySide = -1; audio();
-    cpuOpts = o && o.opp ? o : null;
+    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : 'gym');
     const mine = cpuOpts && cpuOpts.mine, sv = Object.assign({}, window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' }, mine ? { lineup: mine.lineup, main: mine.main } : null); // mine: 연습 경기에서 고른 우리 팀
     myRole = sv.main;
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
@@ -2393,7 +2493,7 @@
         return;
       }
       if (m.t === 'joined') {
-        mySide = m.side; mode = 'online';
+        mySide = m.side; mode = 'online'; setArena('gym');
         $('menu').style.display = 'none'; $('over').style.display = 'none';
         roomCode = String(m.code || ''); waitFriend = m.side === -1; turnIce = Array.isArray(m.ice) ? m.ice : null;
         info = m.side === -1 ? `방 번호 ${m.code} — 친구가 들어오면 경기가 시작됩니다` : `방 ${m.code} 참가`; infoAt = performance.now();
@@ -2464,7 +2564,7 @@
   }
   function toMenu() {
     sendLog('menu');
-    mode = 'menu'; if (TT) { TT = null; tutUI(); } snapBuf = []; closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+    mode = 'menu'; setArena('gym'); if (TT) { TT = null; tutUI(); } snapBuf = []; closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
     mySide = -1;
     $('menu').style.display = 'block'; $('over').style.display = 'none';
     if (window.LOBBY) setTimeout(() => LOBBY.go('home'), 0);
@@ -2482,6 +2582,7 @@
   // 메뉴에서 쓰는 기능
   window.VB = {
     drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
+    inTower: () => mode !== 'menu' && inTower(),
     startCpu: (o) => startCpu(o), startTut: (li) => startTut(li),
     // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
     drawGymBg(cnv) {

@@ -425,6 +425,19 @@
     fetch('bgm.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => bgmAC.decodeAudioData(ab, ok, no))).then((buf) => { bgmBuf = buf; updateBgm(); }).catch(() => {});
     return bgmAC;
   }
+  // 무한의 탑 경기 음악(tower.mp3): 탑에 처음 들어갈 때만 받음. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
+  let twBuf = null, twSrc = null, twGain = null, twLoad = false, twOff = 0;
+  function towerTick(on) {
+    const ac = bgmAC; if (!ac) return;
+    if (on) {
+      twOff = 0;
+      if (!twBuf) { if (!twLoad) { twLoad = true; fetch('tower.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((bf) => { twBuf = bf; twLoad = false; updateBgm(); }).catch(() => { setTimeout(() => { twLoad = false; }, 5000); }); } return; }
+      if (!twSrc) { twGain = ac.createGain(); twGain.gain.setValueAtTime(0.0001, ac.currentTime); twGain.gain.linearRampToValueAtTime(0.8, ac.currentTime + 1.2); twGain.connect(bgmGain); twSrc = ac.createBufferSource(); twSrc.buffer = twBuf; twSrc.loop = true; twSrc.connect(twGain); twSrc.start(0); }
+    } else {
+      if (twSrc) { try { twSrc.stop(); } catch (e) {} twSrc.disconnect(); twSrc = null; twOff = Date.now(); }
+      if (twBuf && twOff && Date.now() - twOff > 60000) { twBuf = null; twOff = 0; } // 1분 넘게 안 쓰면 메모리 비움
+    }
+  }
   function bgmStart() { // 버퍼가 준비되면 한 번만 무한 반복으로 시작(멈춤·재개는 컨텍스트 suspend/resume)
     if (bgmSrc || !bgmBuf || !bgmAC) return;
     bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; bgmSrc.connect(bgmGain); bgmSrc.start(0);
@@ -434,8 +447,10 @@
   function updateBgm() {
     const ac = bgmCtx(); if (!ac) return;
     const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
-    const want = inMenu && S.sound && !document.hidden && focused;
-    if (want) { bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
+    const snd = S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), want = snd && (inMenu || tw);
+    towerTick(snd ? tw : tw && !!twSrc); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
+    if (tw && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; } // 탑에서는 메뉴 음악을 끔
+    if (want) { if (inMenu) bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
     else if (ac.state === 'running') ac.suspend().catch(() => {}); // 경기 중·앱 나가면 멈춤
     bgmOn = want;
   }
