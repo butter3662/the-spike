@@ -152,7 +152,7 @@
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 움직여 와일드 파운스 게이지를 90% 이상 채우고, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '점프한 뒤 공중에서 뒤쪽 방향을 눌러 게이지를 90% 이상 채우고, 그대로 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 점프하는 순간의 자리로 타점을 예측해서, 공이 몸 앞에 오면 앞 구역, 바로 위면 가운데, 몸 뒤면 뒤 구역으로 정해지고 그 점프 동안 바뀌지 않는다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
-        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 40~50 km 더 빠르게 때린다(최고 300 km/h).' },
+        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 최고 300 km/h로 때린다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
         { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 네트 쪽으로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다.' },
@@ -279,7 +279,7 @@
       quote: '"관중이 원하는 걸 보여 줘야지."', story: '한때 이름난 팀에서 뛰다 밀려난 세터. 쇼맨십과 팬서비스로 인기가 많고, 스스로는 속물이라 말하지만 뒤에서는 동료들을 꼼꼼히 챙긴다.',
       desc: '심연의 토스 · 하이브리드 서브', mul: { speed: 1.02, jump: 1.05, reach: 1.02, power: 1.05 }, def: 108,
       traits: [
-        { id: 'abyss', name: '심연의 토스', desc: '토스를 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로 올린다. 엘리오가 올린 토스를 깊게(엔드라인 쪽으로) 때릴수록 공 속도가 빨라진다(+6%에서 최대 +20%, 돌파 1단계마다 최대치 +1%).' },
+        { id: 'abyss', name: '심연의 토스', desc: '토스를 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로 올린다. 엘리오가 올린 토스를 깊게(수직에 가깝게 내리꽂을수록) 때리면 공 속도가 더 빨라진다(+6%에서 최대 +20%, 돌파 1단계마다 최대치 +1%).' },
         { id: 'hybrid', name: '하이브리드 플로터 서브', desc: '스파이크 서브 자세에서 35% 확률로 기습 플로터 서브를 넣는다. 이 서브를 슬라이딩으로 받으면 공이 멀리 튕겨 나간다.' },
       ], bt: ['power', 'def'], look: { hair: ['swept', '#222'], skin: 0 } },
     { id: 44, name: '제로', role: 2, grade: 'S', cm: 180, pers: '천재', num: 7, bday: '4월 1일', motto: '같은 실수는 두 번 하지 않는다.',
@@ -1950,7 +1950,7 @@
     if (R.T.lowstrike && gq !== 'BAD') { const hh = p.y + R.reach, bon = clamp(0.1 - Math.max(0, hh - 2.6) * 0.075, 0, 0.1); extra += hyp(b.vx, b.vy) * C.SPEED * bon; }
     if (gq !== 'BAD') {
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
-      if (abyss > 0) { abX = v00 * (0.06 + (abyss - 0.06) * clamp((depth - 3) / 5, 0, 1)); ev(g, 'abyssHit', hx, hy); } // 심연의 토스: 기본 +6%, 깊게 때릴수록 더
+      if (abyss > 0) { abX = v00 * (0.06 + (abyss - 0.06) * clamp((hy / hyp(depth + Math.abs(hx), hy) - 0.42) / 0.45, 0, 1)); ev(g, 'abyssHit', hx, hy); } // 심연의 토스: 기본 +6%, 수직에 가깝게 내리꽂을수록 더(약 25도 아래 = +6% … 60도 = 최대)
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
       if (R.T.helios) { // 헬리오스(루카스): 노란 선의 어느 곳에서 맞혔냐로 공 속도(120~220 km/h)
         const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(p.side)] !== p.role && rand() < BOT_HEL ? Math.sqrt(0.35 + 0.65 * rand()) : -1; // CPU: 가끔 씀
@@ -1970,12 +1970,12 @@
 
       if (R.T.icarus) { const hh = Math.min(hy, icTop(p)), prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
-    // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 40~50 km 더, 최고 300 km/h(최고 속도 제한 250을 넘어서 더해짐 — 전엔 풀 게이지가 이미 250이라 티가 안 났음)
+    // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 공격력 200 기준 290~300 km/h(엘리오 토스 가속은 따로 더 붙음)(최고 속도 제한 250을 넘어서 더해짐 — 전엔 풀 게이지가 이미 250이라 티가 안 났음)
     let fiK = 0;
-    if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; fiK = rnd(40, 50); ev(g, 'impact', b.x, b.y); }
+    if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; fiK = 1; ev(g, 'impact', b.x, b.y); }
     if (heliosVt > 0 && !R.T.beast && !R.T.thunder) heliosVt += abX / C.SPEED; // 루카스·류현
     const bv = bossV(p, gq); // 리그 보스: 정해진 속도로
-    if (R.T.beast) heliosVt = Math.min(fiK ? 300 : 999, Math.min(250, beastKmh(R, bc) + extra * 3.6) + fiK + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
+    if (R.T.beast) heliosVt = ((fiK ? Math.min(300, rnd(290, 300) * R.maxKmh / KMH_OF(200) + extra * 3.6) : Math.min(250, beastKmh(R, bc) + extra * 3.6)) + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
     if (R.T.thunder && gq !== 'BAD') heliosVt = Math.min(TH_CAP, thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED + abX / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
     if (bv > 0 || (heliosVt > 0 && (R.T.dragon || R.T.beast || R.T.thunder))) { // 류현·보스: 어디에 맞든 정해진 속도로 코트 안에(낮게 맞으면 회전을 더 걸어서)
       if (!(bv > 0) || !heliosVt) heliosVt = bv > 0 ? bv : heliosVt;
