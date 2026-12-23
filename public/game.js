@@ -152,7 +152,7 @@
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 움직여 와일드 파운스 게이지를 90% 이상 채우고, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '점프한 뒤 공중에서 뒤쪽 방향을 눌러 게이지를 90% 이상 채우고, 그대로 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 점프하는 순간의 자리로 타점을 예측해서, 공이 몸 앞에 오면 앞 구역, 바로 위면 가운데, 몸 뒤면 뒤 구역으로 정해지고 그 점프 동안 바뀌지 않는다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
-        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 최고 300 km/h로 때린다.' },
+        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 최고 300 km/h로 때리고, 절대 방어를 포함해 누구의 블로킹이든 뚫는다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
         { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 네트 쪽으로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다.' },
@@ -746,7 +746,7 @@
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
     g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null;
-    Object.assign(b, { pierce: false, slideP: false, thP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
+    Object.assign(b, { pierce: false, slideP: false, thP: false, fiP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -839,7 +839,7 @@
     const dt = 1 / 60;
     const ts = b.ts || 0; let bd = b.bend && !b.bend.on && b.bend.read ? b.bend : null; // 블릿츠 스핀: 읽은 공이면 꺾일 것까지 예측
     for (let i = 0; i < 300; i++) {
-      if (bd && x * -b.lastSide >= bd.x) { const v = hyp(vx, vy), dx = -b.lastSide * bd.to - x, dy = C.BR - y, d = hyp(dx, dy) || 1; vx = dx / d * v; vy = dy / d * v; bd = null; }
+      if (bd && x * -b.lastSide >= bd.x) { const v = hyp(vx, vy), dy = C.BR - y, dx = -b.lastSide * -dy / bd.k, d = hyp(dx, dy) || 1; vx = dx / d * v; vy = dy / d * v; bd = null; }
       const sp = hyp(vx, vy);
       vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
       x += vx * dt; y += vy * dt; t += dt;
@@ -1606,7 +1606,7 @@
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi; p.tchd = true;
     if (g.spot && !g.inSpike) spotFail(g); // 스포트라이트 토스를 스파이크 말고 다른 걸로 만짐
-    b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
+    b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
@@ -2002,16 +2002,16 @@
     // 프론트 차징(관통) / 백차징(크게 튕김)
     b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD') || (heliosPierce && gq !== 'BAD');
     b.hp = heliosPierce && gq !== 'BAD' ? (R.T.helios ? 2 : 1) : false;
-    b.cmp = null;
+    b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어까지 누구의 블로킹이든 뚫음
     b.thP = !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE; // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
     b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? !!p.bwd : !b.pierce && rand() < 0.25));
     b.slideP = !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD'); // 니시카와: 번개 점프 스파이크는 슬라이딩으로 받아도 크게 튕김(리그 보스는 제외)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
-    if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 깊게 곧게 가다가 궤도 가운데쯤에서 갑자기 바닥으로 꺾임
+    if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 깊게 곧게 가다가 궤도 가운데쯤에서 갑자기 아래로 꺾임(k = 꺾인 뒤 기울기: 0.6 = 약 31도, 돌파 5단계 0.8 = 약 39도)
       const v = hyp(b.vx, b.vy), u0 = Math.abs(b.x), far = 8.3, ub = clamp((far - u0) / 2 + (clamp(depth, 2, 8.6) - 5) * 0.35, 1.2, 4.4); b.ts = 0;
       aimOver(b, -p.side * ub, b.y - rnd(0.55, 1.75), (ub + u0) / v, 0.1); // 거의 수평으로
-      b.bend = { x: ub, to: ub + 1.2 - 0.12 * p.R0.bt, on: 0, read: rand() < 0.8 ? 1 : 0 }; // read: 상대 봇이 꺾임을 읽음
+      b.bend = { x: ub, k: 0.6 + 0.04 * p.R0.bt, on: 0, read: rand() < 0.8 ? 1 : 0 }; // read: 상대 봇이 꺾임을 읽음
     }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
@@ -2112,7 +2112,7 @@
         const ddx = hitQ ? hitQ[0] - sx : 0, dx0 = 0;
         const ap0 = b.pierce || b.zone || b.thP ? P(g, b.lastSide, b.lastRole) : null;
         const absOn = skillOn(g, p.side, 'absdef');
-        const pierced = ap0 && !absOn && (b.thP || b.zone === 'red' || (b.zone === 'purple' ? !(p.R.sv[0] > ap0.R.sv[0]) : !(p.R.power >= ap0.R.power))); // 프론트 차징·사냥 구역: 관통(절대 방어는 막음)
+        const pierced = b.fiP || ap0 && !absOn && (b.thP || b.zone === 'red' || (b.zone === 'purple' ? !(p.R.sv[0] > ap0.R.sv[0]) : !(p.R.power >= ap0.R.power))); // 프론트 차징·사냥 구역: 관통(절대 방어는 막음)
         if (hitQ && b.lastSide !== p.side && !pierced) {
           // 공이 원래 가던 길로 갔을 때 팔·몸 속으로 얼마나 들어갔을지: 공 중심이 팔 안으로 들어가면(공의 절반 이상이 닿음) 제대로 막은 것, 아니면 스친 것(리시브 때 체력이 그대로 깎임)
           { let dm = 9; const v0 = hyp(b.vx, b.vy) || 1, ux = b.vx / v0, uy = b.vy / v0;
@@ -2303,7 +2303,7 @@
       b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
       if (b.bend && !b.bend.on && b.x * -b.lastSide >= b.bend.x) { // 블릿츠 스핀: 여기서 꺾임(속도는 그대로, 방향만 바닥으로)
         if (b.fromBlock || !b.spiked) b.bend = null;
-        else { const v = hyp(b.vx, b.vy), dx = -b.lastSide * b.bend.to - b.x, dy = C.BR - b.y, d = hyp(dx, dy) || 1; b.vx = dx / d * v; b.vy = dy / d * v; b.bend.on = 1; if (scoring) ev(g, 'bend', b.x, b.y); }
+        else { const v = hyp(b.vx, b.vy), dy = C.BR - b.y, dx = -b.lastSide * -dy / b.bend.k, d = hyp(dx, dy) || 1; b.vx = dx / d * v; b.vy = dy / d * v; b.bend.on = 1; if (scoring) ev(g, 'bend', b.x, b.y); }
       }
       // 네트(상단 테이프 + 그물)
       let netHit = false;
