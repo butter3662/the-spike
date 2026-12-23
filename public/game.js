@@ -381,7 +381,7 @@
       quote: '"앞만 보고 가자!"', story: '중요한 경기마다 불행이 닥치는 불운의 스파이커. 하지만 지나간 일은 훌훌 털어 내고 금방 새로운 도전에 뛰어든다.',
       desc: '블릿츠 스핀', mul: { speed: 1.02, jump: 1.03, reach: 1.0, power: 1.03 }, def: 104,
       traits: [
-        { id: 'blitz', name: '블릿츠 스핀', desc: '스파이크한 공이 곧게 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 꺾인다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
+        { id: 'blitz', name: '블릿츠 스핀', desc: '스파이크한 공이 곧게 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 꺾인다. 공 회전이 약 1450 rpm으로 엄청나게 빨라서 위력이 높다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
       ], bt: ['power', 'jump'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 58, name: '백시우', role: 0, grade: 'B', cm: 180, pers: '신중', num: 12, bday: '', motto: '',
       quote: '"아직은… 잘 모르겠어."', story: '대지고 배구부의 주장. 재능은 누구보다 뛰어나지만 배구를 진심으로 대하기를 망설인다.',
@@ -505,8 +505,9 @@
   const CHEM_FAIL = 1, CHEM_FAIL_SLIDE = 0; // 화학반응 공을 받을 때 수비 실패 확률
   const POW_V = 240; // 위력에서 속도의 분모(km/h)
   const P_REF = (110 / POW_V + 110 / 210) / 2; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
-  function setPower(b, kmh, ts) {
+  function setPower(b, kmh, ts, rpm) {
     b.rpm = Math.round(Math.max(0, kmh / 210 * RPM_HI * (0.55 + 0.45 * clamp(ts / 9, 0, 1.4)) + rnd(-25, 25)));
+    if (rpm) b.rpm = Math.round(rpm + rnd(-25, 25)); // 회전수를 따로 정하는 스파이크(블릿츠 스핀)
     b.pow = (kmh / POW_V + b.rpm / RPM_HI) / 2; b.kmh = kmh;
   }
   const BT_MAX = 5;                                      // 돌파 최대 단계
@@ -2022,7 +2023,7 @@
       b.bend = { x: ub, k: 0.6 + 0.04 * p.R0.bt, on: 0, read: rand() < 0.8 ? 1 : 0 }; // read: 상대 봇이 꺾임을 읽음
     }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
-    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
+    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts, b.bend ? (gq === 'PERFECT' ? 1450 : 1250) : 0); // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1450 rpm(속도와 상관없음) ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
     if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
