@@ -1303,10 +1303,10 @@
       });
       line([G(0.05, 0.012), G(0.07, 0.016)], w, 0.007); line([G(0.075, -0.002), G(0.097, 0.0)], w, 0.007); // 끈
     };
-    const thighP = (T, k = 0) => [T(0.12, 0.05 + k), T(0.2, 0.088 + k), T(0.45, 0.084 + k), T(0.78, 0.064 + k), T(1.0, 0.055 + k), T(1.0, -0.05 - k), T(0.75, -0.06 - k), T(0.45, -0.08 - k), T(0.2, -0.092 - k), T(0.12, -0.05 - k)];
+    const thighP = (T, k = 0) => [T(0.12, 0.05 + k), T(0.2, 0.088 + k), T(0.45, 0.084 + k), T(0.78, 0.064 + k), T(0.87, 0.058 + k), T(0.96, 0.03 + k), T(0.96, -0.02 - k), T(0.87, -0.048 - k), T(0.75, -0.06 - k), T(0.45, -0.08 - k), T(0.2, -0.092 - k), T(0.12, -0.05 - k)];
     const drawLeg = (L, far) => {
       const T = bone(L.h, L.k), N = bone(L.k, L.a), sk = far ? P.skinF : P.skin, sd = far ? P.skinFS : P.skinS;
-      const th = thighP(T), sn = [N(-0.05, 0.05), N(0.12, 0.05), N(0.4, 0.045), N(0.75, 0.032), N(1.04, 0.027), N(1.04, -0.028), N(0.78, -0.037), N(0.5, -0.056), N(0.25, -0.062), N(0.05, -0.052)];
+      const th = thighP(T), sn = [N(0.03, 0.025), N(0.14, 0.048), N(0.4, 0.045), N(0.75, 0.032), N(1.04, 0.027), N(1.04, -0.028), N(0.78, -0.037), N(0.5, -0.056), N(0.25, -0.06), N(0.14, -0.05), N(0.03, -0.02)]; // 무릎 쪽 끝은 보호대 안에 숨게 좁힘;
       grp([[sn, far ? P.sleeve : sk], [th, sk]]);
       inside([th], () => fill([T(-0.1, -0.03, 1), T(0.5, -0.03), T(1.1, -0.012, 1), T(1.1, -0.15, 1), T(-0.1, -0.15, 1)], sd)); // 각진 셀 음영
       if (far) inside([sn], () => { fill([N(-0.1, 0.02, 1), N(0.5, 0.012), N(1.1, 0.004, 1), N(1.1, 0.1, 1), N(-0.1, 0.1, 1)], P.sleeveHi, 0.75); }); // 먼 쪽 다리: 짙은 종아리 슬리브
@@ -2469,7 +2469,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
