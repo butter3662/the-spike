@@ -607,8 +607,8 @@
   const TW = () => { if (!S.tower || !(S.tower.tf >= 1)) S.tower = { tf: 1, sd: 1 + Math.floor(Math.random() * 1e6) }; return S.tower; };
   const twHash = (n) => { let t = (n * 0x6D2B79F5 + TW().sd * 7919) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (t ^ (t >>> 14)) >>> 0; };
   const twTeam = (f) => { const n = TW_TEAMS.length, a = twHash(f) % n; return f > 1 && twHash(f - 1) % n === a ? TW_TEAMS[(a + 1) % n] : TW_TEAMS[a]; }; // 같은 팀이 바로 이어지지 않게
-  // 점프력은 손끝 최고 4.5 m까지만. 넘치는 만큼은 공격력·수비력에 반씩
-  const TW_TOP = 4.5;
+  // 점프력은 손끝 최고 5.1 m까지만. 넘치는 만큼은 공격력·수비력에 반씩
+  const TW_TOP = 5.1;
   function twPlus(id, pl, bt, st) {
     const p = addFix(id, pl), j0 = p[3]; while (p[3] > 0 && V.charStats(id, bt, st, p).top > TW_TOP) p[3]--;
     const ex = j0 - p[3]; p[0] += Math.ceil(ex / 2); p[1] += Math.floor(ex / 2); return p;
