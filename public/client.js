@@ -1551,7 +1551,7 @@
           const [cx, cy] = P(sd * V.CW_X(i), 0.6), on = i === n, past = i < n, rx = s * (on ? 0.55 : 0.3), ry = rx * 0.32, col = i > 3 ? '#8a8f9c' : '#ff3a4a';
           ctx.save(); ctx.globalAlpha = on ? 1 : past ? 0.65 : 0.25; ctx.strokeStyle = on ? '#ffe14d' : col; ctx.fillStyle = on ? '#ffe14d' : col; ctx.lineWidth = Math.max(2, s * 0.05);
           ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.4, ry * 0.4, 0, 0, TAU); ctx.fill();
-          if (on) { const fz = Math.max(12, s * 0.3); ctx.font = `800 ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = fz * 0.2; ctx.strokeStyle = 'rgba(0,0,0,.75)'; const tt = '공격력 +' + 10 * n; ctx.strokeText(tt, cx, cy - ry * 2); ctx.fillText(tt, cx, cy - ry * 2); }
+          if (on) { const fz = Math.max(12, s * 0.3); ctx.font = `800 ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.lineWidth = fz * 0.2; ctx.strokeStyle = 'rgba(0,0,0,.75)'; const tt = '공격력 +' + V.CW_ATK * n; ctx.strokeText(tt, cx, cy - ry * 2); ctx.fillText(tt, cx, cy - ry * 2); }
           ctx.restore();
         }
       }
@@ -2070,7 +2070,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
