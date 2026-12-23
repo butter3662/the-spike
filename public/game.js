@@ -511,7 +511,7 @@
     ['msc_ws', '벤치프레스', 0, 'A+', '#b0582a', 'swept', '#c8a060', 0], ['msc_mb', '단백질', 1, 'A+', '#b0582a', 'messy', '#e0d0a0', 1], ['msc_se', '스쿼트', 2, 'A', '#b0582a', 'swept', '#1a1a1e', 0],
     ['iro_ws', '이석기', 0, 'A', '#5a6270', 'curly', '#1a1a1e', 0], ['iro_mb', '권두팔', 1, 'A+', '#5a6270', 'short', '#8a3a2a', 0], ['iro_se', '김우석', 2, 'A', '#5a6270', 'curly', '#5a3a22', 2],
     ['art_ws', '보름', 0, 'A+', '#8a5ac8', 'buzz', '#5a3a22', 0], ['art_se', '하현', 2, 'A+', '#8a5ac8', 'spiky', '#8a3a2a', 0], ['ari_ws', '아리아', 0, 'A+', '#d880a8', 'long', '#8a3a2a', 0],
-    ['bes_ws', '베스카리', 0, 'A+', '#5a8a3a', 'bob', '#2a2026', 0], ['dae_mb', '유사야', 1, 'A', '#d8702a', 'bob', '#1e1c22', 0], ['dae_se', '이지훈', 2, 'A', '#d8702a', 'bob', '#e0d0a0', 0],
+    ['bes_ws', '베스카리', 0, 'A+', '#5a8a3a', 'bob', '#2a2026', 0], ['dae_mb', '유사야', 1, 'A+', '#d8702a', 'bob', '#1e1c22', 0], ['dae_se', '이지훈', 2, 'A', '#d8702a', 'bob', '#e0d0a0', 0],
     ['lio_ws', '볼코프', 0, 'A+', '#24242c', 'messy', '#e0d0a0', 0], ['lio_mb', '유리', 1, 'A+', '#24242c', 'swept', '#1a1a1e', 1], ['lio_se', '이반', 2, 'A', '#24242c', 'messy', '#8a3a2a', 0],
     ['new_ws', '와이어트', 0, 'A+', '#3aa0b8', 'short', '#8a3a2a', 0], ['new_se', '신하은', 2, 'A', '#3aa0b8', 'bob', '#1a1a1e', 0], ['wha_ws', '프로슈토', 0, 'A+', '#2a6ab0', 'bob', '#1a1a1e', 2],
     ['wha_mb', '카치아토레', 1, 'A', '#2a6ab0', 'spiky', '#8a3a2a', 0], ['wha_se', '밀라네제', 2, 'A+', '#2a6ab0', 'bob', '#5a3a22', 0], ['bea_ws', '몽블랑', 0, 'A', '#2e2a28', 'messy', '#5a3a22', 0],
@@ -527,6 +527,8 @@
         look: { hair: [hs, hc], skin, bw: role === 1 ? 1.05 : role === 2 ? 0.95 : 1, jersey: col, shortsCol: col, trimCol: '#f4f4f8' } });
       NPC[key] = id;
     });
+    // 박소인: 키 60 cm. 손끝 최고 3.5 m까지만 뜀(topMax는 화면 표시 기준이라 조금 큼)
+    Object.assign(CHARS[NPC.fai_mb], { cm: 60, topMax: 3.56, caps: [156, 149, 157, 150] });
     // 유리: S급 정식 선수(리그 팀에도 그대로 나옴)
     Object.assign(CHARS[NPC.lio_mb], { grade: 'S', lg: false, cm: 185, pers: '트러블 메이커', num: 11, bday: '7월 13일', motto: '틀린 음은 다음 음으로 살린다!',
       quote: '"눈치 같은 거 볼 시간에 한 번 더 뛰어."', story: '블랙 라이온즈 2군의 미들블로커. 남의 눈치를 안 보고 하고 싶은 말을 다 해서 인터뷰만 하면 기사가 크게 난다. 자기를 배구로 이끌어 준 빅토르를 뛰어넘는 것이 은혜를 갚는 길이라고 믿는다. 록 밴드를 좋아해 가방에 빨간 기타 열쇠고리를 달고 다닌다.',
@@ -720,7 +722,8 @@
     const T = {}, TV = {}; if (ch) for (const x of ch.traits) { T[x.id] = true; TV[x.id] = x; }
     const tv = (id, d) => (TV[id] && TV[id].v != null ? TV[id].v : d);
     const smash = T.smash ? 1 + tv('smash', 0.08) + 0.01 * lv : 1;
-    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = T.zone ? Math.max(4.5, TOP_OF(sv[3] - 20)) + TOP_OF(sv[3]) - TOP_OF(sv[3] - 20) : T.helios ? TOP_OF(Math.min(sv[3], CAPS[cid] ? CAPS[cid][3] : 170)) + HEL_J : /* 루카스: 레벨·돌파·플레어로 점프력이 올라도 0돌파 만렙 높이까지만 */ TOP_OF(sv[3]); // 서 있는 손 높이는 키로, 최고 타점은 점프력으로(라울: 4.5 m, 루카스: 약 5 m — 실제 타점은 날아들며 낮아짐)
+    const reach = (ch ? ch.cm : 185) / 100 * 0.95; let top = T.zone ? Math.max(4.5, TOP_OF(sv[3] - 20)) + TOP_OF(sv[3]) - TOP_OF(sv[3] - 20) : T.helios ? TOP_OF(Math.min(sv[3], CAPS[cid] ? CAPS[cid][3] : 170)) + HEL_J : /* 루카스: 레벨·돌파·플레어로 점프력이 올라도 0돌파 만렙 높이까지만 */ TOP_OF(sv[3]); // 서 있는 손 높이는 키로, 최고 타점은 점프력으로(라울: 4.5 m, 루카스: 약 5 m — 실제 타점은 날아들며 낮아짐)
+    if (ch && ch.topMax) top = Math.min(top, ch.topMax);
     const jumpH = Math.max(0.4, top - reach);
     // 돌파로 오른 공격력은 공 속도에 아주 조금만(단계당 +1.5 km/h) — 공 속도는 능력치 상한 기준으로 맞춤
     const btAtk = ch && ch.bt.some((k2) => BT_KEY[k2] === 0) ? 5 * lv : 0;
@@ -728,7 +731,7 @@
     // 번개 점프: 손끝 최소 4.1 m(점프력을 많이 올려 능력치 타점 +0.28 m가 더 높으면 그만큼), 번개가 안 뜬 점프는 능력치 그대로
     const thunderJ = T.thunder ? Math.max(TH_TOP_MIN, top + TH_TOP_ADD) - reach : 0; // 번개(구간 안)는 능력치와 상관없이 최소 4.1 m
     return Object.assign({}, base, {
-      sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
+      sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, h: base.h * (ch && ch.cm < 120 ? ch.cm / 185 : 1), /* 아주 작은 선수는 몸통 판정도 작게 */ def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
       power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기
       // 특성 효과(돌파할수록 강해짐)
       grav: T.helios ? HEL_G : 1, helJ: T.helios ? HEL_J : 0, // 저중력(루카스): 높이는 점프력 170에서 약 4.7 m, 중력이 약해 오래 떠 있음
@@ -836,10 +839,10 @@
     { const q = server(g); if (q.R0.T.pounce && g.human[ti(q.side)] === q.role) q.x = q.side * 13; } // 라울(사람): 엔드라인 앞까지 가속할 거리를 두고 더 뒤에서 서브
     holdBall(g);
   }
-  const HOLD_X = 0.3, HOLD_Y = 1.2; // 서브 전에 공을 든 손 위치(토스도 여기서 시작 — 공이 손에서 떠남)
+  const HOLD_X = 0.3, HOLD_Y = 1.2, holdY = (p) => Math.min(HOLD_Y, p.R.reach * 0.8); /* 아주 작은 선수(박소인)는 낮게 듦 */ // 서브 전에 공을 든 손 위치(토스도 여기서 시작 — 공이 손에서 떠남)
   function holdBall(g) {
     const s = server(g), b = g.ball;
-    b.x = s.x + front(s) * HOLD_X; b.y = HOLD_Y; b.vx = 0; b.vy = 0;
+    b.x = s.x + front(s) * HOLD_X; b.y = holdY(s); b.vx = 0; b.vy = 0;
   }
 
   // ---------- 탄도 계산(공기저항 포함) ----------
@@ -1362,7 +1365,7 @@
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1) * (g.rule && g.rule.blkFast ? 1.7 : 1)); // 재빠른 준비
-        if (!inp.rh) { jump(p, (0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.vx = 0; if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } } // 블로킹은 보통 중력
+        if (!inp.rh) { jump(p, (p.R.reach < 1 ? 1 - (0.45 - 0.6 * p.charge) * 1.75 / Math.max(1.75, p.R.jump) /* 박소인: 덜 모았을 때 낮아지는 높이(m)를 보통 선수와 같게 */ : 0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.vx = 0; if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } } // 블로킹은 보통 중력
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
@@ -1539,8 +1542,8 @@
     p.svMiss = g.human[ti(p.side)] !== p.role && GRADES.indexOf((CHARS[p.cid] || {}).grade) <= GRADES.indexOf('B-') && rand() < SV_MISS; // B- 이하 봇만 가끔 헛침
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
-    const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - HOLD_Y)); // 손 높이에서 던져도 정점은 그대로
-    b.x = p.x + f * HOLD_X; b.y = HOLD_Y; b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid, g.human[ti(p.side)] === p.role ? c || 0 : 0) || 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
+    const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - holdY(p))); // 손 높이에서 던져도 정점은 그대로
+    b.x = p.x + f * HOLD_X; b.y = holdY(p); b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid, g.human[ti(p.side)] === p.role ? c || 0 : 0) || 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
     ev(g, 'toss', b.x, b.y);
   }
   // 공중 스윙이 공에 맞았는지(서브)
@@ -2328,7 +2331,7 @@
         if (hyp(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
         // 손 높이를 놓친 공: 언더(팔)로 토스
         if (g.human[k] !== p.role && (p.state === 'run' || p.state === 'land' || p.state === 'getup' || p.state === 'set') &&
-            b.y > 0.12 && b.y < R.reach - 0.3 && Math.abs(b.x - (p.x + f * 0.3)) < 0.6) {
+            b.y > 0.12 && b.y < Math.max(1.1, R.reach) - 0.3 && Math.abs(b.x - (p.x + f * 0.3)) < 0.6) {
           p.state = 'recv'; p.t = 0.35; p.bump = true; setBall(g, p, true); return;
         }
       }
@@ -2599,7 +2602,7 @@
       else {
         const h = dt / C.SUB;
         for (let i = 0; i < C.SUB && g.state === 'serve'; i++) { ballStep(g, h, false); serveContact(g); }
-        if (g.state === 'serve' && g.ball.y < 0.9 && g.ball.vy < 0) point(g, -g.serveSide, '서브 실패');
+        if (g.state === 'serve' && g.ball.y < Math.min(0.9, server(g).R.reach * 0.6) && g.ball.vy < 0) point(g, -g.serveSide, '서브 실패');
       }
       return;
     }
@@ -2775,7 +2778,7 @@
       // 블로커는 한 명: 사람이 미들이면 사람이, 아니면 CPU 미들. 사람이 네트 앞에 있으면 CPU는 수비
       const blocker = hr === 1 ? -1 : hr !== 0 && solo(g, P(g, side, 1)) ? 0 : 1; // 한라(CPU) 팀은 윙(CPU)이 블로킹하고 한라가 뒤를 혼자 맡음
       if (p.role === blocker && !humanAtNet) {
-        if (p.state === 'blockCharge') { inp.rh = p.charge < 0.06 ? 1 : 0; return inp; }
+        if (p.state === 'blockCharge') { inp.rh = p.charge < (R.reach < 1 ? 0.12 : 0.06) ? 1 : 0; return inp; }
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
           const late = (((dsin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1) * (p.R0.T.solid ? 0.4 : 1); // 공마다 타이밍 편차(솔리드 블로킹: 작게)
@@ -2787,7 +2790,7 @@
             const guess = (((dsin(((b.seq || 0) + 3) * 57.31) * 24634.6) % 1 + 1) % 1) < 0.04 + 0.06 * level;
             if (guess && Math.abs(p.x) < C.NEAR_NET && b.vy < 0 && b.y < opp.R.reach + opp.R.jump + 0.9 && b.y > opp.R.reach + opp.R.jump * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
           } else
-          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 - late * 3.5 * Math.max(0, 1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 + (R.reach < 1 ? 2.6 : 0) /* 박소인: 멀리 뛰어올라야 해서 일찍 */ - late * 3.5 * Math.max(0, 1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }
         return inp;
       }

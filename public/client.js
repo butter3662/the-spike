@@ -713,7 +713,7 @@
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
     if (pp[20] && COND_RGB[pp[20]]) look = condLook(look, COND_RGB[pp[20]]); // 컨디션: 몸 색(컨디션 동안 계속)
     // 그림자
-    const shf = Math.max(0.25, 1 - y / 1.5);
+    const shf = Math.max(0.25, 1 - y / 1.5) * (look.hs < 0.6 ? 0.5 : 1);
     ctx.fillStyle = `rgba(20,10,10,${0.28 * shf})`;
     ctx.beginPath(); ctx.ellipse(fx, SY(0), m * 0.36 * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
     if (isMe) {
@@ -967,7 +967,7 @@
     const jersey = ch && ch.look.jersey ? ch.look.jersey : role === 2 ? T.setter : T.main;
     return { band: ch && ch.look.band, wrist: ch && ch.look.wrist, jersey, sleeveless: !!(ch && ch.look.sleeveless), shorts: ch && (ch.look.pants || ch.look.shortsCol) || T.shorts, pants: ch && ch.look.pants, skin, sock: '#f7f7fa', sockB: '#d9dae2',
       shoe: ch && ch.look.shoeCol || (team ? '#2b2b33' : '#f4f4f8'), shoeAcc: (ch && ch.look.shoeAccCol) || (ch && ch.look.shoeCol ? '#3a3a42' : null) || (team ? '#e0405a' : '#2f6fd0'), trim: ch && ch.look.trimCol || (role === 2 ? '#ffffff' : T.trim), pad: ch && ch.look.padCol || '#1c1c22',
-      fem: FEMALE.has(cidOverride != null ? cidOverride : charId(v, team, role)), bw: ch && ch.look.bw || 1, armSleeve: ch && ch.look.sleeve, sleeveCol: ch && ch.look.sleeveCol, longSleeve: ch && ch.look.longSleeve, hood: ch && ch.look.hood, goggles: ch && ch.look.goggles, ribbon: ch && ch.look.ribbon, hairTip: ch && ch.look.hairTip, curls: ch && ch.look.curls, hs: ch ? (ch.look.hs || clamp(ch.cm / 185, 0.9, 1.1)) : 1,
+      fem: FEMALE.has(cidOverride != null ? cidOverride : charId(v, team, role)), bw: ch && ch.look.bw || 1, armSleeve: ch && ch.look.sleeve, sleeveCol: ch && ch.look.sleeveCol, longSleeve: ch && ch.look.longSleeve, hood: ch && ch.look.hood, goggles: ch && ch.look.goggles, ribbon: ch && ch.look.ribbon, hairTip: ch && ch.look.hairTip, curls: ch && ch.look.curls, hs: ch ? (ch.look.hs || ch.cm < 120 ? ch.cm / 185 : clamp(ch.cm / 185, 0.9, 1.1)) /* 박소인(60 cm)은 실제 비율로 */ : 1,
       eye: ch && ch.look.eye || ['#3a2a22', '#2a3a6a', '#2e5a3a', '#5a2a4a'][(cidOverride != null ? cidOverride : role + team * 3) % 4], hair: ch ? ch.look.hair : HAIR[team * 3 + role], X: ch ? ch.look : {}, num: ch ? ch.num : 0 };
   }
   // 몸 전체 그리기(경기 화면·메뉴 초상화 공용). J: 관절(미터, 발 기준), (fx,fy): 발 위치, m: 1m 당 픽셀, f: 바라보는 방향
@@ -3081,7 +3081,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.2.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.2.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
