@@ -709,6 +709,7 @@
     // plus: 리그 CPU 전용 추가 능력치 [공, 수, 스, 점](유저 상한·돌파와 별개로 더해짐)
     const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
+    g.hmax = opts.hmax || null; // 팀별 손끝 최고 높이 상한(m, 무한의 탑 CPU 4.5) — 특성·스킬로도 못 넘음
     if (opts.cap) for (const q of g.players) { const c = opts.cap[ti(q.side)] && opts.cap[ti(q.side)][q.role]; if (c) q.topCap = c; } // 리그용 약한 선수: 손끝 최고 높이 제한
     if (opts.boss) for (const q of g.players) { const c = opts.boss[ti(q.side)] && opts.boss[ti(q.side)][q.role]; if (c) q.bs = { top: c.top || 0, kmh: c.kmh || 0, th: c.th == null ? -1 : c.th }; } // 리그 보스: 정해진 타점·공 속도·번개 확률
     // 나비(클라이드): 고양이 한 마리 + 팀 체력 최대치 +15%
@@ -889,6 +890,8 @@
     if (p.topCap && p.R.reach + p.R.jump > p.topCap) p.R = Object.assign({}, p.R, { jump: Math.max(0.4, p.topCap - p.R.reach) });
     if (p.bs && p.bs.top) { const jm = p.R0.jump > 0 ? Math.min(1, p.R.jump / p.R0.jump) : 1, h = Math.max(0.4, p.bs.top - p.R.reach); p.R = Object.assign({}, p.R, { top: p.bs.top, jump: h * jm, thunderJ: h }); }
     if (p.R0.T.icarus) { const R = p.R, jm = p.R0.jump > 0 ? Math.min(1, R.jump / p.R0.jump) : 1, top = icTop(p); p.R = Object.assign({}, R, { top, jump: Math.max(0.4, top - R.reach) * jm }); }
+    const hm = g.hmax && g.hmax[ti(p.side)];
+    if (hm && p.R.reach + Math.max(p.R.jump, p.R.thunderJ || 0) > hm) { const j = Math.max(0.4, hm - p.R.reach); p.R = Object.assign({}, p.R, { jump: Math.min(p.R.jump, j), thunderJ: Math.min(p.R.thunderJ || 0, j), top: Math.min(p.R.top, hm) }); }
   }
   function refreshR0(g, p) {
     const k = ti(p.side), R0 = p.R0;
@@ -1596,6 +1599,7 @@
       else if (p.hover && !p.cwHold) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
+      { const hm = g.hmax && g.hmax[ti(p.side)]; if (hm) { const up = Math.max(0, hm - p.R.reach - p.y); if (up <= 0) p.y = Math.min(p.y, hm - p.R.reach); if (p.vy > 0) p.vy = Math.min(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * up)); } } // 높이 상한
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
