@@ -203,7 +203,7 @@
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(c.grade);
-    $('tmGrid').innerHTML = V.CHARS.filter((c) => (filt < 0 || c.role === filt)).slice().sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id), slot = el.dataset.slot;
       VB.drawPortrait(el.querySelector('canvas'), id, { pose: slot === undefined ? 'ready' : 'ready', team: 0 });
