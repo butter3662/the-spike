@@ -18,7 +18,7 @@
     SERVE_X: 11.0,     // 서브 시작 위치(뒤로 13 m까지 물러날 수 있음)
     WIN: 12,          // 12점 선승(2점 차)
     SUB: 4,           // 공 충돌 계산 세분화
-    SPEED: 1.3,       // 게임 진행 배속
+    SPEED: 1.15,      // 게임 진행 배속
   };
 
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
@@ -709,7 +709,9 @@
   };
   const KMH_OF = curve([[110, 110], [140, 124], [160, 138], [170, 147], [180, 160], [195, 170], [200, 180], [215, 205], [260, 225]]);   // 공격력 → 최고 공 속도(km/h) — 215 넘으면 아주 조금씩만 오름
   const TOP_OF = curve([[110, 3.1], [140, 3.42], [160, 3.7], [175, 3.8], [180, 3.82], [195, 4.0], [210, 4.22]]);             // 점프력 → 손끝 최고 타점(m)
-  const SPD_OF = curve([[110, 6.2], [140, 6.8], [160, 7.25], [170, 7.6], [180, 8.05], [190, 8.6], [210, 9.8]]);              // 스피드 → 달리기 속도(m/s)
+  const SPD0_OF = curve([[110, 6.2], [140, 6.8], [160, 7.25], [170, 7.6], [180, 8.05], [190, 8.6], [210, 9.8]]); // 공중 이동·서브 도움닫기에 쓰는 속도
+  // 달리기는 원작 녹화(엘리오 약 12.7, 아연 11.2, 한기태 10.5 m/s)에 맞춤: 보통 선수 11 m/s, 빠른 선수 13 m/s대(배속 1.15 곱한 값)
+  const SPD_OF = curve([[110, 8.9], [140, 9.6], [160, 10.0], [170, 10.3], [180, 10.6], [190, 11.0], [210, 11.8]]);              // 스피드 → 달리기 속도(m/s)
   const DEF_OF = curve([[110, 90], [140, 98], [160, 105], [170, 110], [180, 116], [190, 123]]);                              // 수비력 → 리시브 수비 값
   // S+ 전용 패시브: 항상 더해지는 능력치 [공격력, 수비력, 스피드, 점프력]
   const SP_EX = { 6: [20, 0, 0, 0], 25: [0, 0, 0, 20], 26: [10, 0, 40, 0], 46: [20, 0, 0, 0] };
@@ -731,7 +733,7 @@
     // 번개 점프: 손끝 최소 4.1 m(점프력을 많이 올려 능력치 타점 +0.28 m가 더 높으면 그만큼), 번개가 안 뜬 점프는 능력치 그대로
     const thunderJ = T.thunder ? Math.max(TH_TOP_MIN, top + TH_TOP_ADD) - reach : 0; // 번개(구간 안)는 능력치와 상관없이 최소 4.1 m
     return Object.assign({}, base, {
-      sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, h: base.h * (ch && ch.cm < 120 ? ch.cm / 185 : 1), /* 아주 작은 선수는 몸통 판정도 작게 */ def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
+      sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), spd0: SPD0_OF(sv[2]), jump: jumpH, reach, h: base.h * (ch && ch.cm < 120 ? ch.cm / 185 : 1), /* 아주 작은 선수는 몸통 판정도 작게 */ def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
       power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기
       // 특성 효과(돌파할수록 강해짐)
       grav: T.helios ? HEL_G : 1, helJ: T.helios ? HEL_J : 0, // 저중력(루카스): 높이는 점프력 170에서 약 4.7 m, 중력이 약해 오래 떠 있음
@@ -1021,7 +1023,7 @@
       const key = ex.map((v) => Math.round(v)).join(','); p.xc = p.xc || {};
       B = p.xc[key] || (p.xc[key] = charStats(p.cid, R0.bt, p.alloc, ex.map((v, i) => Math.round(v) + (p.plus ? p.plus[i] : 0)))); // 리그 CPU 추가 능력치(R0엔 이미 들어 있음)도 함께
     }
-    p.R = Object.assign({}, B, { speed: B.speed * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1)), typh, hvG: pkOn(p) ? PK_G : 0 });
+    p.R = Object.assign({}, B, { speed: B.speed * sp, spd0: B.spd0 * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1)), typh, hvG: pkOn(p) ? PK_G : 0 });
   }
   // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
   // 로테이션 자리(0 맨 뒤 · 1 가운데 · 2 네트 앞)에 따라 서는 곳이 바뀜(세터가 뒤에 있으면 리시브도 함 — 아연 같은 첫 터치 특성이 살아남)
@@ -1319,7 +1321,7 @@
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
-          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0; jump(p, 1, 0); p.vx = dir * R.speed * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
+          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0; jump(p, 1, 0); p.vx = dir * R.spd0 * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
           p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
           break;
         }
@@ -1373,7 +1375,7 @@
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
-        if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const back = p.R0.T.beast && dir !== front(p), vm = R.speed * AIR_MOVE * (p.R0.T.soar ? 2 : 1) * (back ? 0.5 : 1); if (back && p.vx * dir > vm) p.vx = dir * vm; /* 라울: 공중에서 뒤로는 절반 속도 */ if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
+        if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const back = p.R0.T.beast && dir !== front(p), vm = R.spd0 * AIR_MOVE * (p.R0.T.soar ? 2 : 1) * (back ? 0.5 : 1); if (back && p.vx * dir > vm) p.vx = dir * vm; /* 라울: 공중에서 뒤로는 절반 속도 */ if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
         // 헬리오스(루카스, 사람): 스파이크를 누르면 앞으로 몸을 던져 빠르게 내리꽂히며 떨어지는 동안 내내 때릴 수 있음
         if (p.R0.T.helios && (p.lowG || p.frontJ) && (g.human[k] === p.role || inp.hel) && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
           heliosStart(g, p); p.feint = false; break;
@@ -1382,7 +1384,7 @@
         if (p.R0.T.dragon && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = p.kiShot || 0; break; } // 헛스윙했으면 모아 둔 기부터 이어서
           if (p.kiOn) {
-            if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * R.speed / 4; if (p.ki < 1) break; } // 게이지 중엔 땅에서의 1/4 속도로 움직임 // 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈), 0이 되면 바로 발사
+            if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * R.spd0 / 4; if (p.ki < 1) break; } // 게이지 중엔 땅에서의 1/4 속도로 움직임 // 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈), 0이 되면 바로 발사
             p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = false; break;
           }
         }
@@ -1468,7 +1470,7 @@
           accelTo(p, dir * 1.2, 12, dt);
           if ((inp.jp || inp.sp) && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; g.serveStage = 2; }
         } else { // 플로터: 짧게 한두 걸음 → 작은 점프
-          accelTo(p, dir * R.speed * 0.4, R.acc, dt);
+          accelTo(p, dir * R.spd0 * 0.4, R.acc, dt);
           if (inp.jp) {
             p.thunderNext = null; jump(p, 0.5, 0.2);
             if (!isH) { const pr = predict(g.ball, R.reach + R.jump * 0.5 - 0.05), tUp = upT(p, R.jump * 0.5); if (pr.t > 0) p.vx = clamp((pr.x - front(p) * 0.22 - p.x) / Math.max(0.25, Math.min(pr.t, tUp)), -3, 3); }
@@ -1500,8 +1502,8 @@
     }
     if (p.state === 'run') {
       const pf = p.R0.T.pounce && g.human[ti(p.side)] === p.role;
-      if (pf && dir !== 0 && dir === front(p)) { const mv = fcMove(p, dt); if (mv === 'cut') p.fcg = 0; else if (mv === 'ok') p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); accelTo(p, dir * R.speed * SV_PNC * pounceMul(p.fcg), R.acc, dt); } // 와일드 파운스(라울): 서브 도움닫기에서도 앞으로 달리면 게이지가 참
-      else { fcReset(p); accelTo(p, dir * R.speed * 0.85, R.acc, dt); }
+      if (pf && dir !== 0 && dir === front(p)) { const mv = fcMove(p, dt); if (mv === 'cut') p.fcg = 0; else if (mv === 'ok') p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); accelTo(p, dir * R.spd0 * SV_PNC * pounceMul(p.fcg), R.acc, dt); } // 와일드 파운스(라울): 서브 도움닫기에서도 앞으로 달리면 게이지가 참
+      else { fcReset(p); accelTo(p, dir * R.spd0 * 0.85, R.acc, dt); }
       if (inp.jp && p.R0.T.gust && g.human[ti(p.side)] === p.role && !g.freeze) { gustStart(g, p); return; } // 돌풍 서브
       if (p.R0.T.charge && g.human[ti(p.side)] === p.role) { // 충전(제니): 서브도 누르고 있다 떼면 게이지만큼 뜀
         if (inp.jp && !p.cgOn) cgStart(p);
@@ -1512,7 +1514,7 @@
       }
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role, fc = pf ? p.fcg || 0 : 0;
-        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; p.svAir = Math.max(2.95, dir === front(p) ? R.speed * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
+        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; p.svAir = Math.max(2.95, dir === front(p) ? R.spd0 * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);
@@ -1526,7 +1528,7 @@
       if (p.R0.T.pounce && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) airCharge(p, dir, dt);
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = p.kiShot || 0; return; }
-        if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * p.R.speed / 4; if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
+        if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * p.R.spd0 / 4; if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
       }
       if (p.R0.T.helios && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp) { heliosStart(g, p); return; } // 헬리오스(루카스): 서브도 가이드선을 따라 날아듦
       if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
@@ -1858,7 +1860,7 @@
     if (t === 1) {
       const errX = (1 - q) * rnd(-1, 1) * 3.2;
       const tx = p.side * clamp(SET_SPOT + errX * p.side, 0.5, 5.5); // 흔들려도 공이 바로 상대 코트로 넘어가지 않게
-      aim(b, tx, P(g, p.side, 2).R.reach + 0.1, dig ? 1.55 : 1.4);
+      aim(b, tx, P(g, p.side, 2).R.reach + 0.1, dig ? 2.1 : 1.9);
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
@@ -1871,7 +1873,7 @@
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? (humanMB ? 0 : 1) : -1;
       g.setFor[k] = -1;
-      if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 1.55 : 1.4); // 미들 쪽으로
+      if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
     } else {
       // 두 번째 터치: 상대에게 넘기지 않고 공격할 사람에게 언더로 올려 줌. 세 번째는 상대 코트로(높은 3단 처리: 높게)
       if (t === 2) {

@@ -110,17 +110,18 @@
   const tutOf = () => S.tut || {}, tutN = () => VolleyTut.LESSONS.filter((L) => tutOf()[L.id]).length;
   window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
   // 튜토리얼 7개를 모두 끝내면 이영섭 지급(한 번만, 이미 있으면 노력의 조각 1개). 전에 끝낸 계정도 훈련 탭에 들어오면 받음. 로그인 기기는 서버 기록을 받아 본 뒤에
-  const TUT_GIFT = 11, tutAll = () => tutN() >= VolleyTut.LESSONS.length; let giftT = 0;
+  const TUT_GIFT = 11, tutAll = () => !!S.tutEnd || !!tutOf().match || tutN() >= VolleyTut.LESSONS.length; let giftT = 0; // 건너뛴 훈련이 있거나 마지막 경기를 져도, 끝까지 가면 끝낸 것
+  window.LOBBY.tutFinish = () => { if (S.tutGift) return; S.tutEnd = 1; save(); tutGive(); }; // 마지막 훈련이 끝나는 순간 그 자리에서 지급
   window.LOBBY.tutGift = () => (S.tutGift ? 0 : tutAll() ? 2 : 1); // 0 이미 받음 · 1 남은 훈련 있음 · 2 받을 차례
   function tutGive() {
     clearTimeout(giftT); if (S.tutGift || !tutAll()) return;
-    if (gaBusy || (hasLogin() && !(user && pulled))) { giftT = setTimeout(() => { if ($('pg-train').classList.contains('on')) renderTrain(); }, 500); return; }
+    if (gaBusy || (hasLogin() && !(user && pulled))) { giftT = setTimeout(tutGive, 500); return; }
     S.tutGift = 1; const isNew = gain(TUT_GIFT); if (!isNew) CS(TUT_GIFT).sh = (CS(TUT_GIFT).sh || 0) + 1;
     save(); renderTop(); playGacha([{ kind: 'char', id: TUT_GIFT, isNew, rare: 3 }]);
   }
   function renderTrain() {
     const LS = VolleyTut.LESSONS, i0 = LS.findIndex((L) => !tutOf()[L.id]);
-    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료${S.tutGift ? '' : ` · 모두 끝내면 ${V.CHARS[TUT_GIFT].name}(${V.CHARS[TUT_GIFT].grade}) 지급`}</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-grid">`
+    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료${S.tutGift ? '' : ` · 끝까지 하면 ${V.CHARS[TUT_GIFT].name}(${V.CHARS[TUT_GIFT].grade}) 지급`}</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-grid">`
       + LS.map((L, i) => `<button class="tr-l${tutOf()[L.id] ? ' done' : ''}${i === i0 ? ' cur' : ''}" data-t="${i}"><i>${tutOf()[L.id] ? '✓' : i + 1}</i><div><b>${L.name}</b><span>${L.sub}</span></div></button>`).join('') + '</div>';
     tutGive();
   }
@@ -754,7 +755,7 @@
     gaBusy = true;
     const best = Math.max(...res.map((r) => r.rare));
     const col = ['#7fd3ff', '#7fd3ff', '#c38bff', '#ffd36a'][best];
-    const ov = $('gaOv'); if (ov.parentNode === $('pg-gacha')) $('pg-gacha').parentNode.appendChild(ov); // 다른 탭(훈련)에서도 보이게
+    const ov = $('gaOv'); if (ov.parentNode === $('pg-gacha')) $('app').appendChild(ov); // 다른 탭·경기 화면(튜토리얼 끝)에서도 보이게
     ov.innerHTML = `<div class="go-rays" style="--c:${col}"></div><div class="go-ball" style="--c:${col}"><i></i></div><div class="go-flash"></div><div class="go-cards ${res.length > 1 ? 'many' : ''}"></div><div class="go-tip">화면을 누르면 넘어갑니다</div>`;
     ov.className = 'on stage1'; if (best >= 3) ov.classList.add('gold');
     const cards = ov.querySelector('.go-cards');

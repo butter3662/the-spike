@@ -3132,7 +3132,8 @@
       if (window.LOBBY && LOBBY.tutDone && !TT.skipped && !(L.match && TT.res && TT.res[0] !== 'ok')) LOBBY.tutDone(L.id);
       const lose = L.match && TT.res && TT.res[0] !== 'ok', nx = TT.li + 1 < n;
       $('tutH').textContent = lose ? '아쉽게 졌습니다' : nx ? `${L.name} 훈련 ${TT.skipped ? '끝' : '완료!'}` : '마지막 훈련 완료!';
-      $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : (window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 2 ? '튜토리얼을 모두 끝냈습니다! 훈련 목록에서 <b>이영섭</b>을 받으세요.' : window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 1 ? '남은 훈련까지 모두 끝내면 <b>이영섭</b>을 받습니다.' : '이제 리그에 도전해 보세요.');
+      $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : '이제 리그에 도전해 보세요.';
+      if (!nx && window.LOBBY && LOBBY.tutFinish) LOBBY.tutFinish(); // 이겨도 져도 이영섭 지급
       $('tutGo').textContent = lose ? '다시 하기' : nx ? '다음 훈련' : '훈련 목록'; $('tutSkip').style.display = 'none';
     } else if (TT.card) {
       $('tutH').innerHTML = `<small>${TT.li + 1}. ${L.name}${L.steps.length > 1 ? ` · ${TT.si + 1}/${L.steps.length}` : ''}</small>${st.name}`;
@@ -3866,7 +3867,7 @@
         let x = sp[0];
         const cidO = S.lu ? S.lu[kk][hr] : -1;
         if (st === 'run' && Math.abs(sp[8]) > 0.3) ownSpd[cidO] = Math.max(ownSpd[cidO] || 0, Math.abs(sp[8])); // 이 선수의 실제 달리기 속도를 배움(능력치마다 다름)
-        const spdBase = (ownSpd[cidO] || V.ROLES[hr].speed) * C.SPEED;
+        const spdBase = (ownSpd[cidO] || V.ROLES[hr].speed * 1.4) * C.SPEED;
         if (st === 'run' || st === 'recv') {
           const spd = spdBase * (st === 'recv' ? 0.6 : 1);
           // 이 스냅샷이 서버에서 만들어진 시각 기준으로, 그 이후 내가 누른 입력만 더함(도착 흔들림 영향 제거)

@@ -107,15 +107,11 @@
         cue(T) { const p = me(T), b = T.g.ball, pr = predict(b, 0.4); return b.lastSide === 1 && p.state === 'run' && pr.t > 0 && pr.t < 0.4 + lead(T) ? { need: 'sp', hi: B.s, msg: '지금 슬라이드!', dir: 1 } : null; },
         judge(T, evs) { if (has(evs, 'receive', 'dig')) return ['ok', '몸을 날려 받았습니다!']; if (lost(T)) return ['no', T.slid ? '타이밍이 어긋났습니다. 공이 바닥 가까이 왔을 때 날리세요' : '슬라이드 버튼으로 받아 보세요']; if (me(T).state === 'slide') T.slid = true; return null; } },
     ] },
-    { id: 'spike', name: '스파이크', sub: '점프 · 타이밍 · 코스 · 페인트', role: 0, steps: [
+    { id: 'spike', name: '스파이크', sub: '점프 · 타이밍 · 페인트', role: 0, steps: [
       { name: '점프와 스파이크', text: '{j} 버튼으로 뛰고, 공중에서 한 번 더 누르면 때립니다.\n가장 높이 떴을 때 때릴수록 공이 빠릅니다. 처음에는 시간을 멈춰 알려 드립니다.', tip: '점프 → 가장 높은 곳에서 한 번 더!', need: 3, guide: true,
         setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e) },
       { name: '달려가서 때리기', text: '실제 경기에서는 공이 떨어질 곳으로 직접 가야 합니다.\n초록색 표시가 뛸 자리입니다. 뒤에서 달려와 때려 보세요.', tip: '초록색 표시까지 달려가서 점프!', need: 2,
         setup(T) { openToss(T, -5.6); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e) },
-      { name: '짧게 치기', text: '공이 떨어지는 곳은 공과 내 몸의 위치로 정해집니다.\n공보다 조금 뒤에서 뛰어 <b>공을 몸 앞에 두고</b> 때리면 더 짧게 떨어집니다. 높이 뜨는 선수일수록 네트에 더 가깝게 꽂습니다.', tip: '공을 몸 앞에 두고 때리기', need: 2, guide: true,
-        setup(T) { openToss(T, T.ok ? -5.4 : null, 0.4); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e, 'short') },
-      { name: '깊게 치기', text: '반대로 공보다 네트 쪽으로 더 들어가서 <b>공을 머리 뒤에 두고</b> 때리면 상대 코트 끝까지 깊게 날아갑니다.\n상대가 없는 곳을 노리세요.', tip: '공을 머리 뒤에 두고 때리기', need: 2, guide: true,
-        setup(T) { openToss(T, T.ok ? -5.4 : null, -0.4); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e, 'deep') },
       { name: '페인트', text: '공중에서 {r} 자리의 페인트 버튼을 누르면 공을 살짝 넘깁니다.\n블로커가 떴거나 상대가 모두 뒤에 있을 때 좋습니다.', tip: '점프한 뒤 페인트 버튼', need: 2, guide: true,
         setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; if (me(T).state === 'run') inp.rp = inp.rh = 0; }, cue: (T) => spikeCue(T, { need: 'rp', hi: B.r, msg: '지금 페인트!' }), judge: (T, e) => spikeJudge(T, e, 'feint') },
     ] },
