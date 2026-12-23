@@ -960,7 +960,7 @@
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
   function tintLook(o) { if (Array.isArray(o)) return o.map(tintLook); if (o && typeof o === 'object') { const r = {}; for (const k2 in o) r[k2] = tintLook(o[k2]); return r; } return tintCol(o); }
-  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56, 118, 126]); // 여자 선수(몸통 윤곽을 조금 다르게)
+  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56, 118, 120, 126]); // 여자 선수(몸통 윤곽을 조금 다르게)
   function lookOf(v, team, role, cidOverride) {
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
     const skin = ch && typeof ch.look.skin === 'string' ? ch.look.skin : SKIN[ch ? ch.look.skin : 0];
@@ -3081,7 +3081,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.2.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.2.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
