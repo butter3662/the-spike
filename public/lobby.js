@@ -68,6 +68,7 @@
     // 리그 계속하기: 이기면 다음 경기, 지면(리그 초기화) 1경기부터. 5경기까지 다 이기면 null(리그 화면으로)
     leagueCleared: (L) => LG(L).got || lgCan(L),
     leagueNext: (o, won) => (!won ? (LG(o.L).got || lgCan(o.L) ? null : leagueMatch(o.L, 0)) : o.m < 4 ? leagueMatch(o.L, o.m + 1) : null),
+    towerNext: () => towerMatch(TW().tf), // 무한의 탑 다음 층
     openLeague: (L) => { lgSel = L; go('league'); },
     onPoint(mine, reason, byMe) {
       if (!mine) return;
@@ -81,7 +82,7 @@
       S.games++; if (won) { S.wins++; add('win', 1); add(S.main === 1 ? 'winMB' : 'winWS', 1); }
       if (online) add('online', 1);
       S.coins += won ? 120 : 40; save(); renderTop();
-      return lg && sc ? leagueResult(lg, won, sc) : '';
+      return lg && lg.tower ? towerResult(lg, won) : lg && sc ? leagueResult(lg, won, sc) : '';
     },
   };
 
@@ -102,7 +103,8 @@
     VB.drawPortrait($('homeArt'), mainId, { pose: 'serve0', team: 0, big: true, ball: true });
     VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
   }
-  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => VB.drawPortrait(c, S.lineup[Number(c.dataset.c) === 3 ? 1 : 0], { pose: Number(c.dataset.c) === 3 ? 'swing' : 'ready', team: 0 })); }
+  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => VB.drawPortrait(c, S.lineup[Number(c.dataset.c) === 3 ? 1 : 0], { pose: Number(c.dataset.c) === 3 ? 'swing' : 'ready', team: 0 }));
+    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : `리그 ${LG_N}까지 모두 깨면 열림`; $('lgFt').textContent = `리그 ${LG_N}개 · 승점 보상`; }
   let mTab = 'd';
   function renderMission() {
     document.querySelectorAll('.ms-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mt === mTab));
@@ -361,7 +363,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }
@@ -416,7 +418,7 @@
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
 
   // ---------- 리그 ----------
-  // 리그 10개 × 경기 5개(팀 명단은 사용자가 정한 대로). 승점 = 이긴 경기의 점수 차. 9점 넘으면 보상·다음 리그
+  // 리그 17개 × 경기 5개(팀 명단은 사용자가 정한 대로). 승점 = 이긴 경기의 점수 차. 9점 넘으면 보상·다음 리그
   // 리그 1~9: 마지막 팀만 S- 이상 선수. 리그 10: 다섯 팀 모두 S- 이상
   const N = V.NPC;
   const TEAMS = { // 이름, [미들블로커, 세터, 윙스파이커], 약한 선수(cap: 손끝 최고 높이, weak: 성장·돌파 없음)
@@ -442,6 +444,28 @@
     sun2: { name: '선림고', lu: [38, 37, 46] },
     md: { name: '마이크&데이브', lu: [48, 41, 49] },
     sm: { name: '서명고', lu: [8, 50, 6], boss: [{ kmh: 180 }, null, { top: 4.3, kmh: 260, th: 1 }] }, // 리그 10 보스: 니시카와 4.3 m·260 km/h·번개 점프 100%, 야마데라 180 km/h
+    // ----- 리그 11~17 (순서: 미들블로커, 세터, 윙스파이커) -----
+    red: { name: '레드 렘파트', lu: [N.red_mb, N.red_se, N.red_ws] }, blu: { name: '블루 채리엇', lu: [N.blu_mb, N.blu_se, N.blu_ws] },
+    min: { name: '마이너스 트리오', lu: [57, 41, 55] }, ylb: { name: '옐로 베러지', lu: [N.ylb_mb, N.ylb_se, N.ylb_ws] }, dop: { name: '도파민', lu: [32, 44, 45] },
+    fai: { name: '요정고', lu: [N.fai_mb, N.fai_se, N.fai_ws] }, msc: { name: '근육고', lu: [N.msc_mb, N.msc_se, N.msc_ws] }, iro: { name: '철벽고', lu: [N.iro_mb, N.iro_se, N.iro_ws] },
+    art: { name: '예술고 OB', lu: [32, N.art_se, N.art_ws] }, cot: { name: '코튼 플라워', lu: [28, 56, 6] },
+    und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, 26, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림고', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
+    pjr: { name: '팬텀 주니어', lu: [51, 44, 42] }, ele: { name: '팀 엘레강스', lu: [52, 43, N.ari_ws] }, pro: { name: '팀 프로테치오네', lu: [37, 53, 33] }, bdf: { name: '블루드래곤 페스티벌', lu: [9, 38, 46] }, cac: { name: '타이니 캑터스', lu: [40, 31, 11] },
+    exp: { name: '특별 실험', lu: [N.blu_mb, 9, N.ari_ws] }, lob: { name: 'Lock & Bloom', lu: [8, 56, N.bes_ws] }, pha: { name: '팬텀즈', lu: [52, 43, 42] }, wof: { name: '의지의 불', lu: [51, 54, 27] },
+    sna: { name: '태양과 암야', lu: [38, 53, 25], sub: { at: 4, id: 45 } }, // 라울이 뛰다가 4점을 잃으면 루카스로 교체
+    dae: { name: '대지고', lu: [N.dae_mb, N.dae_se, 47], sub: { at: 3, id: 58 } }, // 마윤석이 뛰다가 3점을 잃으면 백시우로 교체
+    lio: { name: '블랙 라이온즈 2군', lu: [N.lio_mb, N.lio_se, N.lio_ws] }, luk: { name: '언럭키-럭키', lu: [8, 39, 57] }, neh: { name: '뉴 하은', lu: [55, N.new_se, N.new_ws] }, wes: { name: '웨스턴', lu: [52, 53, 46] },
+    wha: { name: '블루 웨일', lu: [N.wha_mb, N.wha_se, N.wha_ws] }, bea: { name: '블랙 베어', lu: [N.bea_mb, N.bea_se, N.bea_ws] }, raf: { name: '라플레시아', lu: [N.lio_mb, 56, 30] }, oce: { name: '오션 파티', lu: [7, 32, 29] }, qui: { name: '퀵 아레나', lu: [8, 43, 26] },
+  };
+  // 리그 규칙: [엔진에 넘길 값, 화면에 보일 설명]
+  const RULES = {
+    11: [{ ctr: 1, slDmg: 1, tm: [0.6, 0.6] }, ['카운터 리시브: 직전에 누를수록 체력을 덜 잃음(PERFECT = 0 + 몰입)', '슬라이딩도 체력을 잃음', '두 팀 체력 60']],
+    12: [{ tm: [1, 1.5], slFast: 1, blkFast: 1, blkHigh: 1 }, ['상대 팀 체력 150', '슬라이딩 뒤 빨리 일어남', '블로킹 준비가 빠르고 더 높이 뜀']],
+    13: [{ ctr: 1, slDmg: 1, cond: 1, ys: 1 }, ['카운터 리시브', '슬라이딩도 체력을 잃음', '컨디션이 더 자주, 더 세게 걸림', '마윤석이 강해짐(우리 팀 마윤석도)']],
+    14: [{ stat: [25, 0, 0, 20], cond: 1, rotLoss: 1 }, ['모든 선수 공격력 +25 · 점프력 +20', '컨디션이 더 자주, 더 세게 걸림', '2점 연속 잃을 때마다 그 팀 로테이션이 돎']],
+    15: [{ tm: [1.5, 1.5], slDmg: 1 }, ['두 팀 체력 150', '슬라이딩도 체력을 잃음']],
+    16: [{ ctr: 1, tm: [0.6, 0.6] }, ['카운터 리시브', '두 팀 체력 60']],
+    17: [{ tall: 0.3 }, ['모든 선수의 키가 30 cm 커짐']],
   };
   const LEAGUES = [ // [팀 5개(마지막이 보스), CPU 실력, 보상(뽑기 수), 안내]
     { t: ['ama', 'can', 'tir', 'bis', 'jag'], lv: 0.75, pulls: 5, tip: 'A급 상대 · 마지막은 마윤석' },
@@ -454,6 +478,13 @@
     { t: ['lan', 'yel', 'ama', 'can', 'inf'], lv: 1.18, pulls: 15, tip: '마지막은 인페르노 네로(라울)' },
     { t: ['tir', 'bis', 'mus', 'win', 'sun1'], lv: 1.25, pulls: 15, tip: '마지막은 선림고(홍시)' },
     { t: ['sun2', 'sun1', 'col', 'md', 'sm'], lv: 1.35, pulls: 30, tip: '모두 S- 이상 · 엔드 콘텐츠' },
+    { t: ['red', 'blu', 'min', 'ylb', 'dop'], lv: 1.4, tip: '마지막은 도파민(루카스)' },
+    { t: ['fai', 'msc', 'iro', 'art', 'cot'], lv: 1.45, tip: '마지막은 코튼 플라워(니시카와)' },
+    { t: ['und', 'bea2', 'wil', 'sun3', 'yun'], lv: 1.5, tip: '마지막은 윤석의 꿈(마윤석 셋)' },
+    { t: ['pjr', 'ele', 'pro', 'bdf', 'cac'], lv: 1.55, tip: '마지막은 타이니 캑터스(이영섭)' },
+    { t: ['exp', 'lob', 'pha', 'wof', 'sna'], lv: 1.6, tip: '마지막은 태양과 암야(라울 → 루카스)' },
+    { t: ['dae', 'lio', 'luk', 'neh', 'wes'], lv: 1.65, tip: '마지막은 웨스턴(류현)' },
+    { t: ['wha', 'bea', 'raf', 'oce', 'qui'], lv: 1.7, tip: '마지막은 퀵 아레나(서사라)' },
   ];
   const LG_N = LEAGUES.length;
   const bandOf = (L) => LEAGUES[L - 1];
@@ -473,6 +504,7 @@
     if (L >= 11) { const P = lvPower(50); return Object.assign(P, { plus: P.plus + Math.round(1.5 * (L - 11)) }); }
     return lvPower(lgLevel(L, m));
   };
+  const subOf = (tm, P) => (tm.sub ? { r: 0, at: tm.sub.at, cid: tm.sub.id, bt: P.bt, st: V.autoAlloc(tm.sub.id, Math.round(V.poolOf(tm.sub.id) * P.up)), plus: Array.isArray(P.plus) ? P.plus : P.plus ? [P.plus, P.plus, P.plus, P.plus] : null } : null);
   function leagueMatch(L, m) {
     const lg = LEAGUES[L - 1], tm = TEAMS[lg.t[m]], n = lgLevel(L, m), P = matchPower(L, m);
     const ro = (a) => [a[2], a[0], a[1]]; // 명단은 [MB, 세터, WS] 순 → 게임은 [WS, MB, 세터] 순
@@ -480,7 +512,7 @@
     const bt = [0, 1, 2].map((r) => (weak[r] ? 0 : P.bt));
     const st = opp.map((id, r) => V.autoAlloc(id, weak[r] ? 0 : Math.round(V.poolOf(id) * P.up)));
     const plus = [0, 1, 2].map((r) => (weak[r] || !P.plus ? null : [P.plus, P.plus, P.plus, P.plus]));
-    return { L, m, n, opp, lv: P.ai, bt, st, plus, cap: tm.cap ? ro(tm.cap) : null, boss: tm.boss ? ro(tm.boss) : null, name: tm.name, win: m < 4 ? 5 : 12 }; // 1~4경기 5점, 5경기 12점
+    return { L, m, n, opp, lv: P.ai, bt, st, plus, cap: tm.cap ? ro(tm.cap) : null, boss: tm.boss ? ro(tm.boss) : null, name: tm.name, win: m < 4 ? 5 : 12, any: true, rule: RULES[L] ? RULES[L][0] : null, sub: subOf(tm, P) }; // 1~4경기 5점, 5경기 12점
   }
   const LG = (L) => { if (S.lgVer !== 2) { S.league = {}; S.lgVer = 2; } return (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false }); }; // 리그 개편(2): 예전 진행 초기화
   const lgPts = (L) => LG(L).r.reduce((a, x) => a + Math.max(0, x), 0);
@@ -500,8 +532,8 @@
     }).join('');
     const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
     let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>${b.tip} · 1~4경기 5점 · 5경기 12점 · 보상: 배구공 ${rewardOf(L).toLocaleString()}개</small></div>` +
-      `<div class="lg-bar"><i style="width:${Math.min(1, p / needOf(L)) * 100}%"></i><span>승점(점수 차 합) ${p} / ${needOf(L)} · 5경기 모두 승리 + 요구 승점 이상이면 보상</span></div>` +
-      (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${lgCan(L) ? '' : 'disabled'}>보상 받기</button>`) + `</div><div class="lg-ms">`;
+      `<div class="lg-bar"><i style="width:${Math.min(1, p / needOf(L)) * 100}%"></i><span>승점 ${p} / ${needOf(L)} · 5승하고 채우면 보상</span></div>` +
+      (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${lgCan(L) ? '' : 'disabled'}>보상 받기</button>`) + `</div>` + (RULES[L] ? `<div class="lg-rule"><b>리그 규칙</b>${RULES[L][1].map((x) => `<span>${x}</span>`).join('')}</div>` : '') + `<div class="lg-ms">`;
     for (let m = 0; m < 5; m++) {
       const mt = leagueMatch(L, m), r = st.r[m];
       const grades = mt.opp.map((id) => V.CHARS[id].grade).join(' · ');
@@ -518,6 +550,33 @@
     const g = e.target.closest('.lg-go'); if (!g || g.disabled || g.dataset.m == null) return;
     const lm = leagueMatch(lgSel, Number(g.dataset.m)); pre(() => VB.startCpu(lm));
   });
+  // ---------- 무한의 탑 ----------
+  // 리그를 모두 깨면 열림. 한 층에 팀 하나(리그에 나온 팀 중 무작위, 층마다 고정), 12점 경기. 레벨 = 리그 마지막 경기 레벨 + 층. 이기면 배구공 500개와 다음 층, 지면 그 층에 머무름
+  const TW_BALL = 500, TW_TEAMS = [...new Set(LEAGUES.flatMap((x) => x.t))];
+  const twOpen = () => tester || Array.from({ length: LG_N }, (_, i) => i + 1).every((L) => LG(L).got || lgCan(L));
+  const TW = () => { if (!S.tower || !(S.tower.tf >= 1)) S.tower = { tf: 1, sd: 1 + Math.floor(Math.random() * 1e6) }; return S.tower; };
+  const twHash = (n) => { let t = (n * 0x6D2B79F5 + TW().sd * 7919) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (t ^ (t >>> 14)) >>> 0; };
+  const twTeam = (f) => { const n = TW_TEAMS.length, a = twHash(f) % n; return f > 1 && twHash(f - 1) % n === a ? TW_TEAMS[(a + 1) % n] : TW_TEAMS[a]; }; // 같은 팀이 바로 이어지지 않게
+  function towerMatch(f) {
+    const tm = TEAMS[twTeam(f)], n = lgLevel(LG_N, 4) + f, B = matchPower(LG_N, 4), ro = (a) => [a[2], a[0], a[1]], opp = ro(tm.lu);
+    const g = f <= 60 ? 1.5 * f : 90 + 40 * Math.log(f / 60); // 층마다 +1.5, 60층부터는 천천히(끝없이) 오름
+    const pl = [B.plus + g, B.plus + g, B.plus + Math.min(80, g * 0.6), B.plus + Math.min(60, g * 0.5)].map(Math.round), P = { up: 1, bt: V.BT_MAX, plus: pl }; // 스피드·점프력은 경기가 깨지지 않을 만큼만
+    return { tower: true, f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st: opp.map((id) => V.autoAlloc(id, V.poolOf(id))), plus: [pl, pl, pl], cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub: subOf(tm, P) };
+  }
+  function towerResult(o, won) {
+    const t = TW(); if (!won) return `무한의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
+    if (o.f === t.tf) { t.tf++; S.balls = (S.balls || 0) + TW_BALL; save(); renderTop(); }
+    return `무한의 탑 ${o.f}층 돌파! · 배구공 +${TW_BALL}`;
+  }
+  function renderTower() {
+    if (!twOpen()) { go('play'); return; }
+    const f = TW().tf, o = towerMatch(f);
+    $('twBody').innerHTML = `<div class="tw-l"><div class="tw-f">${f}<small>층</small></div><div class="tw-lv">Lv.${o.n}</div><div class="tw-n">${o.name}</div><div class="tw-r">12점 경기 · 돌파 보상 배구공 ${TW_BALL}개</div><button class="lg-go tw-go" id="twGo">도전</button><div class="tw-b">지금까지 ${f - 1}층 돌파</div></div>` +
+      `<div class="tw-art">${o.opp.map((id) => `<div><canvas data-c="${id}"></canvas><b>${V.CHARS[id].name}</b><span>${V.CHARS[id].grade}</span></div>`).join('')}</div>`;
+    requestAnimationFrame(() => document.querySelectorAll('#twBody canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 1 })));
+    $('twGo').onclick = () => pre(() => VB.startCpu(towerMatch(TW().tf)));
+  }
+  $('btnTower').addEventListener('click', () => { if (twOpen()) go('tower'); });
   // 경기 결과 → 승점
   function leagueResult(o, won, sc) {
     const pt = won ? Math.max(0, sc[0] - sc[1]) : 0; // 이긴 경기의 점수 차
@@ -641,7 +700,7 @@
     if (UNI.has(key) && Array.isArray(sv) && Array.isArray(me)) return [...new Set(sv.concat(me))];
     if (typeof sv === 'number' && typeof me === 'number') {
       if (SUM.has(key) || par === 'c' || par === 'pity') return Math.max(0, sv + me - (typeof bs === 'number' ? bs : Math.min(sv, me)));
-      if (key === 'bt') return Math.max(sv, me);
+      if (key === 'bt' || key === 'tf') return Math.max(sv, me);
     }
     if (typeof sv === 'boolean' && (key === 'got' || key === 'dClaim')) return sv || me;
     if (isO(sv) && isO(me)) {

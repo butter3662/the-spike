@@ -600,7 +600,7 @@
     const J = ps.j, k = R.h / 1.9;
     // 토스: 몸을 펴는 순간 살짝 뛰어오름(그림만)
     const sp2 = setPh[idx], hop = sp2 == null ? 0 : sp2 < 0 ? Math.max(0, Math.sin(Math.PI / 2 * clamp((sp2 + 0.24) / 0.24, 0, 1))) * 0.45 : Math.cos(Math.PI / 2 * clamp(sp2 / 0.34, 0, 1)) * 0.45; // 공에 닿는 순간이 점프 정점
-    const fx = SX(x), fy = SY(y + hop), m = s * k * (pp[26] != null && pp[26] >= 0 ? 1 + 0.0006 * (pp[26] % 1000) : 1); // 몸풀기(데이브): 푸시업할수록 조금씩 커짐
+    const fx = SX(x), fy = SY(y + hop), m = s * k * (pp[26] != null && pp[26] >= 0 ? 1 + 0.0006 * (pp[26] % 1000) : 1) * (1 + (v.tall || 0) / 1.85); // 몸풀기(데이브): 푸시업할수록 조금씩 커짐
     LW = Math.max(0.7, m * 0.0085);
     let look = lookOf(v, team, role);
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
@@ -699,6 +699,9 @@
     // 상태 표시: 록(자물쇠), 발톱 자국(세 줄)
     if (pp[16]) {
       const ix = fx, iy = fy - m * 1.95, z = Math.max(6, m * 0.09);
+      if (pp[16] & 96) { // 멸화(하리) 표식: 붉은 불꽃. 봉인되면 크게
+        const z2 = z * (pp[16] & 64 ? 1.8 : 1.1), jx = ix + m * 0.3; ctx.fillStyle = pp[16] & 64 ? '#ff3a2a' : '#ff6a4a'; ctx.beginPath(); ctx.moveTo(jx, iy - z2 * 1.4); ctx.quadraticCurveTo(jx + z2 * 1.1, iy - z2 * 0.1, jx, iy + z2 * 0.7); ctx.quadraticCurveTo(jx - z2 * 1.1, iy - z2 * 0.1, jx, iy - z2 * 1.4); ctx.fill();
+      }
       if (pp[16] & 1) {
         ctx.strokeStyle = '#c9b6ff'; ctx.lineWidth = z * 0.28; ctx.beginPath(); ctx.arc(ix, iy - z * 0.55, z * 0.55, Math.PI, 0); ctx.stroke();
         ctx.fillStyle = '#8a6cff'; ctx.fillRect(ix - z * 0.8, iy - z * 0.55, z * 1.6, z * 1.2);
@@ -850,7 +853,7 @@
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
   function tintLook(o) { if (Array.isArray(o)) return o.map(tintLook); if (o && typeof o === 'object') { const r = {}; for (const k2 in o) r[k2] = tintLook(o[k2]); return r; } return tintCol(o); }
-  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42]); // 여자 선수(몸통 윤곽을 조금 다르게)
+  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 53, 56]); // 여자 선수(몸통 윤곽을 조금 다르게)
   function lookOf(v, team, role, cidOverride) {
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
     const skin = ch && typeof ch.look.skin === 'string' ? ch.look.skin : SKIN[ch ? ch.look.skin : 0];
@@ -1461,6 +1464,13 @@
       ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke();
     }
     if (abyBall && abySide && Math.sign(bx) === -abySide && Math.abs(bx) > C.BR) { abyBall = false; abySide = 0; }
+    if (view && view.cmp && view.st === 'rally') { // 나침반(아이리스): 바늘이 스파이크 각도와 맞을 때 때리면 빨라짐
+      const cx = SX(bx), cy = SY(by), R1 = Math.max(20, s * 0.55), fr = (bx < 0 ? 1 : -1) * mir();
+      ctx.save(); ctx.strokeStyle = 'rgba(230,240,250,.8)'; ctx.fillStyle = 'rgba(16,30,48,.35)'; ctx.lineWidth = Math.max(1.5, R1 * 0.06); ctx.beginPath(); ctx.arc(cx, cy, R1, 0, TAU); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R1 * 0.84, cy + Math.sin(a) * R1 * 0.84); ctx.lineTo(cx + Math.cos(a) * R1, cy + Math.sin(a) * R1); ctx.stroke(); }
+      for (const sl of view.cmp) { const a = Math.atan(sl), dx = Math.cos(a) * fr, dy = Math.sin(a), nx = -dy, ny = dx; ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(cx + dx * R1 * 1.25, cy + dy * R1 * 1.25); ctx.lineTo(cx + nx * R1 * 0.13, cy + ny * R1 * 0.13); ctx.lineTo(cx - nx * R1 * 0.13, cy - ny * R1 * 0.13); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e8eef6'; ctx.beginPath(); ctx.moveTo(cx - dx * R1 * 0.8, cy - dy * R1 * 0.8); ctx.lineTo(cx + nx * R1 * 0.13, cy + ny * R1 * 0.13); ctx.lineTo(cx - nx * R1 * 0.13, cy - ny * R1 * 0.13); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+    }
     { // 화학반응 공: 주황색으로 타오르며 지나간 자리에 불꽃(플레어)이 잠깐 남음
       const now = performance.now();
       if (chemBall || abyBall) chemFl.push([x + (Math.random() - 0.5) * r * 0.8, y + (Math.random() - 0.5) * r * 0.8, now, 0.6 + Math.random() * 0.6, abyBall ? 1 : 0]); // 심연의 토스(엘리오)는 보라색
@@ -1845,6 +1855,9 @@
       else if (type === 'cure') { burst(x, y + 1.2, '#7dffb0', 14, 2); }
       else if (type === 'lock') { burst(x, y + 1.5, '#a58bff', 14, 2.5); }
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
+      else if (type === 'ctr') popup(q, x, y, q === 'PERFECT' ? '#ffe14d' : q === 'GOOD' ? '#7dffb0' : q === 'BAD' ? '#ff9a5a' : '#ff5a5a', q === 'PERFECT'); // 카운터 리시브 판정
+      else if (type === 'sub') { const c = V.CHARS[q]; if (c) popup('선수 교체 · ' + c.name, x, y + 1.6, '#ffd36a', true); SFX.whistle && SFX.whistle(false); }
+      else if (type === 'cmpHit') { burst(x, y, '#7fe0d0', 18, 4); }
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
       else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); abyBall = true; abySide = Math.sign(x) || abySide; }
       else if (type === 'chem') { burst(x, y, '#ff8a1e', 30, 6); chemBall = true; chemSide = Math.sign(x) || chemSide; }
@@ -2069,7 +2082,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2093,7 +2106,7 @@
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.npc);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, st: [window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
+      bt: [window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -2439,7 +2452,7 @@
   let leagueNextO = null;
   const lgOf = () => (mode === 'cpu' && cpuOpts && cpuOpts.L ? cpuOpts.L : 0);
   $('btnNext').onclick = () => { const L = lgOf(); if (leagueNextO) startCpu(leagueNextO); else { toMenu(); if (L) setTimeout(() => LOBBY.openLeague(L), 10); } };
-  $('btnMenu').onclick = () => { const L = lgOf(); toMenu(); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
+  $('btnMenu').onclick = () => { const L = lgOf(), tw = mode === 'cpu' && cpuOpts && cpuOpts.tower; toMenu(); if (tw) setTimeout(() => LOBBY.go('tower'), 10); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
   if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 라즈베리파이 서버 주소로 접속하면 열립니다.</div>';
 
   // ---------- HUD ----------
@@ -2530,6 +2543,16 @@
     } else if (id === 'flare') { // 플레어: 불꽃
       c.beginPath(); c.moveTo(0, -0.66 * r); c.bezierCurveTo(0.2 * r, -0.36 * r, 0.52 * r, -0.12 * r, 0.42 * r, 0.24 * r); c.bezierCurveTo(0.34 * r, 0.52 * r, 0.12 * r, 0.62 * r, 0, 0.62 * r); c.bezierCurveTo(-0.12 * r, 0.62 * r, -0.4 * r, 0.52 * r, -0.44 * r, 0.22 * r); c.bezierCurveTo(-0.48 * r, -0.04 * r, -0.28 * r, -0.16 * r, -0.2 * r, -0.36 * r); c.bezierCurveTo(-0.08 * r, -0.2 * r, -0.04 * r, -0.4 * r, 0, -0.66 * r); c.closePath(); c.stroke();
       c.beginPath(); c.moveTo(0, -0.06 * r); c.bezierCurveTo(0.14 * r, 0.1 * r, 0.22 * r, 0.26 * r, 0.14 * r, 0.42 * r); c.bezierCurveTo(0.06 * r, 0.52 * r, -0.08 * r, 0.52 * r, -0.14 * r, 0.42 * r); c.bezierCurveTo(-0.2 * r, 0.28 * r, -0.1 * r, 0.12 * r, 0, -0.06 * r); c.fill();
+    } else if (id === 'myeol') { // 멸화: 불꽃을 가르는 선
+      c.beginPath(); c.moveTo(0, -0.62 * r); c.quadraticCurveTo(0.62 * r, 0, 0, 0.6 * r); c.quadraticCurveTo(-0.62 * r, 0, 0, -0.62 * r); c.stroke(); P([[-0.5, 0.42], [0.5, -0.42]]); c.stroke();
+    } else if (id === 'overdrive') { // 오버드라이브: 계기판 바늘
+      c.beginPath(); c.arc(0, 0.16 * r, 0.52 * r, Math.PI * 0.95, Math.PI * 2.05); c.stroke(); P([[0, 0.16], [0.32, -0.2]]); c.stroke(); c.beginPath(); c.arc(0, 0.16 * r, 0.09 * r, 0, TAU); c.fill(); P([[-0.26, 0.42], [0.26, 0.42]]); c.stroke();
+    } else if (id === 'gladius') { // 글래디우스 월: 세운 검 + 양옆 벽
+      P([[0, -0.64], [0.1, -0.5], [0.1, 0.2], [-0.1, 0.2], [-0.1, -0.5]], true); c.fill(); P([[-0.26, 0.22], [0.26, 0.22]]); c.stroke(); P([[0, 0.24], [0, 0.54]]); c.stroke(); P([[-0.46, -0.3], [-0.46, 0.46]]); c.stroke(); P([[0.46, -0.3], [0.46, 0.46]]); c.stroke();
+    } else if (id === 'imperial') { // 임페리얼 오더: 나침반
+      c.beginPath(); c.arc(0, 0, 0.54 * r, 0, TAU); c.stroke(); P([[0.34, -0.34], [0.09, 0.09], [-0.34, 0.34], [-0.09, -0.09]], true); c.fill();
+    } else if (id === 'stable') { // 스테이블 토스: 천천히 내려오는 공
+      c.beginPath(); c.arc(0, -0.2 * r, 0.24 * r, 0, TAU); c.stroke(); P([[-0.34, 0.2], [0, 0.38], [0.34, 0.2]]); c.stroke(); c.globalAlpha = 0.55; P([[-0.24, 0.44], [0, 0.58], [0.24, 0.44]]); c.stroke();
     } else { // 그 밖: 원 + 번개
       P([[0.08, -0.56], [-0.22, 0.04], [0.04, 0.04], [-0.1, 0.56], [0.26, -0.1], [0, -0.1]], true); c.fill();
     }
@@ -2560,7 +2583,7 @@
       const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null || pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
-      const on = pp[15] > 0, ready = !tog && !on && pp[14] >= 100, x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      const on = pp[15] > 0, ready = !tog && !on && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
@@ -3008,6 +3031,10 @@
       $('btnNext').textContent = !lgO ? '' : !won && !lgClr ? '1경기부터 다시' : leagueNextO ? `다음 경기 (${leagueNextO.m + 1}/5)` : '리그 화면으로';
       $('btnAgain').style.display = lgO && !won && !lgClr ? 'none' : ''; // 이미 깬 리그는 져도 그대로라 다시 하기 가능. 못 깬 리그는 지면 리그가 초기화되니 같은 경기 다시 하기는 숨김
       $('btnMenu').textContent = lgO ? '리그 목록' : '메뉴';
+      if (mode === 'cpu' && cpuOpts && cpuOpts.tower) { // 무한의 탑: 이기면 다음 층, 지면 같은 층 다시
+        leagueNextO = won ? LOBBY.towerNext() : null; $('btnNext').style.display = won ? '' : 'none'; if (won) $('btnNext').textContent = `다음 층 (${leagueNextO.f}층)`;
+        $('btnAgain').style.display = won ? 'none' : ''; $('btnMenu').textContent = '탑으로';
+      }
       $('over').style.display = 'flex';
     }
   }
