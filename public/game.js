@@ -381,7 +381,7 @@
       quote: '"앞만 보고 가자!"', story: '중요한 경기마다 불행이 닥치는 불운의 스파이커. 하지만 지나간 일은 훌훌 털어 내고 금방 새로운 도전에 뛰어든다.',
       desc: '블릿츠 스핀', mul: { speed: 1.02, jump: 1.03, reach: 1.0, power: 1.03 }, def: 104,
       traits: [
-        { id: 'blitz', name: '블릿츠 스핀', desc: '스파이크한 공이 곧게 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 꺾인다. 공 회전이 약 1450 rpm으로 엄청나게 빨라서 위력이 높다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
+        { id: 'blitz', name: '블릿츠 스핀', desc: '스파이크한 공이 곧게 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 꺾인다. 공 회전이 약 1550 rpm으로 엄청나게 빨라서 위력이 높다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
       ], bt: ['power', 'jump'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 58, name: '백시우', role: 0, grade: 'B', cm: 180, pers: '신중', num: 12, bday: '', motto: '',
       quote: '"아직은… 잘 모르겠어."', story: '대지고 배구부의 주장. 재능은 누구보다 뛰어나지만 배구를 진심으로 대하기를 망설인다.',
@@ -496,17 +496,19 @@
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
   const KMH_CAP = 215; // 모든 공의 최고 속도(km/h)
   const capKmh = (p) => (p.R0.T.parry && p.parry > 0 ? 270 : KMH_CAP); // 패링(이사벨) 스택이 있을 때만 제한을 넘을 수 있음
-  // 공의 위력 = ((속도/240) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
+  // 공의 위력 = ((속도/240) + (회전수/RPM_HI))/2. RPM_HI = 기준 회전수(1200 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
-  const RPM_HI = 900;
-  // 위력에 의한 수비 실패 확률: 0.5까지 0% → 0.1마다 5%p씩 서서히 → 1.35(42.5%)부터 폭발적으로 → 1.5에 100%
-  const powFail = (w) => (w <= 1.35 ? 0.5 * Math.max(0, w - 0.5) : Math.min(1, 0.425 + 0.575 * (w - 1.35) / 0.15));
+  const RPM_HI = 1200;
+  // 위력에 의한 수비 실패 확률: 0.433까지 0% → 서서히 → 1.17(42.5%)부터 폭발적으로 → 1.3에 100% (기준 900 rpm일 때의 0.5 · 1.35 · 1.5를 13/15배)
+  const powFail = (w) => { const z = w / POW_K; return z <= 1.35 ? 0.5 * Math.max(0, z - 0.5) : Math.min(1, 0.425 + 0.575 * (z - 1.35) / 0.15); };
   const FAIL_HANG = 1; // 수비 실패 표시: 그 틱에는 다른 몸에 부딪히지 않고 원래 속도 그대로 지나감(멈추지 않음)
   const CHEM_FAIL = 1, CHEM_FAIL_SLIDE = 0; // 화학반응 공을 받을 때 수비 실패 확률
   const POW_V = 240; // 위력에서 속도의 분모(km/h)
-  const P_REF = (110 / POW_V + 110 / 210) / 2; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
+  const RPM_GEN = 900; // 회전수 계산용: 210 km/h 보통 스파이크 = 900 rpm
+  const POW_K = 13 / 15; // 기준 회전수를 900 → 1200으로 바꾸면서 보통 스파이크(210 km/h당 900 rpm)의 위력이 13/15배가 됨. 확률·체력 기준도 같은 배율로 옮김
+  const P_REF = (110 / POW_V + 110 / 210 * RPM_GEN / RPM_HI) / 2; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
   function setPower(b, kmh, ts, rpm) {
-    b.rpm = Math.round(Math.max(0, kmh / 210 * RPM_HI * (0.55 + 0.45 * clamp(ts / 9, 0, 1.4)) + rnd(-25, 25)));
+    b.rpm = Math.round(Math.max(0, kmh / 210 * RPM_GEN * (0.55 + 0.45 * clamp(ts / 9, 0, 1.4)) + rnd(-25, 25)));
     if (rpm) b.rpm = Math.round(rpm + rnd(-25, 25)); // 회전수를 따로 정하는 스파이크(블릿츠 스핀)
     b.pow = (kmh / POW_V + b.rpm / RPM_HI) / 2; b.kmh = kmh;
   }
@@ -2023,7 +2025,7 @@
       b.bend = { x: ub, k: 0.6 + 0.04 * p.R0.bt, on: 0, read: rand() < 0.8 ? 1 : 0 }; // read: 상대 봇이 꺾임을 읽음
     }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
-    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts, b.bend ? (gq === 'PERFECT' ? 1450 : 1250) : 0); // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1450 rpm(속도와 상관없음) ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
+    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts, b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0); // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음) ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
     if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
