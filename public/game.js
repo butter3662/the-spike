@@ -152,7 +152,7 @@
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 움직여 와일드 파운스 게이지를 90% 이상 채우고, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '점프한 뒤 공중에서 뒤쪽 방향을 눌러 게이지를 90% 이상 채우고, 그대로 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 점프하는 순간의 자리로 타점을 예측해서, 공이 몸 앞에 오면 앞 구역, 바로 위면 가운데, 몸 뒤면 뒤 구역으로 정해지고 그 점프 동안 바뀌지 않는다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
-        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 최고 300 km/h로 때리고, 누구의 블로킹이든 뚫는다(절대 방어는 못 뚫음).' },
+        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 최고 300 km/h로 때리고, 누구의 블로킹이든 뚫는다(절대 방어는 못 뚫음). 리시브로 받으면 무조건 수비 실패가 된다(슬라이딩은 받을 수 있음).' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
         { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 네트 쪽으로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다.' },
@@ -1655,6 +1655,7 @@
     g.bubble = g.bubble || [false, false];
     const kb = ti(p.side), bubbled = g.bubble[kb] && b0.lastSide === -p.side && !p.R0.T.guardian; // 보호(무영)의 물방울
     if (bubbled) forceFail = false;
+    const fiIn = !!b0.fiP && b0.lastSide === -p.side; // 퍼스트 임팩트
     const hybridIn = !!b0.hybrid && incomingServe; // 하이브리드 플로터 서브
     const pierceIn = !!(b0.pierce || b0.slideP || b0.noSlide) && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 2 ? HEL_SLIDE : HP_SLIDE)); // 슬라이딩 관통(헬리오스 레벨 6+, 청룡 최대)
     if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= 450) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
@@ -1677,6 +1678,7 @@
       if (skyBall && !slid) pf = Math.max(pf, 0.3); // 하늘 서브: 슬라이딩 없이 받으면 30% 실패
       if (bubbled) { pf = 0; g.bubble[k] = false; ev(g, 'bubble', p.x, p.y); } // 물방울: 수비 실패 없음(한 번 쓰면 사라짐)
       if (p.zoneSave) pf = 0; // 사냥 구역을 읽고 받은 공
+      if (fiIn && !incomingBlock) pf = 1; // 퍼스트 임팩트(라울): 리시브로 받으면 무조건 실패(슬라이딩만 받아짐)
       if (slid) pf = 0;          // 슬라이딩으로 받으면 수비 실패 없음
       if (chemHit && !bubbled) pf = Math.max(pf, slid ? CHEM_FAIL_SLIDE : CHEM_FAIL); // 화학반응 폭발: 리시브로 받으면 무조건 실패, 슬라이딩이면 받아짐
       if (killNoSave && !slid) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림(슬라이딩이면 살림)
@@ -2167,7 +2169,7 @@
       if (b.spiked && b.lastSide !== p.side && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
         const hgt = R.h, bvx = b.vx, bvy = b.vy;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
-          if (rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
+          if (b.fiP || rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
           if (touch(g, p)) {
             b.spiked = false;
             b.vy = rnd(3, 4.5); b.vx = -f * rnd(0.3, 1.5); // 위로 뜨며 뒤쪽으로
