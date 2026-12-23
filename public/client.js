@@ -524,7 +524,7 @@
     } else if (name === 'ready') {
       const br = Math.sin(now / 420 + idx) * 0.01; out.sh[1] += br; out.hd[1] += br;
     }
-    const cidP = charId(v, idx < 3 ? 0 : 1, idx % 3), poseF = cidP === 26 ? saraPose : cidP === 25 ? raulPose : [6, 45, 46].includes(cidP) ? heroPose : CAST_IDS.has(cidP) ? (FEMALE.has(cidP) ? saraPose : heroPose) : null; // 전용 동작
+    const cidP = charId(v, idx < 3 ? 0 : 1, idx % 3), poseF = cidP === 26 ? saraPose : cidP === 25 ? raulPose : [6, 45, 46].includes(cidP) ? heroPose : isCast(cidP) ? (FEMALE.has(cidP) ? saraPose : heroPose) : null; // 전용 동작
     if (poseF) poseF(out, name, sph != null, holdBall, speed, y, now, idx, (vx || 0) * (x < 0 ? 1 : -1) * (backRun[idx] ? -1 : 1) < 0 ? -1 : 1, cidP, pp[28]);
     return out;
   }
@@ -697,7 +697,7 @@
       if (ph == null && setPh[idx] != null && setPh[idx] < 0.5 && st !== 'air') ph = setPh[idx] + dt; // 동작 끝까지 이어서
       setPh[idx] = ph != null && ph < 0.5 ? ph : null;
     }
-    const tgt = targetPose(pp, idx, v, now), cid0 = charId(v, team, role), look0 = [6, 25, 26, 45, 46].includes(cid0) || CAST_IDS.has(cid0); // 전용 걸음
+    const tgt = targetPose(pp, idx, v, now), cid0 = charId(v, team, role), look0 = [6, 25, 26, 45, 46].includes(cid0) || isCast(cid0); // 전용 걸음
     let ps = pstate[idx];
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
     if (st === 'slide' && ps.st !== 'slide' && mode !== 'menu') SFX.squeak(); // 슬라이딩 신발 소리
@@ -960,7 +960,6 @@
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
   function tintLook(o) { if (Array.isArray(o)) return o.map(tintLook); if (o && typeof o === 'object') { const r = {}; for (const k2 in o) r[k2] = tintLook(o[k2]); return r; } return tintCol(o); }
-  const CAST_IDS = new Set([7, 8, 9, 10, 11, 12, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 47, 48, 49, 51, 52, 53, 54, 55, 56, 57]); // CAST 표로 그리는 선수
   const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56]); // 여자 선수(몸통 윤곽을 조금 다르게)
   function lookOf(v, team, role, cidOverride) {
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
@@ -977,7 +976,7 @@
     if (look.X && look.X.rig === 'sara') return drawSara(J, fx, fy, m0, f, look, idx, now, ik); // 전용 그림
     if (look.X && look.X.rig === 'raul') return drawRaul(J, fx, fy, m0, f, look, idx, now, ik);
     if (look.X && HEROES.has(look.X.rig)) return drawHero(J, fx, fy, m0, f, look, idx, now, ik);
-    if (look.X && CAST[look.X.rig]) return drawCast(J, fx, fy, m0, f, look, idx, now, ik);
+    if (look.X && (look.X.rig === 'gen' || CAST[look.X.rig])) return drawCast(J, fx, fy, m0, f, look, idx, now, ik);
     const m = m0 * (look.hs || 1), bw = look.bw || 1; // 키(cm)만큼 크게·작게, 체격만큼 굵게
     SHADE = { dx: f * m * 0.032, dy: -m * 0.022 }; // 빛은 앞 위에서 → 그림자는 뒤·아래
     const Q = (p) => [fx + p[0] * f * m, fy - p[1] * m];
@@ -1897,9 +1896,44 @@
       head(k, H) { k.fill([H(0.46, -0.24, 1), H(0.64, -0.3, 1), H(0.58, -0.5, 1), H(0.4, -0.44, 1)], k.c('white')); k.line([H(0.46, -0.24), H(0.64, -0.3), H(0.58, -0.5), H(0.4, -0.44), H(0.46, -0.24)].map((q) => [q[0], q[1], 1]), k.c('trim'), 0.0035, 0.7); } },
     heesung: { mus: 1.05, sl: 'short', bt: 'shorts', E: 0.56, pad: 1, hr: ['back', 'tuft', 'short'], ear: 1, slCol: 'a1', cuff: 'trim', collar: 'a1', hem: 'a1', sLine: 'a1',
       top(k, B) { for (const [o, z, n] of [[0, 0.014, 'a1'], [-0.05, 0.007, 'a1'], [0.05, 0.007, 'white']]) k.line([B(0.72 + o, 0.14), B(0.4 + o, 0.05), B(0.02 + o, -0.12)], k.c(n), z, 1, 'butt'); const st = (q, z, n) => { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, w = i % 2 ? z * 0.45 : z; p.push([q[0] + Math.cos(a) * w, q[1] + Math.sin(a) * w, 1]); } k.fill(p, k.c(n)); }; st(B(0.28, 0.0), 0.03, 'a1'); st(B(0.1, 0.03), 0.014, 'white'); st(B(0.72, 0.085), 0.013, 'white'); } },
+    // 백시우(주인공): 흰 머리, 노란 V넥·어깨판·옆줄의 검은 대지고 유니폼 12번
+    siwoo: { mus: 1.02, sl: 'short', bt: 'shorts', E: 0.58, pad: 1, hr: ['curl', 'tuft', 'short'], ear: 1, cuff: 'a1', collar: 'a1', sideCol: 'a1', num: ['12', 'a1', 1], numB: 1, top: (k, B) => UNI[8](k, B) },
   };
+  // 팀 유니폼 무늬(S- 아래 선수): 같은 팀은 같은 무늬·색. shirt = 바탕, a1 = 두 번째 색, trim = 줄
+  const UNI = [
+    (k, B) => { k.line([B(0.74, -0.05), B(0.4, -0.04), B(-0.2, -0.044)], k.c('a1'), 0.018, 1, 'butt'); }, // 0 옆줄
+    (k, B) => { k.fill([B(0.86, -0.034, 1), B(0.4, -0.03), B(-0.2, -0.01, 1), B(-0.2, -0.25, 1), B(0.86, -0.25, 1)], k.c('a1')); k.line([B(0.86, -0.034), B(0.4, -0.03), B(-0.2, -0.01)], k.c('trim'), 0.008); }, // 1 옆판
+    (k, B) => { k.fill([B(1.25, 0.03, 1), B(0.98, 0.024), B(0.64, -0.06, 1), B(0.64, -0.25, 1), B(1.25, -0.25, 1)], k.c('a1')); }, // 2 래글런
+    (k, B) => { k.fill([B(0.72, -0.25, 1), B(0.72, 0.25, 1), B(0.56, 0.25, 1), B(0.56, -0.25, 1)], k.c('a1')); for (const t of [0.75, 0.53]) k.line([B(t, -0.2), B(t, 0.2)], k.c('trim'), 0.009, 1, 'butt'); }, // 3 가슴 띠
+    (k, B) => { k.line([B(1.0, -0.12), B(0.56, 0.0), B(0.16, 0.15)], k.c('a1'), 0.05, 1, 'butt'); k.line([B(0.9, -0.13), B(0.46, -0.01), B(0.06, 0.14)], k.c('trim'), 0.01, 1, 'butt'); }, // 4 사선 띠
+    (k, B) => { k.fill([B(1.25, -0.25, 1), B(1.25, 0.25, 1), B(-0.3, 0.25, 1), B(-0.3, -0.25, 1)], k.grad(B(0.6, 0), B(0.02, 0), [[0, k.c('shirt')], [1, k.c('a1')]])); }, // 5 그라데이션
+    (k, B) => { for (const w of [-0.075, -0.04, -0.005, 0.03, 0.065, 0.1]) k.line([B(1.1, w), B(0.5, w), B(-0.2, w)], k.c('a1'), 0.009, 1, 'butt'); }, // 6 세로 줄무늬
+    (k, B) => { k.fill([B(1.25, -0.25, 1), B(1.25, 0.25, 1), B(0.62, 0.25, 1), B(0.78, 0.04, 1), B(0.66, -0.25, 1)], k.c('a1')); k.line([B(0.62, 0.2), B(0.78, 0.04, 1), B(0.66, -0.2)].map((q) => q), k.c('trim'), 0.01, 1, 'butt'); }, // 7 어깨판
+    (k, B) => { k.fill([B(1.25, -0.02, 1), B(0.96, 0.0), B(0.74, -0.06, 1), B(0.8, -0.25, 1), B(1.25, -0.25, 1)], k.c('a1')); k.fill([B(0.24, -0.25, 1), B(0.22, -0.09, 1), B(-0.02, -0.03), B(-0.25, 0.03, 1), B(-0.25, -0.25, 1)], k.c('a1')); }, // 8 대지고
+  ];
+  Object.assign(CUTS, {
+    buzz: [[0.1, -0.12, 1], [0.18, 0.36], [0.5, 0.6], [0.86, 0.58, 1], [0.98, 0.76]], buzzT: [[0.78, 1.02], [0.2, 1.17], [-0.4, 1.1], [-0.82, 0.82]], buzzB: [[-0.99, 0.4], [-0.93, 0.0], [-0.66, -0.36, 1], [-0.32, -0.2], [-0.28, 0.06], [-0.1, 0.1]],
+    mohawk: [[0.96, 1.22, 2], [0.72, 1.2], [0.54, 1.68, 2], [0.32, 1.3], [0.0, 1.78, 2], [-0.14, 1.34], [-0.54, 1.62, 2], [-0.56, 1.2], [-1.04, 1.22, 2], [-0.88, 0.76]],
+  });
+  const HSTY = { messy: ['curl', 'tuft', 'spikyB'], short: ['part', 'smooth', 'short'], swept: ['back', 'tuft', 'short'], spiky: ['curl', 'spiky', 'spikyB'], curly: ['curl', 'tuft', 'short'], side: ['part', 'tuft', 'short'], buzz: ['buzz', 'buzzT', 'buzzB'], mohawk: ['buzz', 'mohawk', 'buzzB'], bob: ['bangs', 'smooth', 'bob'], pony: ['part', 'smooth', 'tied'], bun: ['part', 'smooth', 'tied'], twin: ['bangs', 'smooth', 'tied'], long: ['bangs', 'smooth', 'bob'] };
+  const LOCK2 = { pony: [[-0.86, 0.6], [[[0, 0], [-0.06, 0.03], [-0.12, -0.04], [-0.13, -0.16], [-0.1, -0.28]], [0.022, 0.038, 0.042, 0.032, 0], 'hair']], twin: [[-0.7, 0.1], [[[0, 0], [-0.06, 0.0], [-0.1, -0.09], [-0.09, -0.2], [-0.12, -0.3]], [0.018, 0.034, 0.038, 0.026, 0], 'hair', [[0.05, 0.0], [0.0, -0.03], [-0.03, -0.12], [-0.02, -0.25]], [0.016, 0.028, 0.026, 0], 'hair']], long: [[-0.45, 0.2], [[[-0.02, -0.02], [-0.08, -0.12], [-0.1, -0.26], [-0.12, -0.42]], [0.046, 0.054, 0.042, 0], 'hair', [[0.05, -0.08], [0.0, -0.2], [-0.03, -0.36]], [0.036, 0.034, 0], 'hair']] };
+  const genC = {};
+  function castOf(X) { // 전용 CAST가 없으면(S- 아래) 머리 모양 + 팀 무늬 + 소품 번호(g)로 만듦
+    if (X.rig !== 'gen') return CAST[X.rig]; const G = X.g; if (genC[G.id]) return genC[G.id];
+    const st = X.hair[0], L = LOCK2[st], fem = FEMALE.has(G.id), a = G.acc;
+    return genC[G.id] = { fem: fem ? 1 : 0, mus: fem ? 1 : [1, 1.07, 0.97][G.role], sl: G.sl, bt: 'shorts', E: fem ? 0.46 : 0.56, pad: G.pad, hr: HSTY[st] || HSTY.short, ear: 1, cuff: G.pat === 6 ? 'a1' : 'trim', slCol: G.pat === 2 || G.pat === 7 ? 'a1' : 'shirt', collar: 'trim', sLine: 'trim', num: [String(G.num), 'num', 0],
+      wrist: a === 1 || G.wr ? 1 : 0, guard: a === 2 || G.gd ? 2 : 0, tape: a === 3 && G.sl === 'none' ? 1 : 0, tapeW: a === 4 ? 1 : 0, tieAt: L && st !== 'long' ? L[0] : null, lockAt: L ? L[0] : null, locks: L ? L[1] : null, top: UNI[G.pat],
+      head(k, H) {
+        if (st === 'bun') { const q = H(-0.94, 1.0), b = []; for (let i = 0; i < 8; i++) b.push(k.add(q, [Math.cos(i * TAU / 8) * 0.044, Math.sin(i * TAU / 8) * 0.042])); k.grp([[b, k.c('hair')]]); k.line([k.add(q, [0.024, 0.014]), k.add(q, [-0.006, 0.026]), k.add(q, [-0.026, 0.0])], k.c('hair', 1.3), 0.006); }
+        if (a === 5 || G.bd) k.line([H(1.08, 0.5), H(0.5, 0.66), H(-0.2, 0.6), H(-1.0, 0.34)], k.c('band'), 0.026, 1, 'butt'); // 머리띠
+        if (a === 6) { k.line([H(-0.12, -0.36), H(-0.08, -0.45), H(-0.16, -0.48)], k.c('gold'), 0.007); }
+        if (a === 7) { const q = H(0.72, -0.04), g = [H(0.5, 0.08), H(0.92, 0.08), H(0.9, -0.16), H(0.56, -0.18)].map((p) => [p[0], p[1], 1]); k.fill(g, k.c('white'), 0.55); k.line([...g, g[0]], k.c('black'), 0.006); k.line([H(0.5, 0.02), H(-0.12, 0.05)], k.c('black'), 0.005); } // 안경
+        if (a === 8 && !fem) { k.line([H(0.88, -0.74), H(0.76, -0.87), H(0.5, -0.8)], k.c('hair', 0.9), 0.012, 0.8); } // 짧은 턱수염
+      } };
+  }
+  const isCast = (cid) => { const l = V.CHARS[cid] && V.CHARS[cid].look; return !!l && (l.rig === 'gen' || !!CAST[l.rig]); }; // CAST 틀로 그리는 선수인지
   function drawCast(J, fx, fy, m0, f, look, idx, now, ik) {
-    const C = CAST[look.X.rig], P = look.X.pal, fem = !!C.fem, keepShade = SHADE; SHADE = null;
+    const C = castOf(look.X), P = look.X.pal, fem = !!C.fem, keepShade = SHADE; SHADE = null;
     const R = rigKit(J, fx, fy, m0, f, look, idx, now, ik, fem ? { TH: 0.465, SHN: 0.435, UA: 0.295, FA: 0.285, up: 0.21 } : { TH: 0.47, SHN: 0.445, UA: 0.3, FA: 0.29, up: 0.2 });
     const { m, add, sub, unit, mix, fill, line, PX, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, wy, footG } = R;
     const sk = (far, s) => (far ? (s ? warmC(P.skin, 0.8, 0.66, 0.62) : warmC(P.skin, 0.93, 0.84, 0.81)) : s ? warmC(P.skin, 0.9, 0.77, 0.73) : P.skin);
@@ -3023,7 +3057,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

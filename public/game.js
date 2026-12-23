@@ -529,6 +529,24 @@
     });
   }
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
+  // S- 아래 선수 그림(client.js의 castOf): 같은 팀은 같은 유니폼, 팀이 없으면 무작위(번호로 고정)
+  // 팀 유니폼: [바탕, 두 번째 색, 줄, 반바지, 무늬 번호(client.js UNI), 소매, 등번호 색]
+  { const UT = {
+      ama: ['#c8743a', '#f3e3cf', '#5a2c18', '#5a2c18', 1, 'short', '#fff6ea'], can: ['#e09a2a', '#1e1a1a', '#1e1a1a', '#1e1a1a', 6, 'short', '#ffffff'], tir: ['#2c201c', '#d9c3a0', '#d9c3a0', '#2c201c', 3, 'short', '#2c201c'], bis: ['#c9a86a', '#6a4526', '#f7ecd6', '#6a4526', 7, 'short', '#4a2e18'],
+      jag: ['#3a6ab0', '#f4f5f8', '#f4f5f8', '#24457a', 0, 'short', '#ffffff'], win: ['#7a1f3a', '#d9b25a', '#d9b25a', '#4e1226', 4, 'short', '#ffffff'], her: ['#4caf50', '#f4f7ef', '#f4f7ef', '#2d6b34', 2, 'short', '#1f4a26'], fru: ['#3d6fd1', '#a9d3f5', '#ffffff', '#264a96', 5, 'short', '#ffffff'],
+      lan: ['#2a9ad8', '#0f4c78', '#f4f7fa', '#0f4c78', 1, 'none', '#ffffff'], parA: ['#6a4ac8', '#1f1a34', '#cfc4f5', '#1f1a34', 4, 'short', '#ffffff'], parB: ['#8a5ad8', '#f3eefb', '#f3eefb', '#4e2f86', 3, 'short', '#4e2f86'], yel: ['#e8c820', '#26262c', '#26262c', '#26262c', 7, 'short', '#26262c'],
+      mus: ['#6a4a32', '#ead9c0', '#ead9c0', '#3e2a1c', 2, 'short', '#ead9c0'], roc: ['#8a6a3a', '#2c2a28', '#f0e3c8', '#2c2a28', 0, 'none', '#f0e3c8'], inf: ['#1c1819', '#d0301e', '#f0902a', '#1c1819', 5, 'none', '#f0902a'], red: ['#c8302a', '#f6f3f2', '#f6f3f2', '#8c1c1a', 4, 'short', '#3a1212'],
+      blu: ['#2a5ac8', '#f1c33c', '#f1c33c', '#1b3a86', 0, 'short', '#f1c33c'], ylb: ['#e0c020', '#4c9a3c', '#fbf6df', '#4c9a3c', 5, 'short', '#24552a'], fai: ['#6ac88a', '#f7dcea', '#ffffff', '#3f9a66', 5, 'none', '#ffffff'], msc: ['#b0582a', '#1f1c1c', '#f3e0cc', '#1f1c1c', 1, 'none', '#ffffff'],
+      iro: ['#5a6270', '#aab3c0', '#dfe4ea', '#343a45', 3, 'short', '#23272f'], art: ['#8a5ac8', '#f08ab8', '#fbe7f2', '#543290', 6, 'short', '#ffffff'], ari: ['#d880a8', '#fbf0f5', '#fbf0f5', '#a34e78', 7, 'none', '#a34e78'], bes: ['#5a8a3a', '#e8d9a8', '#e8d9a8', '#35561f', 1, 'short', '#ffffff'],
+      dae: ['#2f2c33', '#f2a71e', '#f2a71e', '#2a272d', 8, 'short', '#f2a71e'], lio: ['#24242c', '#c9a03a', '#c9a03a', '#17171d', 4, 'short', '#ffffff'], new: ['#3aa0b8', '#f5f3ec', '#f0785a', '#1f6072', 2, 'short', '#1f6072'], wha: ['#2a6ab0', '#e9f3fb', '#7fc4e8', '#173f70', 5, 'short', '#ffffff'],
+      bea: ['#2e2a28', '#8a5a34', '#d9b48a', '#1e1b1a', 7, 'short', '#d9b48a'], val: ['#d8a020', '#1a1a22', '#1a1a22', '#1a1a22', 1, 'short', '#1a1a22'] };
+    const RU = [['#e8574a', '#fff4e6', '#ffffff', '#8c2a24'], ['#2f7f7a', '#f4d35e', '#f4f6f4', '#1c4f4c'], ['#f4f5f8', '#2f6fdc', '#2f6fdc', '#2556b8'], ['#33415c', '#f08a4b', '#f08a4b', '#1f2a40'], ['#f2c14e', '#7a3b69', '#7a3b69', '#7a3b69'], ['#7fb069', '#2b3a2e', '#f4f7ef', '#2b3a2e'], ['#2a2630', '#d9334a', '#d9334a', '#8e1f2e'], ['#b8c4e0', '#4a5a90', '#ffffff', '#4a5a90']];
+    const SK = ['#f8e4d9', '#f1d3bf', '#f5dccb', '#b98468', '#8a5a45'], teamOf = { 50: 'val' }; for (const k in NPC) teamOf[NPC[k]] = k.split('_')[0];
+    for (const c of CHARS) { const lk = c.look; if (lk.rig) continue;
+      if (c.id === 58) { c.look = Object.assign({}, lk, { rig: 'siwoo', pal: { white: '#f6f5f8', black: '#17161b', line: '#1d1720', sock: '#f6f5f8', skin: '#e6bda6', hair: '#e9ebf4', shirt: '#2f2c33', a1: '#f2a71e', trim: '#f2a71e', bot: '#2a272d', pad: '#1e1c21', shoe: '#f4f4f6', sole: '#f2a71e', mark: '#2f2c33' } }); continue; }
+      const h = (Math.imul(c.id + 7, 2654435761) >>> 0), t = teamOf[c.id], u = t && UT[t] || (() => { const v = RU[h % RU.length]; return [...v, (h >>> 5) % 8, (h >>> 9) % 4 ? 'short' : 'none', ['#f4f5f8', '#f2c14e', '#b8c4e0', '#7fb069'].includes(v[0]) ? v[3] : '#ffffff']; })(), acc = (h >>> 12) % 11, wh = (h >>> 17) % 2;
+      c.look = Object.assign({}, lk, { rig: 'gen', g: { id: c.id, role: c.role, num: c.num, pat: u[4], sl: u[5], acc, pad: (h >>> 20) % 5 ? 1 : 0, gd: lk.sleeve ? 1 : 0, bd: lk.band ? 1 : 0, wr: lk.wrist ? 1 : 0 },
+        pal: { white: '#f6f5f8', black: '#17161b', line: '#1d1720', sock: '#f6f5f8', gold: '#e0b13c', tape: '#d9c19c', skin: typeof lk.skin === 'string' ? lk.skin : SK[lk.skin || 0], hair: lk.hair[1], shirt: u[0], a1: u[1], trim: u[2], bot: u[3], num: u[6], pad: (h >>> 22) % 3 ? '#232228' : u[3], shoe: wh ? '#f3f3f6' : '#2a292e', sole: u[0], mark: wh ? u[3] : u[2], guard: lk.sleeve || '#26252a', wrist: lk.wrist || '#26252a', band: lk.band || u[1] } }); } }
   for (const ch of CHARS) { ch.traits = ch.traits || (ch.trait ? [ch.trait] : []); if (!/^S/.test(ch.grade)) ch.traits = ch.traits.filter((x) => !x.active); /* 액티브 스킬은 S- 이상만 */ ch.trait = ch.traits[0] || null; ch.active = ch.traits.find((x) => x.active) || null; }
   // 등급별 공 최대 속도(km/h): C- ~ S+
   const GRADES = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'];
