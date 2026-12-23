@@ -377,7 +377,11 @@
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }
-  document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab)));
+  document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.tab); if (b.dataset.tab === 'play') askTut(); }));
+  // 처음 시작한 유저가 처음으로 '경기'를 누르면 튜토리얼을 권함(한 번만)
+  function askTut() { if (S.tutAsk || S.games > 0 || tutN() > 0) return; $('tutAsk').classList.add('on'); }
+  const tutAns = (yes) => { S.tutAsk = 1; save(); $('tutAsk').classList.remove('on'); if (yes) VB.startTut(0); };
+  $('taOk').addEventListener('click', () => tutAns(true)); $('taNo').addEventListener('click', () => tutAns(false));
   window.LOBBY.go = go;
   window.LOBBY.refresh = () => { const on = document.querySelector('.lb-page.on'); go(on ? on.id.slice(3) : 'home'); };
   addEventListener('resize', () => setTimeout(window.LOBBY.refresh, 60));

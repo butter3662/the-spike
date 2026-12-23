@@ -181,6 +181,9 @@
   #tutCard .tb { width: min(480px, 88%); max-height: 94%; overflow-y: auto; padding: 18px 22px; border-radius: 20px; background: linear-gradient(160deg, #2a3366, #161b3a); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 14px 40px rgba(0,0,0,.5); }
   #tutCard h2 { margin: 0 0 8px; font-size: 21px; font-weight: 900; } #tutCard h2 small { display: block; font-size: 12px; font-weight: 700; opacity: .65; margin-bottom: 2px; }
   #tutCard p { margin: 0 0 16px; font-size: 14.5px; line-height: 1.65; word-break: keep-all; } #tutCard p b { color: #ffd36b; }
+  #tutAsk { position: absolute; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(6,8,20,.65); color: #fff; } #tutAsk.on { display: flex; }
+  #tutAsk .tb { width: min(400px, 86%); padding: 22px; border-radius: 20px; text-align: center; background: linear-gradient(160deg, #2a3366, #161b3a); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 14px 40px rgba(0,0,0,.5); }
+  #tutAsk h2 { margin: 0 0 18px; font-size: 20px; font-weight: 900; word-break: keep-all; } #tutAsk small { display: block; margin-top: 14px; font-size: 12.5px; opacity: .7; }
   .tbb { display: flex; gap: 8px; } .tbb button { flex: 1; border: 0; border-radius: 12px; padding: 12px 6px; font-size: 14px; font-weight: 800; color: #fff; background: rgba(255,255,255,.14); } .tbb button.ok { flex: 1.6; color: #3a1a05; background: linear-gradient(135deg, #ffcf5a, #ff8a3a); }
   .btn.tut-hi { border-color: #ffe14d !important; background: radial-gradient(circle at 50% 35%, rgba(255,214,70,.75), rgba(190,120,10,.72)) !important; animation: tutHi .5s ease-in-out infinite alternate; }
   @keyframes tutHi { from { box-shadow: 0 0 0 0 rgba(255,225,77,.8); } to { box-shadow: 0 0 0 14px rgba(255,225,77,.12), 0 0 24px 6px rgba(255,225,77,.7); } }
@@ -573,6 +576,7 @@
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
+<div id="tutAsk"><div class="tb"><h2>튜토리얼을 확인하시겠습니까?</h2><div class="tbb"><button id="taNo">취소</button><button id="taOk" class="ok">확인</button></div><small>이후 훈련 탭에서 다시 확인할 수 있습니다</small></div></div>
 <div id="preOv"><div class="pre-box">
  <div class="pre-h"><h2>경기 준비</h2><button id="preNo" class="pre-x">취소</button></div>
  <div class="pre-cols">
@@ -698,7 +702,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v2.7.9</summary>
+   <details class="help"><summary>규칙 · 조작법 · v2.8.0</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
