@@ -652,16 +652,18 @@
   const twTeam = (f) => { const n = TW_TEAMS.length, a = twHash(f) % n; return f > 1 && twHash(f - 1) % n === a ? TW_TEAMS[(a + 1) % n] : TW_TEAMS[a]; }; // 같은 팀이 바로 이어지지 않게
   // 점프력은 층마다 정해진 손끝 높이까지만. 넘치는 만큼은 공격력·수비력에 반씩
   const twTop = (f) => Math.round((4.5 + 0.6 * Math.min(1, (f - 1) / 199)) * 1000) / 1000; // 1층 4.5 m → 200층 5.1 m까지 고르게, 그 뒤로는 그대로
-  function twPlus(id, pl, bt, st, top) {
+  // 수비력 상한: 240이면 체력이 전혀 안 닳아서(랠리만 길어짐) 1층 180 → 200층 200까지만. 대신 스파이크·서브 최고 속도가 층마다 +1 km/h(40층까지, 그 뒤 5층마다 +1, 최대 +60)
+  const twDef = (f) => 180 + Math.round(Math.min(f, 200) / 10), twKmh = (f) => Math.round(Math.min(f, 40) + Math.min(100, Math.max(0, f - 40)) * 0.2);
+  function twPlus(id, pl, bt, st, top, def) {
     const p = addFix(id, pl), j0 = p[3]; while (p[3] > 0 && V.charStats(id, bt, st, p).top > top) p[3]--;
-    const ex = j0 - p[3]; p[0] += Math.ceil(ex / 2); p[1] += Math.floor(ex / 2); return p;
+    const ex = j0 - p[3]; p[0] += Math.ceil(ex / 2); p[1] += Math.floor(ex / 2); p[1] -= Math.max(0, V.charStats(id, bt, st, p).sv[1] - def); return p;
   }
   function towerMatch(f) {
     const tm = TEAMS[twTeam(f)], n = lgLevel(LG_N, 4) + f, B = matchPower(LG_N, 4), ro = (a) => [a[2], a[0], a[1]], opp = ro(tm.lu);
     const g = f <= 60 ? 1.5 * f : 90 + 40 * Math.log(f / 60); // 층마다 +1.5, 60층부터는 천천히(끝없이) 오름
     const pl = [B.plus + g, B.plus + g, B.plus + Math.min(80, g * 0.6), B.plus + Math.min(60, g * 0.5)].map(Math.round), P = { up: 1, bt: V.BT_MAX, plus: pl }; // 스피드·점프력은 경기가 깨지지 않을 만큼만
-    const st = opp.map((id) => V.autoAlloc(id, V.poolOf(id))), sub = subOf(tm, P); if (sub) sub.plus = twPlus(sub.cid, pl, P.bt, sub.st, twTop(f));
-    return { tower: true, hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f))), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
+    const st = opp.map((id) => V.autoAlloc(id, V.poolOf(id))), sub = subOf(tm, P); if (sub) sub.plus = twPlus(sub.cid, pl, P.bt, sub.st, twTop(f), twDef(f));
+    return { tower: true, hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
   }
   function towerResult(o, won) {
     const t = TW(); if (!won) return `심연의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;

@@ -568,7 +568,7 @@
   const GRADE_TOP = [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9, 4.0, 4.1, 4.2];
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
   const KMH_CAP = 215; // 모든 공의 최고 속도(km/h)
-  const capKmh = (p) => (p.R0.T.parry && p.parry > 0 ? 270 : KMH_CAP); // 패링(이사벨) 스택이 있을 때만 제한을 넘을 수 있음
+  const capKmh = (p) => (p.R0.T.parry && p.parry > 0 ? 270 : KMH_CAP) + (p.kUp || 0); // 패링(이사벨) 스택이 있을 때만 제한을 넘을 수 있음
   // 공의 위력 = ((속도/240) + (회전수/RPM_HI))/2. RPM_HI = 기준 회전수(1200 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
   const RPM_HI = 1200;
@@ -783,6 +783,7 @@
     // plus: 리그 CPU 전용 추가 능력치 [공, 수, 스, 점](유저 상한·돌파와 별개로 더해짐)
     const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
+    g.kUp = opts.kUp || null; // 팀별 스파이크·서브 최고 속도 추가(km/h, 심연의 탑 CPU: 층마다 조금씩)
     g.hmax = opts.hmax || null; // 팀별 손끝 최고 높이 상한(m, 심연의 탑 CPU: 층마다 4.5~5.1) — 특성·스킬로도 못 넘음
     if (opts.cap) for (const q of g.players) { const c = opts.cap[ti(q.side)] && opts.cap[ti(q.side)][q.role]; if (c) q.topCap = c; } // 리그용 약한 선수: 손끝 최고 높이 제한
     if (opts.boss) for (const q of g.players) { const c = opts.boss[ti(q.side)] && opts.boss[ti(q.side)][q.role]; if (c) q.bs = { top: c.top || 0, kmh: c.kmh || 0, th: c.th == null ? -1 : c.th }; } // 리그 보스: 정해진 타점·공 속도·번개 확률
@@ -966,6 +967,7 @@
     if (p.topCap && p.R.reach + p.R.jump > p.topCap) p.R = Object.assign({}, p.R, { jump: Math.max(0.4, p.topCap - p.R.reach) });
     if (p.bs && p.bs.top) { const jm = p.R0.jump > 0 ? Math.min(1, p.R.jump / p.R0.jump) : 1, h = Math.max(0.4, p.bs.top - p.R.reach); p.R = Object.assign({}, p.R, { top: p.bs.top, jump: h * jm, thunderJ: h }); }
     if (p.R0.T.icarus) { const R = p.R, jm = p.R0.jump > 0 ? Math.min(1, R.jump / p.R0.jump) : 1, top = icTop(p); p.R = Object.assign({}, R, { top, jump: Math.max(0.4, top - R.reach) * jm }); }
+    if (g.kUp && g.kUp[ti(p.side)]) { p.kUp = g.kUp[ti(p.side)]; p.R = Object.assign({}, p.R, { maxKmh: p.R.maxKmh + p.kUp }); }
     const hm = g.hmax && g.hmax[ti(p.side)];
     if (hm && p.R.reach + Math.max(p.R.jump, p.R.thunderJ || 0) > hm) { const j = Math.max(0.4, hm - p.R.reach); p.R = Object.assign({}, p.R, { jump: Math.min(p.R.jump, j), thunderJ: Math.min(p.R.thunderJ || 0, j), top: Math.min(p.R.top, hm) }); }
   }
