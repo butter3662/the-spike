@@ -297,7 +297,7 @@
         { id: 'sunspot', name: '흑점 폭발', desc: '낮은 확률(6%)로 흑점이 폭발해 훨씬 강한(공 속도 +30%) 스파이크가 나간다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
         { id: 'brave', name: '용맹한 심장', desc: '기죽음 컨디션이 걸릴 때 대신 몰입이 된다.' },
-        { id: 'sp_lucas', name: '태양의 활주로', desc: '[S+ 전용] 코트 밖에서 스파이크 점프를 뛰면 바닥에 닿을 때까지 공격력이 10 높아진다. 어택 라인(네트에서 3 m) 뒤에 있으면 점프력이 40 높아져 약 5 m까지 뛰고, 앞에서는 약 3.9 m를 뛴다.' },
+        { id: 'sp_lucas', name: '태양의 활주로', desc: '[S+ 전용] 코트 밖에서 스파이크 점프를 뛰면 바닥에 닿을 때까지 공격력이 10 높아진다. 어택 라인(네트에서 3 m) 뒤에서 뛰면 약 5 m까지 뛴다. 백어택 전문이라 어택 라인을 넘어서 뛰면 저중력이 사라지고, 최고 3.8 m까지만 뛰며, 공격력이 40 떨어진다.' },
       ], bt: ['power', 'jump'], look: { hair: ['messy', '#222'], skin: 0 } },
     { id: 46, name: '류현', role: 0, grade: 'S+', cm: 191, pers: '수호자', num: 3, bday: '10월 3일', motto: '흔들려도 꺾이지 않는다',
       quote: '"선림을 지키겠어."', story: '선림고의 학생회장이자 전통 무술 \'선림\'의 대제자. 어린 시절 선림의 문주에게 주어져 그의 수제자로 길러졌다. 문주의 유지를 이어 선림의 무술을 계승하고자 하지만, 배구를 향한 마음이 자꾸만 커져 고민이다. 오랜 무술 수련 덕분에 그는 어떤 자세에서도 강력한 스파이크를 꽂아 넣는다. 배구를 오래 쉬었음에도 그의 스파이크는 여전히 돌처럼 묵직하다.',
@@ -912,6 +912,7 @@
     if (skillOn(g, p.side, 'gladius')) add(0, Math.round(0.12 * R0.sv[0]), 0, 0); // 글래디우스 월(시프)
     if (g.rule) { if (g.rule.stat) add(g.rule.stat[0], g.rule.stat[1], g.rule.stat[2], g.rule.stat[3]); if (g.rule.ys && R0.T.yunseok) add(35, 35, 35, 35); }
     if (R0.T.flare) { if (p.sk === 'flare' && p.skT > 0) add(18, 18, 18, 18); else if (p.flareN) { const v = -3 * Math.min(5, p.flareN); add(v, v, v, v); } } // 플레어(루카스)
+    if (p.frontJ) add(-40, 0, 0, 0); // 루카스: 어택 라인 앞에서 뛴 공격
     if (p.outJ) add(10, 0, 0, 0); // 태양의 활주로(루카스)
     if (R0.T.tire && p.tireBroken) add(15, 15, 15, 15); // 타이어(마이크): 끊어지면 각성
     if (R0.T.pushup && p.pu) { const v = Math.round(p.pu <= 100 ? p.pu * 0.16 : 16 + (p.pu - 100) * 0.05); add(v, v, v, v); } // 몸풀기(데이브)
@@ -1041,8 +1042,15 @@
     p.mvD = d; p.mvT = p.mvL = g.time; return true;
   }
   // 토스가 올라간 공격수의 최적 타점 x
+  const helBot = (g, p) => !!(p.R0.T.helios && g.human[ti(p.side)] !== p.role);
   function attackX(g, p) {
     const R = p.R;
+    if (helBot(g, p)) {
+      const b = g.ball, lk = ((dsin(((b.seq || 0) + 5) * 37.719) * 43758.5) % 1 + 1) % 1, nz = (lk - 0.5) * 4.5 * clamp(1.7 - aiLv(g, p), 0.3, 1); // 실력이 낮을수록 가운데에서 어긋남
+      let x0 = 4.5, pr = null;
+      for (let i = 0; i < 3; i++) { const L = (x0 - 0.55) / HELIOS_C; pr = predict(b, R.reach + R.jump + 0.05 - L / 2 * HELIOS_S); x0 = clamp(2 * Math.abs(pr.t > 0 ? pr.x : b.x) - 0.11 + nz, 3.35, 8); }
+      return { x: p.side * x0, t: pr.t };
+    }
     const pr = predict(g.ball, R.reach + R.jump - 0.05);
     return { x: (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22, t: pr.t };
   }
@@ -1121,9 +1129,10 @@
     }
     // 저중력(루카스)은 스파이크 점프만: 우리 공을 때리러 뛸 때·자기 서브 때. 블로킹·상대 공일 때 뛰는 건 보통 중력
     const g0 = RS; p.lowG = (p.R.grav || 1) < 1 && !!g0 && ((g0.state === 'serve' && server(g0) === p) || (g0.ball.lastSide === p.side && !g0.ball.fromServe && g0.touches[ti(p.side)] >= 1));
-    const helF = p.R.helJ && p.lowG && Math.abs(p.x) <= 3; // 태양의 활주로(루카스): 어택 라인 앞에서는 약 3.9 m
-    p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); // 코트 밖에서 뜀: 착지까지 공격력 +10
-    const jH = (helF ? Math.max(3.9 - p.R.reach, p.R.jump - p.R.helJ) : p.R.helJ && !p.lowG ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 약 5 m 점프는 스파이크 점프만(블로킹 등은 보통 높이)
+    const helF = p.R.helJ && p.lowG && Math.abs(p.x) <= 3; // 태양의 활주로(루카스): 백어택 전용 — 어택 라인을 넘어서 뛰면 약해짐
+    p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); p.frontJ = !!helF; if (helF) p.lowG = false; // 어택 라인 앞에서 뜀: 저중력 없음, 최고 3.8 m, 착지까지 공격력 -40
+    // // 코트 밖에서 뜀: 착지까지 공격력 +10
+    const jH = (helF ? Math.min(3.8 - p.R.reach, p.R.jump - p.R.helJ) : p.R.helJ && !p.lowG ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 약 5 m 점프는 스파이크 점프만(블로킹 등은 보통 높이)
     p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
@@ -1185,7 +1194,7 @@
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
-          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0; jump(p, 1, 0); p.vx = dir * R.speed * (fw ? pounceMul(fc) : 0.3);
+          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0; jump(p, 1, 0); p.vx = dir * R.speed * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
           p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
           break;
         }
@@ -1239,9 +1248,9 @@
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
-        if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const vm = R.speed * AIR_MOVE * (p.R0.T.soar ? 2 : 1); if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
+        if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const back = p.R0.T.beast && dir !== front(p), vm = R.speed * AIR_MOVE * (p.R0.T.soar ? 2 : 1) * (back ? 0.5 : 1); if (back && p.vx * dir > vm) p.vx = dir * vm; /* 라울: 공중에서 뒤로는 절반 속도 */ if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
         // 헬리오스(루카스, 사람): 스파이크를 누르면 앞으로 몸을 던져 빠르게 내리꽂히며 떨어지는 동안 내내 때릴 수 있음
-        if (p.R0.T.helios && p.lowG && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
+        if (p.R0.T.helios && (p.lowG || p.frontJ) && (g.human[k] === p.role || inp.hel) && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
           heliosStart(g, p); p.feint = false; break;
         }
         // 청룡(류현, 사람): 공중에서 스파이크를 누르고 있으면 게이지로 기를 모으고, 떼는 순간 스윙
@@ -1560,7 +1569,7 @@
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
       if (p.y <= 0) {
         p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15; if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
-        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.kiA = false; p.cwUsed = false; p.aimN = 0;
+        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.kiA = false; p.cwUsed = false; p.aimN = 0;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
     }
@@ -1826,8 +1835,14 @@
     if (p.R0.T.dictator) { tsSet = 7; Tset *= 0.95; } // 친절한 독재자(아이리스): 빨리 떨어지다가 타점 근처에서 잠깐 느려짐
     if (p.sk === 'stable' && p.skT > 0) { tsSet = -C.G * 0.45; Tset = Math.max(Tset, 1.7); } // 스테이블 토스(정소희): 천천히 떨어짐
     if ((p.R0.T.abyss || p.R0.T.spot) && !g.spot) { hx = 0.3; nearSet = true; } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 제외)
+    const hb = helBot(g, ap) && !(p.R0.T.snipe && Tset < 1); let ty = Math.min(H.y, ar.reach + ar.jump - 0.06);
+    if (hb) { nearSet = false; hx = 2.4; ty = 4.35; Tset = Math.max(Tset, 1.6); } // 봇 루카스: 백어택하기 좋은 곳으로
     b.ts = tsSet;
-    aim(b, p.side * (nearSet ? clamp(hx + err * 0.15, C.BR + 0.12, 0.42) : hx + err), Math.min(H.y, ar.reach + ar.jump - 0.06), Tset); // 공격수 타점에 맞춰 토스 높이
+    if (p.role === 2 && g.players.some((q) => q.side === p.side && q.R0.T.beast)) { // 라울과 같은 팀 세터: 토스 최고 높이를 평소의 1.5배로
+      const G = C.G + tsSet, vy = (ty - b.y) / Tset + G * Tset / 2, top = 1.5 * (b.y + (vy > 0 ? vy * vy / (2 * G) : 0));
+      Tset = Math.sqrt(2 * Math.max(0, top - b.y) / G) + Math.sqrt(2 * Math.max(0, top - ty) / G);
+    }
+    aim(b, p.side * (nearSet ? clamp(hx + err * 0.15, C.BR + 0.12, 0.42) : hx + err), ty, Tset); // 공격수 타점에 맞춰 토스 높이
     b.nearSet = nearSet;
     b.slowY = p.R0.T.dictator ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0;
     if (p.R0.T.compass) { g.cmpN = g.cmpN || [0, 0]; b.cmp = { t: 0, w: 1 + 0.12 * Math.min(8, g.cmpN[k]), p: rand(), n: p.sk === 'imperial' && p.skT > 0 ? 3 : 1 }; } // 나침반(아이리스)
@@ -2500,6 +2515,11 @@
       if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
       const ax = attackX(g, p);
       if (p.state === 'run' && ax.t > 0 && ax.t <= (botGust(g, p) ? 0.1 : tUp + 0.03) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
+      if (p.state === 'air' && !p.spiked && p.spikeT <= 0 && helBot(g, p) && !p.blocking && (p.lowG || p.frontJ)) { // 헬리오스: 공이 노란 선까지 내려오면 날아듦
+        const gd = heliosGuide(p.cid, p.x, p.y, side), a = (b.x - gd.hx) * f / gd.cs, h = b.y + b.vy * Math.max(0, a) / HELIOS_V - (gd.hy - gd.sn * a);
+        if (h < 0.12 && h > -0.6 && a > 0.1 && a < gd.L + 0.2) { inp.jp = 1; inp.hel = 1; return inp; }
+        if (h >= 0.12) return inp;
+      }
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
       return inp;
     }
@@ -2624,7 +2644,7 @@
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
         p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0) | (p.bwd ? 8 : 0) | (p.fm > 0 ? 32 : 0) | (p.stunT > 0 ? 64 : 0) | (p.R0.T.pounce && (p.y > 0 ? p.airD : p.fcd) === p.side ? 16 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked && !p.blocking && (p.bChg || p.bc > 0) ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
-        -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0, p.lowG ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0]), // 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
+        -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0, p.lowG || p.frontJ ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0]), // 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };
