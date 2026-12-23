@@ -1715,8 +1715,8 @@
       trem.connect(g); g.connect(outD); const w = a.createGain(); w.gain.value = 0.35; g.connect(w); w.connect(outW);
       lfo.start(t); lfo.stop(t + d + 0.02); nz(t, d, 0.05, 'bandpass', 3000, 2, 0.2); },
   };
-  // ===== 판타지풍 효과음: tools/make-sfx.py로 직접 합성한 소리 모음(sfx.mp3)을 잘라서 재생 =====
-  let sfxBuf = null, sfxMap = null, sfxOff = 0, sfxReq = false; const sfxLast = {};
+  // ===== 효과음(짧고 깔끔한 타격음): tools/make-sfx.py로 직접 합성한 소리 모음(sfx.mp3)을 잘라서 재생 =====
+  let sfxBuf = null, sfxMap = null, sfxOff = 0, sfxReq = false; const sfxLast = {}; let hitFx = -999; // hitFx: 타격음이 들어 있는 능력 소리가 난 시각(보통 스파이크 소리와 겹치지 않게)
   function loadSfx() {
     if (sfxReq || !actx) return; sfxReq = true;
     Promise.all([fetch('sfx.json?v=' + VER).then((r) => r.json()), fetch('sfx.mp3?v=' + VER).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => actx.decodeAudioData(ab, ok, no)))]).then(([m, b]) => {
@@ -1734,16 +1734,16 @@
   }
   const alt = (nm) => nm + (Math.random() < 0.5 ? 1 : 2);
   const SFX = {
-    spike(p) { snd(p >= 0.95 ? (Math.random() < 0.5 ? 'spike3' : 'spike4') : p >= 0.45 ? 'spike2' : 'spike1', 1) || SFX0.spike(p); },
+    spike(p) { if (performance.now() - hitFx < 60) return; snd(p >= 0.95 ? (Math.random() < 0.5 ? 'spike3' : 'spike4') : p >= 0.45 ? 'spike2' : 'spike1', 1) || SFX0.spike(p); },
     serve(p) { snd(p >= 0.6 ? 'serve2' : 'serve1', 1) || SFX0.serve(p); },
     bump() { snd(alt('bump'), 1) || SFX0.bump(); }, set() { snd(alt('set'), 1) || SFX0.set(); }, toss() { snd('toss', 1) || SFX0.toss(); },
     block(kill) { snd(kill ? 'block' : 'soft', 1) || SFX0.block(kill); }, floor(p) { snd(alt('floor'), 1) || SFX0.floor(p); }, net() { snd('net', 1) || SFX0.net(); },
-    body() { snd('body', 1) || SFX0.body(); }, fail() { snd('fail', 1) || SFX0.body(); }, squeak() { snd(alt('slide'), 1, 1, 0, 0.15) || SFX0.squeak(); },
+    body() { snd('body', 1) || SFX0.body(); }, fail() { snd('fail', 1) || SFX0.body(); }, squeak() { SFX0.squeak(); }, // 신발 '끽'은 실제 체육관처럼
     skill(id) { snd({ typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', stable: 'water', spot: 'light', sunflower: 'light', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('tick', 0.8, 0.8 + 0.13 * k, 0, 0.02) || SFX0.tick(k); },
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
-    horn() { snd('horn', 0.9, 1, 0, 1) || SFX0.whistle(true); }, whistle(long) { SFX0.whistle(long); }, // 심판 호루라기는 그대로
-    fx(name, v, rate, late) { snd(name, v == null ? 0.8 : v, rate, late, 0.12); }, // 능력 연출
+    whistle(long) { SFX0.whistle(long); },
+    fx(name, v, rate, late) { if (/^(helios|dragon|impact|explode)$/.test(name)) hitFx = performance.now(); snd(name, v == null ? 0.9 : v, rate, late, 0.12); }, // 능력 연출
   };
   // ----- 관중 소리(경기 중에만): 웅성거림 + 북 + 박수, 득점 때 환호 -----
   let crowd = null;
@@ -1843,8 +1843,8 @@
       const [type, x, y, q, extra] = e;
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
-      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'roar', saraHit: 'windhit', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyss: 'dark', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
-      if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, gust: 0.7, abyss: 0.45, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
+      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'roar', saraHit: 'gust', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
+      if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, gust: 0.7, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
       if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
       if (type === 'point' || type === 'feint' || type === 'block' || type === 'soft') { chemBall = false; abyBall = false; }
       if (type === 'toss') clearBallFx(); // 새 랠리: 공에 남아 있던 연출을 모두 지움
@@ -1878,7 +1878,7 @@
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); popup('몸에 맞음', x, y + 0.5, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
-      else if (type === 'start') { SFX.horn(); }
+      else if (type === 'start') { SFX.whistle(true); }
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill(q); }
       else if (type === 'impact') { popup('퍼스트 임팩트!', x, y + 1, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.fx('impact', 1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
@@ -2124,7 +2124,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3106,7 +3106,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       if (demo.state === 'over') Object.assign(demo, V.createGame({ teamNames: ['', ''], human: [-1, -1] }));
     }
     crowdTick(view);
-    if (view && view.st !== lastSt && mode !== 'menu') { if (view.st === 'serve' && lastSt === 'point') setTimeout(() => SFX.whistle(false), 500); if (view.st === 'over') SFX.horn(); lastSt = view.st; }
+    if (view && view.st !== lastSt && mode !== 'menu') { if (view.st === 'serve' && lastSt === 'point') setTimeout(() => SFX.whistle(false), 500); if (view.st === 'over') SFX.whistle(true); lastSt = view.st; }
     const t0 = performance.now(); if (mode !== 'menu') render(now); lastFrameAt = now; const rt = performance.now() - t0; // 메뉴는 불투명이라 경기 화면을 그리지 않음
     window.__perf = (window.__perf || rt) * 0.95 + rt * 0.05;
     requestAnimationFrame(frame);
