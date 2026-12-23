@@ -496,14 +496,14 @@
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
   const KMH_CAP = 215; // 모든 공의 최고 속도(km/h)
   const capKmh = (p) => (p.R0.T.parry && p.parry > 0 ? 270 : KMH_CAP); // 패링(이사벨) 스택이 있을 때만 제한을 넘을 수 있음
-  // 공의 위력 = ((속도/260) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
+  // 공의 위력 = ((속도/240) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
   const RPM_HI = 900;
   // 위력에 의한 수비 실패 확률: 0.5까지 0% → 0.1마다 5%p씩 서서히 → 1.35(42.5%)부터 폭발적으로 → 1.5에 100%
   const powFail = (w) => (w <= 1.35 ? 0.5 * Math.max(0, w - 0.5) : Math.min(1, 0.425 + 0.575 * (w - 1.35) / 0.15));
   const FAIL_HANG = 1; // 수비 실패 표시: 그 틱에는 다른 몸에 부딪히지 않고 원래 속도 그대로 지나감(멈추지 않음)
   const CHEM_FAIL = 1, CHEM_FAIL_SLIDE = 0; // 화학반응 공을 받을 때 수비 실패 확률
-  const POW_V = 260; // 위력에서 속도의 분모(km/h)
+  const POW_V = 240; // 위력에서 속도의 분모(km/h)
   const P_REF = (110 / POW_V + 110 / 210) / 2; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
   function setPower(b, kmh, ts) {
     b.rpm = Math.round(Math.max(0, kmh / 210 * RPM_HI * (0.55 + 0.45 * clamp(ts / 9, 0, 1.4)) + rnd(-25, 25)));
