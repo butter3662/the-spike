@@ -640,7 +640,7 @@
     const T = {}, TV = {}; if (ch) for (const x of ch.traits) { T[x.id] = true; TV[x.id] = x; }
     const tv = (id, d) => (TV[id] && TV[id].v != null ? TV[id].v : d);
     const smash = T.smash ? 1 + tv('smash', 0.08) + 0.01 * lv : 1;
-    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = T.zone ? Math.max(4.5, TOP_OF(sv[3] - 20)) + TOP_OF(sv[3]) - TOP_OF(sv[3] - 20) : T.helios ? TOP_OF(sv[3]) + HEL_J : TOP_OF(sv[3]); // 서 있는 손 높이는 키로, 최고 타점은 점프력으로(라울: 4.5 m, 루카스: 약 5 m — 실제 타점은 날아들며 낮아짐)
+    const reach = (ch ? ch.cm : 185) / 100 * 0.95, top = T.zone ? Math.max(4.5, TOP_OF(sv[3] - 20)) + TOP_OF(sv[3]) - TOP_OF(sv[3] - 20) : T.helios ? TOP_OF(Math.min(sv[3], CAPS[cid] ? CAPS[cid][3] : 170)) + HEL_J : /* 루카스: 레벨·돌파·플레어로 점프력이 올라도 0돌파 만렙 높이까지만 */ TOP_OF(sv[3]); // 서 있는 손 높이는 키로, 최고 타점은 점프력으로(라울: 4.5 m, 루카스: 약 5 m — 실제 타점은 날아들며 낮아짐)
     const jumpH = Math.max(0.4, top - reach);
     // 돌파로 오른 공격력은 공 속도에 아주 조금만(단계당 +1.5 km/h) — 공 속도는 능력치 상한 기준으로 맞춤
     const btAtk = ch && ch.bt.some((k2) => BT_KEY[k2] === 0) ? 5 * lv : 0;
@@ -1048,8 +1048,8 @@
     const R = p.R;
     if (helBot(g, p)) {
       const b = g.ball, lk = ((dsin(((b.seq || 0) + 5) * 37.719) * 43758.5) % 1 + 1) % 1, nz = (lk - 0.5) * 4.5 * clamp(1.7 - aiLv(g, p), 0.3, 1); // 실력이 낮을수록 가운데에서 어긋남
-      let x0 = 4.5, pr = null;
-      for (let i = 0; i < 3; i++) { const L = (x0 - 0.55) / HELIOS_C; pr = predict(b, R.reach + R.jump + 0.05 - L / 2 * HELIOS_S); x0 = clamp(2 * Math.abs(pr.t > 0 ? pr.x : b.x) - 0.11 + nz, 3.35, 8); }
+      let x0 = p.hOut ? 9.4 : 4.5, pr = null; const lo = p.hOut ? C.HALF + 0.12 : 3.35, hi = p.hOut ? 10.6 : 8;
+      for (let i = 0; i < 3; i++) { const L = (x0 - 0.55) / HELIOS_C; pr = predict(b, R.reach + R.jump + 0.05 - L / 2 * HELIOS_S); x0 = clamp(2 * Math.abs(pr.t > 0 ? pr.x : b.x) - 0.11 + nz * (p.hOut ? 0.6 : 1), lo, hi); }
       return { x: p.side * x0, t: pr.t };
     }
     const pr = predict(g.ball, R.reach + R.jump - 0.05);
@@ -1546,7 +1546,7 @@
     // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
-  const BOT_AIM = 0.7, BOT_HEL = 0.9, BOT_GUST_USE = 0.72, BOT_KI = 0.58, BOT_TH = 0.55, BOT_GUST = 0.45, BOT_FRONT = 0.15, BOT_RED = 0.2; // 봇: 서사라 돌풍 성공률 기준, 라울 프론트 차징·빨간 구역 확률
+  const BOT_AIM = 0.7, BOT_HEL = 0.9, BOT_OUT = 0.6, BOT_GUST_USE = 0.72, BOT_KI = 0.58, BOT_TH = 0.55, BOT_GUST = 0.45, BOT_FRONT = 0.15, BOT_RED = 0.2; // 봇: 서사라 돌풍 성공률 기준, 라울 프론트 차징·빨간 구역 확률
   const BEAST_T = 2.3; // 비스트(라울) 공중 게이지가 차는 시간(초) — 뛰어서 정점에 닿기 전에 가득 채울 수 있게
   const KI_T = 0.9; // 청룡 게이지가 다 줄어드는 시간(초)
   const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 60, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG); // 헬리오스: 날아드는 각도·속도
@@ -1583,7 +1583,7 @@
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
       if (p.y <= 0) {
         p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15; if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
-        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.zLock = null; p.kiA = false; p.cwUsed = false; p.aimN = 0;
+        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.hOut = false; p.zLock = null; p.kiA = false; p.cwUsed = false; p.aimN = 0;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
     }
@@ -1850,7 +1850,9 @@
     if (p.sk === 'stable' && p.skT > 0) { tsSet = -C.G * 0.45; Tset = Math.max(Tset, 1.7); } // 스테이블 토스(정소희): 천천히 떨어짐
     if ((p.R0.T.abyss || p.R0.T.spot) && !g.spot) { hx = 0.3; nearSet = true; } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 제외)
     const hb = helBot(g, ap) && !(p.R0.T.snipe && Tset < 1); let ty = Math.min(H.y, ar.reach + ar.jump - 0.06);
-    if (hb) { nearSet = false; hx = 2.4; ty = 4.35; Tset = Math.max(Tset, 1.6); } // 봇 루카스: 백어택하기 좋은 곳으로
+    if (hb) { nearSet = false; ap.hOut = !!ap.R0.T.sp_lucas && rand() < BOT_OUT && Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) < 1.75; // 토스가 너무 높아지지 않을 거리일 때만
+      hx = ap.hOut ? 4.8 : 2.4; ty = ap.hOut ? 3.95 : 4.35; Tset = Math.max(Tset, 1.6, ap.hOut ? Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) + 0.35 : 0); } // hOut: 코트 밖에서 뛰어 태양의 활주로(공격력 +10)를 씀
+    // 봇 루카스: 백어택하기 좋은 곳으로
     b.ts = tsSet;
     if (p.role === 2 && g.players.some((q) => q.side === p.side && q.R0.T.beast)) { // 라울과 같은 팀 세터: 토스를 손에서 올라가는 높이로 평소의 1.5배
       const G = C.G + tsSet, vy = (ty - b.y) / Tset + G * Tset / 2, top = b.y + 1.5 * (vy > 0 ? vy * vy / (2 * G) : 0);
