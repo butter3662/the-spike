@@ -960,7 +960,7 @@
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
   function tintLook(o) { if (Array.isArray(o)) return o.map(tintLook); if (o && typeof o === 'object') { const r = {}; for (const k2 in o) r[k2] = tintLook(o[k2]); return r; } return tintCol(o); }
-  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56]); // 여자 선수(몸통 윤곽을 조금 다르게)
+  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56, 118, 126]); // 여자 선수(몸통 윤곽을 조금 다르게)
   function lookOf(v, team, role, cidOverride) {
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
     const skin = ch && typeof ch.look.skin === 'string' ? ch.look.skin : SKIN[ch ? ch.look.skin : 0];
@@ -1774,6 +1774,9 @@
     short: [[-1.08, 0.5], [-1.24, 0.26, 2], [-1.05, 0.04], [-1.16, -0.24, 2], [-0.88, -0.32], [-0.9, -0.62, 2], [-0.58, -0.46], [-0.42, -0.56, 1], [-0.3, -0.26], [-0.3, 0.04], [-0.1, 0.12], [-0.02, -0.06]],
     spikyB: [[-1.5, 0.72, 2], [-1.08, 0.42], [-1.52, 0.1, 2], [-1.04, 0.0], [-1.36, -0.4, 2], [-0.86, -0.32], [-0.98, -0.78, 2], [-0.56, -0.48], [-0.42, -0.62, 1], [-0.3, -0.26], [-0.3, 0.04], [-0.1, 0.12], [-0.02, -0.06]],
     bob: [[-1.1, 0.5], [-1.2, -0.05], [-1.24, -0.5], [-1.42, -0.86, 2], [-1.02, -0.8], [-0.94, -1.12, 2], [-0.64, -0.88], [-0.46, -1.14, 2], [-0.22, -0.84], [-0.06, -1.04, 2], [0.06, -0.7]], // 귀를 덮는 단발
+    veil: [[0.06, -0.36, 1], [0.17, -0.06], [0.3, -0.2, 2], [0.42, 0.1], [0.56, -0.16, 2], [0.66, 0.14], [0.8, -0.2, 2], [0.88, 0.16], [1.02, -0.08, 2], [1.1, 0.4], [1.04, 0.86]], // 눈을 살짝 덮는 차분한 앞머리
+    flick: [[0.68, 1.2], [0.24, 1.37], [-0.3, 1.34], [-0.7, 1.12], [-0.96, 1.08, 2], [-0.9, 0.88]], // 차분한 윗머리 + 뒤로 뻗친 한 가닥
+    nape: [[-1.09, 0.5], [-1.18, 0.12], [-1.12, -0.22], [-1.36, -0.46, 2], [-1.0, -0.46], [-1.12, -0.86, 2], [-0.74, -0.68], [-0.66, -1.0, 2], [-0.42, -0.62], [-0.3, -0.3], [-0.3, 0.04], [-0.1, 0.12], [-0.02, -0.06]], // 목덜미까지 내려오는 뒷머리
     tied: [[-1.06, 0.5], [-1.04, 0.1], [-0.84, -0.2], [-0.5, -0.5, 1], [-0.32, -0.26], [-0.28, 0.04], [-0.08, 0.1], [0.0, -0.12]], // 뒤로 묶은 머리(목덜미가 보임)
   };
   const shC = new Map(), shD = (c, f) => { const k = c + f; let v = shC.get(k); if (!v) { if (shC.size > 3000) shC.clear(); v = shade(c, f); shC.set(k, v); } return v; };
@@ -1896,6 +1899,12 @@
       head(k, H) { k.fill([H(0.46, -0.24, 1), H(0.64, -0.3, 1), H(0.58, -0.5, 1), H(0.4, -0.44, 1)], k.c('white')); k.line([H(0.46, -0.24), H(0.64, -0.3), H(0.58, -0.5), H(0.4, -0.44), H(0.46, -0.24)].map((q) => [q[0], q[1], 1]), k.c('trim'), 0.0035, 0.7); } },
     heesung: { mus: 1.05, sl: 'short', bt: 'shorts', E: 0.56, pad: 1, hr: ['back', 'tuft', 'short'], ear: 1, slCol: 'a1', cuff: 'trim', collar: 'a1', hem: 'a1', sLine: 'a1',
       top(k, B) { for (const [o, z, n] of [[0, 0.014, 'a1'], [-0.05, 0.007, 'a1'], [0.05, 0.007, 'white']]) k.line([B(0.72 + o, 0.14), B(0.4 + o, 0.05), B(0.02 + o, -0.12)], k.c(n), z, 1, 'butt'); const st = (q, z, n) => { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, w = i % 2 ? z * 0.45 : z; p.push([q[0] + Math.cos(a) * w, q[1] + Math.sin(a) * w, 1]); } k.fill(p, k.c(n)); }; st(B(0.28, 0.0), 0.03, 'a1'); st(B(0.1, 0.03), 0.014, 'white'); st(B(0.72, 0.085), 0.013, 'white'); } },
+    // 유리(블랙 라이온즈 2군): 주황 머리 + 헤드폰, 흰·금 트레이닝 재킷(열린 앞으로 검은 11번 유니폼), 금빛 옆줄의 검은 반바지
+    yuri: { front: 1, mus: 1.03, sl: 'long', bt: 'shorts', E: 0.6, pad: 1, hr: ['veil', 'flick', 'nape'], collar: 'none', slCol: 'shirt', slStripe: 'a1', cuffs: 'a1', sideCol: 'a1',
+      top(k, B) { k.fill([B(0.9, -0.25, 1), B(0.82, -0.04), B(0.93, 0.05), B(0.9, 0.25, 1), B(0.4, 0.25, 1), B(0.46, 0.04), B(0.42, -0.25, 1)], k.c('a1')); k.fill([B(1.15, 0.0, 1), B(0.98, 0.026), B(0.72, 0.052), B(0.44, 0.112, 1), B(0.6, 0.25, 1), B(1.2, 0.25, 1)], k.c('black')); k.fill([B(1.15, 0.0, 1), B(0.98, 0.026), B(0.82, 0.042, 1), B(0.8, 0.25, 1), B(1.2, 0.25, 1)], k.c('white')); k.line([B(0.66, 0.092), B(0.55, 0.1)], k.c('a1'), 0.013, 1, 'butt');
+        k.line([B(1.12, 0.0), B(0.98, 0.026), B(0.72, 0.052), B(0.44, 0.106), B(0.2, 0.088), B(-0.15, 0.1)], k.c('trim'), 0.008); k.line([B(0.2, 0.03), B(0.0, 0.012)], k.c('trim'), 0.006); const q = B(0.7, 0.0); k.fill([k.add(q, [-0.012, 0.016]), k.add(q, [0.01, 0.018]), k.add(q, [0.014, -0.006]), k.add(q, [0.0, -0.022]), k.add(q, [-0.012, -0.012])], k.c('black')); k.line([B(-0.02, -0.13), B(-0.05, 0), B(-0.03, 0.12)], k.c('trim'), 0.007); },
+      over(k, B) { k.grp([[[B(1.21, -0.06, 1), B(1.22, 0.0), B(1.13, 0.062, 1), B(0.94, 0.068, 1), B(0.98, 0.0), B(0.96, -0.072, 1)], k.c('shirt')]]); k.line([B(1.08, -0.066), B(1.07, 0.0), B(1.02, 0.062)], k.c('a1'), 0.02, 1, 'butt'); k.line([B(1.13, 0.06), B(0.94, 0.066)], k.c('trim'), 0.006); },
+      head(k, H) { const p = [H(-0.16, 0.06), H(-0.3, 0.62), H(-0.24, 1.12), H(-0.02, 1.42)]; k.line(p, k.c('black'), 0.022); k.line(p, k.c('a2'), 0.012); const q = H(-0.15, -0.12), el = (a, b) => { const o = []; for (let i = 0; i < 9; i++) o.push(k.add(q, [Math.cos(i * TAU / 9) * a, Math.sin(i * TAU / 9) * b])); return o; }; k.grp([[el(0.036, 0.046), k.c('a2')]]); k.fill(el(0.028, 0.037), k.c('a1')); k.fill(el(0.023, 0.031), k.c('black')); k.line([k.add(q, [0, 0.022]), k.add(q, [0, -0.022])], k.c('a2'), 0.014); } }, // 헤드폰
     // 백시우(주인공): 흰 머리, 노란 V넥·어깨판·옆줄의 검은 대지고 유니폼 12번
     siwoo: { mus: 1.02, sl: 'short', bt: 'shorts', E: 0.58, pad: 1, hr: ['curl', 'tuft', 'short'], ear: 1, cuff: 'a1', collar: 'a1', sideCol: 'a1', num: ['12', 'a1', 1], numB: 1, top: (k, B) => UNI[8](k, B) },
   };
@@ -3057,7 +3066,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

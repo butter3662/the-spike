@@ -510,10 +510,10 @@
     ['fai_ws', '자근형', 0, 'A', '#6ac88a', 'spiky', '#3a2a1e', 0], ['fai_mb', '박소인', 1, 'A', '#6ac88a', 'bob', '#2a2026', 0], ['fai_se', '유지', 2, 'A+', '#6ac88a', 'spiky', '#c8a060', 0],
     ['msc_ws', '벤치프레스', 0, 'A+', '#b0582a', 'swept', '#c8a060', 0], ['msc_mb', '단백질', 1, 'A+', '#b0582a', 'messy', '#e0d0a0', 1], ['msc_se', '스쿼트', 2, 'A', '#b0582a', 'swept', '#1a1a1e', 0],
     ['iro_ws', '이석기', 0, 'A', '#5a6270', 'curly', '#1a1a1e', 0], ['iro_mb', '권두팔', 1, 'A+', '#5a6270', 'short', '#8a3a2a', 0], ['iro_se', '김우석', 2, 'A', '#5a6270', 'curly', '#5a3a22', 2],
-    ['art_ws', '보름', 0, 'A+', '#8a5ac8', 'buzz', '#5a3a22', 0], ['art_se', '하현', 2, 'A+', '#8a5ac8', 'spiky', '#8a3a2a', 0], ['ari_ws', '아리아', 0, 'A+', '#d880a8', 'swept', '#8a3a2a', 0],
+    ['art_ws', '보름', 0, 'A+', '#8a5ac8', 'buzz', '#5a3a22', 0], ['art_se', '하현', 2, 'A+', '#8a5ac8', 'spiky', '#8a3a2a', 0], ['ari_ws', '아리아', 0, 'A+', '#d880a8', 'long', '#8a3a2a', 0],
     ['bes_ws', '베스카리', 0, 'A+', '#5a8a3a', 'bob', '#2a2026', 0], ['dae_mb', '유사야', 1, 'A', '#d8702a', 'spiky', '#c8a060', 0], ['dae_se', '이지훈', 2, 'A', '#d8702a', 'bob', '#e0d0a0', 0],
     ['lio_ws', '볼코프', 0, 'A+', '#24242c', 'messy', '#e0d0a0', 0], ['lio_mb', '유리', 1, 'A+', '#24242c', 'swept', '#1a1a1e', 1], ['lio_se', '이반', 2, 'A', '#24242c', 'messy', '#8a3a2a', 0],
-    ['new_ws', '와이어트', 0, 'A+', '#3aa0b8', 'short', '#8a3a2a', 0], ['new_se', '신하은', 2, 'A', '#3aa0b8', 'buzz', '#1a1a1e', 0], ['wha_ws', '프로슈토', 0, 'A+', '#2a6ab0', 'bob', '#1a1a1e', 2],
+    ['new_ws', '와이어트', 0, 'A+', '#3aa0b8', 'short', '#8a3a2a', 0], ['new_se', '신하은', 2, 'A', '#3aa0b8', 'bob', '#1a1a1e', 0], ['wha_ws', '프로슈토', 0, 'A+', '#2a6ab0', 'bob', '#1a1a1e', 2],
     ['wha_mb', '카치아토레', 1, 'A', '#2a6ab0', 'spiky', '#8a3a2a', 0], ['wha_se', '밀라네제', 2, 'A+', '#2a6ab0', 'bob', '#5a3a22', 0], ['bea_ws', '몽블랑', 0, 'A', '#2e2a28', 'messy', '#5a3a22', 0],
     ['bea_mb', '칼조네', 1, 'A+', '#2e2a28', 'swept', '#3a2a1e', 0], ['bea_se', '코르네토', 2, 'A+', '#2e2a28', 'messy', '#2a2026', 0],
   ];
@@ -543,6 +543,7 @@
     const RU = [['#e8574a', '#fff4e6', '#ffffff', '#8c2a24'], ['#2f7f7a', '#f4d35e', '#f4f6f4', '#1c4f4c'], ['#f4f5f8', '#2f6fdc', '#2f6fdc', '#2556b8'], ['#33415c', '#f08a4b', '#f08a4b', '#1f2a40'], ['#f2c14e', '#7a3b69', '#7a3b69', '#7a3b69'], ['#7fb069', '#2b3a2e', '#f4f7ef', '#2b3a2e'], ['#2a2630', '#d9334a', '#d9334a', '#8e1f2e'], ['#b8c4e0', '#4a5a90', '#ffffff', '#4a5a90']];
     const SK = ['#f8e4d9', '#f1d3bf', '#f5dccb', '#b98468', '#8a5a45'], teamOf = { 50: 'val' }; for (const k in NPC) teamOf[NPC[k]] = k.split('_')[0];
     for (const c of CHARS) { const lk = c.look; if (lk.rig) continue;
+      if (c.id === NPC.lio_mb) { c.num = 11; c.look = Object.assign({}, lk, { rig: 'yuri', pal: { white: '#f6f5f8', black: '#252125', line: '#1d1720', sock: '#f6f5f8', skin: '#f8e6de', hair: '#d9592a', shirt: '#f4f4f6', a1: '#d3ae48', a2: '#e0662c', trim: '#b4b4bd', bot: '#29252a', pad: '#201d21', shoe: '#f4f4f6', sole: '#d3ae48', mark: '#252125' } }); continue; } // 유리: 전용 그림
       if (c.id === 58) { c.look = Object.assign({}, lk, { rig: 'siwoo', pal: { white: '#f6f5f8', black: '#17161b', line: '#1d1720', sock: '#f6f5f8', skin: '#e6bda6', hair: '#e9ebf4', shirt: '#2f2c33', a1: '#f2a71e', trim: '#f2a71e', bot: '#2a272d', pad: '#1e1c21', shoe: '#f4f4f6', sole: '#f2a71e', mark: '#2f2c33' } }); continue; }
       const h = (Math.imul(c.id + 7, 2654435761) >>> 0), t = teamOf[c.id], u = t && UT[t] || (() => { const v = RU[h % RU.length]; return [...v, (h >>> 5) % 8, (h >>> 9) % 4 ? 'short' : 'none', ['#f4f5f8', '#f2c14e', '#b8c4e0', '#7fb069'].includes(v[0]) ? v[3] : '#ffffff']; })(), acc = (h >>> 12) % 11, wh = (h >>> 17) % 2;
       c.look = Object.assign({}, lk, { rig: 'gen', g: { id: c.id, role: c.role, num: c.num, pat: u[4], sl: u[5], acc, pad: (h >>> 20) % 5 ? 1 : 0, gd: lk.sleeve ? 1 : 0, bd: lk.band ? 1 : 0, wr: lk.wrist ? 1 : 0 },
