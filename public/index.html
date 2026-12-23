@@ -148,7 +148,6 @@
   .lb-head .back { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font-size: 24px; line-height: 1; padding: 0 0 3px; }
   /* 카드(경기·상점) */
   .lb-cards { display: flex; gap: 14px; justify-content: center; align-items: stretch; padding: 12px 20px 18px; height: calc(100% - 48px); }
-  .lb-cards.shop { height: 100%; padding-top: 18px; }
   .mcard2 { flex: 1; max-width: 230px; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; color: #fff; position: relative; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 30px rgba(0,0,0,.35); transition: transform .15s; background: linear-gradient(160deg, #2a3366, #161b3a); }
   .mcard2:active { transform: scale(.97); }
   .mcard2 .mt { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 900; font-style: italic; padding: 14px 16px 6px; }
@@ -205,16 +204,7 @@
   .tbb { display: flex; gap: 8px; } .tbb button { flex: 1; border: 0; border-radius: 12px; padding: 12px 6px; font-size: 14px; font-weight: 800; color: #fff; background: rgba(255,255,255,.14); } .tbb button.ok { flex: 1.6; color: #3a1a05; background: linear-gradient(135deg, #ffcf5a, #ff8a3a); }
   .btn.tut-hi { border-color: #ffe14d !important; background: radial-gradient(circle at 50% 35%, rgba(255,214,70,.75), rgba(190,120,10,.72)) !important; animation: tutHi .5s ease-in-out infinite alternate; }
   @keyframes tutHi { from { box-shadow: 0 0 0 0 rgba(255,225,77,.8); } to { box-shadow: 0 0 0 14px rgba(255,225,77,.12), 0 0 24px 6px rgba(255,225,77,.7); } }
-  .lb-cards.shop .mcard2:nth-child(1) { background: linear-gradient(160deg, #ff7a8a, #a8325a); }
-  .lb-cards.shop .mcard2:nth-child(2) { background: linear-gradient(160deg, #ffd36a, #d08a1a); }
-  .lb-cards.shop .mcard2:nth-child(3) { background: linear-gradient(160deg, #5ad1ff, #2a6fd0); }
-  .lb-cards.shop .mcard2:nth-child(4) { background: linear-gradient(160deg, #c38bff, #6a3fd0); }
-  .lb-cards.shop .mcard2:nth-child(5) { background: linear-gradient(160deg, #7dffb0, #22a06a); }
-  .lb-cards.shop .mcard2 .mt svg { width: 30px; height: 30px; }
-  .lb-cards.shop .mcard2 .mt { flex-direction: column; align-items: flex-start; font-size: 19px; padding-top: 18px; }
-  .lb-cards.shop .mcard2 .mft { background: rgba(0,0,0,.25); letter-spacing: 2px; }
   .bigic { flex: 1.4; display: flex; align-items: center; justify-content: center; } #menu .bigic svg { width: 46%; height: auto; opacity: .9; filter: drop-shadow(0 8px 16px rgba(0,0,0,.25)); }
-  .lb-cards.shop .mdesc { flex: 0; }
   .mart.join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
   .mart.join input { width: 90%; flex: 0; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: 6px; background: rgba(0,0,0,.3); } .mart.join input::placeholder { letter-spacing: 0; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.6); } .mart.join input { border: 2px solid rgba(255,255,255,.3); border-radius: 14px; color: #fff; }
   .mart.join button { background: #fff; color: #4a2ab0; font-weight: 900; border: 0; border-radius: 999px; padding: 9px 30px; font-size: 15px; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
@@ -435,6 +425,10 @@
   .lg-go { border: 0; border-radius: 10px; padding: 8px; font-weight: 900; background: linear-gradient(#ffb84d, #f08a24); color: #2a1606; }
   /* 픽업 */
   .ga-wrap { display: flex; gap: 12px; padding: 6px 16px 14px; height: calc(100% - 52px); box-sizing: border-box; }
+  .ga-tabs { display: flex; gap: 8px; padding: 4px 16px 0; height: 44px; box-sizing: border-box; }
+  .ga-tabs button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; color: #fff; background: rgba(255,255,255,.06); white-space: nowrap; } .ga-tabs button.on { border-color: var(--gc, #ffd36a); background: rgba(255,255,255,.14); box-shadow: 0 0 0 2px rgba(255,211,106,.25); }
+  .ga-tabs b { font-size: 17px; font-weight: 900; font-style: italic; color: var(--gc, #ffd36a); } .ga-tabs span { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .ga-tabs small { font-size: 11px; opacity: .65; }
+  #app.short .ga-tag { display: none; } #app.short .ga-info { gap: 6px; padding: 8px 8px 8px 20px; } #app.short .ga-btns button { padding: 9px 8px; } #app.short .ga-title b { font-size: 24px; } #app.short .ga-title .grade { transform: scale(.8); margin: -6px; } #app.short .ga-wrap { padding-bottom: 8px; }
   .ga-list { width: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
   .ga-it { position: relative; flex: 0 0 auto; display: flex; gap: 8px; align-items: center; text-align: left; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 6px; color: #fff; background: rgba(255,255,255,.06); }
   .gi-t { display: flex; flex-direction: column; min-width: 0; } .gi-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -450,7 +444,7 @@
   .ga-title { display: flex; align-items: center; gap: 10px; } .ga-title b { font-size: 28px; font-weight: 900; font-style: italic; text-shadow: 0 3px 12px rgba(0,0,0,.5); }
   .ga-desc { font-size: 13px; opacity: .8; }
   .ga-pity { font-size: 13px; } .ga-pity b { color: #ffd36a; font-size: 18px; } .ga-pity small { opacity: .6; }
-  .ga-pbar { height: 8px; border-radius: 99px; background: rgba(0,0,0,.4); overflow: hidden; } .ga-pbar i { display: block; height: 100%; background: linear-gradient(90deg, #c38bff, #ffd36a); }
+  .ga-pbar { flex: 0 0 auto; height: 8px; border-radius: 99px; background: rgba(0,0,0,.4); overflow: hidden; } .ga-pbar i { display: block; height: 100%; background: linear-gradient(90deg, #c38bff, #ffd36a); }
   .ga-own { display: flex; align-items: center; gap: 6px; font-weight: 900; }
   .ga-btns { display: flex; gap: 10px; } .ga-btns button { flex: 1; border: 1px solid rgba(255,255,255,.25); border-radius: 14px; padding: 12px 8px; font-weight: 900; font-size: 15px; color: #fff; background: rgba(255,255,255,.1); display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .ga-btns button small { font-size: 10px; font-weight: 700; opacity: .75; } .ga-btns button.hot { background: linear-gradient(#ffb84d, #f08a24); color: #2a1606; border-color: #ffc46b; }
@@ -607,7 +601,7 @@
   <div class="lb-cur"><span class="c-coin"></span><b id="lbCoins">0</b><span class="c-vp"></span><b id="lbVP">0</b><span class="c-ball"></span><b id="lbBalls">0</b></div>
   <nav class="lb-nav">
    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z"/></svg><span>홈</span></button>
-   <button data-tab="shop"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg><span>상점</span></button>
+   <button data-tab="gacha"><svg viewBox="0 0 24 24"><path d="M12 2.5 L14.8 9 L21.8 9.6 L16.5 14.2 L18.1 21 L12 17.3 L5.9 21 L7.5 14.2 L2.2 9.6 L9.2 9 Z"/></svg><span>선수 픽업</span></button>
    <button data-tab="mission"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg><span>미션</span><i class="dot" id="lbMisDot"></i></button>
    <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg><span>선수 관리</span></button>
   </nav>
@@ -657,34 +651,25 @@
  </section>
 
  <section class="lb-page" id="pg-gacha">
-  <div class="lb-head"><button class="back" data-tab="shop">‹</button><h2>선수 픽업</h2></div>
+  <div class="ga-tabs" id="gaTabs"></div>
   <div class="ga-wrap">
    <div class="ga-list" id="gaList"></div>
    <div class="ga-main">
     <canvas id="gaArt"></canvas>
     <div class="ga-info">
-     <div class="ga-tag">픽업 배너</div>
+     <div class="ga-tag" id="gaTag">픽업</div>
      <div class="ga-title"><span class="grade" id="gaGrade">S</span><b id="gaName"></b></div>
      <div class="ga-desc" id="gaDesc"></div>
      <div class="ga-pity" id="gaPity"></div><div class="ga-pbar"><i id="gaPityBar"></i></div>
      <div class="ga-own"><span class="c-ball"></span><b id="gaBalls">0</b></div>
      <div class="ga-btns"><button id="ga1">1회 뽑기<small>배구공 100</small></button><button id="ga10" class="hot">10회 뽑기<small>배구공 1,000</small></button></div>
-     <div class="ga-note">천장: S- 60회 · S 100회 · S+ 150회 (배너마다 따로 셈). 대부분 천장 10회 전부터 나옵니다.</div>
+     <div class="ga-note">천장 S+ 150회 · S 100회 · S- 60회. 쌓인 횟수는 같은 등급 안에서 선수를 바꿔도 유지됩니다.</div>
     </div>
    </div>
   </div>
   <div id="gaOv"></div>
  </section>
 
- <section class="lb-page" id="pg-shop">
-  <div class="lb-cards shop">
-   <div class="mcard2" data-tab="gacha"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>선수 픽업</div><div class="mdesc">배구공으로 원하는 선수를 뽑습니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg></div><div class="mft">열기</div></div>
-   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg>상점</div><div class="mdesc">코인으로 아이템을 삽니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg></div><div class="mft">준비 중</div></div>
-   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg>스킨 상점</div><div class="mdesc">유니폼·머리 모양을 바꿉니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><path d="M2 4 H5 L7.5 15 H18.5 L21 7 H6.2" fill="none" stroke-width="2.4"/><circle cx="9" cy="19.5" r="1.8"/><circle cx="17" cy="19.5" r="1.8"/></svg></div><div class="mft">준비 중</div></div>
-   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg>선수 스카우트</div><div class="mdesc">원하는 선수를 지정해 데려옵니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/></svg></div><div class="mft">준비 중</div></div>
-   <div class="mcard2"><div class="mt"><svg viewBox="0 0 24 24"><path d="M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z"/></svg>코스튬</div><div class="mdesc">선수 옷을 꾸밉니다.</div><div class="bigic"><svg viewBox="0 0 24 24"><path d="M3 11 L12 3 L21 11 V21 H15 V14 H9 V21 H3 Z"/></svg></div><div class="mft">준비 중</div></div>
-  </div>
- </section>
 
  <section class="lb-page" id="pg-mission">
   <div class="ms-tabs"><button data-mt="d" class="on">일일<i class="dot" id="msDotD"></i></button><button data-mt="w">주간<i class="dot" id="msDotW"></i></button><div class="ms-pts" id="msPts"></div></div>
@@ -724,7 +709,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v2.8.4</summary>
+   <details class="help"><summary>규칙 · 조작법 · v2.8.5</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

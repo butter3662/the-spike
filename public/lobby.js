@@ -1,4 +1,4 @@
-// 메뉴(로비): 홈 · 경기 · 상점 · 미션 · 선수 관리 · 설정. 저장은 이 기기(localStorage)에만.
+// 메뉴(로비): 홈 · 경기 · 선수 픽업 · 미션 · 선수 관리 · 설정. 저장은 이 기기(localStorage)에만.
 (function () {
   const V = window.VolleyCore, VB = window.VB;
   const $ = (id) => document.getElementById(id);
@@ -454,7 +454,12 @@
   // 처음엔 기본 C급 6명(+ 지금 라인업)만 보유. 테스트 계정은 전부 보유
   if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))];
   S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
-  const ensureOwn = () => { if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.npc && !S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
+  // 예전 선수별 천장 스택 → 등급별 스택(같은 등급끼리 더함, 천장 바로 앞까지). 한 번만
+  const pityMove = () => {
+    S.pity = S.pity || {}; if (S.pityG) return; S.pityG = 1;
+    const cl = { 'S-': 60, S: 100, 'S+': 150 }; for (const g in cl) { let n = S.pity['g:' + g] || 0; for (const c of V.CHARS) if (c.grade === g && !c.npc) n += S.pity[c.id] || 0; S.pity['g:' + g] = Math.min(cl[g] - 1, n); }
+  };
+  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.npc && !S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
   const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
@@ -649,15 +654,19 @@
   // 뜬 등급이 픽업 선수 등급이면 50% 확률로 픽업 선수. 확률이 오르는 구간 없이 천장(S- 60 · S 100 · S+ 150회)에서 확정
   const CEIL = { 'S-': 60, S: 100, 'S+': 150 };
   const BANNERS = V.CHARS.filter((c) => CEIL[c.grade] && !c.npc).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
-  let gaSel = BANNERS[0] ? BANNERS[0].id : 0, gaBusy = false;
+  // 배너는 등급별 3개(S+·S·S-). 배너마다 원하는 선수를 고르고, 천장 스택은 등급별로 쌓여서 선수를 바꿔도 그대로
+  const GTAB = ['S+', 'S', 'S-'], pk = (g) => 'g:' + g, pityOf = (g) => S.pity[pk(g)] || 0;
+  let gaG = 'S+', gaSel = 0, gaBusy = false;
+  const gaPick = (g) => { const id = S.gaPick && S.gaPick[g], c = V.CHARS[id]; return c && c.grade === g && !c.npc ? id : BANNERS.find((b) => b.grade === g).id; };
   const RATE_S = 0.03, RATE_A = 0.03, RATE_LOW = 0.12; // S- 이상 · A급 · C~B급(나머지는 코인)
   function pullOnce(tid) {
+    ensureOwn();
     const ch = V.CHARS[tid], ceil = CEIL[ch.grade];
-    const n = (S.pity[tid] || 0) + 1;
+    const key = pk(ch.grade), n = (S.pity[key] || 0) + 1;
     const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.npc && c.id !== not);
-    const hitTarget = () => { S.pity[tid] = 0; const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
+    const hitTarget = () => { S.pity[key] = 0; const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
     if (n >= ceil) return hitTarget(); // 천장: 확정
-    S.pity[tid] = n;
+    S.pity[key] = n;
     const r = Math.random();
     if (r < RATE_S) {
       const r2 = Math.random(), gr = r2 < 0.6 ? 'S-' : r2 < 0.9 ? 'S' : 'S+';
@@ -674,9 +683,12 @@
     const coins = 30 + Math.floor(Math.random() * 6) * 10; S.coins += coins; return { kind: 'coin', n: coins, rare: 0 };
   }
   function renderGacha() {
-    $('gaList').innerHTML = BANNERS.map((c) => `<button class="ga-it ${gk(c.grade)} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
+    ensureOwn(); gaSel = gaPick(gaG);
+    $('gaTabs').innerHTML = GTAB.map((g) => `<button data-g="${g}" class="${gk(g)}${g === gaG ? ' on' : ''}"><b>${g}</b><span>${V.CHARS[gaPick(g)].name}</span><small>${pityOf(g)}/${CEIL[g]}</small></button>`).join('');
+    $('gaList').innerHTML = BANNERS.filter((c) => c.grade === gaG).map((c) => `<button class="ga-it ${gk(c.grade)} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
     requestAnimationFrame(() => document.querySelectorAll('#gaList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
-    const ch = V.CHARS[gaSel], ceil = CEIL[ch.grade], n = S.pity[gaSel] || 0;
+    const ch = V.CHARS[gaSel], ceil = CEIL[ch.grade], n = pityOf(gaG);
+    $('gaTag').textContent = `${gaG} 픽업`;
     $('gaName').textContent = ch.name; $('gaGrade').textContent = ch.grade; $('gaGrade').className = 'grade ' + gk(ch.grade);
     $('gaDesc').textContent = ch.desc;
     $('gaPity').innerHTML = `천장까지 <b>${ceil - n}</b>회 <small>(${n} / ${ceil})</small>`;
@@ -685,7 +697,8 @@
     $('ga1').disabled = !tester && S.balls < BALL_PER; $('ga10').disabled = !tester && S.balls < BALL_PER * 10;
     requestAnimationFrame(() => VB.drawPortrait($('gaArt'), gaSel, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true }));
   }
-  $('gaList').addEventListener('click', (e) => { const el = e.target.closest('.ga-it'); if (!el) return; gaSel = Number(el.dataset.id); renderGacha(); });
+  $('gaList').addEventListener('click', (e) => { const el = e.target.closest('.ga-it'); if (!el) return; const y = $('gaList').scrollTop; S.gaPick = Object.assign({}, S.gaPick, { [gaG]: Number(el.dataset.id) }); save(); renderGacha(); $('gaList').scrollTop = y; });
+  $('gaTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b || gaBusy) return; gaG = b.dataset.g; renderGacha(); $('gaList').scrollTop = 0; });
   function doPull(k) {
     if (gaBusy) return;
     if (!tester && S.balls < BALL_PER * k) return;
