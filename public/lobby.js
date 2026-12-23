@@ -446,11 +446,11 @@
     sm: { name: '서명고', lu: [8, 50, 6], boss: [{ kmh: 180 }, null, { top: 4.3, kmh: 260, th: 1 }] }, // 리그 10 보스: 니시카와 4.3 m·260 km/h·번개 점프 100%, 야마데라 180 km/h
     // ----- 리그 11~17 (순서: 미들블로커, 세터, 윙스파이커) -----
     red: { name: '레드 렘파트', lu: [N.red_mb, N.red_se, N.red_ws] }, blu: { name: '블루 채리엇', lu: [N.blu_mb, N.blu_se, N.blu_ws] },
-    min: { name: '마이너스 트리오', lu: [57, 41, 55] }, ylb: { name: '옐로 베러지', lu: [N.ylb_mb, N.ylb_se, N.ylb_ws] }, dop: { name: '도파민', lu: [32, 44, 45] },
+    min: { name: '마이너스 트리오', lu: [55, 41, 57] }, ylb: { name: '옐로 베러지', lu: [N.ylb_mb, N.ylb_se, N.ylb_ws] }, dop: { name: '도파민', lu: [32, 44, 45] },
     fai: { name: '요정고', lu: [N.fai_mb, N.fai_se, N.fai_ws] }, msc: { name: '근육고', lu: [N.msc_mb, N.msc_se, N.msc_ws] }, iro: { name: '철벽고', lu: [N.iro_mb, N.iro_se, N.iro_ws] },
     art: { name: '예술고 OB', lu: [32, N.art_se, N.art_ws] }, cot: { name: '코튼 플라워', lu: [28, 56, 6] },
     und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, 26, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림고', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
-    pjr: { name: '팬텀 주니어', lu: [51, 44, 42] }, ele: { name: '팀 엘레강스', lu: [52, 43, N.ari_ws] }, pro: { name: '팀 프로테치오네', lu: [37, 53, 33] }, bdf: { name: '블루드래곤 페스티벌', lu: [9, 38, 46] }, cac: { name: '타이니 캑터스', lu: [40, 31, 11] },
+    pjr: { name: '팬텀 주니어', lu: [51, 44, 42] }, ele: { name: '팀 엘레강스', lu: [52, 43, N.ari_ws] }, pro: { name: '팀 프로테치오네', lu: [37, 53, 33] }, bdf: { name: '블루드래곤 페스티벌', lu: [38, 9, 46] }, cac: { name: '타이니 캑터스', lu: [40, 31, 11] },
     exp: { name: '특별 실험', lu: [N.blu_mb, 9, N.ari_ws] }, lob: { name: 'Lock & Bloom', lu: [8, 56, N.bes_ws] }, pha: { name: '팬텀즈', lu: [52, 43, 42] }, wof: { name: '의지의 불', lu: [51, 54, 27] },
     sna: { name: '태양과 암야', lu: [38, 53, 25], sub: { at: 4, id: 45 } }, // 라울이 뛰다가 4점을 잃으면 루카스로 교체
     dae: { name: '대지고', lu: [N.dae_mb, N.dae_se, 47], sub: { at: 3, id: 58 } }, // 마윤석이 뛰다가 3점을 잃으면 백시우로 교체
