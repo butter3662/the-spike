@@ -407,8 +407,20 @@
   }
   document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.tab); if (b.dataset.tab === 'play') askTut(); }));
   // 처음 시작한 유저가 처음으로 '경기'를 누르면 튜토리얼을 권함(한 번만)
-  function askTut() { if (S.tutAsk || S.games > 0 || tutN() > 0) return; $('tutAsk').classList.add('on'); }
-  const tutAns = (yes) => { S.tutAsk = 1; save(); $('tutAsk').classList.remove('on'); if (yes) VB.startTut(0); };
+  // 전적(경기·승리·리그·탑)이 하나라도 있으면 안 띄움. 로그인된 기기는 서버 기록을 받아 본 뒤에 판단하고, 못 받으면(인터넷 끊김) 띄우지 않음
+  const played = () => !!(S.tutAsk || S.games > 0 || S.wins > 0 || tutN() > 0 || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))) || (S.tower && S.tower.tf > 1));
+  const hasLogin = () => { try { return !!(user || localStorage.getItem('spike-auth')); } catch (e) { return !!user; } };
+  let askT = 0;
+  function askTut() {
+    clearInterval(askT); if (played()) return;
+    const el = $('tutAsk'), t0 = Date.now(), show = () => el.classList.add('on');
+    if (!hasLogin()) show();
+    askT = setInterval(() => { // 기다리는 동안, 그리고 떠 있는 동안에도 기록이 들어오면 바로 닫음
+      if (played() || !$('pg-play').classList.contains('on')) { el.classList.remove('on'); clearInterval(askT); return; }
+      if (!el.classList.contains('on')) { if (!hasLogin() || (user && pulled)) show(); else if (Date.now() - t0 > 15000) clearInterval(askT); }
+    }, 200);
+  }
+  const tutAns = (yes) => { S.tutAsk = 1; save(); clearInterval(askT); $('tutAsk').classList.remove('on'); if (yes) VB.startTut(0); };
   $('taOk').addEventListener('click', () => tutAns(true)); $('taNo').addEventListener('click', () => tutAns(false));
   window.LOBBY.go = go;
   window.LOBBY.refresh = () => { const on = document.querySelector('.lb-page.on'); go(on ? on.id.slice(3) : 'home'); };
