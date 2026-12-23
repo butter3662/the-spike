@@ -170,8 +170,8 @@
         { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 시간이 20분의 1로 느려지고, 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 20씩 오르지만, 다섯 번째 점부터는 코트 밖이다.' },
         { id: 'lash', name: '템페스트 래시', desc: '평소보다 넓은 범위에서 스파이크할 수 있다.' },
         { id: 'stormeve', name: '폭풍전야', desc: '돌풍으로 뛰어오른 직후, 상대 선수들이 잠시 3분의 1 정도 속도로 느려진다.' },
-        { id: 'sp_sara', name: '바람길', desc: '[S+ 전용] 스피드가 40, 공격력이 10 높아진다.' },
-      ], bt: ['speed', 'power'], look: { hair: ['twin', '#141218'], skin: 0 } },
+        { id: 'sp_sara', name: '바람길', desc: '[S+ 전용] 스피드가 40, 공격력이 10 높아진다. 블로킹 점프를 끝까지 모으면 0.4 m 더 높이 뛴다. 3~5돌파에서는 스피드 대신 점프력이 오른다.' },
+      ], bt: ['speed', 'power'], btHi: ['speed', 'jump'], look: { hair: ['twin', '#141218'], skin: 0 } },
     { id: 27, name: '남재현', role: 0, grade: 'S', cm: 193, pers: '노력파', num: 10, bday: '12월 31일', motto: '쉬지 않고 움직인다.',
       quote: '"끝까지 따라간다."', story: '쉬지 않고 코트를 누비는 윙스파이커. 지칠수록 오히려 더 강해진다.',
       desc: '의지 · 파워 백어택', mul: { speed: 1.05, jump: 1.05, reach: 1.03, power: 1.08 }, def: 105,
@@ -623,7 +623,7 @@
   const BT_KEY = { power: 0, def: 1, speed: 2, jump: 3, reach: 3 };
   function statVals(cid, btLv, alloc) {
     const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX), v = cleanAlloc(cid, alloc).slice();
-    if (ch) for (const k of ch.bt) if (BT_KEY[k] != null) v[BT_KEY[k]] += 5 * lv;
+    if (ch) for (const k of ch.bt) if (BT_KEY[k] != null) { const hi = ch.btHi && ch.btHi[0] === k ? Math.max(0, lv - 2) : 0; v[BT_KEY[k]] += 5 * (lv - hi); if (hi) v[BT_KEY[ch.btHi[1]]] += 5 * hi; } // btHi: 3~5돌파에서는 앞의 능력치 대신 뒤의 능력치가 오름
     return v;
   }
   // 능력치 → 실제 성능. 170 근처부터 가파르게 오름(미분계수가 커지는 지수 느낌), 예시 선수 값에 맞춘 점들을 이은 곡선
@@ -1265,7 +1265,7 @@
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1) * (g.rule && g.rule.blkFast ? 1.7 : 1)); // 재빠른 준비
-        if (!inp.rh) { jump(p, (0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); p.blocking = true; p.vx = 0; if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } } // 블로킹은 보통 중력
+        if (!inp.rh) { jump(p, (0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.vx = 0; if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } } // 블로킹은 보통 중력
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
