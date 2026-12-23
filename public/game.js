@@ -297,7 +297,7 @@
         { id: 'sunspot', name: '흑점 폭발', desc: '낮은 확률(6%)로 흑점이 폭발해 훨씬 강한(공 속도 +30%) 스파이크가 나간다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
         { id: 'brave', name: '용맹한 심장', desc: '기죽음 컨디션이 걸릴 때 대신 몰입이 된다.' },
-        { id: 'sp_lucas', name: '태양의 활주로', desc: '[S+ 전용] 코트 밖에서 스파이크 점프를 뛰면 바닥에 닿을 때까지 공격력이 10 높아진다. 어택 라인(네트에서 3 m) 뒤에서 뛰면 저중력으로 다른 선수보다 두 배 넘게 오래 떠 있는다(최고 약 4.2 m). 백어택 전문이라 어택 라인을 넘어서 뛰면 저중력이 사라지고, 최고 3.8 m까지만 뛰며, 공격력이 40 떨어진다.' },
+        { id: 'sp_lucas', name: '태양의 활주로', desc: '[S+ 전용] 코트 밖에서 스파이크 점프를 뛰면 바닥에 닿을 때까지 공격력이 10 높아진다. 어택 라인(네트에서 3 m) 뒤에서 뛰면 저중력으로 다른 선수보다 훨씬 오래 떠 있는다. 스파이크 점프는 최고 약 4.7 m까지 뛴다. 백어택 전문이라 어택 라인을 넘어서 뛰면 저중력이 사라지고, 공격력이 40 떨어진다.' },
       ], bt: ['power', 'jump'], look: { hair: ['messy', '#222'], skin: 0 } },
     { id: 46, name: '류현', role: 0, grade: 'S+', cm: 191, pers: '수호자', num: 3, bday: '10월 3일', motto: '흔들려도 꺾이지 않는다',
       quote: '"선림을 지키겠어."', story: '선림고의 학생회장이자 전통 무술 \'선림\'의 대제자. 어린 시절 선림의 문주에게 주어져 그의 수제자로 길러졌다. 문주의 유지를 이어 선림의 무술을 계승하고자 하지만, 배구를 향한 마음이 자꾸만 커져 고민이다. 오랜 무술 수련 덕분에 그는 어떤 자세에서도 강력한 스파이크를 꽂아 넣는다. 배구를 오래 쉬었음에도 그의 스파이크는 여전히 돌처럼 묵직하다.',
@@ -649,7 +649,7 @@
   const DEF_OF = curve([[110, 90], [140, 98], [160, 105], [170, 110], [180, 116], [190, 123]]);                              // 수비력 → 리시브 수비 값
   // S+ 전용 패시브: 항상 더해지는 능력치 [공격력, 수비력, 스피드, 점프력]
   const SP_EX = { 6: [20, 0, 0, 0], 25: [0, 0, 0, 20], 26: [10, 0, 40, 0], 46: [20, 0, 0, 0] };
-  const HEL_J = 0.4, HEL_G = 0.42, TH_TOP_MIN = 4.3, TH_TOP_ADD = 0.48; // 루카스 스파이크 점프 추가 높이 / 번개 점프 최소 타점·추가 높이
+  const HEL_J = 0.98, HEL_G = 0.52, TH_TOP_MIN = 4.3, TH_TOP_ADD = 0.48; // 루카스 스파이크 점프 추가 높이 / 번개 점프 최소 타점·추가 높이
   function charStats(cid, btLv, alloc, extra) {
     const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX);
     const base = ROLES[ch ? ch.role : 0];
@@ -669,7 +669,7 @@
       sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
       power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기
       // 특성 효과(돌파할수록 강해짐)
-      grav: T.helios ? HEL_G : 1, helJ: T.helios ? HEL_J : 0, // 저중력(루카스): 높이는 다른 S+와 비슷하게(약 4.2 m), 대신 중력이 약해 오래 떠 있음
+      grav: T.helios ? HEL_G : 1, helJ: T.helios ? HEL_J : 0, // 저중력(루카스): 높이는 점프력 170에서 약 4.7 m, 중력이 약해 오래 떠 있음
       smash, slideMul: T.dash ? 1.2 + 0.03 * lv : 1, wallMul: T.wall ? 1 + tv('wall', 0.15) + 0.02 * lv : 1,
       quickMul: T.quick ? 1.1 + 0.015 * lv : 1, setErr: T.precise ? 1 - tv('precise', 0.4) - 0.05 * lv : 1, recvCost: T.guard ? 1 - tv('guard', 0.25) - 0.03 * lv : 1,
       serveMul: T.serveup ? 1.06 : 1,
@@ -1181,9 +1181,9 @@
     // 저중력(루카스)은 스파이크 점프만: 우리 공을 때리러 뛸 때·자기 서브 때. 블로킹·상대 공일 때 뛰는 건 보통 중력
     const g0 = RS; p.lowG = (p.R.grav || 1) < 1 && !!g0 && ((g0.state === 'serve' && server(g0) === p) || (g0.ball.lastSide === p.side && !g0.ball.fromServe && g0.touches[ti(p.side)] >= 1));
     const helF = p.R.helJ && p.lowG && Math.abs(p.x) <= 3; // 태양의 활주로(루카스): 백어택 전용 — 어택 라인을 넘어서 뛰면 약해짐
-    p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); p.frontJ = !!helF; if (helF) p.lowG = false; // 어택 라인 앞에서 뜀: 저중력 없음, 최고 3.8 m, 착지까지 공격력 -40
+    p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); p.frontJ = !!helF; if (helF) p.lowG = false; // 어택 라인 앞에서 뜀: 저중력 없음, 착지까지 공격력 -40(높이는 뒤에서 뛸 때와 같음)
     // // 코트 밖에서 뜀: 착지까지 공격력 +10
-    const jH = (helF ? Math.min(3.8 - p.R.reach, p.R.jump - p.R.helJ) : p.R.helJ && !p.lowG ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
+    const jH = (p.R.helJ && !p.lowG && !helF ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
     p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
