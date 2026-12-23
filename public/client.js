@@ -1362,7 +1362,7 @@
     };
 
     // 머리 좌표: u 앞, v 위(머리 반지름 단위). 몸을 젖히면 고개도 따라 젖혀짐
-    const r = 0.112, hc = add(J.hd, unit(sub(J.hd, sh)), -0.084), lean = Math.atan2(J.hd[0] - J.sh[0], Math.max(0.02, J.hd[1] - J.sh[1])), tl = lean < 0 ? Math.min(0.42, 0.1 - lean) : -clamp((lean - 0.2) * 0.5, -0.1, 0.2), ct = Math.cos(tl), st = Math.sin(tl);
+    const r = 0.112, hc = add(J.hd, unit(sub(J.hd, sh)), -0.066), lean = Math.atan2(J.hd[0] - J.sh[0], Math.max(0.02, J.hd[1] - J.sh[1])), tl = lean < 0 ? Math.min(0.42, 0.1 - lean) : -clamp((lean - 0.2) * 0.5, -0.1, 0.2), ct = Math.cos(tl), st = Math.sin(tl);
     const H = (u, v, c) => { const p = [hc[0] + r * (u * ct - v * st), hc[1] + r * (u * st + v * ct)]; return c ? [p[0], p[1], 1] : p; };
     const tie = H(-0.86, 0.72), fl = (a, b = 0) => Math.sin(now / a + idx + b); // 흔들림
     // 포니테일: 묶은 곳에서 뒤로 솟았다가 흘러내리는 등뼈 곡선을 따라 폭을 준 가닥
@@ -1557,7 +1557,7 @@
       });
     };
     // 머리: u 앞, v 위
-    const r = 0.112, hc = add(J.hd, unit(sub(J.hd, sh)), -0.062), lean = Math.atan2(J.hd[0] - J.sh[0], Math.max(0.02, J.hd[1] - J.sh[1])), tl = lean < 0.05 ? Math.min(0.32, 0.1 - lean) : -clamp((lean - 0.35) * 0.4, -0.1, 0.12), ct = Math.cos(tl), st = Math.sin(tl);
+    const r = 0.112, hc = add(J.hd, unit(sub(J.hd, sh)), -0.044), lean = Math.atan2(J.hd[0] - J.sh[0], Math.max(0.02, J.hd[1] - J.sh[1])), tl = lean < 0.05 ? Math.min(0.32, 0.1 - lean) : -clamp((lean - 0.35) * 0.4, -0.1, 0.12), ct = Math.cos(tl), st = Math.sin(tl);
     const H = (u, v, c) => { const p = [hc[0] + r * (u * ct - v * st), hc[1] + r * (u * st + v * ct)]; return c ? [p[0], p[1], 1] : p; };
     const drawHeadR = () => {
       const nk = [add(sh, add([0, 0], tor, -0.02)), H(-0.55, -0.35), H(0.34, -0.6), add(sh, [0.052, -0.02])]; grp([[nk, P.skin]]); inside([nk], () => fill([H(-0.8, -0.3, 1), H(-0.3, -0.9), H(0.6, -1.4, 1), H(0.9, -0.5, 1)], P.skinS));
@@ -2597,7 +2597,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
