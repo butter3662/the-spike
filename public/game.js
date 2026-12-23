@@ -784,6 +784,8 @@
     const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
     g.kUp = opts.kUp || null; // 팀별 스파이크·서브 최고 속도 추가(km/h, 심연의 탑 CPU: 층마다 조금씩)
+    g.blkQ = opts.blkQ || null; // 팀별: 서사라 돌풍을 미리 읽고 서사라가 뜨는 순간 같이 뛸 확률(심연의 탑 CPU). 못 읽으면 평소처럼 늦게 뜀
+    g.blkTop = opts.blkTop || null; // 팀별 블로킹 손끝 높이(m, 심연의 탑 CPU): 덜 모으고 뛰어도 이 높이까지
     g.hmax = opts.hmax || null; // 팀별 손끝 최고 높이 상한(m, 심연의 탑 CPU: 층마다 4.5~5.1) — 특성·스킬로도 못 넘음
     if (opts.cap) for (const q of g.players) { const c = opts.cap[ti(q.side)] && opts.cap[ti(q.side)][q.role]; if (c) q.topCap = c; } // 리그용 약한 선수: 손끝 최고 높이 제한
     if (opts.boss) for (const q of g.players) { const c = opts.boss[ti(q.side)] && opts.boss[ti(q.side)][q.role]; if (c) q.bs = { top: c.top || 0, kmh: c.kmh || 0, th: c.th == null ? -1 : c.th }; } // 리그 보스: 정해진 타점·공 속도·번개 확률
@@ -1367,7 +1369,7 @@
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1) * (g.rule && g.rule.blkFast ? 1.7 : 1)); // 재빠른 준비
-        if (!inp.rh) { jump(p, (p.R.reach < 1 ? 1 - (0.45 - 0.6 * p.charge) * 1.75 / Math.max(1.75, p.R.jump) /* 박소인: 덜 모았을 때 낮아지는 높이(m)를 보통 선수와 같게 */ : 0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.vx = 0; if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } } // 블로킹은 보통 중력
+        if (!inp.rh) { jump(p, (p.R.reach < 1 ? 1 - (0.45 - 0.6 * p.charge) * 1.75 / Math.max(1.75, p.R.jump) /* 박소인: 덜 모았을 때 낮아지는 높이(m)를 보통 선수와 같게 */ : 0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.vx = 0; { const bt = g.blkTop && g.blkTop[k], hJ = bt ? bt - p.R.reach : 0; if (hJ > 0 && !(p.lockT > 0)) { p.vy = Math.max(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG ? p.R.grav : 1) * hJ)); p.jTop = Math.max(p.jTop, bt); } } if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } } // 블로킹은 보통 중력
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
@@ -2505,7 +2507,7 @@
     const x0 = p.x, y0 = p.y; p.gustX0 = null;
     jump(p, 1, 0);
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
-    p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
+    p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? 0.02 : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) q.calmT = 1.3;
