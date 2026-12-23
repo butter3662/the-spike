@@ -3036,19 +3036,34 @@
   // 확대·화면 끌림은 막되, 메뉴의 스크롤 되는 칸(설정·선수 목록·미션·리그·픽업 등)은 손가락으로 넘길 수 있게
   const SCROLLERS = '.pre-box, .tb, .tr-wrap, .pr-g, .card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
   // 화면을 돌려 보여 줄 때(세로 폰)는 브라우저 기본 스크롤 방향이 어긋나므로 직접 스크롤: 손가락 이동을 돌린 좌표로 바꿔 적용
-  let scEl = null, scX = 0, scY = 0;
+  // 손가락보다 1.6배 빨리 움직이고, 튕기면 손을 뗀 뒤에도 미끄러지다 멈춤(다시 누르면 바로 멈춤)
+  let scEl = null, scX = 0, scY = 0, scV = 0, scT = 0, scPos = 0, scRaf = 0, scHalt = false; // scHalt: 미끄러지는 목록을 멈추려고 누른 것 → 선수가 눌리지 않게
+  const SC_GAIN = 1.6, SC_FRIC = 0.0022; // 배율 · 감속(1/ms)
+  const scStop = () => { if (scRaf) cancelAnimationFrame(scRaf); scRaf = 0; };
+  function scFling() {
+    if (!rotated || !scEl || performance.now() - scT > 90 || Math.abs(scV) < 0.15) return;
+    const el = scEl; let v = Math.max(-6, Math.min(6, scV)), last = performance.now(); scPos = el.scrollTop;
+    const step = (now) => {
+      const d = Math.min(40, Math.max(0, now - last)); last = now; scPos += v * d; v *= Math.exp(-SC_FRIC * d);
+      const mx = el.scrollHeight - el.clientHeight; el.scrollTop = scPos;
+      scRaf = Math.abs(v) < 0.03 || scPos <= 0 || scPos >= mx || !el.isConnected ? 0 : requestAnimationFrame(step);
+    };
+    scRaf = requestAnimationFrame(step);
+  }
   const scrollerOf = (t) => { let el = t && t.closest ? t.closest(SCROLLERS) : null; while (el && !(el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)) el = el.parentElement && el.parentElement.closest ? el.parentElement.closest(SCROLLERS) : null; return el; };
-  document.addEventListener('touchstart', (e) => { if (e.touches.length !== 1) { scEl = null; return; } scEl = scrollerOf(e.target); scX = e.touches[0].clientX; scY = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchstart', (e) => { scHalt = !!scRaf; scStop(); if (e.touches.length !== 1) { scEl = null; return; } scEl = scrollerOf(e.target); scX = e.touches[0].clientX; scY = e.touches[0].clientY; scV = 0; scT = performance.now(); scPos = scEl ? scEl.scrollTop : 0; }, { passive: true });
   document.addEventListener('touchmove', (e) => {
     if (e.touches.length > 1) { e.preventDefault(); return; }
     if (rotated && scEl) { // 돌린 화면: 화면의 아래쪽 = 원래 화면의 오른쪽, 화면의 왼쪽 = 원래 화면의 아래쪽
       const t = e.touches[0], sx = t.clientX - scX, sy = t.clientY - scY; scX = t.clientX; scY = t.clientY;
-      scEl.scrollTop -= -sx; scEl.scrollLeft -= sy; e.preventDefault(); return;
+      const now = performance.now(), d = Math.max(1, now - scT), mv = sx * SC_GAIN; scV = scV * 0.4 + (mv / d) * 0.6; scT = now;
+      scPos = Math.max(0, Math.min(scEl.scrollHeight - scEl.clientHeight, scPos + mv)); scEl.scrollTop = scPos; scEl.scrollLeft -= sy; e.preventDefault(); return;
     }
     if (e.target.tagName !== 'INPUT' && !(e.target.closest && e.target.closest(SCROLLERS))) e.preventDefault();
   }, { passive: false });
+  for (const t of ['touchend', 'touchcancel']) document.addEventListener(t, (e) => { if (t === 'touchend' && !e.touches.length) scFling(); if (!e.touches.length) scEl = null; }, { passive: true });
   let lastTap = 0;
-  document.addEventListener('touchend', (e) => { const n = Date.now(); if (n - lastTap < 350 && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') e.preventDefault(); lastTap = n; }, { passive: false });
+  document.addEventListener('touchend', (e) => { const n = Date.now(); if (scHalt) { scHalt = false; e.preventDefault(); } if (n - lastTap < 350 && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') e.preventDefault(); lastTap = n; }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
   function worldInput() {
@@ -3066,7 +3081,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.2.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
