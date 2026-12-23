@@ -79,10 +79,10 @@
     },
     onSpike(grade, mine) { if (mine && grade === 'PERFECT') add('perfect', 1); },
     onMatchEnd(won, online, sc, lg) {
-      S.games++; if (won) { S.wins++; add('win', 1); add(S.main === 1 ? 'winMB' : 'winWS', 1); }
+      S.games++; if (won) { S.wins++; add('win', 1); add((lg && lg.mine ? lg.mine.main : S.main) === 1 ? 'winMB' : 'winWS', 1); }
       if (online) add('online', 1);
       S.coins += won ? 120 : 40; save(); renderTop();
-      return lg && lg.tower ? towerResult(lg, won) : lg && sc ? leagueResult(lg, won, sc) : '';
+      return lg && lg.tower ? towerResult(lg, won) : lg && sc && !lg.mine ? leagueResult(lg, won, sc) : '';
     },
   };
 
@@ -104,17 +104,45 @@
     VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
   }
   function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
-    $('trFt').textContent = `튜토리얼 ${tutN()}/${VolleyTut.LESSONS.length}`;
+    $('trFt').textContent = '연습 경기 · 튜토리얼';
     $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : `리그 ${LG_N}까지 모두 깨면 열림`; $('lgFt').textContent = `리그 ${LG_N}개 · 승점 보상`; }
   // ---------- 훈련(튜토리얼) ----------
   const tutOf = () => S.tut || {}, tutN = () => VolleyTut.LESSONS.filter((L) => tutOf()[L.id]).length;
   window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
   function renderTrain() {
     const LS = VolleyTut.LESSONS, i0 = LS.findIndex((L) => !tutOf()[L.id]);
-    $('trBody').innerHTML = `<div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료 · 정해진 연습용 선수로 합니다</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div><div class="tr-grid">`
+    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-grid">`
       + LS.map((L, i) => `<button class="tr-l${tutOf()[L.id] ? ' done' : ''}${i === i0 ? ' cur' : ''}" data-t="${i}"><i>${tutOf()[L.id] ? '✓' : i + 1}</i><div><b>${L.name}</b><span>${L.sub}</span></div></button>`).join('') + '</div>';
   }
-  $('trBody').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) VB.startTut(Number(b.dataset.t)); });
+  // ---------- 연습 경기: 양 팀을 직접 고름. 모두 0돌파, 네 능력치 모두 0돌파 상한까지(갖고 있지 않은 선수도 가능) ----------
+  let prT = 0, prR = 0; // 고르는 중인 팀(0 우리, 1 CPU)·자리
+  const prOK = (a) => Array.isArray(a) && a.length === 3 && a.every((id, r) => V.CHARS[id] && !V.CHARS[id].npc && V.CHARS[id].role === r);
+  const PRC = () => { const d = S.prac && typeof S.prac === 'object' ? S.prac : (S.prac = {}); if (!prOK(d.me)) d.me = S.lineup.slice(); if (!prOK(d.cpu)) d.cpu = V.DEFAULT_LINEUP[1].slice(); if (d.main !== 1) d.main = d.main === 0 ? 0 : S.main === 1 ? 1 : 0; return d; };
+  const fullSt = (id) => { const st = V.autoAlloc(id, V.poolOf(id)); return { st, plus: V.capsOf(id).map((c, i) => c - st[i]) }; };
+  function pracMatch() {
+    const d = PRC(), a = d.me.map(fullSt), b = d.cpu.map(fullSt);
+    return { L: 0, m: 0, name: 'CPU', lv: 0.95, opp: d.cpu.slice(), bt: [0, 0, 0], st: b.map((x) => x.st), plus: b.map((x) => x.plus), any: true, mine: { lineup: d.me.slice(), main: d.main, st: a.map((x) => x.st), plus: a.map((x) => x.plus) } };
+  }
+  function renderPrac() {
+    const d = PRC(), RN3 = ['WS', 'MB', 'SE'], gi = (c) => V.GRADES.indexOf(c.grade);
+    const slot = (t, id, r) => `<button class="pr-s${t === prT && r === prR ? ' on' : ''}" data-t="${t}" data-r="${r}"><canvas data-c="${id}" data-tm="${t}"></canvas><b>${V.CHARS[id].name}</b><span>${RN3[r]} · ${V.CHARS[id].grade}${t === 0 && r === d.main ? ' · <em>조작</em>' : ''}</span></button>`;
+    $('prL').innerHTML = `<div class="pr-t"><h3>우리 팀<div class="pr-m">조작 ${[0, 1].map((r) => `<button data-m="${r}" class="${d.main === r ? 'on' : ''}">${RN3[r]}</button>`).join('')}</div></h3><div class="pr-r">${d.me.map((id, r) => slot(0, id, r)).join('')}</div></div>
+      <div class="pr-t cpu"><h3>CPU 팀<div class="pr-m"><button data-rand="1">무작위</button></div></h3><div class="pr-r">${d.cpu.map((id, r) => slot(1, id, r)).join('')}</div></div><button class="pr-go" id="prGo">경기 시작</button>`;
+    const cur = (prT ? d.cpu : d.me)[prR], c0 = V.capsOf(cur);
+    $('prH').innerHTML = `<b>${prT ? 'CPU 팀' : '우리 팀'} ${RN3[prR]} 고르기</b><span>${V.CHARS[cur].name} · 공 ${c0[0]} 수 ${c0[1]} 스 ${c0[2]} 점 ${c0[3]}</span>`;
+    $('prG').innerHTML = V.CHARS.filter((c) => !c.npc && c.role === prR).sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => `<button class="pr-c${c.id === cur ? ' on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}" data-tm="${prT}"></canvas><i>${c.grade}</i><b>${c.name}</b></button>`).join('');
+    requestAnimationFrame(() => document.querySelectorAll('#pg-prac canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: Number(c.dataset.tm) })));
+  }
+  $('prL').addEventListener('click', (e) => {
+    const b = e.target.closest('button'), d = PRC(); if (!b) return;
+    if (b.id === 'prGo') { const o = pracMatch(); VB.startCpu(o); return; }
+    if (b.dataset.m) { d.main = Number(b.dataset.m); save(); }
+    else if (b.dataset.rand) { d.cpu = [0, 1, 2].map((r) => { const l = V.CHARS.filter((c) => !c.npc && c.role === r); return l[Math.floor(Math.random() * l.length)].id; }); save(); }
+    else { prT = Number(b.dataset.t); prR = Number(b.dataset.r); }
+    renderPrac();
+  });
+  $('prG').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const y = $('prG').scrollTop, d = PRC(); (prT ? d.cpu : d.me)[prR] = Number(b.dataset.id); save(); renderPrac(); $('prG').scrollTop = y; });
+  $('trBody').addEventListener('click', (e) => { if (e.target.closest('[data-go]')) { go('prac'); return; } const b = e.target.closest('[data-t]'); if (b) VB.startTut(Number(b.dataset.t)); });
   let mTab = 'd';
   function renderMission() {
     document.querySelectorAll('.ms-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mt === mTab));
@@ -373,7 +401,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }

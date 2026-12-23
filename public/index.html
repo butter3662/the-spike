@@ -171,6 +171,24 @@
   .tr-l:active { transform: scale(.98); } .tr-l.cur { border-color: #ffcf5a; background: rgba(255,207,90,.12); }
   .tr-l i { flex: 0 0 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; background: rgba(255,255,255,.14); } .tr-l.done i { background: #2fbf6b; }
   .tr-l b { display: block; font-size: 15px; font-weight: 800; } .tr-l span { font-size: 12px; opacity: .7; }
+  .tr-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 980px; margin: 0 auto 12px; } .tr-2 .tr-top { margin: 0; } .tr-top.pr { background: linear-gradient(135deg, #ff9a45, #c2402f); }
+  /* 연습 경기 */
+  .pr-n { font-size: 12px; opacity: .7; margin-left: 10px; }
+  .pr-w { height: calc(100% - 48px); display: flex; gap: 12px; padding: 6px 20px 16px; color: #fff; } .pr-w button { color: #fff; border: 0; font-family: inherit; }
+  .pr-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .pr-t { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 10px 10px; border-radius: 16px; background: rgba(60,110,230,.22); border: 1px solid rgba(120,160,255,.25); } .pr-t.cpu { background: rgba(220,60,70,.2); border-color: rgba(255,130,130,.25); }
+  .pr-t h3 { margin: 0 0 6px; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: space-between; }
+  .pr-m { display: flex; gap: 5px; align-items: center; font-size: 11px; font-weight: 700; } .pr-m button { padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(255,255,255,.14); } .pr-m button.on { background: #ffcf5a; color: #3a1a05; }
+  .pr-r { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  #menu #pg-prac canvas { pointer-events: none; }
+  .pr-s { position: relative; overflow: hidden; min-height: 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 4px; border-radius: 12px; background: rgba(0,0,0,.25); outline: 2px solid transparent; } .pr-s.on { outline-color: #ffcf5a; background: rgba(255,207,90,.16); }
+  #menu .pr-s canvas { left: 0; top: 2px; width: 100%; height: calc(100% - 40px); }
+  #app.short .pr-s { justify-content: center; align-items: flex-start; padding-left: 40%; } #app.short #menu .pr-s canvas { top: 0; width: 42%; height: 100%; } #app.short .pr-w .pr-go { padding: 9px; } #app.short .pr-t { padding: 6px 8px 8px; } #app.short .pr-w { padding-bottom: 10px; } #app.short .pr-s span { font-size: 9.5px; white-space: nowrap; } .pr-s b { font-size: 12.5px; font-weight: 800; white-space: nowrap; } .pr-s span { font-size: 10.5px; opacity: .85; } .pr-s em { font-style: normal; color: #ffcf5a; font-weight: 800; }
+  .pr-w .pr-go { flex: 0 0 auto; padding: 12px; border-radius: 14px; font-size: 16px; font-weight: 900; color: #3a1a05; background: linear-gradient(135deg, #ffcf5a, #ff8a3a); }
+  .pr-p { flex: 1.05; min-width: 0; display: flex; flex-direction: column; padding: 10px; border-radius: 16px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.08); }
+  .pr-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13px; } .pr-h span { font-size: 11px; opacity: .75; }
+  .pr-g { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 7px; align-content: start; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 2px; }
+  .pr-c { position: relative; padding: 3px 2px 6px; border-radius: 11px; background: rgba(255,255,255,.07); outline: 2px solid transparent; } .pr-c.on { outline-color: #ffcf5a; background: rgba(255,207,90,.18); } #menu .pr-c canvas { position: relative; width: 100%; height: 66px; display: block; } .pr-c i { position: absolute; left: 6px; top: 4px; font-size: 11px; font-weight: 900; font-style: normal; color: #ffcf5a; } .pr-c b { font-size: 11px; font-weight: 700; }
   /* 훈련 중 안내 */
   #tut { position: absolute; inset: 0; z-index: 30; display: none; pointer-events: none; color: #fff; } #tut.on { display: block; }
   #tutBar { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 7px 16px; border-radius: 999px; background: rgba(12,16,34,.78); font-size: 13px; font-weight: 700; white-space: nowrap; }
@@ -610,7 +628,6 @@
  <section class="lb-page" id="pg-play">
   <div class="lb-head"><button class="back" data-tab="home">‹</button><h2>경기</h2></div>
   <div class="lb-cards">
-   <div class="mcard2 c-cpu" id="btnCpu"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke-width="2"/><path d="M12 2.5 Q7 9 12 12 Q17 15 12 21.5 M2.8 10 Q10 9 12 12 Q14 15 21 14" fill="none" stroke-width="1.8"/></svg>연습 경기</div><div class="mart"><canvas class="mport" data-c="0"></canvas></div><div class="mft">CPU와 경기</div></div>
    <div class="mcard2 c-league" data-tab="league"><div class="mt"><svg viewBox="0 0 24 24"><path d="M6 3 H18 V9 A6 6 0 0 1 6 9 Z M12 15 V19 M8 21 H16 M6 5 H3 V7 A3 3 0 0 0 6 10 M18 5 H21 V7 A3 3 0 0 1 18 10" fill="none" stroke-width="2"/></svg>리그</div><div class="mart"><canvas class="mport" data-c="1"></canvas></div><div class="mft" id="lgFt">리그 · 승점 보상</div></div>
    <div class="mcard2 c-tower lock" id="btnTower"><div class="mt"><svg viewBox="0 0 24 24"><path d="M7 22 V9 L5 7 V3 H8 V5 H10.5 V3 H13.5 V5 H16 V3 H19 V7 L17 9 V22 Z M10.5 22 V17 A1.5 1.5 0 0 1 13.5 17 V22" fill="none" stroke-width="2"/></svg>무한의 탑</div><div class="mart tw-pic"><svg viewBox="0 0 100 170" preserveAspectRatio="xMidYMax meet"><path d="M22 170 L28 118 H72 L78 170 Z M31 114 L36 72 H64 L69 114 Z M39 68 L43 36 H57 L61 68 Z M45 32 L50 8 L55 32 Z" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.75)" stroke-width="2"/><path d="M44 170 V150 A6 6 0 0 1 56 150 V170 M46 102 V92 A4 4 0 0 1 54 92 V102 M48 60 V53 A2 2 0 0 1 52 53 V60" fill="rgba(255,225,120,.85)"/></svg><div class="tw-lock"><svg viewBox="0 0 24 24"><path d="M6 11 H18 V21 H6 Z M8.5 11 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V11" fill="rgba(12,12,28,.6)" stroke="#fff" stroke-width="2"/></svg></div></div><div class="mft" id="twFt">리그를 모두 깨면 열림</div></div>
    <div class="mcard2 c-room"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>멀티플레이</div><div class="mart join"><button id="btnCreate" class="mk">방 만들기</button><div class="or">또는 친구 방에 참가</div><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리"><button id="btnJoin">참가</button></div><div class="mft" id="status">친구와 1 대 1 대전</div></div>
@@ -627,6 +644,11 @@
  <section class="lb-page" id="pg-train">
   <div class="lb-head"><button class="back" data-tab="play">‹</button><h2>훈련</h2></div>
   <div class="tr-wrap" id="trBody"></div>
+ </section>
+
+ <section class="lb-page" id="pg-prac">
+  <div class="lb-head"><button class="back" data-tab="train">‹</button><h2>연습 경기</h2><small class="pr-n">모두 0돌파 · 능력치 전부 최대 · 갖고 있지 않은 선수도 쓸 수 있습니다</small></div>
+  <div class="pr-w"><div class="pr-l" id="prL"></div><div class="pr-p"><div class="pr-h" id="prH"></div><div class="pr-g" id="prG"></div></div></div>
  </section>
 
  <section class="lb-page" id="pg-tower">
@@ -702,7 +724,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v2.8.1</summary>
+   <details class="help"><summary>규칙 · 조작법 · v2.8.2</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
