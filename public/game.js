@@ -244,7 +244,7 @@
       desc: '태양 리시브', mul: { speed: 1.05, jump: 1.05, reach: 1.03, power: 1.08 }, def: 105,
       traits: [
         { id: 'sunheart', name: '태양의 마음', desc: '팀에 한라가 있으면 우리 팀 선수 전체가 기죽음 컨디션에 걸릴 확률이 절반으로 줄어든다.' },
-        { id: 'sunrecv', name: '태양 리시브', desc: '수비력이 12, 스피드가 8 오른다(리시브 범위가 넓어짐). 직접 조작하지 않을 때는 뒤를 혼자 책임진다: 강한 공에도 몸을 날리고(200 km/h 공에 88% 확률로 반응) 금방 일어나며, 리시브할 때 팀 체력이 60% 덜 줄고 수비 실패 확률이 65% 낮고 세터에게 정확히 보낸다. 서서 받으면 실패하는 공(발톱 자국·화학 반응 등)은 몸을 날려 받는다.' },
+        { id: 'sunrecv', name: '태양 리시브', desc: '수비력이 12, 스피드가 8 오른다(리시브 범위가 넓어짐). 직접 조작하지 않을 때는 뒤를 혼자 책임진다: 강한 공에도 몸을 날리고(200 km/h 공에 55% 확률로 반응) 조금 빨리 일어나며, 리시브할 때 팀 체력이 30% 덜 줄고 수비 실패 확률이 35% 낮다. 서서 받으면 실패하는 공(발톱 자국·화학 반응 등)은 대부분 몸을 날려 받는다.' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
     // ---- 신규: 몰입·기죽음 상태와 함께 ----
     // 컨디션(원작 가이드): 흥분·방심·몰입·기죽음 — 시간이 지나면 원래대로(서브 대기 중엔 시간이 안 흐름)
@@ -974,8 +974,8 @@
       return y < qy + q.R.reach + 0.05 + 0.17 * q.R.wallMul + C.BR && y > qy + q.R.h * 0.15;
     });
   }
-  // 한라를 직접 조작하지 않을 때(CPU): 뒤를 혼자 책임지는 수비수. 체력 소모·수비 실패가 크게 줄고, 리시브가 정확하고, 몸을 날린 뒤 빨리 일어남
-  const HL_COST = 0.4, HL_FAIL = 0.35, HL_Q = 0.88, HL_UP = 0.45;
+  // 한라를 직접 조작하지 않을 때(CPU): 뒤를 혼자 책임지는 수비수. 체력 소모·수비 실패가 줄고, 리시브가 정확하고, 몸을 날린 뒤 빨리 일어남
+  const HL_COST = 0.7, HL_FAIL = 0.65, HL_Q = 0.75, HL_UP = 0.75;
   const solo = (g, p) => !!(p.R0.T.sunrecv && g.human[ti(p.side)] !== p.role);
   function updateRoles(g, side) {
     const k = ti(side), b = g.ball;
@@ -2630,7 +2630,7 @@
       return inp;
     }
     const incoming = comingTo(g, side) && !(mine && (t >= 1 || b.fromServe)); // 상대 토스 공을 보고 앞으로 달려 나갔다 돌아오며 떨던 문제
-    // 한라(CPU): 어택 라인 뒤에 있으면 강한 공도 몸을 날려 받음. 반응 확률 160 km/h까지 100%, 200 km/h 88%, 240 km/h 70%
+    // 한라(CPU): 어택 라인 뒤에 있으면 강한 공도 몸을 날려 받음. 반응 확률 120 km/h까지 90%, 200 km/h 55%, 240 km/h 35%
     const wB = blkWait(g, side, p), ld0 = p.R0.T.sunrecv ? predict(b, 0.72) : null; // 느린 공은 걸어가서 받을 수 있으면 눕지 않음
     const atk0 = b.lastSide === -side && b.lastRole >= 0 ? P(g, -side, b.lastRole) : null;
     const risky = !!(ld0 && ((b.feint && g.tstam[k] < 55) || b.chemHit || b.fiP || (atk0 && atk0.R0.T.tiger && g.mark[k] === p.role))); // 서서 받으면 실패하는 공(발톱 자국·화학 반응·퍼스트 임팩트·지쳤을 때 페인트)은 어디서든 몸을 날림(슬라이딩은 실패 없음)
@@ -2638,8 +2638,8 @@
     // 다른 선수가 서서 받을 수 있으면(빠른 공은 이미 그 자리에 있을 때만) 같이 눕지 않음. 사람은 리시브 버튼을 누르고 있을 때만 믿음
     const mate = !!ld0 && ld0.t > 0 && [0, 1, 2].some((r) => { const q = P(g, side, r); if (q === p || !(q.state === 'recv' || (q.state === 'run' && r !== g.human[k]))) return false; const d = Math.abs(ld0.x - f * 0.42 - q.x); return d < ((b.kmh || 0) < 150 ? q.R.speed * Math.max(0, ld0.t - 0.1) + 0.3 : 0.45) && d < Math.abs(ld0.x - p.x); });
     if (p.R0.T.sunrecv && !wB && !walk && (!mate || risky && g.ctrl[k] === p.role) && g.human[k] !== p.role && !b.noSlide && b.lastSide === -side && (b.spiked || b.feint || b.fromServe) && b.vx * side > 0 && (Math.abs(p.x) > 3 || risky) && !(p.lockT > 0)) {
-      if (p.hSeq !== b.seq) { p.hSeq = b.seq; const v = b.kmh || 0; p.hOK = rand() < (v <= 160 ? 1 : v <= 200 ? 1 - 0.12 * (v - 160) / 40 : Math.max(0.6, 0.88 - 0.0045 * (v - 200))); }
-      const ld = predict(b, 0.35); if (!p.hOK && (b.kmh || 0) > 140 && !rescueMe) return inp; // 이번 공은 반응 못 함
+      if (p.hSeq !== b.seq) { p.hSeq = b.seq; const v = b.kmh || 0; p.hOK = rand() < (risky ? 0.7 : v <= 120 ? 0.9 : v <= 200 ? 0.9 - 0.35 * (v - 120) / 80 : Math.max(0.35, 0.55 - 0.005 * (v - 200))); }
+      const ld = predict(b, 0.35); if (!p.hOK && (b.kmh || 0) > 120 && !rescueMe) return inp; // 이번 공은 반응 못 함
       if (p.hOK && ld.t > 0 && ld.x * side > (risky ? 0.3 : 1) && Math.abs(ld.x) < C.HALF + 0.15 && Math.abs(ld.x - p.x) < 5.5) {
         if ((p.state === 'run' || p.state === 'recv') && ld.t < 0.42) { p.state = 'run'; inp.sp = 1; if (ld.x > p.x) inp.r = 1; else inp.l = 1; p.hX = ld.x; p.hT = ld.t; }
         else if (p.state === 'run') moveTo(ownClamp(side, ld.x + side * 0.8), 0.1);
