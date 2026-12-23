@@ -448,7 +448,7 @@
         shirt: '#1d1a1f', shirtL: '#302b30', shirtD: '#121014', shirtF: '#151317', shirtHi: '#5c5560', yoke: '#45444a', pipe: '#75747b', trim: '#77717c', trimF: '#47434c', orange: '#d98436', gold: '#e2b062',
         pants: '#1f1f22', pantsF: '#151517', pantsHi: '#515156', shoe: '#2a2a2e', shoeF: '#1c1c1f', sole: '#a3a3aa', soleF: '#74747b', white: '#f4f5f9', whiteF: '#c9ccd6' } }, // 라울: 은발, 검은 상의·긴 바지·검은 신발. rig: client.js의 drawRaul로 따로 그림(색은 pal)
   };
-  // ---- 리그 전용 선수(NPC): 뽑기·도감·보유 목록에는 안 나옴. 이름은 모두 가상 ----
+  // ---- 리그 팀 선수: 다른 선수와 똑같이 목록·뽑기·연습 경기에 나옴(lg: 기본 지급 6명에서만 빠짐). 이름은 모두 가상 ----
   // [키, 이름, 포지션(0 WS·1 MB·2 Se), 등급, 팀 색, 머리 모양, 머리 색, 피부]
   const NPC_LIST = [
     ['ama_mb', '루카 벨리니', 1, 'A-', '#c8743a', 'short', '#3a2a1e', 0], ['ama_se', '마르코 소렌티', 2, 'A', '#c8743a', 'swept', '#2a2026', 0], ['ama_ws', '지노 파렐리', 0, 'A', '#c8743a', 'messy', '#5a3a22', 1],
@@ -485,7 +485,7 @@
     NPC_LIST.forEach(([key, name, role, grade, col, hs, hc, skin], i) => {
       const gi = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'].indexOf(grade), id = CHARS.length, f = 1 + 0.006 * gi;
       const caps = role === 0 ? [140 + 4.5 * gi, 135 + 1.5 * gi, 140 + 2 * gi, 140 + 2.5 * gi] : role === 1 ? [135 + 3 * gi, 135 + 2 * gi, 125 + 1.5 * gi, 150 + 3 * gi] : [115 + 3 * gi, 150 + 3 * gi, 145 + 3 * gi, 125 + 2 * gi];
-      CHARS.push({ id, name, role, grade, npc: true, cm: CM[role][i % 3], pers: '', num: (i % 14) + 2, quote: '', story: '리그 전용 선수.', desc: '', traits: [],
+      CHARS.push({ id, name, role, grade, lg: true, cm: CM[role][i % 3], pers: '', num: (i % 14) + 2, quote: '', story: '', desc: '', traits: [],
         mul: { speed: f, jump: f, reach: 1, power: 1 + 0.009 * gi }, def: 98 + gi, caps: caps.map(Math.round), bt: role === 2 ? ['def', 'speed'] : ['power', 'jump'],
         look: { hair: [hs, hc], skin, bw: role === 1 ? 1.05 : role === 2 ? 0.95 : 1, jersey: col, shortsCol: col, trimCol: '#f4f4f8' } });
       NPC[key] = id;
