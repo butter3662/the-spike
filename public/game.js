@@ -499,6 +499,8 @@
   // 공의 위력 = ((속도/210) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
   const RPM_HI = 900;
+  // 위력에 의한 수비 실패 확률: 0.5까지 0% → 0.9에 20%(서서히) → 1.1에 100%(0.9부터 폭발적으로)
+  const powFail = (w) => (w <= 0.9 ? 0.2 * clamp((w - 0.5) / 0.4, 0, 1) : Math.min(1, 0.2 + 0.8 * (w - 0.9) / 0.2));
   const FAIL_HANG = 1; // 수비 실패 표시: 그 틱에는 다른 몸에 부딪히지 않고 원래 속도 그대로 지나감(멈추지 않음)
   const CHEM_FAIL = 1, CHEM_FAIL_SLIDE = 0; // 화학반응 공을 받을 때 수비 실패 확률
   const P_REF = 110 / 210; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
@@ -1666,8 +1668,8 @@
       // 스태미나 부족 → 넘어지며 수비 실패
       const pfb = 1 - Math.min(1, st / 100); let pf = 0.75 * pfb * pfb;
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
-      if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - clamp((powIn - 0.6) * 0.6, 0, 0.27)); // 위력이 셀수록 체력과 상관없이 실패 확률↑(위력 0.6부터, 최대 +27%)
       const dk = defK(p); pf *= 1 - dk; // 수비력: 수비 실패 확률 감소(C- 세터 수비력 118 = 0% … 240 = 100%). 아래의 무조건 실패(회오리·킬블록 등)는 그대로
+      if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - powFail(powIn)); // 위력에 의한 실패 확률(수비력·체력과 상관없음)
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
       if (forceFail) pf = 1;     // 회오리 볼·파워 백어택·맹호 자국
