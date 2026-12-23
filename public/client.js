@@ -86,24 +86,23 @@
   let arena = 'gym', wallTorch = [];
   const inTower = () => arena !== 'gym';
   function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
-  // 무한의 탑: 어두운 피사의 사탑 안쪽. 둥근 벽을 안에서 바라본 원근(가운데가 멀고 양옆이 가까움) + 살짝 기울어짐
+  // 무한의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
   function buildTower() {
     const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(26 * u + W), T = base + EXT;
     wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * dpr); wallCv.height = Math.round(T * dpr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
     const b = wallCv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0);
     let seed = 77; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const X0 = wpx / 2, F = wpx / 2 / 0.93, eye = T - u * 1.1, HB = -1.1, LEAN = 0.055;
-    // 벽 위의 점(각도 a, 눈높이에서의 높이 h m, 벽에서 뒤로 들어간 깊이 dp) → 그림 좌표
-    const M = (a, h, dp = 0) => { const r = 1 + dp, z = 0.9 + r * Math.cos(a), y = eye - h * u * 1.9 / z; return [X0 + F * r * Math.sin(a) / z + (T - y) * LEAN, y]; };
+    const X0 = wpx / 2, eye = T - u * 1.1, HB = -1.1, RM = 12.5, A = (m) => m / RM, AE = (wpx / 2 / u + 2) / RM; // A: 벽 둘레 m → 각도, AE: 그릴 끝
+    // 벽 위의 점(둘레 각도 a, 높이 h m, 뒤로 들어간 깊이 dp) → 그림 좌표. 둥글게 휘면 가운데가 파인 것처럼 보여서 평평하게 폄
+    const M = (a, h, dp = 0) => [X0 + a * RM * u, eye - h * u * (1 - dp * 0.3)];
     const path = (pts) => { b.beginPath(); pts.forEach((q, i) => (i ? b.lineTo(q[0], q[1]) : b.moveTo(q[0], q[1]))); b.closePath(); };
     const fill = (pts, c) => { path(pts); b.fillStyle = c; b.fill(); };
-    const band = (h0, h1, c, dp = 0) => { const p = []; for (let a = -1.5; a <= 1.501; a += 0.05) p.push(M(a, h0, dp)); for (let a = 1.5; a >= -1.501; a -= 0.05) p.push(M(a, h1, dp)); fill(p, c); };
-    const RM = 12.5, A = (m) => m / RM; // 벽 둘레 m → 각도
+    const band = (h0, h1, c, dp = 0) => { const p = []; p.push(M(-AE, h0, dp), M(AE, h0, dp), M(AE, h1, dp), M(-AE, h1, dp)); fill(p, c); };
     const arch = (a, w, h0, hs, dp = 0) => { const p = [M(a - A(w), h0, dp), M(a - A(w), hs, dp)]; for (let i = 1; i < 14; i++) { const t = Math.PI * (1 - i / 14); p.push(M(a + A(w) * Math.cos(t), hs + w * Math.sin(t), dp)); } p.push(M(a + A(w), hs, dp), M(a + A(w), h0, dp)); return p; };
     const line = (pts, c, w) => { b.beginPath(); pts.forEach((q, i) => (i ? b.lineTo(q[0], q[1]) : b.moveTo(q[0], q[1]))); b.strokeStyle = c; b.lineWidth = w; b.stroke(); };
     b.fillStyle = '#14161f'; b.fillRect(0, 0, wpx, T);
     // 돌 벽돌(한 장씩 밝기 조금 다르게)
-    for (let h = HB, row = 0; h < 13; h += 0.46, row++) for (let a = -1.45 + (row % 2) * A(0.55); a < 1.45; a += A(1.1)) {
+    for (let h = HB, row = 0; h < 13; h += 0.46, row++) for (let a = -Math.ceil(AE / A(1.1)) * A(1.1) + (row % 2) * A(0.55); a < AE; a += A(1.1)) {
       const k = 0.82 + rr() * 0.3, g = A(0.02), dk = Math.max(0.45, 1 - Math.max(0, h) * 0.06);
       fill([M(a + g, h + 0.02), M(a + A(1.1) - g, h + 0.02), M(a + A(1.1) - g, h + 0.44), M(a + g, h + 0.44)], `rgb(${Math.round(74 * k * dk)},${Math.round(76 * k * dk)},${Math.round(90 * k * dk)})`);
     }
@@ -111,7 +110,7 @@
     const cornice = (h) => { band(h - 0.1, h, 'rgba(0,0,0,.55)'); band(h, h + 0.16, '#7d7f8e'); band(h + 0.16, h + 0.3, '#9a9aa6'); band(h + 0.3, h + 0.34, '#b9b7bd'); };
     // 1층: 막힌 큰 아치(안쪽에 피사의 사탑처럼 마름모 무늬)와 기둥. 가운데는 층수가 새겨진 나무 문
     const step = A(3.1), h1 = 3.25, hs1 = 1.35;
-    for (let i = -6; i <= 6; i++) {
+    for (let i = -9; i <= 9; i++) {
       const a = i * step, out = arch(a, 1.12, HB, hs1), inn = arch(a, 0.94, HB, hs1);
       fill(out, '#8a8996'); fill(inn, '#1d1f2b');
       const gd = b.createLinearGradient(0, M(a, hs1 + 1)[1], 0, M(a, HB)[1]); gd.addColorStop(0, 'rgba(8,9,16,.75)'); gd.addColorStop(1, 'rgba(60,58,70,.55)'); path(inn); b.fillStyle = gd; b.fill();
@@ -128,13 +127,13 @@
       const c = a + step / 2, cw = 0.17, c0 = M(c - A(cw), 0), c1 = M(c + A(cw), 0), cg = b.createLinearGradient(c0[0], 0, c1[0], 0); cg.addColorStop(0, '#4a4b58'); cg.addColorStop(0.4, '#a5a3ab'); cg.addColorStop(1, '#3a3b47');
       fill([M(c - A(cw), HB), M(c + A(cw), HB), M(c + A(cw), 2.7), M(c - A(cw), 2.7)], cg);
       for (const [h, w] of [[2.55, 0.24], [2.7, 0.3], [HB, 0.28]]) fill([M(c - A(w), h), M(c + A(w), h), M(c + A(w), h + 0.15), M(c - A(w), h + 0.15)], '#96949e');
-      if ((i & 1) === 0) { const q = M(c, 1.25), z = 1.9 / (0.9 + Math.cos(c)); b.fillStyle = '#1b1a20'; b.fillRect(q[0] - u * 0.05 * z, q[1], u * 0.1 * z, u * 0.5 * z); b.beginPath(); b.moveTo(q[0] - u * 0.17 * z, q[1]); b.lineTo(q[0] + u * 0.17 * z, q[1]); b.lineTo(q[0] + u * 0.08 * z, q[1] + u * 0.2 * z); b.lineTo(q[0] - u * 0.08 * z, q[1] + u * 0.2 * z); b.closePath(); b.fill(); wallTorch.push({ x: q[0], y: q[1], u: u * z, p: rr() * 9 }); }
+      if ((i & 1) === 0) { const q = M(c, 1.25), z = 1; b.fillStyle = '#1b1a20'; b.fillRect(q[0] - u * 0.05 * z, q[1], u * 0.1 * z, u * 0.5 * z); b.beginPath(); b.moveTo(q[0] - u * 0.17 * z, q[1]); b.lineTo(q[0] + u * 0.17 * z, q[1]); b.lineTo(q[0] + u * 0.08 * z, q[1] + u * 0.2 * z); b.lineTo(q[0] - u * 0.08 * z, q[1] + u * 0.2 * z); b.closePath(); b.fill(); wallTorch.push({ x: q[0], y: q[1], u: u * z, p: rr() * 9 }); }
     }
     // 위층들: 가는 기둥이 늘어선 회랑(기둥 뒤는 어둡고, 군데군데 밤하늘이 보이는 창)
     for (let f = 0; f < 4; f++) {
       const h0 = h1 + 0.34 + f * 2.75, hs = h0 + 1.45, st2 = A(1.55), dim = 1 - f * 0.12;
       cornice(h0 - 0.34);
-      for (let i = -13; i <= 13; i++) {
+      for (let i = -17; i <= 17; i++) {
         const a = i * st2, inn = arch(a, 0.6, h0, hs);
         fill(arch(a, 0.74, h0, hs), `rgb(${Math.round(112 * dim)},${Math.round(112 * dim)},${Math.round(126 * dim)})`); fill(inn, '#0b0c14');
         const win = (i + f * 2) % 4 === 0;
@@ -2219,7 +2218,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.8.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.9.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
