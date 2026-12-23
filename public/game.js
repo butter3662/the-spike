@@ -499,7 +499,7 @@
   // 공의 위력 = ((속도/210) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
   const RPM_HI = 900;
-  const FAIL_HANG = 0.2; // 수비 실패: 공이 멈춰 있는 시간(초)
+  const FAIL_HANG = 1; // 수비 실패 표시: 그 틱에는 다른 몸에 부딪히지 않고 원래 속도 그대로 지나감(멈추지 않음)
   const CHEM_FAIL = 1, CHEM_FAIL_SLIDE = 0; // 화학반응 공을 받을 때 수비 실패 확률
   const P_REF = 110 / 210; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
   function setPower(b, kmh, ts) {
@@ -1722,7 +1722,7 @@
       }
       if (rand() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
-        b.vx = vxIn; b.vy = vyIn; b.ts = tsIn; b.hang = FAIL_HANG; b.spiked = false; p.hitCd = Math.max(p.hitCd, 0.6); // 팔에 맞은 자리에서 잠깐 멈췄다가 원래 날아오던 속도·방향 그대로 다시 나감
+        b.vx = vxIn; b.vy = vyIn; b.ts = tsIn; b.hang = FAIL_HANG; b.spiked = false; p.hitCd = Math.max(p.hitCd, 0.6); // 멈추지 않고 원래 날아오던 속도·방향 그대로 뒤로 빠짐
         g.attacker[k] = -1;
         b.noSave = true; b.saveOK = rand() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
         ev(g, 'fail', b.x, b.y);
@@ -2071,7 +2071,7 @@
     return own && q.state === 'run' && Math.abs(q.x - pr.x) < 1.2;
   }
   function contacts(g) {
-    const b = g.ball; if (b.hang > 0) return; // 수비 실패로 멈춘 동안엔 아무도 못 건드림
+    const b = g.ball; if (b.hang > 0) return; // 수비 실패한 그 틱
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
     if (b.zone && g.zone && !g.zone[3] && g.zoneCatch != null && b.vy < 0 && b.y < 1.1 && b.lastSide === -g.players[g.zoneCatch].side) {
       const p = g.players[g.zoneCatch]; g.zoneCatch = null;
@@ -2289,7 +2289,7 @@
   function ballStep(g, dt, scoring) {
     const b = g.ball;
     if (b.held) return;
-    if (b.hang > 0) { b.hang -= dt / C.SPEED; b.px = b.x; b.py = b.y; return; } // 수비 실패: 잠깐 멈춤
+    b.hang = 0;
     const h = dt / C.SUB;
     if (b.float && b.fromServe && Math.sign(b.x) === -b.lastSide) { // 플로터: 회전이 없어 위아래로 흔들림
       b.fT = (b.fT || 0) - dt;
