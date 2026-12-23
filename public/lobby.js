@@ -862,7 +862,15 @@
   addEventListener('pagehide', leaveSave);
   document.addEventListener('visibilitychange', () => { if (document.hidden) leaveSave(); else refreshCloud(); });
   // 경기 기록(버그 추적용) 올리기
-  window.LOBBY.sendLog = (rec) => { if (!sb) return; try { sb.from('spike_logs').insert(Object.assign({ user_id: user ? user.id : null }, rec)).then(() => {}, () => {}); } catch (e) {} };
+  // 경기 기록: Cloudflare(cloudflare/log-worker.js)로 보내고, 안 되면 예전처럼 Supabase로. text/plain이라 사전 요청이 없어 앱을 내릴 때도 잘 나감
+  const LOG_URL = 'https://spike-logs.butter3662.workers.dev/log';
+  window.LOBBY.sendLog = (rec) => {
+    const r = Object.assign({ user_id: user ? user.id : null }, rec), old = () => { if (sb) try { sb.from('spike_logs').insert(r).then(() => {}, () => {}); } catch (e) {} };
+    try {
+      const body = JSON.stringify(r);
+      fetch(LOG_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: body.length < 20000 }).then((x) => { if (!x.ok && x.status !== 429) old(); }, old);
+    } catch (e) { old(); }
+  };
   const acMsg = (m) => { $('acStat').innerHTML = m; };
   // ---- 계정 전환: 이 기기에서 로그인했던 계정들의 세션을 기억해 두고 눌러서 바꿈 ----
   const ACK = 'spike-accts';
