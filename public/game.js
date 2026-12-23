@@ -1104,6 +1104,7 @@
     if (g.state !== 'rally' || b.lastSide !== side || b.fromServe || t >= 3 || b.held) return -1;
     if (b.noSave && !b.saveOK) return -1; // 수비 실패·킬블록 공은 웬만하면 포기
     const pr = predict(b, 0.72);
+    if (b.nearSet && t === 2) pr.x = side * Math.max(0.24, pr.x * side); // 네트 앞 토스가 빗나감: 네트에 붙어 떨어져도 받으러 감
     if (pr.t <= 0 || pr.x * side < 0.15 || Math.abs(pr.x) > C.LIMIT + 1.5) return -1; // 코트 밖으로 튄 공도 받으러 감
     if (t === 1 && g.attacker[k] >= 0) {
       // 세터(또는 대신 토스할 사람)가 손 높이에서 받을 수 있으면 그쪽에 맡김
@@ -2221,8 +2222,8 @@
       const R = p.R, k = ti(p.side), f = front(p);
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
  // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
-      // CPU는 같은 사람이 연속으로 공을 건드리지 않음(사람은 그대로 두고 더블 컨택 반칙)
-      if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1 && g.human[k] !== p.role) continue;
+      // 같은 사람이 연속으로 공을 건드리지 않음(사람도 마찬가지: 내가 받은 공에 스윙하면 헛스윙이 되고 세터가 그대로 토스. 전엔 더블 컨택으로 실점)
+      if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1) continue;
       // CPU는 이번 차례에 이미 만진 공을 다시 받지 않음(공격수가 때리는 것만 예외)
       if (b.lastSide === p.side && g.tmask && (g.tmask[ti(p.side)] >> p.role) & 1 && g.human[k] !== p.role && !(g.setFor[k] === p.role && p.state === 'air') && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)) continue; // 공격이 안 된 공을 받으러 간 봇은 앞서 만졌어도 세 번째 터치로 넘김(전엔 자세만 잡고 안 받았음)
       if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
@@ -2291,7 +2292,7 @@
       if (p.state === 'air' && p.spikeT > 0 && !p.spiked && (mySide || (b.lastSide === -p.side && !b.fromServe && b.y > C.NET_H + 0.15)) && !(g.spot && g.spot.side === p.side && !spotLit(g))) { // 스포트라이트 토스는 빛나기 전엔 못 때림
         if (p.dive) { if (heliosNear(p, b) < 0.75) { p.best = 0.1; spike(g, p, 0.1); return; } } // 헬리오스: 날아드는 동안 가이드선 위의 공은 무조건 맞힘
         else { const bs = ballSeen(g, p), d = hyp(bs.x - (p.x + f * 0.22), bs.y - (p.y + R.reach + 0.05)); p.hitR = (bs.x - (p.x + f * 0.22)) * f; // 맞는 순간 공이 손보다 얼마나 앞(네트 쪽)에 있나(m)
-          if (swingHit(p, d, b.nearSet && b.lastSide === -p.side ? 0.5 : 1)) { spike(g, p, p.best); return; } } // 네트 바로 앞 토스(엘리오·제로)를 상대가 다이렉트로 칠 때는 범위 넓이 1/4(반지름 1/2)
+          if (swingHit(p, d, b.nearSet ? (b.lastSide === -p.side ? 0.5 : g.human[k] === p.role ? 1.25 : 1) : 1)) { spike(g, p, p.best); return; } } // 네트 바로 앞 토스(엘리오·제로)를 상대가 다이렉트로 칠 때는 범위 넓이 1/4(반지름 1/2), 우리 팀 사람이 칠 때는 1.25배
       }
       // 상대 스파이크는 몸을 뚫지 못함: 몸에 맞으면 튕김(첫 터치로 계산)
       if (b.spiked && b.lastSide !== p.side && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
@@ -2435,6 +2436,7 @@
       const px = b.x, py = b.y; b.px = px; b.py = py; // 블로킹 판정용(지난 위치)
       const sp = hyp(b.vx, b.vy);
       b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
+      if (b.nearSet && b.vx * b.lastSide < 0 && b.x * b.lastSide < 0.24) b.vx = 0; // 네트 바로 앞 토스(엘리오·제로): 못 때려도 네트에 걸리지 않고 우리 코트로 곧게 떨어져서 동료가 살릴 수 있음
       if (b.slowY && b.vy < -1.6 && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -1.6; // 친절한 독재자
       b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
       if (b.bend && !b.bend.on && b.x * -b.lastSide >= b.bend.x) { // 블릿츠 스핀: 여기서 꺾임(속도는 그대로, 방향만 바닥으로)
