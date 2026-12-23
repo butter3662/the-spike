@@ -2092,7 +2092,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.4.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.4.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2850,7 +2850,7 @@
         }
         // 높이: 점프 예측
         let y = sp[1];
-        const cid = S.lu ? S.lu[kk][hr] : -1, G = C.G * (cid >= 0 && V.CHARS[cid] && V.CHARS[cid].traits.some((t) => t.id === 'helios') ? 0.7 : 1), sk = C.SPEED, tau = Math.min(0.25, Math.max(0, rttMin) / 1000) * sk; // 서버보다 앞서야 하는 시간(게임 시간) // G: 저중력(루카스) 반영
+        const cid = S.lu ? S.lu[kk][hr] : -1, G = C.G * (cid >= 0 && V.CHARS[cid] && V.CHARS[cid].traits.some((t) => t.id === 'helios') ? V.HELIOS.g : 1), sk = C.SPEED, tau = Math.min(0.25, Math.max(0, rttMin) / 1000) * sk; // 서버보다 앞서야 하는 시간(게임 시간) // G: 저중력(루카스) 반영
         if (st === 'air' && y > 0.05) ownJumpH[cid] = Math.max(ownJumpH[cid] || 0, y); // 이 선수의 실제 점프 높이를 배워 둠
         if (jumpPred) {
           const e = (now - jumpPred.t0) / 1000 * sk;

@@ -297,7 +297,7 @@
         { id: 'sunspot', name: '흑점 폭발', desc: '낮은 확률(6%)로 흑점이 폭발해 훨씬 강한(공 속도 +30%) 스파이크가 나간다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
         { id: 'brave', name: '용맹한 심장', desc: '기죽음 컨디션이 걸릴 때 대신 몰입이 된다.' },
-        { id: 'sp_lucas', name: '태양의 활주로', desc: '[S+ 전용] 코트 밖에서 스파이크 점프를 뛰면 바닥에 닿을 때까지 공격력이 10 높아진다. 어택 라인(네트에서 3 m) 뒤에서 뛰면 약 5 m까지 뛴다. 백어택 전문이라 어택 라인을 넘어서 뛰면 저중력이 사라지고, 최고 3.8 m까지만 뛰며, 공격력이 40 떨어진다.' },
+        { id: 'sp_lucas', name: '태양의 활주로', desc: '[S+ 전용] 코트 밖에서 스파이크 점프를 뛰면 바닥에 닿을 때까지 공격력이 10 높아진다. 어택 라인(네트에서 3 m) 뒤에서 뛰면 저중력으로 다른 선수보다 두 배 넘게 오래 떠 있는다(최고 약 4.2 m). 백어택 전문이라 어택 라인을 넘어서 뛰면 저중력이 사라지고, 최고 3.8 m까지만 뛰며, 공격력이 40 떨어진다.' },
       ], bt: ['power', 'jump'], look: { hair: ['messy', '#222'], skin: 0 } },
     { id: 46, name: '류현', role: 0, grade: 'S+', cm: 191, pers: '수호자', num: 3, bday: '10월 3일', motto: '흔들려도 꺾이지 않는다',
       quote: '"선림을 지키겠어."', story: '선림고의 학생회장이자 전통 무술 \'선림\'의 대제자. 어린 시절 선림의 문주에게 주어져 그의 수제자로 길러졌다. 문주의 유지를 이어 선림의 무술을 계승하고자 하지만, 배구를 향한 마음이 자꾸만 커져 고민이다. 오랜 무술 수련 덕분에 그는 어떤 자세에서도 강력한 스파이크를 꽂아 넣는다. 배구를 오래 쉬었음에도 그의 스파이크는 여전히 돌처럼 묵직하다.',
@@ -631,7 +631,7 @@
   const DEF_OF = curve([[110, 90], [140, 98], [160, 105], [170, 110], [180, 116], [190, 123]]);                              // 수비력 → 리시브 수비 값
   // S+ 전용 패시브: 항상 더해지는 능력치 [공격력, 수비력, 스피드, 점프력]
   const SP_EX = { 6: [20, 0, 0, 0], 25: [0, 0, 0, 20], 26: [10, 0, 40, 0], 46: [20, 0, 0, 0] };
-  const HEL_J = 1.3, TH_TOP_MIN = 4.3, TH_TOP_ADD = 0.48; // 루카스 스파이크 점프 추가 높이 / 번개 점프 최소 타점·추가 높이
+  const HEL_J = 0.4, HEL_G = 0.42, TH_TOP_MIN = 4.3, TH_TOP_ADD = 0.48; // 루카스 스파이크 점프 추가 높이 / 번개 점프 최소 타점·추가 높이
   function charStats(cid, btLv, alloc, extra) {
     const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX);
     const base = ROLES[ch ? ch.role : 0];
@@ -651,7 +651,7 @@
       sv, maxKmh, top, thunderJ, speed: SPD_OF(sv[2]), jump: jumpH, reach, def: DEF_OF(sv[1]), bt: lv, trait: tr, T, TV,
       power: maxKmh / (36 * 3.6 * C.SPEED) * 1.03,                            // PERFECT 스파이크가 최고 공 속도에 닿는 세기
       // 특성 효과(돌파할수록 강해짐)
-      grav: T.helios ? 0.7 : 1, helJ: T.helios ? HEL_J : 0, // 저중력(루카스): 스파이크 점프 때 중력 0.7배·점프 +1.5 m
+      grav: T.helios ? HEL_G : 1, helJ: T.helios ? HEL_J : 0, // 저중력(루카스): 높이는 다른 S+와 비슷하게(약 4.2 m), 대신 중력이 약해 오래 떠 있음
       smash, slideMul: T.dash ? 1.2 + 0.03 * lv : 1, wallMul: T.wall ? 1 + tv('wall', 0.15) + 0.02 * lv : 1,
       quickMul: T.quick ? 1.1 + 0.015 * lv : 1, setErr: T.precise ? 1 - tv('precise', 0.4) - 0.05 * lv : 1, recvCost: T.guard ? 1 - tv('guard', 0.25) - 0.03 * lv : 1,
       serveMul: T.serveup ? 1.06 : 1,
@@ -1146,7 +1146,7 @@
     const helF = p.R.helJ && p.lowG && Math.abs(p.x) <= 3; // 태양의 활주로(루카스): 백어택 전용 — 어택 라인을 넘어서 뛰면 약해짐
     p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); p.frontJ = !!helF; if (helF) p.lowG = false; // 어택 라인 앞에서 뜀: 저중력 없음, 최고 3.8 m, 착지까지 공격력 -40
     // // 코트 밖에서 뜀: 착지까지 공격력 +10
-    const jH = (helF ? Math.min(3.8 - p.R.reach, p.R.jump - p.R.helJ) : p.R.helJ && !p.lowG ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 약 5 m 점프는 스파이크 점프만(블로킹 등은 보통 높이)
+    const jH = (helF ? Math.min(3.8 - p.R.reach, p.R.jump - p.R.helJ) : p.R.helJ && !p.lowG ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
     p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
@@ -1375,7 +1375,7 @@
       }
       if (inp.rp || inp.sp || g.stateT > 8 || (!isHuman && inp.jp)) {
         // CPU(또는 바로 토스): 자기 최고 타점보다 0.7 m 높이 올라가게
-        const need = Math.sqrt(2 * C.G * Math.max(0.5, p.R.reach + p.R.jump + 0.7 - 1.9)), mx = p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX;
+        const need = Math.sqrt(2 * C.G * Math.max(0.5, p.R.reach + p.R.jump + (p.R0.T.helios ? 2.2 : 0.7) - 1.9)), mx = p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX;
         toss(g, p, isHuman && !inp.jp ? 0 : clamp((need - TOSS_MIN) / (mx - TOSS_MIN), 0, 1));
       }
       return;
@@ -1850,8 +1850,9 @@
     if (p.sk === 'stable' && p.skT > 0) { tsSet = -C.G * 0.45; Tset = Math.max(Tset, 1.7); } // 스테이블 토스(정소희): 천천히 떨어짐
     if ((p.R0.T.abyss || p.R0.T.spot) && !g.spot) { hx = 0.3; nearSet = true; } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 제외)
     const hb = helBot(g, ap) && !(p.R0.T.snipe && Tset < 1); let ty = Math.min(H.y, ar.reach + ar.jump - 0.06);
-    if (hb) { nearSet = false; ap.hOut = !!ap.R0.T.sp_lucas && rand() < BOT_OUT && Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) < 1.75; // 토스가 너무 높아지지 않을 거리일 때만
-      hx = ap.hOut ? 4.8 : 2.4; ty = ap.hOut ? 3.95 : 4.35; Tset = Math.max(Tset, 1.6, ap.hOut ? Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) + 0.35 : 0); } // hOut: 코트 밖에서 뛰어 태양의 활주로(공격력 +10)를 씀
+    if (hb) { nearSet = false; ap.hOut = !!ap.R0.T.sp_lucas && rand() < BOT_OUT && Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) < 1.95; // 토스가 너무 높아지지 않을 거리일 때만
+      hx = ap.hOut ? 4.8 : 2.4; ty = ar.reach + ar.jump - (2 * hx - 0.44) / HELIOS_C / 2 * HELIOS_S; // 노란 선 가운데 높이
+      Tset = Math.max(Tset, 1.6, ap.hOut ? Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) + 0.35 : 0); } // hOut: 코트 밖에서 뛰어 태양의 활주로(공격력 +10)를 씀
     // 봇 루카스: 백어택하기 좋은 곳으로
     b.ts = tsSet;
     if (p.role === 2 && g.players.some((q) => q.side === p.side && q.R0.T.beast)) { // 라울과 같은 팀 세터: 토스를 손에서 올라가는 높이로 평소의 1.5배
@@ -2684,5 +2685,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { CW_ATK, parryMax: (bt) => 100 + 10 * (bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V }, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
+  return { CW_ATK, parryMax: (bt) => 100 + 10 * (bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict } };
 });
