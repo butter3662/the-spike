@@ -3081,7 +3081,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.2.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.3.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3123,6 +3123,7 @@
     if (TT.done) {
       if (window.LOBBY && LOBBY.tutDone && !TT.skipped && !(L.match && TT.res && TT.res[0] !== 'ok')) LOBBY.tutDone(L.id);
       const lose = L.match && TT.res && TT.res[0] !== 'ok', nx = TT.li + 1 < n;
+      if (!lose && nx) { startTut(TT.li + 1); return; } // 완료 화면 없이 바로 다음 훈련으로
       $('tutH').textContent = lose ? '아쉽게 졌습니다' : nx ? `${L.name} 훈련 ${TT.skipped ? '끝' : '완료!'}` : '마지막 훈련 완료!';
       $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : (window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 2 ? '튜토리얼을 모두 끝냈습니다! 훈련 목록에서 <b>이영섭</b>을 받으세요.' : window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 1 ? '남은 훈련까지 모두 끝내면 <b>이영섭</b>을 받습니다.' : '이제 리그에 도전해 보세요.');
       $('tutGo').textContent = lose ? '다시 하기' : nx ? '다음 훈련' : '훈련 목록'; $('tutSkip').style.display = 'none';
@@ -3158,7 +3159,7 @@
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.lg);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
-    game = V.createGame({ ready: 3, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
+    game = V.createGame({ ready: 2, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
       bt: [mine ? [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     game.solo = true;
     mode = 'cpu'; acc = 0;

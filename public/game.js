@@ -18,7 +18,7 @@
     SERVE_X: 11.0,     // 서브 시작 위치(뒤로 13 m까지 물러날 수 있음)
     WIN: 12,          // 12점 선승(2점 차)
     SUB: 4,           // 공 충돌 계산 세분화
-    SPEED: 1.15,      // 게임 진행 배속
+    SPEED: 1.3,       // 게임 진행 배속
   };
 
   // 역할: 0 윙스파이커, 1 미들블로커, 2 세터(항상 자동)
@@ -1858,7 +1858,7 @@
     if (t === 1) {
       const errX = (1 - q) * rnd(-1, 1) * 3.2;
       const tx = p.side * clamp(SET_SPOT + errX * p.side, 0.5, 5.5); // 흔들려도 공이 바로 상대 코트로 넘어가지 않게
-      aim(b, tx, P(g, p.side, 2).R.reach + 0.1, dig ? 2.1 : 1.9);
+      aim(b, tx, P(g, p.side, 2).R.reach + 0.1, dig ? 1.55 : 1.4);
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
@@ -1871,7 +1871,7 @@
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? (humanMB ? 0 : 1) : -1;
       g.setFor[k] = -1;
-      if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
+      if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 1.55 : 1.4); // 미들 쪽으로
     } else {
       // 두 번째 터치: 상대에게 넘기지 않고 공격할 사람에게 언더로 올려 줌. 세 번째는 상대 코트로(높은 3단 처리: 높게)
       if (t === 2) {
@@ -2498,7 +2498,7 @@
     if (p.gSeq !== g.ball.seq) { p.gSeq = g.ball.seq; p.gUse = rand() < BOT_GUST_USE; }
     return p.gUse;
   }
-  const GUST_BLK_QUICK = 0.5, GUST_BLK_NORM = 0.4, GUST_BLK_K = 1.12; // 서사라가 뜬 뒤 블로커 이륙까지(실제 초): 속공 0.5, 일반 0.4. K = 실제→게임 시간
+  const GUST_BLK_QUICK = 0.5, GUST_BLK_NORM = 0.4, GUST_BLK_K = C.SPEED * 0.974; // 서사라가 뜬 뒤 블로커 이륙까지(실제 초): 속공 0.5, 일반 0.4. K = 실제→게임 시간
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const h = p.R.jump * (perfect ? 1 : 0.88);
@@ -2566,7 +2566,7 @@
     if (g.state === 'over' || g.state === 'point') {
       ballStep(g, dt, false);
       for (const p of g.players) { tickTimers(p, dt); if (p.state === 'run') accelTo(p, 0, 30, dt); integratePlayer(g, p, dt); }
-      if (g.state === 'point' && g.stateT > 1.8) resetRally(g);
+      if (g.state === 'point' && g.stateT > 1.2) resetRally(g);
       return;
     }
     for (const side of [-1, 1]) {
@@ -2647,7 +2647,7 @@
         if (p.side !== g.serveSide && g.serveStage >= 1 && p.state === 'run') moveTo(side * recvX(g, p)); // 서브 리시브 자리(로테이션 따라)
         return inp;
       }
-      if (g.serveStage === 0) { if (g.stateT > 1.0) inp.jp = 1; return inp; }
+      if (g.serveStage === 0) { if (g.stateT > 0.6) inp.jp = 1; return inp; }
       const sv = g.svNow >= 0 ? g.svNow : g.svt ? g.svt[k][p.role] : 2; // 이번에 실제로 넣는 서브 종류에 맞춰 움직임(전엔 설정값을 봐서 플로터인데 스파이크 서브처럼 뛰어 헛쳤음)
       const swing = () => { if (!p.svMiss) swing0(); };
       if (sv === 0) { // 기본: 공이 손끝 높이로 내려올 때 스윙
