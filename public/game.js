@@ -381,7 +381,7 @@
       quote: '"앞만 보고 가자!"', story: '중요한 경기마다 불행이 닥치는 불운의 스파이커. 하지만 지나간 일은 훌훌 털어 내고 금방 새로운 도전에 뛰어든다.',
       desc: '블릿츠 스핀', mul: { speed: 1.02, jump: 1.03, reach: 1.0, power: 1.03 }, def: 104,
       traits: [
-        { id: 'blitz', name: '블릿츠 스핀', desc: '스파이크에 강한 회전을 걸어 공이 아래로 크게 꺾인다. 돌파할수록 더 크게 꺾인다.' },
+        { id: 'blitz', name: '블릿츠 스핀', desc: '스파이크한 공이 곧게 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 꺾인다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
       ], bt: ['power', 'jump'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 58, name: '백시우', role: 0, grade: 'B', cm: 180, pers: '신중', num: 12, bday: '', motto: '',
       quote: '"아직은… 잘 모르겠어."', story: '대지고 배구부의 주장. 재능은 누구보다 뛰어나지만 배구를 진심으로 대하기를 망설인다.',
@@ -745,7 +745,7 @@
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
     g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null;
-    Object.assign(b, { pierce: false, slideP: false, thP: false, hp: false, slowY: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
+    Object.assign(b, { pierce: false, slideP: false, thP: false, hp: false, slowY: 0, bend: null, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -836,8 +836,9 @@
   function predict(b, h) {
     let x = b.x, y = b.y, vx = b.vx, vy = b.vy, t = 0;
     const dt = 1 / 60;
-    const ts = b.ts || 0;
+    const ts = b.ts || 0; let bd = b.bend && !b.bend.on && b.bend.read ? b.bend : null; // 블릿츠 스핀: 읽은 공이면 꺾일 것까지 예측
     for (let i = 0; i < 300; i++) {
+      if (bd && x * -b.lastSide >= bd.x) { const v = hyp(vx, vy), dx = -b.lastSide * bd.to - x, dy = C.BR - y, d = hyp(dx, dy) || 1; vx = dx / d * v; vy = dy / d * v; bd = null; }
       const sp = hyp(vx, vy);
       vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
       x += vx * dt; y += vy * dt; t += dt;
@@ -1604,7 +1605,7 @@
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi; p.tchd = true;
     if (g.spot && !g.inSpike) spotFail(g); // 스포트라이트 토스를 스파이크 말고 다른 걸로 만짐
-    b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.hp = false; b.slowY = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
+    b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.hp = false; b.slowY = 0; b.bend = null; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
@@ -1851,8 +1852,8 @@
     const hb = helBot(g, ap) && !(p.R0.T.snipe && Tset < 1); let ty = Math.min(H.y, ar.reach + ar.jump - 0.06);
     if (hb) { nearSet = false; hx = 2.4; ty = 4.35; Tset = Math.max(Tset, 1.6); } // 봇 루카스: 백어택하기 좋은 곳으로
     b.ts = tsSet;
-    if (p.role === 2 && g.players.some((q) => q.side === p.side && q.R0.T.beast)) { // 라울과 같은 팀 세터: 토스 최고 높이를 평소의 1.5배로
-      const G = C.G + tsSet, vy = (ty - b.y) / Tset + G * Tset / 2, top = 1.5 * (b.y + (vy > 0 ? vy * vy / (2 * G) : 0));
+    if (p.role === 2 && g.players.some((q) => q.side === p.side && q.R0.T.beast)) { // 라울과 같은 팀 세터: 토스를 손에서 올라가는 높이로 평소의 1.5배
+      const G = C.G + tsSet, vy = (ty - b.y) / Tset + G * Tset / 2, top = b.y + 1.5 * (vy > 0 ? vy * vy / (2 * G) : 0);
       Tset = Math.sqrt(2 * Math.max(0, top - b.y) / G) + Math.sqrt(2 * Math.max(0, top - ty) / G);
     }
     aim(b, p.side * (nearSet ? clamp(hx + err * 0.15, C.BR + 0.12, 0.42) : hx + err), ty, Tset); // 공격수 타점에 맞춰 토스 높이
@@ -1917,7 +1918,6 @@
     const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' && !R.typh ? 1.1 : 1; // 높은 타점(태풍 중엔 겹치지 않음): 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
     speed *= hiMul;
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 탑스핀
-    if (R.T.blitz && gq !== 'BAD') b.ts += 14 + 2.5 * p.R0.bt; // 블릿츠 스핀(조민준): 아래로 크게 꺾임
     if (R.T.darkcrow && gq !== 'BAD') for (const q of g.players) if (q.side === -p.side) q.crowT = 6; // 다크 크로우
     if (p.ctrC) { p.ctrC = false; p.cond = 0; p.condT = 0; } // 카운터 리시브 몰입은 스파이크 한 번까지
     // 네트를 넘는 궤적이 될 때까지 깊게(약하게)
@@ -2001,8 +2001,13 @@
     b.slideP = !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD'); // 니시카와: 번개 점프 스파이크는 슬라이딩으로 받아도 크게 튕김(리그 보스는 제외)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
+    if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 깊게 곧게 가다가 궤도 가운데쯤에서 갑자기 바닥으로 꺾임
+      const v = hyp(b.vx, b.vy), u0 = Math.abs(b.x), far = 8.3, ub = clamp((far - u0) / 2 + (clamp(depth, 2, 8.6) - 5) * 0.35, 1.2, 4.4); b.ts = 0;
+      aimOver(b, -p.side * ub, b.y - rnd(0.55, 1.75), (ub + u0) / v, 0.1); // 거의 수평으로
+      b.bend = { x: ub, to: ub + 1.2 - 0.12 * p.R0.bt, on: 0, read: rand() < 0.8 ? 1 : 0 }; // read: 상대 봇이 꺾임을 읽음
+    }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
-    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.ts); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
+    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
     if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
@@ -2288,6 +2293,10 @@
       b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
       if (b.slowY && b.vy < -1.6 && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -1.6; // 친절한 독재자
       b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
+      if (b.bend && !b.bend.on && b.x * -b.lastSide >= b.bend.x) { // 블릿츠 스핀: 여기서 꺾임(속도는 그대로, 방향만 바닥으로)
+        if (b.fromBlock || !b.spiked) b.bend = null;
+        else { const v = hyp(b.vx, b.vy), dx = -b.lastSide * b.bend.to - b.x, dy = C.BR - b.y, d = hyp(dx, dy) || 1; b.vx = dx / d * v; b.vy = dy / d * v; b.bend.on = 1; if (scoring) ev(g, 'bend', b.x, b.y); }
+      }
       // 네트(상단 테이프 + 그물)
       let netHit = false;
       if (bounceCircle(b, 0, C.NET_H, 0.03, 0.35, 0, 0)) netHit = true;
@@ -2571,7 +2580,7 @@
     if (incoming && !rescueMe && b.lastSide !== side) {
       if (b.outSeq !== b.seq) { b.outSeq = b.seq; b.outMis = rand() < 0.1; }
       const land = predict(b, C.BR);
-      if (land.t > 0 && Math.abs(land.x) > C.HALF + 0.2 && land.x * side > 0 && !b.outMis) letGo = true;
+      if (land.t > 0 && Math.abs(land.x) > C.HALF + 0.2 && land.x * side > 0 && !b.outMis && !b.bend) letGo = true;
     }
     const backupMe = incoming && g.backup && g.backup[k] === p.role;
     if (((incoming && g.ctrl[k] === p.role) || rescueMe || backupMe) && !(b.noSave && !b.saveOK) && !letGo) {
@@ -2653,7 +2662,7 @@
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
       ls: g.ball.lastSide, sf: g.setFor.slice(), lr: g.ball.lastRole, lu: g.lineup, bt: g.bt, svt: g.svt, svn: g.svNow,
       win: g.win || C.WIN,
-      b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0) | (g.ball.abyss ? 16 : 0)],
+      b: [r2(g.ball.x), r2(g.ball.y), g.ball.spiked ? 1 : 0, r2(g.ball.vx), r2(g.ball.vy), (g.spot ? (spotLit(g) ? 1 : 2) : 0) | (g.ball.speedT ? 4 : 0) | (g.ball.hybrid ? 8 : 0) | (g.ball.abyss ? 16 : 0) | (g.ball.bend && g.ball.bend.on ? 32 : 0)],
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
         p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / skillT(p.sk).cd)) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0) | (p.bwd ? 8 : 0) | (p.fm > 0 ? 32 : 0) | (p.stunT > 0 ? 64 : 0) | (p.R0.T.pounce && (p.y > 0 ? p.airD : p.fcd) === p.side ? 16 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked && !p.blocking && (p.bChg || p.bc > 0) ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,

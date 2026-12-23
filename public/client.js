@@ -1461,15 +1461,15 @@
     // 궤적
     // 궤적(원작처럼): 때린 공은 길고 진한 분홍 꼬리, 토스·패스는 흰 점
     const dotted = ballKind === 'set';
-    trail.push([x, y, spiked, dotted, trailSara && !dotted]); if (trail.length > (trailSara ? 46 : 34)) trail.shift();
+    trail.push([x, y, spiked, dotted, trailSara && !dotted, !!(view && view.b[5] & 32)]); if (trail.length > (trailSara ? 46 : 34)) trail.shift();
     if (Math.hypot(x - trail[0][0], y - trail[0][1]) > W) trail.splice(0, trail.length - 1); // 위치가 튀면 꼬리 지움
     ctx.lineCap = 'round';
     for (let i = 1; i < trail.length; i++) {
       const a = i / trail.length, t0 = trail[i];
       if (t0[3]) { if (i % 3 === 0) { ctx.fillStyle = `rgba(255,255,255,${a * 0.9})`; ctx.beginPath(); ctx.arc(t0[0], t0[1], Math.max(1.5, r * 0.22), 0, TAU); ctx.fill(); } continue; }
       if (t0[4]) { ctx.strokeStyle = `rgba(170,70,255,${a * 0.35})`; ctx.lineWidth = r * 2.4 * (0.3 + a * 0.7); ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke(); } // 서사라: 보라색 빛줄기(바깥 번짐)
-      ctx.strokeStyle = t0[4] ? `rgba(225,170,255,${a * 0.95})` : t0[2] ? `rgba(240,40,150,${a * 0.9})` : `rgba(236,70,160,${a * 0.6})`;
-      ctx.lineWidth = r * (t0[4] ? 1.1 : t0[2] ? 0.9 : 0.55) * (0.3 + a * 0.7);
+      ctx.strokeStyle = t0[5] ? `rgba(255,30,20,${a})` : t0[4] ? `rgba(225,170,255,${a * 0.95})` : t0[2] ? `rgba(240,40,150,${a * 0.9})` : `rgba(236,70,160,${a * 0.6})`;
+      ctx.lineWidth = r * (t0[5] ? 1.25 : t0[4] ? 1.1 : t0[2] ? 0.9 : 0.55) * (0.3 + a * 0.7);
       ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke();
     }
     if (abyBall && abySide && Math.sign(bx) === -abySide && Math.abs(bx) > C.BR) { abyBall = false; abySide = 0; }
@@ -1866,6 +1866,7 @@
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
       else if (type === 'ctr') popup(q, x, y, q === 'PERFECT' ? '#ffe14d' : q === 'GOOD' ? '#7dffb0' : q === 'BAD' ? '#ff9a5a' : '#ff5a5a', q === 'PERFECT'); // 카운터 리시브 판정
       else if (type === 'sub') { const c = V.CHARS[q]; if (c) popup('선수 교체 · ' + c.name, x, y + 1.6, '#ffd36a', true); SFX.whistle && SFX.whistle(false); }
+      else if (type === 'bend') burst(x, y, '#ff2a1a', 16, 4); // 블릿츠 스핀: 꺾이는 순간
       else if (type === 'cmpHit') { burst(x, y, '#7fe0d0', 18, 4); }
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
       else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); abyBall = true; abySide = Math.sign(x) || abySide; }
@@ -2091,7 +2092,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.4.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.4.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
