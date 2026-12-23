@@ -1668,8 +1668,8 @@
       // 스태미나 부족 → 넘어지며 수비 실패
       const pfb = 1 - Math.min(1, st / 100); let pf = 0.75 * pfb * pfb;
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
+      if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - powFail(powIn)); // 위력에 의한 실패 확률(아래에서 받는 선수의 수비력만큼 줄어듦)
       const dk = defK(p); pf *= 1 - dk; // 수비력: 수비 실패 확률 감소(C- 세터 수비력 118 = 0% … 240 = 100%). 아래의 무조건 실패(회오리·킬블록 등)는 그대로
-      if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - powFail(powIn)); // 위력에 의한 실패 확률(수비력·체력과 상관없음)
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
       if (forceFail) pf = 1;     // 회오리 볼·파워 백어택·맹호 자국
