@@ -1664,7 +1664,7 @@
     o.connect(g); g.connect(outD); if (wet) { const w = a.createGain(); w.gain.value = wet; g.connect(w); w.connect(outW); }
     o.start(t); o.stop(t + dur + 0.02);
   }
-  const SFX0 = { // 효과음 파일이 아직 안 받아졌을 때만 쓰는 즉석 소리
+  const SFX0 = { // 즉석 소리: 공 때리는 소리는 항상 이것, 능력 소리는 파일이 아직 안 받아졌을 때만
     // 스파이크: 손바닥이 공을 때리는 날카로운 "팡" + 공 몸통 울림
     spike(pw) { const a = bus(); if (!a) return; const t = a.currentTime, v = 0.5 + 0.5 * pw;
       nz(t, 0.018, 0.9 * v, 'highpass', 2200, 0.7, 0.5); nz(t, 0.05, 0.6 * v, 'bandpass', 1100, 1.6, 0.6); tone(t, 0.09, 0.55 * v, 190, 80, 'sine', 0.4); },
@@ -1716,7 +1716,7 @@
       lfo.start(t); lfo.stop(t + d + 0.02); nz(t, d, 0.05, 'bandpass', 3000, 2, 0.2); },
   };
   // ===== 효과음(짧고 깔끔한 타격음): tools/make-sfx.py로 직접 합성한 소리 모음(sfx.mp3)을 잘라서 재생 =====
-  let sfxBuf = null, sfxMap = null, sfxOff = 0, sfxReq = false; const sfxLast = {}; let hitFx = -999; // hitFx: 타격음이 들어 있는 능력 소리가 난 시각(보통 스파이크 소리와 겹치지 않게)
+  let sfxBuf = null, sfxMap = null, sfxOff = 0, sfxReq = false; const sfxLast = {};
   function loadSfx() {
     if (sfxReq || !actx) return; sfxReq = true;
     Promise.all([fetch('sfx.json?v=' + VER).then((r) => r.json()), fetch('sfx.mp3?v=' + VER).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => actx.decodeAudioData(ab, ok, no)))]).then(([m, b]) => {
@@ -1732,18 +1732,13 @@
     const [st, d] = sfxMap[name], r = (rate || 1) * (0.965 + Math.random() * 0.07), s = a.createBufferSource(), g = a.createGain(); s.buffer = sfxBuf; s.playbackRate.value = r; g.gain.value = v == null ? 1 : v;
     s.connect(g); g.connect(outD); s.start(t, Math.max(0, st + sfxOff), d); return true;
   }
-  const alt = (nm) => nm + (Math.random() < 0.5 ? 1 : 2);
   const SFX = {
-    spike(p) { if (performance.now() - hitFx < 60) return; snd(p >= 0.95 ? (Math.random() < 0.5 ? 'spike3' : 'spike4') : p >= 0.45 ? 'spike2' : 'spike1', 1) || SFX0.spike(p); },
-    serve(p) { snd(p >= 0.6 ? 'serve2' : 'serve1', 1) || SFX0.serve(p); },
-    bump() { snd(alt('bump'), 1) || SFX0.bump(); }, set() { snd(alt('set'), 1) || SFX0.set(); }, toss() { snd('toss', 1) || SFX0.toss(); },
-    block(kill) { snd(kill ? 'block' : 'soft', 1) || SFX0.block(kill); }, floor(p) { snd(alt('floor'), 1) || SFX0.floor(p); }, net() { snd('net', 1) || SFX0.net(); },
-    body() { snd('body', 1) || SFX0.body(); }, fail() { snd('fail', 1) || SFX0.body(); }, squeak() { SFX0.squeak(); }, // 신발 '끽'은 실제 체육관처럼
+    spike: SFX0.spike, serve: SFX0.serve, bump: SFX0.bump, set: SFX0.set, toss: SFX0.toss, block: SFX0.block, floor: SFX0.floor, net: SFX0.net, body: SFX0.body, fail: SFX0.body, squeak: SFX0.squeak, // 공 때리는 소리·신발 소리는 원래 것
     skill(id) { snd({ typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', stable: 'water', spot: 'light', sunflower: 'light', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
-    parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('tick', 0.8, 0.8 + 0.13 * k, 0, 0.02) || SFX0.tick(k); },
+    parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 0.9, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
     whistle(long) { SFX0.whistle(long); },
-    fx(name, v, rate, late) { if (/^(helios|dragon|impact|explode)$/.test(name)) hitFx = performance.now(); snd(name, v == null ? 0.9 : v, rate, late, 0.12); }, // 능력 연출
+    fx(name, v, rate, late) { snd(name, v == null ? 0.9 : v, rate, late, 0.12); }, // 능력 연출
   };
   // ----- 관중 소리(경기 중에만): 웅성거림 + 북 + 박수, 득점 때 환호 -----
   let crowd = null;
@@ -2124,7 +2119,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
