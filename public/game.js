@@ -499,6 +499,7 @@
   // 공의 위력 = ((속도/210) + (회전수/RPM_HI))/2. RPM_HI = 이 게임 하이엔드급 회전수(900 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
   const RPM_HI = 900;
+  const FAIL_HANG = 0.2; // 수비 실패: 공이 멈춰 있는 시간(초)
   const CHEM_FAIL = 1, CHEM_FAIL_SLIDE = 0; // 화학반응 공을 받을 때 수비 실패 확률
   const P_REF = 110 / 210; // C- 선수(최고 110 km/h)의 PERFECT 스파이크 위력 → 받으면 체력 33
   function setPower(b, kmh, ts) {
@@ -745,7 +746,7 @@
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
     g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null;
-    Object.assign(b, { pierce: false, slideP: false, thP: false, hp: false, slowY: 0, bend: null, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
+    Object.assign(b, { pierce: false, slideP: false, thP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -1605,7 +1606,7 @@
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi; p.tchd = true;
     if (g.spot && !g.inSpike) spotFail(g); // 스포트라이트 토스를 스파이크 말고 다른 걸로 만짐
-    b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.hp = false; b.slowY = 0; b.bend = null; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
+    b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
@@ -1654,7 +1655,7 @@
     const hybridIn = !!b0.hybrid && incomingServe; // 하이브리드 플로터 서브
     const pierceIn = !!(b0.pierce || b0.slideP || b0.noSlide) && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 2 ? HEL_SLIDE : HP_SLIDE)); // 슬라이딩 관통(헬리오스 레벨 6+, 청룡 최대)
     if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= 450) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
-    const vxIn = b0.vx, vyIn = b0.vy; // 받기 전 공 속도
+    const vxIn = b0.vx, vyIn = b0.vy, tsIn = b0.ts || 0; // 받기 전 공 속도·회전
     if (!touch(g, p)) return;
     b0.chemHit = false;
     if (skyBall) dispirit(g, p, 1, true); // 하늘 서브를 받음: 그 랠리 동안 기죽음
@@ -1720,7 +1721,7 @@
       }
       if (rand() < pf) {
         p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
-        b.vx = -front(p) * rnd(0.3, 1.2); b.vy = rnd(-1.5, 0.3); b.spiked = false; // 팔에 맞고 바로 떨어짐(위로 뜨지 않음)
+        b.vx = vxIn; b.vy = vyIn; b.ts = tsIn; b.hang = FAIL_HANG; b.spiked = false; p.hitCd = Math.max(p.hitCd, 0.6); // 팔에 맞은 자리에서 잠깐 멈췄다가 원래 날아오던 속도·방향 그대로 다시 나감
         g.attacker[k] = -1;
         b.noSave = true; b.saveOK = rand() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
         ev(g, 'fail', b.x, b.y);
@@ -2067,7 +2068,7 @@
     return own && q.state === 'run' && Math.abs(q.x - pr.x) < 1.2;
   }
   function contacts(g) {
-    const b = g.ball;
+    const b = g.ball; if (b.hang > 0) return; // 수비 실패로 멈춘 동안엔 아무도 못 건드림
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
     if (b.zone && g.zone && !g.zone[3] && g.zoneCatch != null && b.vy < 0 && b.y < 1.1 && b.lastSide === -g.players[g.zoneCatch].side) {
       const p = g.players[g.zoneCatch]; g.zoneCatch = null;
@@ -2155,9 +2156,9 @@
       }
       // 상대 스파이크는 몸을 뚫지 못함: 몸에 맞으면 튕김(첫 터치로 계산)
       if (b.spiked && b.lastSide !== p.side && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
-        const hgt = R.h;
+        const hgt = R.h, bvx = b.vx, bvy = b.vy;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
-          if (rand() < 0.5) { pass(g, p, 0.3, true); ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
+          if (rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
           if (touch(g, p)) {
             b.spiked = false;
             b.vy = rnd(3, 4.5); b.vx = -f * rnd(0.3, 1.5); // 위로 뜨며 뒤쪽으로
@@ -2285,6 +2286,7 @@
   function ballStep(g, dt, scoring) {
     const b = g.ball;
     if (b.held) return;
+    if (b.hang > 0) { b.hang -= dt / C.SPEED; b.px = b.x; b.py = b.y; return; } // 수비 실패: 잠깐 멈춤
     const h = dt / C.SUB;
     if (b.float && b.fromServe && Math.sign(b.x) === -b.lastSide) { // 플로터: 회전이 없어 위아래로 흔들림
       b.fT = (b.fT || 0) - dt;
