@@ -381,7 +381,7 @@
       quote: '"앞만 보고 가자!"', story: '중요한 경기마다 불행이 닥치는 불운의 스파이커. 하지만 지나간 일은 훌훌 털어 내고 금방 새로운 도전에 뛰어든다.',
       desc: '블릿츠 스핀', mul: { speed: 1.02, jump: 1.03, reach: 1.0, power: 1.03 }, def: 104,
       traits: [
-        { id: 'blitz', name: '블릿츠 스핀', desc: '스파이크한 공이 곧게 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 꺾인다. 공 회전이 약 1550 rpm으로 엄청나게 빨라서 위력이 높다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
+        { id: 'blitz', name: '블릿츠 스핀', desc: '보통 스파이크처럼 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 확 꺾인다. 공 회전이 약 1550 rpm으로 엄청나게 빨라서 위력이 높다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
       ], bt: ['power', 'jump'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 58, name: '백시우', role: 0, grade: 'B', cm: 180, pers: '신중', num: 12, bday: '', motto: '',
       quote: '"아직은… 잘 모르겠어."', story: '대지고 배구부의 주장. 재능은 누구보다 뛰어나지만 배구를 진심으로 대하기를 망설인다.',
@@ -2035,10 +2035,11 @@
     b.slideP = !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD'); // 니시카와: 번개 점프 스파이크는 슬라이딩으로 받아도 크게 튕김(리그 보스는 제외)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
-    if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 깊게 곧게 가다가 궤도 가운데쯤에서 갑자기 아래로 꺾임(k = 꺾인 뒤 기울기: 0.6 = 약 31도, 돌파 5단계 0.8 = 약 39도)
-      const v = hyp(b.vx, b.vy), u0 = Math.abs(b.x), far = 8.3, ub = clamp((far - u0) / 2 + (clamp(depth, 2, 8.6) - 5) * 0.35, 1.2, 4.4); b.ts = 0;
-      aimOver(b, -p.side * ub, b.y - rnd(0.55, 1.75), (ub + u0) / v, 0.1); // 거의 수평으로
-      b.bend = { x: ub, k: 0.6 + 0.04 * p.R0.bt, on: 0, read: rand() < 0.8 ? 1 : 0 }; // read: 상대 봇이 꺾임을 읽음
+    if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 남들과 똑같이 때리고(네트를 넘는 높이도 같아서 똑같이 막힘), 궤도 가운데쯤에서 갑자기 아래로 꺾임
+      const u0 = b.x * -p.side, land = landX(b.x, b.y, b.vx, b.vy, b.ts), ub = clamp((u0 + (land == null ? depth : land * -p.side)) / 2, 1.0, 4.4); // 네트 바로 뒤 1 m보다 앞에서는 안 꺾임(블로킹은 그 전에)
+      let x = b.x, y = b.y, vx = b.vx, vy = b.vy; for (let q = 0; q < 600 && x * -p.side < ub && y > 0.3; q++) { const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx / 240; vy -= (C.G + b.ts + C.DRAG * sp * vy) / 240; x += vx / 240; y += vy / 240; }
+      const m = clamp(-vy / Math.max(0.1, Math.abs(vx)), 0, 1), tt = 0.42 + 0.02 * p.R0.bt; // 꺾이는 각도: 약 23도(5돌파 27도) 더 아래로
+      b.bend = { x: ub, k: clamp((m + tt) / (1 - m * tt), 0.6, 1.5), on: 0, read: rand() < 0.8 ? 1 : 0 }; // k = 꺾인 뒤 기울기(최대 약 56도), read: 상대 봇이 꺾임을 읽음
     }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
