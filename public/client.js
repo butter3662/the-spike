@@ -524,7 +524,7 @@
     } else if (name === 'ready') {
       const br = Math.sin(now / 420 + idx) * 0.01; out.sh[1] += br; out.hd[1] += br;
     }
-    if (charId(v, idx < 3 ? 0 : 1, idx % 3) === 26) saraPose(out, name, sph != null, holdBall, speed, y, now);
+    if (charId(v, idx < 3 ? 0 : 1, idx % 3) === 26) saraPose(out, name, sph != null, holdBall, speed, y, now, idx, (vx || 0) * (x < 0 ? 1 : -1) * (backRun[idx] ? -1 : 1) < 0 ? -1 : 1);
     return out;
   }
 
@@ -696,12 +696,12 @@
       if (ph == null && setPh[idx] != null && setPh[idx] < 0.5 && st !== 'air') ph = setPh[idx] + dt; // 동작 끝까지 이어서
       setPh[idx] = ph != null && ph < 0.5 ? ph : null;
     }
-    const tgt = targetPose(pp, idx, v, now);
+    const tgt = targetPose(pp, idx, v, now), look0 = charId(v, team, role) === 26;
     let ps = pstate[idx];
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
     if (st === 'slide' && ps.st !== 'slide' && mode !== 'menu') SFX.squeak(); // 슬라이딩 신발 소리
     ps.st = st;
-    const a = 1 - Math.exp(-dt * (st === 'air' || st === 'set' ? 30 : 18));
+    const a = 1 - Math.exp(-dt * (st === 'air' || st === 'set' ? 30 : look0 && runSpd[idx] > 0.4 ? 45 : 18)); // 서사라 걸음은 발 디딤이 뭉개지지 않게 바로 따라감
     for (const j of JOINTS) { ps.j[j][0] = lerp(ps.j[j][0], tgt[j][0], a); ps.j[j][1] = lerp(ps.j[j][1], tgt[j][1], a); }
     const J = ps.j, k = R.h / 1.9;
     // 토스: 몸을 펴는 순간 살짝 뛰어오름(그림만)
@@ -1256,7 +1256,7 @@
     const sh = J.sh.slice(); let hip = mix(J.hip, sh, 0.21);
     const gnd = (ft) => 1 - clamp((ft[1] - 0.02) / 0.12, 0, 1); // 1 = 발이 땅에 붙음
     const ank = (ft) => add(ft, [0, 0.07 * gnd(ft)]);
-    for (const ft of [J.fF, J.fB]) if (gnd(ft) > 0.5) { const a = ank(ft), dx = a[0] - hip[0], mx = (TH + SHN) * 0.995, top = a[1] + Math.sqrt(Math.max(0.01, mx * mx - dx * dx)); if (hip[1] > top) hip = [hip[0], Math.max(top, J.hip[1] - 0.1)]; }
+    for (const ft of [J.fF, J.fB]) if (gnd(ft) > 0.5) { const a = ank(ft), dx = a[0] - hip[0], mx = (TH + SHN) * 0.995, top = a[1] + Math.sqrt(Math.max(0.01, mx * mx - dx * dx)) + (1 - gnd(ft)) * 0.3; if (hip[1] > top) hip = [hip[0], Math.max(top, J.hip[1] - 0.1)]; }
     const leg = (ft, off) => { const h = [hip[0] + off, hip[1]]; let a = ank(ft), d = sub(a, h), L = len(d); const mx = (TH + SHN) * 0.998; if (L > mx) { a = add(h, d, mx / L); d = sub(a, h); L = mx; } L = Math.max(L, 0.12); const u = unit(d);
       const c = clamp((TH * TH + L * L - SHN * SHN) / (2 * TH * L), -1, 1), n = [-u[1], u[0]]; const k = add(add(h, u, TH * c), n, TH * Math.sqrt(1 - c * c)); k[1] = Math.max(k[1], 0.075); return { h, k, a, g: gnd(ft) }; }; // 무릎은 항상 앞쪽으로 굽힘
     const LF = leg(J.fF, -0.012), LB = leg(J.fB, 0.018);
@@ -1281,15 +1281,16 @@
       const sk = far ? P.skinF : P.skin, sd = far ? P.skinFS : P.skinS, U = bone(S0, e), D = bone(e, h), wr = 0.83;
       const up = [U(-0.1, 0.02), U(0.08, 0.05), U(0.4, 0.043), U(0.8, 0.034), U(1.03, 0.03), U(1.06, 0), U(1.0, -0.032), U(0.7, -0.038), U(0.35, -0.045), U(0.06, -0.05), U(-0.12, -0.02)];
       const lo = [D(-0.04, 0.03), D(0.25, 0.036), D(0.6, 0.027), D(wr + 0.02, 0.019), D(wr + 0.02, -0.019), D(0.6, -0.028), D(0.25, -0.036), D(-0.04, -0.03), D(-0.1, 0)];
-      // 손: 손바닥 + 살짝 벌린 손가락
-      const G = (a, w, c) => D(wr + a / FA, w, c);
-      const hand = [G(-0.01, 0.018), G(0.025, 0.028), G(0.05, 0.046), G(0.068, 0.05), G(0.062, 0.036), G(0.05, 0.022), G(0.085, 0.022), G(0.128, 0.026), G(0.13, 0.016), G(0.094, 0.009, 1), G(0.14, 0.006), G(0.14, -0.005), G(0.095, -0.006, 1), G(0.128, -0.018), G(0.124, -0.027), G(0.08, -0.027), G(0.03, -0.028), G(-0.01, -0.018)];
+      // 손: 손가락을 모두 붙인 옆모습(엄지만 살짝). 팔을 들면 손목을 앞으로 눕혀 손바닥이 정면으로 보이지 않게
+      const bend = -0.42 * clamp(D.u[1] * 2, 0, 1), cb = Math.cos(bend), sb = Math.sin(bend), hu = [D.u[0] * cb - D.u[1] * sb, D.u[0] * sb + D.u[1] * cb], hn = [-hu[1], hu[0]], W0 = D(wr, 0);
+      const G = (a, w, c) => { const q = add(add(W0, hu, a), hn, w); return c ? [q[0], q[1], 1] : q; };
+      const hand = [G(-0.012, 0.018), G(0.025, 0.024), G(0.05, 0.033), G(0.07, 0.033), G(0.082, 0.024), G(0.105, 0.017), G(0.134, 0.006), G(0.136, -0.007), G(0.112, -0.019), G(0.07, -0.025), G(0.028, -0.024), G(-0.012, -0.018)];
       grp([[up, sk], [lo, sk], [hand, sk]]);
       inside([up], () => fill([U(-0.2, -0.018, 1), U(0.5, -0.014), U(1.1, -0.006, 1), U(1.1, -0.09, 1), U(-0.2, -0.09, 1)], sd));
       inside([lo, hand], () => fill([D(-0.15, -0.008, 1), D(0.4, -0.012), D(wr, -0.006), D(1.2, -0.016, 1), D(1.2, -0.09, 1), D(-0.15, -0.09, 1)], sd));
     };
     const shoe = (L, far) => { // 줄무늬 운동화. 땅에서는 바닥과 나란히, 공중에서는 정강이를 따라 발끝을 뻗음
-      const s0 = unit(sub(L.a, L.k)), nt = Math.atan2(s0[0], -s0[1]) - 0.62; let a = nt; while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; a *= 1 - L.g;
+      const s0 = unit(sub(L.a, L.k)), nt = Math.atan2(s0[0], -s0[1]) - 0.62; let a = nt; while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; a *= 1 - L.g; if (L.a[1] < 0.24 && a < 0) a = Math.max(a, -Math.asin(clamp((L.a[1] - 0.062) / 0.18, 0, 1))); // 앞코가 바닥을 뚫지 않게
       const c = Math.cos(a), s = Math.sin(a), G = (x, y, k) => { const p = [L.a[0] + x * c - y * s, L.a[1] + x * s + y * c]; return k ? [p[0], p[1], 1] : p; };
       const up = [G(-0.038, 0.03, 1), G(-0.052, 0.0), G(-0.062, -0.045), G(-0.05, -0.066), G(0.1, -0.066), G(0.178, -0.06), G(0.182, -0.04), G(0.15, -0.024), G(0.085, -0.008), G(0.034, 0.028, 1)];
       const b = far ? P.shoeF : P.shoe, w = far ? P.whiteF : P.white;
@@ -1327,10 +1328,10 @@
       });
     };
     const B = bone(hip, sh, -1); // 몸통 좌표
-    const digit2 = (c, sz, col, ux, uy) => { // 각진 숫자 2(좌우를 뒤집어 그려도 글자는 바로 보임)
+    const digit2 = (c, sz, col, ux, uy, warp) => { // 각진 숫자 2(좌우를 뒤집어 그려도 글자는 바로 보임)
       const G = (x, y) => add(add(c, ux, x * sz * f), uy, y * sz);
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.9, sz * m * 0.24); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.beginPath();
-      [[-0.34, 0.2], [-0.2, 0.42], [0.22, 0.42], [0.34, 0.24], [0.26, 0.02], [-0.3, -0.42], [0.4, -0.42]].forEach((q, i) => { const p = PX(G(q[0] + q[1] * 0.1, q[1])); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); };
+      [[-0.34, 0.2], [-0.2, 0.42], [0.22, 0.42], [0.34, 0.24], [0.26, 0.02], [-0.3, -0.42], [0.4, -0.42]].map(warp || ((q) => q)).forEach((q, i) => { const p = PX(G(q[0] + q[1] * 0.1, q[1])); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); };
     const shortsLeg = (L, far) => {
       const T = bone(L.h, L.k), e = 0.4, sp = [T(-0.03, 0.05), T(0.17, 0.103), T(e, 0.1, 1), T(e + 0.015, 0.0), T(e - 0.01, -0.096, 1), T(0.17, -0.112), T(0.0, -0.075), T(-0.05, -0.01)];
       const pv = [B(0.12, 0.07), B(0.0, 0.092), B(-0.16, 0.07), B(-0.24, -0.02), B(-0.16, -0.104), B(0.0, -0.106), B(0.12, -0.07)];
@@ -1404,7 +1405,9 @@
       grp([[strand([a, add(a, [-0.012, -0.075]), add(a, [0.004 + w * 0.4, -0.15]), add(a, [0.016 + w * 0.8 + sw, -0.22 + wy * 0.3]), add(a, [0.0 + w * 1.2 + sw * 2, -0.285 + wy * 0.5])], [0.012, 0.019, 0.018, 0.012, 0]), g], [strand([a, add(a, [-0.028, -0.07]), add(a, [-0.03 + w * 0.5, -0.14]), add(a, [-0.018 + w + sw, -0.2 + wy * 0.4])], [0.008, 0.01, 0.008, 0]), P.hairD]]);
       line([add(a, [0.004, -0.03]), add(a, [0.0, -0.09]), add(a, [0.01 + w * 0.5, -0.16])], P.hairHi, 0.005, 0.5); };
     const drawTorso = () => {
-      const tp = [B(-0.1, 0.106, 1), B(0.12, 0.094), B(0.34, 0.078), B(0.55, 0.105), B(0.7, 0.128), B(0.84, 0.108), B(0.98, 0.062), B(1.06, 0.034, 1), B(0.99, 0.0), B(1.07, -0.036, 1), B(0.99, -0.066), B(0.82, -0.09), B(0.6, -0.082), B(0.36, -0.068), B(0.12, -0.092), B(-0.08, -0.108, 1), B(-0.12, -0.05), B(-0.16, 0.012, 1), B(-0.14, 0.05)];
+      const ripple = clamp(Math.abs(wx) * 0.09 + Math.abs(wy) * 0.05, 0, 0.022), h1 = fl(95) * ripple, h2 = fl(95, 1.9) * ripple, bk = clamp(wx, -0.3, 0) * 0.08; // 밑단 펄럭임
+      const bent = clamp(tor[0] * 1.6, 0, 1), arch = clamp(-tor[0] * 2.5, 0, 1); // 숙임·젖힘 정도(주름 방향)
+      const tp = [B(-0.1 + h1, 0.106 + h1 * 0.4, 1), B(0.12, 0.094), B(0.34, 0.078), B(0.55, 0.105), B(0.7, 0.128), B(0.84, 0.108), B(0.98, 0.062), B(1.06, 0.034, 1), B(0.99, 0.0), B(1.07, -0.036, 1), B(0.99, -0.066), B(0.82, -0.09), B(0.6, -0.082), B(0.36, -0.068), B(0.12, -0.092), B(-0.08 + h2, -0.108 + bk, 1), B(-0.12 - h2, -0.05 + bk * 0.5), B(-0.16 + h2, 0.012, 1), B(-0.14 - h1, 0.05)];
       grp([[tp, grad(B(0.95, 0), B(-0.12, 0), [[0, P.navy], [0.4, P.navy], [0.62, P.mid], [1, P.sky]])]]);
       inside([tp], () => {
         fill([B(0.62, 0.2, 1), B(0.6, 0.09), B(0.52, 0.03), B(0.5, -0.02, 1), B(0.44, 0.0), B(0.47, 0.07), B(0.5, 0.2, 1)], P.navyD, 0.45); // 가슴 아래 그늘
@@ -1418,9 +1421,16 @@
         fill([B(0.78, -0.036, 1), B(0.5, -0.026), B(0.2, -0.026), B(-0.2, 0.0, 1), B(-0.2, -0.2, 1), B(0.72, -0.2, 1)], grad(B(0.75, 0), B(-0.1, 0), [[0, P.side], [1, P.sideL]]));
         fill([B(0.74, -0.062, 1), B(0.45, -0.047), B(0.2, -0.058), B(-0.2, -0.05, 1), B(-0.2, -0.2, 1), B(0.72, -0.2, 1)], P.sideD, 0.8);
         line([B(0.8, -0.034), B(0.5, -0.025), B(0.2, -0.025), B(-0.2, 0.001)], P.navyD, 0.009); line([B(0.76, -0.082), B(0.36, -0.06), B(0.1, -0.08), B(-0.1, -0.104)], P.navy, 0.01);
+        // 천 주름: 허리에서 모였다가 밑단으로 퍼지는 어두운 골 + 옆의 밝은 결. 숙이면 앞 허리, 젖히면 등 허리가 접힘
+        const fold = (p0, p1, p2, z, al) => { const n = unit(sub(p2, p0)), q = [-n[1], n[0]]; fill([[p0[0], p0[1], 1], add(p1, q, z), [p2[0], p2[1], 1], add(p1, q, -z * 0.35)], P.navyD, al); line([add(p0, q, -z * 0.5), add(p1, q, -z), add(p2, q, -z * 0.5)], P.white, 0.003, al * 0.55); };
+        fold(B(0.36, 0.082), B(0.3, 0.052), B(0.29, 0.012), 0.009, 0.3 + bent * 0.25); fold(B(0.24, 0.092), B(0.2, 0.06), B(0.21, 0.02), 0.008, 0.18 + bent * 0.3);
+        fold(B(0.4, -0.07), B(0.33, -0.045), B(0.31, -0.008), 0.009, 0.3 + arch * 0.25); fold(B(0.27, -0.078), B(0.2, -0.055), B(0.17, -0.02), 0.008, 0.2 + arch * 0.25);
+        fold(B(0.2, 0.045), B(0.04, 0.05 + h1), B(-0.13, 0.064 + h1), 0.008, 0.26); fold(B(0.16, -0.03), B(0.02, -0.04 + h2), B(-0.11, -0.056 + h2), 0.009, 0.28); fold(B(0.12, 0.012), B(0.0, 0.018), B(-0.15, 0.028 + h2), 0.006, 0.2);
+        fold(B(0.74, -0.052), B(0.62, -0.05), B(0.5, -0.058), 0.007, 0.26); // 겨드랑이 아래 옆판
+        fill([B(-0.055, 0.2, 1), B(-0.1, 0.01), B(-0.02, -0.2, 1), B(-0.3, -0.2, 1), B(-0.3, 0.2, 1)], P.navyD, 0.13); // 밑단 안쪽 그늘
         // 가슴 글씨(흘림체 느낌) + 등번호
         const sq = []; for (let i = 0; i <= 10; i++) sq.push(B(0.855 + (i % 2 ? 0.022 : -0.022) - i * 0.003, 0.004 + i * 0.0088)); line(sq, P.dot, 0.0065, 0.85); line([B(0.81, 0.006), B(0.79, 0.09)], P.dot, 0.004, 0.7);
-        digit2(B(0.665, 0.052), 0.082, P.white, B.n, tor);
+        digit2(B(0.665, 0.05), 0.084, P.white, B.n, tor, ([x, y]) => { const e = x * f + 0.5; return [x - f * 0.16 * e * e - f * 0.3 * y * y, y - 0.16 * e * e]; }); // 몸통의 둥근 면을 따라 앞쪽으로 갈수록 좁아지고 휘어짐
         line([B(-0.115, 0.12), B(-0.13, 0.012), B(-0.055, -0.12)], P.dot, 0.005, 0.6);
       });
       line([B(1.05, 0.036), B(0.97, 0.03), B(0.975, -0.008), B(1.05, -0.036)], P.sideL, 0.013); // 옷깃
@@ -1436,16 +1446,27 @@
     SHADE = keepShade;
   }
   // 서사라 동작(시안의 플레이 장면 기준): 크게 내딛는 달리기, 몸을 활처럼 젖히고 다리를 뒤로 접는 스파이크 점프
-  function saraPose(o, name, setting, holdBall, speed, y, now) {
+  const saraGait = []; // 선수별 걸음 위상(0~1). 이동한 거리만큼만 나아가서 속도가 바뀌어도 다리가 튀지 않음
+  function saraPose(o, name, setting, holdBall, speed, y, now, idx, dir) {
+    const gt = saraGait[idx] || (saraGait[idx] = { p: 0, t: now }), gdt = clamp((now - gt.t) / 1000, 0, 0.05); gt.t = now;
     if (setting) return;
     const to = (j, p, k) => { o[j] = [lerp(o[j][0], p[0], k), lerp(o[j][1], p[1], k)]; };
     if (name === 'ready' && speed > 0.4) {
-      const ph = now / 1000 * (6 + speed * 1.6), k = clamp(speed / 3, 0, 1), sn = Math.sin(ph), bob = Math.abs(Math.cos(ph)) * 0.05;
-      const foot = (p) => [0.54 * Math.sin(p) - 0.07, Math.max(0, Math.cos(p + 0.65)) * 0.44];
-      const S = [0.2, 1.32 + bob], arm = (u) => { const e = [S[0] + lerp(0.12, -0.27, u), S[1] + lerp(-0.26, -0.1, u)]; return [e, [e[0] + lerp(0.27, 0.05, u), e[1] + lerp(0.05, -0.27, u)]]; }; // u: 0 = 앞으로, 1 = 뒤로
-      to('hip', [-0.05, 0.78 + bob], k); to('sh', S, k); to('hd', [0.3, 1.52 + bob], k);
-      to('fF', foot(ph), k); to('fB', foot(ph + Math.PI), k);
-      if (!holdBall) { const [a, b] = arm(0.5 + sn * 0.5), [c, d] = arm(0.5 - sn * 0.5); to('eF', a, k); to('hF', b, k); to('eB', c, k); to('hB', d, k); }
+      const w = clamp((speed - 1.6) / 2.8, 0, 1), k = clamp(speed / 0.9, 0, 1); // w: 0 = 걷기, 1 = 달리기
+      const A = lerp(0.17 + 0.09 * clamp(speed / 1.6, 0, 1), 0.4, w), D = lerp(0.6, 0.36, w); // A: 반 보폭(m), D: 한 걸음 중 발이 땅에 붙어 있는 비율
+      gt.p = (gt.p + dir * Math.min(2.7, speed * D / (2 * A)) * gdt + 1) % 1; // 디딘 발이 바닥에서 미끄러지지 않는 걸음 빠르기
+      const foot = (q) => { q = (q + 1) % 1;
+        if (q < D) return [A * (1 - 2 * q / D) - 0.03, 0]; // 딛는 동안: 바닥에 붙어 몸 뒤로 일정하게 밀려남
+        const u = (q - D) / (1 - D), e = u * u * (3 - 2 * u); // 드는 동안: 뒤로 차올렸다가 무릎을 앞으로 가져와 내디딤
+        return [lerp(-A, A, e) - 0.03 - 0.34 * w * Math.sin(Math.PI * Math.min(1, u * 1.5)) * (1 - u), Math.sin(Math.PI * Math.pow(u, 0.75)) * lerp(0.09, 0.36, w)]; };
+      const c2 = Math.cos(gt.p * 2 * TAU), bob = lerp(0.012, 0.03, w) * (1 - c2), sw = Math.cos(gt.p * TAU);
+      const S = [lerp(0.06, 0.2, w), lerp(1.36, 1.31, w) + bob];
+      const arm = (u) => { // u: 0 = 앞으로, 1 = 뒤로. 걸을 땐 팔을 늘어뜨려 작게, 달릴 땐 굽혀서 크게
+        const e = [S[0] + lerp(lerp(0.09, -0.12, u), lerp(0.12, -0.27, u), w), S[1] + lerp(-0.27, lerp(-0.26, -0.1, u), w)];
+        return [e, [e[0] + lerp(lerp(0.13, 0.02, u), lerp(0.27, 0.05, u), w), e[1] + lerp(-0.25, lerp(0.05, -0.27, u), w)]]; };
+      to('hip', [lerp(-0.01, -0.05, w), lerp(0.83, 0.78, w) + bob], k); to('sh', S, k); to('hd', [lerp(0.1, 0.3, w), lerp(1.57, 1.51, w) + bob], k);
+      to('fF', foot(gt.p), k); to('fB', foot(gt.p + 0.5), k);
+      if (!holdBall) { const [a, b] = arm(0.5 + sw * 0.5), [c, d] = arm(0.5 - sw * 0.5); to('eF', a, k); to('hF', b, k); to('eB', c, k); to('hB', d, k); }
     } else if (name === 'jump') { const k = clamp(y / 0.45, 0, 1); // 이륙 직후·착지 직전에는 다리를 폄
       to('hip', [0.07, 1.0], 1); to('sh', [-0.1, 1.48], 1); to('hd', [-0.15, 1.685], 1); to('fF', [-0.6, 0.9], k); to('fB', [-0.44, 0.58], k);
       to('eF', [-0.4, 1.38], 1); to('hF', [-0.18, 1.555], 1); to('eB', [0.15, 1.64], 1); to('hB', [0.39, 1.84], 1);
@@ -2448,7 +2469,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
