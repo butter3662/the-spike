@@ -1811,7 +1811,6 @@
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
-      if (type === 'feint') { lastRpm = 0; lastPow = 0; }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
       if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
       if (type === 'point' || type === 'feint' || type === 'block' || type === 'soft') { chemBall = false; abyBall = false; }
@@ -2092,7 +2091,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

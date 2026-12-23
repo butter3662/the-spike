@@ -167,7 +167,7 @@
       traits: [
         { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 12초 동안 점프력이 9 오르고 공 속도가 25% 빨라진다(4 m 타점 보너스와는 겹치지 않음). 끝나면 12초 뒤 다시 쓸 수 있다.' },
         { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다.' },
-        { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 시간이 20분의 1로 느려지고, 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 20씩 오르지만, 다섯 번째 점부터는 코트 밖이다.' },
+        { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 이 선수만 20분의 1 속도로 천천히 떨어지고(주변 시간은 그대로), 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 모든 시간이 20분의 1로 느려지고, 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 20씩 오르지만, 다섯 번째 점부터는 코트 밖이다.' },
         { id: 'lash', name: '템페스트 래시', desc: '평소보다 넓은 범위에서 스파이크할 수 있다.' },
         { id: 'stormeve', name: '폭풍전야', desc: '돌풍으로 뛰어오른 직후, 상대 선수들이 잠시 3분의 1 정도 속도로 느려진다.' },
         { id: 'sp_sara', name: '바람길', desc: '[S+ 전용] 스피드가 40, 공격력이 10 높아진다. 블로킹 점프를 끝까지 모으면 0.4 m 더 높이 뛴다. 3~5돌파에서는 스피드 대신 점프력이 오른다.' },
@@ -512,6 +512,8 @@
     if (rpm) b.rpm = Math.round(rpm + rnd(-25, 25)); // 회전수를 따로 정하는 스파이크(블릿츠 스핀)
     b.pow = (kmh / POW_V + b.rpm / RPM_HI) / 2; b.kmh = kmh;
   }
+  // 페인트: 회전수만 정해 화면에 보임(위력은 0이라 수비 실패·체력에는 영향 없음)
+  function feintRpm(g, b) { const v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; setPower(b, v, b.ts || 0); const w = b.pow; b.pow = 0; b.kmh = 0; ev(g, 'pow', b.rpm, Math.round(w * 100) / 100); }
   const BT_MAX = 5;                                      // 돌파 최대 단계
   const BT_COST = [1, 1, 1, 1, 1];                       // 다음 단계로 가는 데 드는 조각 수(조각 1개 = 1돌파)
   const BT_STEP = 0.02;                                  // 돌파 한 단계마다 해당 능력치 +2%
@@ -1292,7 +1294,13 @@
         if (p.R0.T.coldwind && g.human[k] === p.role && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (inp.jp && !p.cwUsed && g.state === 'rally' && !g.freeze) { // 누르고 있는 동안 게임 시간이 멈춤(최대 1.5초, 한 번 뛸 때 한 번)
             p.cwUsed = true; p.cwHold = true; p.hover = true; p.aimOn = p.sk === 'typhoon' && p.skT > 0; p.aimN = p.aimOn ? 1 : 0; p.aimX = -p.side * CW_X(1);
-            g.freeze = { pi: g.players.indexOf(p), t: 0, cw: true }; break;
+            if (p.aimOn) g.freeze = { pi: g.players.indexOf(p), t: 0, cw: true }; else p.cwT = 0; // 태풍 중: 모든 시간이 1/20 / 평소: 서사라만 1/20
+            break;
+          }
+          if (p.cwHold && !g.freeze) { // 평소 칼바람: 주변 시간은 그대로, 서사라만 1/20 속도로 떨어짐. 떼면(또는 0.8초 뒤) 스윙
+            p.cwT = (p.cwT || 0) + dt / C.SPEED;
+            if (g.state === 'rally' && inp.jh && p.cwT < CW_T) break;
+            p.cwHold = false; p.hover = false; if (g.state === 'rally') { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = false; } break;
           }
         }
         if ((inp.jp || inp.rp) && !p.blocking && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; p.feint = !inp.jp && !!inp.rp; }
@@ -1578,6 +1586,7 @@
   const dragonV = (p, kk) => (170 + RYU_ADD * clamp(kk, 0, 1)) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0] + 20)) / 3.6 / C.SPEED;
   const heliosV = (p, w) => heliosKmh(w) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0])) / 3.6 / C.SPEED;
   function integratePlayer(g, p, dt) {
+    if (p.cwHold && !g.freeze) dt /= CW_SLOW; // 평소 칼바람: 서사라만 1/20 속도
     if (p.state === 'air') {
       if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
       if (p.kiA && !p.blocking && !p.spiked) p.ki = Math.min(1, (p.ki || 0) + dt * p.kiR);
@@ -1835,7 +1844,7 @@
     if (!under && p.role === 2 && g.touches[k] === 2 && ((p.R0.T.passfeint && g.players.filter((q) => q.side === -p.side && Math.abs(q.x) < 4).length >= 2 && rand() < 0.35) || (p.R0.T.crown && p.R0.sv[0] >= Math.max(P(g, p.side, 0).R0.sv[0], P(g, p.side, 1).R0.sv[0]) && rand() < 0.35))) {
       b.ts = 0; aimOver(b, -p.side * rnd(6.4, 8.4), 0, 1.15, 0.5); b.feint = true; g.attacker[k] = -1; g.setFor[k] = -1; g.subSetter[k] = -1;
       if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
-      ev(g, 'feint', b.x, b.y, 'PERFECT', Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED)); return;
+      feintRpm(g, b); ev(g, 'feint', b.x, b.y, 'PERFECT', Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED)); return;
     }
     const atk = g.attacker[k] >= 0 ? g.attacker[k] : 0;
     const H = HIT[atk];
@@ -1905,7 +1914,7 @@
       b.ts = fast ? C.G * 8 : p.R0.T.yunseok ? 10 + 2.5 * p.R0.bt : p.R0.T.topfeint ? 10 : 0; // 탑스핀 페인트(류현)·마윤석: 회전으로 더 빨리 떨어짐
       aimOver(b, tx, 0, fast ? 0.45 : 1.35, 0.9); // 높이 띄워 블로커 위로 넘김
       b.spiked = false; b.feint = true;
-      ev(g, 'feint', b.x, b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
+      feintRpm(g, b); ev(g, 'feint', b.x, b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
       if (b.chemArm && gq !== 'BAD') { b.chemHit = true; ev(g, 'chem', b.x, b.y); } // 페인트로 넘겨도 화학반응(받으면 폭발)
       b.chemArm = false;
       return;
