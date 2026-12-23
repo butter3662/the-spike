@@ -499,6 +499,12 @@
     if (capA) ctx.quadraticCurveTo(s0.x - s0.tx * sw * 1.3, s0.y - s0.ty * sw * 1.3, Lp[0][0], Lp[0][1]); else ctx.lineTo(Lp[0][0], Lp[0][1]);
     ctx.closePath();
   }
+  // 튜브를 감는 좁은 띠(테이핑). tubePath는 마디 점이 2개 미만이면 못 그려서, 경계를 마디 사이에서 직접 구함
+  function tapePath(pts, t0, t1, grow) {
+    const pt = (t) => { const q = t * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(q)), a = pts[i], b = pts[i + 1], k = q - i, w = lerp(a.w, b.w, k) + grow, x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), nx = lerp(a.nx, b.nx, k), ny = lerp(a.ny, b.ny, k); return [[x + nx * w, y + ny * w], [x - nx * w, y - ny * w]]; };
+    const [a, b] = pt(t0), [c, d] = pt(t1);
+    ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.lineTo(b[0], b[1]); ctx.closePath();
+  }
   // 레이어: 모양들의 외곽선을 먼저 굵게 한 번에 그리고, 그 위에 색을 채움 → 겉 윤곽만 남고 안쪽 이음선이 없음
   // 셀 음영: 모양 안쪽에서 빛 반대편(뒤·아래)으로 밀린 같은 모양을 어둡게 칠해 초승달 그림자 → 원통이 아니라 입체로 보이게
   let SHADE = null; // { dx, dy } 픽셀
@@ -945,7 +951,7 @@
           : look.sleeveless ? [] : [{ col: look.sleeveCol || sleeve, noLine: true, path: () => armPath(A, 0, 0.25, 0.012 * m, true, false) },
           { col: XL.sleeveTrim || look.trim, noLine: true, path: () => armPath(A, 0.21, 0.25, 0.013 * m, true, true) }]), // 짧은 소매 + 소매 끝 줄
         ...(look.armSleeve ? [{ col: look.armSleeve, noLine: true, path: () => armPath(A, 0.42, 0.86, 0.004 * m, true, true) }] : []), // 팔토시
-        ...(XL.armTape ? [{ col: XL.armTape, noLine: true, path: () => armPath(A, 0.14, 0.2, 0.004 * m, true, true) }, { col: XL.armTape, noLine: true, path: () => armPath(A, 0.24, 0.29, 0.004 * m, true, true) }] : []), // 어깨·위팔 테이핑
+        ...(XL.armTape && !look.longSleeve ? [{ col: XL.armTape, noLine: true, path: () => { tapePath(A.U, 0.28, 0.4, 0.004 * m); tapePath(A.U, 0.5, 0.6, 0.004 * m); } }] : []), // 어깨·위팔 테이핑(긴 소매면 안 보임)
       ];
     };
     // 몸통: 골반~허리~가슴~어깨를 매끈한 하나의 모양으로
@@ -2085,7 +2091,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.4.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
