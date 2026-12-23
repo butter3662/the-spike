@@ -85,42 +85,42 @@
   // 각 단계: name 제목 · text 카드 설명(버튼 이름은 {s}{r}{j}{lr}로 적으면 키보드 키가 붙음) · tip 위쪽에 늘 보이는 한 줄 · need 성공 횟수 · guide 첫 시도는 멈춰서 안내
   const LESSONS = [
     { id: 'move', name: '이동과 슬라이드', sub: '움직이기 · 몸 날리기', role: 0, steps: [
-      { name: '이동', text: '{lr}으로 초록색 표시까지 가 보세요.', tip: '초록색 표시로 이동하세요', need: 2,
+      { name: '이동', text: '{lr}으로 움직입니다.\n바닥의 초록색 표시까지 가 보세요.', tip: '초록색 표시로 이동하세요', need: 3,
         setup(T) { if (!T.kept) { clear(T, []); } T.kept = true; T.mark = [-3, -8, -5][T.ok % 3]; T.near = 0.35; },
         filter(T, inp) { T.g.stateT = 0; inp.sp = inp.rp = inp.jp = inp.rh = 0; },
         judge(T) { const p = me(T); T.stay = Math.abs(p.x - T.mark) < 0.35 ? (T.stay || 0) + 1 : 0; return T.stay > 6 ? ['ok', '좋아요!'] : null; }, wait: 0.25 },
-      { name: '슬라이드', text: '방향을 누른 채 {s} 버튼을 누르면 몸을 날립니다.', tip: '네트 쪽으로 방향을 누른 채 슬라이드!', need: 1,
+      { name: '슬라이드', text: '{s} 버튼을 누르면 몸을 날립니다.\n방향을 누르면서 쓰면 그쪽으로 날아가고, 걸어가서는 늦는 공도 받을 수 있습니다.', tip: '네트 쪽으로 방향을 누른 채 슬라이드!', need: 2,
         setup(T) { clear(T, []); const p = me(T); p.x = -7; T.mark = -5.2; T.near = 0.4; },
         filter(T, inp) { T.g.stateT = 0; inp.rp = inp.jp = inp.rh = 0; },
         cue(T) { return me(T).state === 'run' ? { hi: B.s, soft: true } : null; },
         judge(T) { const p = me(T); if (p.state === 'slide') T.sl = true; if (T.sl && p.x > T.mark - 0.3) return ['ok', '좋아요!']; if (T.sl && p.state === 'run') return ['no', '네트 쪽 방향을 누른 채로 슬라이드하세요']; if (!T.sl && p.x > T.mark + 0.2) return ['no', '걸어서 가지 말고 슬라이드로 가 보세요']; return null; } },
     ] },
     { id: 'recv', name: '리시브', sub: '상대 공 받기', role: 0, steps: [
-      { name: '리시브', text: '공이 넘어오면 {r} 버튼을 누르고 계세요.\n떨어지는 곳으로 저절로 가서 받습니다.', tip: '공을 받을 때까지 리시브 버튼을 누르고 계세요', need: 2, guide: true,
-        setup(T) { clear(T, [2]); me(T).x = -5.8; fly(T, { side: 1, role: 0, n: 3, x: 5, y: 2.6, tx: [-6, -4.8, -7][T.ok % 3] + rnd(-0.3, 0.3), ty: 0.85, T: 1.6 }); },
+      { name: '리시브', text: '공이 넘어오면 {r} 버튼을 누르고 계세요.\n누르고 있으면 공이 떨어지는 곳으로 저절로 움직여서 받습니다.', tip: '공을 받을 때까지 리시브 버튼을 누르고 계세요', need: 3, guide: true,
+        setup(T) { clear(T, [2]); me(T).x = -5.8; fly(T, { side: 1, role: 0, n: 3, x: 5, y: 2.6, tx: [-6, -4.8, -7][T.ok % 3] + rnd(-0.3, 0.3), ty: 0.85, T: 1.9 }); },
         filter(T, inp) { inp.sp = inp.jp = 0; },
         cue(T) { const p = me(T), b = T.g.ball; return b.lastSide === 1 && b.x < 0.6 && p.state === 'run' ? { need: 'rp', hi: B.r, msg: '리시브 버튼을 누르고 계세요!' } : null; },
         judge(T, evs) { if (has(evs, 'receive', 'dig')) return ['ok', '잘 받았습니다!']; if (lost(T)) return ['no', '공을 놓쳤습니다. 버튼을 떼지 말고 계속 누르고 계세요']; return null; } },
-      { name: '슬라이딩 리시브', text: '먼 공은 {s}로 받습니다. 팀 체력도 안 줄어듭니다.', tip: '공이 바닥에 닿기 직전에 슬라이드!', need: 1, guide: true,
+      { name: '슬라이딩 리시브', text: '멀리 떨어지는 공은 {s}로 받습니다.\n슬라이딩으로 받으면 팀 체력이 줄지 않고 수비 실패도 없습니다.', tip: '공이 바닥에 닿기 직전에 슬라이드!', need: 2, guide: true,
         setup(T) { clear(T, [2]); me(T).x = -7.6; fly(T, { side: 1, role: 0, n: 3, x: 3.2, y: 2.9, tx: -4.6, ty: 0.3, T: 1.35 }); T.mark = -4.9; T.near = 0.5; },
         filter(T, inp) { inp.rp = inp.rh = inp.jp = 0; if (!inp.sp) inp.l = inp.r = 0; else inp.l = 0; }, // 걸어가지 말고 슬라이드로만
         cue(T) { const p = me(T), b = T.g.ball, pr = predict(b, 0.4); return b.lastSide === 1 && p.state === 'run' && pr.t > 0 && pr.t < 0.4 + lead(T) ? { need: 'sp', hi: B.s, msg: '지금 슬라이드!', dir: 1 } : null; },
         judge(T, evs) { if (has(evs, 'receive', 'dig')) return ['ok', '몸을 날려 받았습니다!']; if (lost(T)) return ['no', T.slid ? '타이밍이 어긋났습니다. 공이 바닥 가까이 왔을 때 날리세요' : '슬라이드 버튼으로 받아 보세요']; if (me(T).state === 'slide') T.slid = true; return null; } },
     ] },
     { id: 'spike', name: '스파이크', sub: '점프 · 타이밍 · 코스 · 페인트', role: 0, steps: [
-      { name: '점프와 스파이크', text: '{j} 버튼으로 뛰고, 공중에서 한 번 더 누르면 때립니다.', tip: '점프 → 가장 높은 곳에서 한 번 더!', need: 2, guide: true,
+      { name: '점프와 스파이크', text: '{j} 버튼으로 뛰고, 공중에서 한 번 더 누르면 때립니다.\n가장 높이 떴을 때 때릴수록 공이 빠릅니다. 처음에는 시간을 멈춰 알려 드립니다.', tip: '점프 → 가장 높은 곳에서 한 번 더!', need: 3, guide: true,
         setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e) },
-      { name: '달려가서 때리기', text: '초록색 표시가 뛸 자리입니다. 달려가서 때려 보세요.', tip: '초록색 표시까지 달려가서 점프!', need: 1,
+      { name: '달려가서 때리기', text: '실제 경기에서는 공이 떨어질 곳으로 직접 가야 합니다.\n초록색 표시가 뛸 자리입니다. 뒤에서 달려와 때려 보세요.', tip: '초록색 표시까지 달려가서 점프!', need: 2,
         setup(T) { openToss(T, -5.6); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e) },
-      { name: '짧게 치기', text: '공보다 조금 뒤에서 뛰어 <b>공을 몸 앞에 두고</b> 때리면 짧게 떨어집니다.', tip: '공을 몸 앞에 두고 때리기', need: 1, guide: true,
+      { name: '짧게 치기', text: '공이 떨어지는 곳은 공과 내 몸의 위치로 정해집니다.\n공보다 조금 뒤에서 뛰어 <b>공을 몸 앞에 두고</b> 때리면 더 짧게 떨어집니다. 높이 뜨는 선수일수록 네트에 더 가깝게 꽂습니다.', tip: '공을 몸 앞에 두고 때리기', need: 2, guide: true,
         setup(T) { openToss(T, T.ok ? -5.4 : null, 0.4); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e, 'short') },
-      { name: '깊게 치기', text: '네트 쪽으로 더 들어가 <b>공을 머리 뒤에 두고</b> 때리면 깊게 날아갑니다.', tip: '공을 머리 뒤에 두고 때리기', need: 1, guide: true,
+      { name: '깊게 치기', text: '반대로 공보다 네트 쪽으로 더 들어가서 <b>공을 머리 뒤에 두고</b> 때리면 상대 코트 끝까지 깊게 날아갑니다.\n상대가 없는 곳을 노리세요.', tip: '공을 머리 뒤에 두고 때리기', need: 2, guide: true,
         setup(T) { openToss(T, T.ok ? -5.4 : null, -0.4); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e, 'deep') },
-      { name: '페인트', text: '공중에서 {r} 자리의 페인트 버튼을 누르면 공을 살짝 넘깁니다.', tip: '점프한 뒤 페인트 버튼', need: 1, guide: true,
+      { name: '페인트', text: '공중에서 {r} 자리의 페인트 버튼을 누르면 공을 살짝 넘깁니다.\n블로커가 떴거나 상대가 모두 뒤에 있을 때 좋습니다.', tip: '점프한 뒤 페인트 버튼', need: 2, guide: true,
         setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; if (me(T).state === 'run') inp.rp = inp.rh = 0; }, cue: (T) => spikeCue(T, { need: 'rp', hi: B.r, msg: '지금 페인트!' }), judge: (T, e) => spikeJudge(T, e, 'feint') },
     ] },
     { id: 'block', name: '블로킹', sub: '상대 스파이크 막기', role: 0, steps: [
-      { name: '블로킹', text: '네트 앞에서 {r} 버튼을 누르고 있다가, <b>상대가 점프하면</b> 떼세요.', tip: '누르고 있다가, 상대가 뛰면 떼기', need: 2, guide: true,
+      { name: '블로킹', text: '네트 앞에서는 {r} 버튼이 블로킹으로 바뀝니다.\n누르고 있으면 힘을 모으고, 떼는 순간 뜁니다. 오래 모을수록 높이 뜹니다.\n상대가 점프한 뒤에 떼세요.', tip: '누르고 있다가, 상대가 뛰면 떼기', need: 3, guide: true,
         setup(T) { clear(T, [3]); const g = T.g; g.noFeint = true; /* 블로킹 연습: 상대는 스파이크만 */ me(T).x = -0.8; g.players[3].x = 4.6; fly(T, { side: 1, role: 2, n: 2, x: 1.2, y: 2.4, tx: 3, ty: 2.95, T: 1.7, to: 0 }); },
         filter(T, inp) { inp.sp = inp.jp = 0; if (me(T).state === 'run') inp.l = inp.r = 0; },
         cue(T) {
@@ -137,15 +137,15 @@
         } },
     ] },
     { id: 'serve', name: '서브', sub: '기본 · 플로터 · 스파이크 서브', role: 0, steps: [
-      { name: '기본 서브', text: '누르면 공을 띄우고, 내려올 때 한 번 더 눌러 칩니다.', tip: '기본 서브 → 공이 내려오면 서브', need: 1, guide: true,
+      { name: '기본 서브', text: '서브 차례가 되면 버튼 세 개가 서브 종류로 바뀝니다.\n기본 서브: 누르면 공을 띄우고, 내려올 때 한 번 더 눌러 칩니다. 약하지만 실수가 없습니다.', tip: '기본 서브 → 공이 내려오면 서브', need: 2, guide: true,
         setup: serveSetup, filter: only('sp'), cue: (T) => serveCue(T, 0), judge: serveJudge },
-      { name: '플로터 서브', text: '공을 띄운 뒤 조금 걸어가 살짝 뛰어서 칩니다. 공이 흔들려 받기 어렵습니다.', tip: '플로터 서브 → 조금 앞으로 → 점프 → 서브', need: 1, guide: true,
+      { name: '플로터 서브', text: '플로터 서브: 공을 띄운 뒤 앞으로 조금 걸어가 살짝 뛰어서 칩니다.\n네트를 넘은 뒤 공이 흔들려서 받기 까다롭습니다.', tip: '플로터 서브 → 조금 앞으로 → 점프 → 서브', need: 2, guide: true,
         setup: serveSetup, filter: only('jp'), cue: (T) => serveCue(T, 1), judge: serveJudge },
-      { name: '스파이크 서브', text: '누르고 있다 떼면 공이 높이 뜹니다. 달려가 점프해서 때리세요.', tip: '누르고 떼기 → 달리기 → 점프 → 서브', need: 1, guide: true,
+      { name: '스파이크 서브', text: '가장 센 서브입니다. 버튼을 누르고 있으면 토스가 높아지고, 떼면 공을 띄웁니다.\n앞으로 달려가 점프하고, 가장 높은 곳에서 때리세요.', tip: '누르고 떼기 → 달리기 → 점프 → 서브', need: 2, guide: true,
         setup: serveSetup, filter: only('rp'), cue: (T) => serveCue(T, 2), judge: serveJudge },
     ] },
     { id: 'quick', name: '속공', sub: '미들블로커로 빠른 공격', role: 1, steps: [
-      { name: '속공', text: '우리 리시브가 세터에게 가는 동안 먼저 점프하면 빠른 토스가 옵니다. 바로 때리세요.', tip: '세터가 만지기 전에 점프 → 바로 스파이크', need: 2, guide: true,
+      { name: '속공', text: '미들블로커를 조작할 때 쓰는 공격입니다.\n우리 리시브가 세터에게 가는 동안 먼저 점프하면 세터가 바로 앞에 빠르게 올려 줍니다. 공중에서 때리세요.', tip: '세터가 만지기 전에 점프 → 바로 스파이크', need: 3, guide: true,
         setup(T) { clear(T, [2]); const g = T.g; g.players[2].x = -1.5; g.players[0].x = -7; fly(T, { side: -1, role: 0, n: 1, x: -6.6, y: 0.9, tx: -1.5, ty: g.players[2].R.reach + 0.1, T: 1.9 }); me(T).x = -2.1; g.firstR[0] = 0; },
         filter(T, inp) { inp.sp = 0; },
         cue(T) {
@@ -162,7 +162,7 @@
         } },
     ] },
     { id: 'match', name: '실전 연습', sub: '배운 것을 경기에서', role: 0, match: true, steps: [
-      { name: '3점 경기', text: '3점을 먼저 따면 이깁니다. 토스는 세터가 알아서 합니다.', tip: '', need: 1 },
+      { name: '3점 경기', text: '약한 CPU와 3점을 먼저 따는 경기입니다.\n· 우리 팀은 세 번 안에 공을 넘겨야 합니다. 토스는 세터가 자동으로 합니다.\n· 점수판 아래 막대는 팀 체력입니다. 낮으면 수비 실패가 납니다.\n· 서브권을 가져오면 자리를 옮기고, 맨 뒤 선수가 서브합니다.', tip: '', need: 1 },
     ] },
   ];
   const BLK_VY = 1.6; // 상대 공격수가 이만큼 느려졌을 때(정점 직전) 손을 떼면 맞음
@@ -185,7 +185,7 @@
     const p = me(T);
     if (T.res) { // 결과를 보여 주는 동안 경기는 그대로 흐름
       V.step(g, [{ l: 0, r: 0, rh: inp.rh }, null], dt); T.resT += dt; T.cueNow = null;
-      if (T.resT >= (T.res[0] === 'no' ? 1.1 : st.wait || 0.7)) next(T);
+      if (T.resT >= (T.res[0] === 'no' ? 1.7 : st.wait || 1.3)) next(T);
       return g.events;
     }
     if (st.filter) st.filter(T, inp);

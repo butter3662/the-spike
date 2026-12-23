@@ -3081,7 +3081,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.3.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.3.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3123,7 +3123,6 @@
     if (TT.done) {
       if (window.LOBBY && LOBBY.tutDone && !TT.skipped && !(L.match && TT.res && TT.res[0] !== 'ok')) LOBBY.tutDone(L.id);
       const lose = L.match && TT.res && TT.res[0] !== 'ok', nx = TT.li + 1 < n;
-      if (!lose && nx) { startTut(TT.li + 1); return; } // 완료 화면 없이 바로 다음 훈련으로
       $('tutH').textContent = lose ? '아쉽게 졌습니다' : nx ? `${L.name} 훈련 ${TT.skipped ? '끝' : '완료!'}` : '마지막 훈련 완료!';
       $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : (window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 2 ? '튜토리얼을 모두 끝냈습니다! 훈련 목록에서 <b>이영섭</b>을 받으세요.' : window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 1 ? '남은 훈련까지 모두 끝내면 <b>이영섭</b>을 받습니다.' : '이제 리그에 도전해 보세요.');
       $('tutGo').textContent = lose ? '다시 하기' : nx ? '다음 훈련' : '훈련 목록'; $('tutSkip').style.display = 'none';
@@ -3736,7 +3735,7 @@
     const yg = ctx.createLinearGradient(0, hy - hh, 0, hy + hh); yg.addColorStop(0, '#ffe25a'); yg.addColorStop(1, '#e8a90c');
     ctx.fillStyle = yg; ctx.fill();
     ctx.fillStyle = '#1a1206'; ctx.font = 'italic 900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VS', cx, hy + 3);
-    ctx.font = '800 8px sans-serif'; ctx.fillText(String((v && v.win) || V.C.WIN || 12), cx, hy - hh + 6); // 목표 점수
+    ctx.font = '800 8px sans-serif'; { const w0 = (v && v.win) || V.C.WIN || 12, lo = v && v.sc ? Math.min(v.sc[0], v.sc[1]) : 0; ctx.fillText(String(Math.max(w0, lo >= w0 - 1 ? lo + 2 : 0)), cx, hy - hh + 6); } // 목표 점수. 듀스면 이기는 데 필요한 점수(낮은 쪽 + 2)
     // 서브권: 작은 공 표시
     const servLeft = (v.ss === -1) === (L === 0);
     const bxS = servLeft ? cx - half + 6 : cx + half - 6;
