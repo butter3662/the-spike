@@ -1358,6 +1358,7 @@
   const svtOf = (g, p) => (g.svNow >= 0 ? g.svNow : g.svt ? g.svt[ti(p.side)][p.role] : 2);
   function serveInput(g, p, inp, dt, dir) {
     const isH = g.human[ti(p.side)] === p.role;
+    if (isH && g.solo && g.serveStage === 0) g.stateT = Math.min(g.stateT, 8); // 혼자 하는 경기: 아무리 오래 기다려도 서브가 저절로 나가지 않음(온라인은 8초 뒤 자동)
     if (!isH && !(g.svNow >= 0)) { // CPU: 서브 종류는 알아서(서브 특성 있으면 스파이크, 아니면 포지션별 확률)
       const T = p.R0.T, r = rand();
       g.svNow = T.thunder || T.beast || T.longtoss || T.hybrid ? 2 : p.role === 0 ? (r < 0.7 ? 2 : 1) : p.role === 1 ? (r < 0.4 ? 2 : r < 0.9 ? 1 : 0) : (r < 0.2 ? 2 : r < 0.8 ? 1 : 0);

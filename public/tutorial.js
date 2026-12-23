@@ -171,6 +171,7 @@
     const L = LESSONS[li], T = { li, L, si: 0, ok: 0, tries: 0, card: true, cueNow: null, frozen: false, res: null, done: false, mark: null };
     if (L.match) T.g = V.createGame({ ready: 2, win: 3, teamNames: ['우리팀', '연습 상대'], human: [0, -1], lineup: LU, any: true, ailv: [0.95, 0.35], st: null });
     else { T.g = V.createGame({ teamNames: ['훈련', '연습 상대'], human: [L.role, -1], lineup: LU, any: true, ailv: [0.9, 0.85], st: null }); setup(T); }
+    T.g.solo = true;
     T.g.log = null;
     return T;
   }
