@@ -45,7 +45,7 @@ getTurnIce();
 // WebRTC가 쓰는 UDP 포트 범위(공유기 포트포워딩과 맞춤). 바꾸려면 ICE_PORTS=50000-50100 처럼 환경 변수로
 const ICE_PORTS = (process.env.ICE_PORTS || '50000-50100').split('-').map(Number);
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.json': 'application/json; charset=utf-8' };
 
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);

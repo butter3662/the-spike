@@ -1622,6 +1622,7 @@
   function audio() {
     if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
     if (actx.state === 'suspended') actx.resume();
+    loadSfx();
     return actx;
   }
   addEventListener('pointerdown', audio, { once: false, passive: true });
@@ -1663,7 +1664,7 @@
     o.connect(g); g.connect(outD); if (wet) { const w = a.createGain(); w.gain.value = wet; g.connect(w); w.connect(outW); }
     o.start(t); o.stop(t + dur + 0.02);
   }
-  const SFX = {
+  const SFX0 = { // 효과음 파일이 아직 안 받아졌을 때만 쓰는 즉석 소리
     // 스파이크: 손바닥이 공을 때리는 날카로운 "팡" + 공 몸통 울림
     spike(pw) { const a = bus(); if (!a) return; const t = a.currentTime, v = 0.5 + 0.5 * pw;
       nz(t, 0.018, 0.9 * v, 'highpass', 2200, 0.7, 0.5); nz(t, 0.05, 0.6 * v, 'bandpass', 1100, 1.6, 0.6); tone(t, 0.09, 0.55 * v, 190, 80, 'sine', 0.4); },
@@ -1713,6 +1714,36 @@
       for (const fr of [2850, 3180]) { const o = a.createOscillator(); o.type = 'sine'; o.frequency.value = fr; o.connect(trem); o.start(t); o.stop(t + d + 0.02); }
       trem.connect(g); g.connect(outD); const w = a.createGain(); w.gain.value = 0.35; g.connect(w); w.connect(outW);
       lfo.start(t); lfo.stop(t + d + 0.02); nz(t, d, 0.05, 'bandpass', 3000, 2, 0.2); },
+  };
+  // ===== 판타지풍 효과음: tools/make-sfx.py로 직접 합성한 소리 모음(sfx.mp3)을 잘라서 재생 =====
+  let sfxBuf = null, sfxMap = null, sfxOff = 0, sfxReq = false; const sfxLast = {};
+  function loadSfx() {
+    if (sfxReq || !actx) return; sfxReq = true;
+    Promise.all([fetch('sfx.json?v=' + VER).then((r) => r.json()), fetch('sfx.mp3?v=' + VER).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => actx.decodeAudioData(ab, ok, no)))]).then(([m, b]) => {
+      const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.25)); let k = 0, mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, Math.abs(d[i]));
+      while (k < n && Math.abs(d[k]) < mx * 0.5) k++;
+      sfxOff = mx > 0.1 && k < n ? k / b.sampleRate - 0.05 : 0; sfxMap = m; sfxBuf = b; // 앞의 '딱' 표시(0.05초)로 시각 맞춤
+    }).catch(() => { setTimeout(() => { sfxReq = false; }, 5000); });
+  }
+  // name: 소리 이름, v: 크기, rate: 높낮이(1 = 그대로), late: 몇 초 뒤, gap: 같은 소리 최소 간격
+  function snd(name, v, rate, late, gap) {
+    const a = bus(); if (!a) return true; if (!sfxBuf || !sfxMap[name]) { loadSfx(); return false; }
+    const t = a.currentTime + (late || 0); if (sfxLast[name] != null && t - sfxLast[name] < (gap == null ? 0.045 : gap)) return true; sfxLast[name] = t;
+    const [st, d] = sfxMap[name], r = (rate || 1) * (0.965 + Math.random() * 0.07), s = a.createBufferSource(), g = a.createGain(); s.buffer = sfxBuf; s.playbackRate.value = r; g.gain.value = v == null ? 1 : v;
+    s.connect(g); g.connect(outD); s.start(t, Math.max(0, st + sfxOff), d); return true;
+  }
+  const alt = (nm) => nm + (Math.random() < 0.5 ? 1 : 2);
+  const SFX = {
+    spike(p) { snd(p >= 0.95 ? (Math.random() < 0.5 ? 'spike3' : 'spike4') : p >= 0.45 ? 'spike2' : 'spike1', 1) || SFX0.spike(p); },
+    serve(p) { snd(p >= 0.6 ? 'serve2' : 'serve1', 1) || SFX0.serve(p); },
+    bump() { snd(alt('bump'), 1) || SFX0.bump(); }, set() { snd(alt('set'), 1) || SFX0.set(); }, toss() { snd('toss', 1) || SFX0.toss(); },
+    block(kill) { snd(kill ? 'block' : 'soft', 1) || SFX0.block(kill); }, floor(p) { snd(alt('floor'), 1) || SFX0.floor(p); }, net() { snd('net', 1) || SFX0.net(); },
+    body() { snd('body', 1) || SFX0.body(); }, fail() { snd('fail', 1) || SFX0.body(); }, squeak() { snd(alt('slide'), 1, 1, 0, 0.15) || SFX0.squeak(); },
+    skill(id) { snd({ typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', stable: 'water', spot: 'light', sunflower: 'light', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
+    parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('tick', 0.8, 0.8 + 0.13 * k, 0, 0.02) || SFX0.tick(k); },
+    thunder() { snd('thunder', 1) || SFX0.thunder(); },
+    horn() { snd('horn', 0.9, 1, 0, 1) || SFX0.whistle(true); }, whistle(long) { SFX0.whistle(long); }, // 심판 호루라기는 그대로
+    fx(name, v, rate, late) { snd(name, v == null ? 0.8 : v, rate, late, 0.12); }, // 능력 연출
   };
   // ----- 관중 소리(경기 중에만): 웅성거림 + 북 + 박수, 득점 때 환호 -----
   let crowd = null;
@@ -1812,6 +1843,8 @@
       const [type, x, y, q, extra] = e;
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
+      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'roar', saraHit: 'windhit', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyss: 'dark', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
+      if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, gust: 0.7, abyss: 0.45, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
       if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
       if (type === 'point' || type === 'feint' || type === 'block' || type === 'soft') { chemBall = false; abyBall = false; }
       if (type === 'toss') clearBallFx(); // 새 랠리: 공에 남아 있던 연출을 모두 지움
@@ -1827,7 +1860,7 @@
         if (q === 'PERFECT') { zoomK = 1.1; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.03; }
         SFX.spike(q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.75 : q === 'GOOD' ? 0.5 : 0.2); if (q === 'PERFECT') oooh();
       } else if (type === 'fail') {
-        burst(x, y, '#ff8a8a', 10, 2); popup('수비 실패', x, y + 0.6, '#ff8a8a', true); SFX.body(); SFX.squeak();
+        burst(x, y, '#ff8a8a', 10, 2); popup('수비 실패', x, y + 0.6, '#ff8a8a', true); SFX.fail(); SFX.squeak();
       } else if (type === 'feint') {
         burst(x, y, '#9fe8ff', 8, 1.5); popup('FEINT', x, y + 0.6, '#9fe8ff'); SFX.set();
       } else if (type === 'receive' || type === 'dig') {
@@ -1845,9 +1878,9 @@
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); popup('몸에 맞음', x, y + 0.5, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
-      else if (type === 'start') { SFX.whistle(true); }
-      else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
-      else if (type === 'impact') { popup('퍼스트 임팩트!', x, y + 1, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
+      else if (type === 'start') { SFX.horn(); }
+      else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill(q); }
+      else if (type === 'impact') { popup('퍼스트 임팩트!', x, y + 1, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.fx('impact', 1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
       else if (type === 'helios') { burst(x, y, '#fff27a', 40, 9); burst(x, y, '#ffb020', 24, 6); if (q) burst(x, y, '#ffffff', 16, 5); popup('HELIOS', x, y + 0.8, '#ffe066', true); shake = Math.max(shake, 1.2); }
       else if (type === 'sunspot') { burst(x, y, '#111114', 30, 7); burst(x, y, '#ffcc33', 20, 5); popup('흑점 폭발', x, y + 1.1, '#ffcc33', true); shake = Math.max(shake, 1.4); }
@@ -1872,7 +1905,7 @@
       else if (type === 'chem') { burst(x, y, '#ff8a1e', 30, 6); chemBall = true; chemSide = Math.sign(x) || chemSide; }
       else if (type === 'chemOn') { burst(x, y + 1.0, '#ffa040', 18, 3); chemBall = true; chemSide = Math.sign(x); }
       else if (type === 'chemBoom') { burst(x, y, '#ff7a12', 30, 6); burst(x, y, '#ffe14d', 14, 4); shake = 1; chemBall = false; }
-      else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; if (q !== '' && q != null) ghostFx[q] = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now(), dur: 520 }; burst(y, 0.2, '#e8f6ff', 16, 3); SFX.squeak && SFX.squeak(); } // 돌풍 순간이동: 잔상 + 연기
+      else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; if (q !== '' && q != null) ghostFx[q] = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now(), dur: 520 }; burst(y, 0.2, '#e8f6ff', 16, 3); } // 돌풍 순간이동: 잔상 + 연기
       else if (type === 'saraHit') { trailSara = true; saraBall = true; burst(x, y, '#c45cff', 34, 7); burst(x, y, '#ffffff', 14, 4); saraFlash = { x, y, t0: performance.now() }; zoomK = 1.16; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.09; shake = 1.2; }
       else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
       else if (type === 'parry') { // 패링(이사벨): extra = [공 속도, 선수 번호]
@@ -2091,7 +2124,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3073,7 +3106,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       if (demo.state === 'over') Object.assign(demo, V.createGame({ teamNames: ['', ''], human: [-1, -1] }));
     }
     crowdTick(view);
-    if (view && view.st !== lastSt && mode !== 'menu') { if (view.st === 'serve' && lastSt === 'point') setTimeout(() => SFX.whistle(false), 500); if (view.st === 'over') SFX.whistle(true); lastSt = view.st; }
+    if (view && view.st !== lastSt && mode !== 'menu') { if (view.st === 'serve' && lastSt === 'point') setTimeout(() => SFX.whistle(false), 500); if (view.st === 'over') SFX.horn(); lastSt = view.st; }
     const t0 = performance.now(); if (mode !== 'menu') render(now); lastFrameAt = now; const rt = performance.now() - t0; // 메뉴는 불투명이라 경기 화면을 그리지 않음
     window.__perf = (window.__perf || rt) * 0.95 + rt * 0.05;
     requestAnimationFrame(frame);

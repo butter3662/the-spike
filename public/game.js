@@ -1222,7 +1222,7 @@
           break;
         }
         if (inp.jp && g.human[k] !== p.role && g.setFor[k] === p.role && g.ball.lastSide === p.side && !(p.lockT > 0) && botGust(g, p)) { // 봇 서사라: 돌풍으로 뜀(실력이 높을수록 빨간 구간을 잘 맞힘)
-          p.gustX0 = null; p.gz = rand() < clamp(BOT_GUST + 0.25 * (aiLv(g, p) - 1), 0.2, 0.95) ? 0.81 : 0.5; gustLeap(g, p); break;
+          const gz = rand() < clamp(BOT_GUST + 0.25 * (aiLv(g, p) - 1), 0.2, 0.95) ? 0.81 : 0.5; if (g.freeze) { p.gustX0 = null; p.gz = gz; gustLeap(g, p); } else { gustStart(g, p); g.freeze.bot = gz; } break;
         }
         if (inp.jp) {
           jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
@@ -1929,7 +1929,7 @@
     if (whirl && gq !== 'BAD') speed *= 1.1;
     // CPU(실력 높을수록): 상대 수비수가 없는 곳으로
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && rand() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
-    if (R.T.coldwind && g.human[ti(p.side)] !== p.role && p.sk === 'typhoon' && p.skT > 0) { p.aimN = rand() < BOT_AIM ? 3 : 2 + Math.floor(rand() * 3); p.aimD = CW_X(p.aimN); } // 봇 서사라: 태풍 중엔 칼바람 목표 점(코트 안 2~4번째)
+    if (R.T.coldwind && g.human[ti(p.side)] !== p.role && p.sk === 'typhoon' && p.skT > 0 && p.aimD == null) { p.aimN = rand() < BOT_AIM ? 3 : 2 + Math.floor(rand() * 3); p.aimD = CW_X(p.aimN); } // 봇 서사라: 태풍 중엔 칼바람 목표 점(코트 안 2~4번째)
     let cwB = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; cwB = KMH_OF(R.sv[0] + CW_ATK * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
     if (R.T.zone && gq !== 'BAD' && g.human[ti(p.side)] === p.role) p.zIdx = relZone(g, p); // 사냥 구역(사람): 뛸 때 정해진(바닥에 비친) 구역으로
     if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
@@ -2431,16 +2431,19 @@
     if (g.freeze && g.freeze.cw) { // 칼바람: 스파이크를 누르고 있는 동안 게임 시간이 1/20로 흐름. 태풍 중이면 목표 점이 500 bpm으로 하나씩 멀어짐
       const fz = g.freeze, p = g.players[fz.pi], inp = (inputs && inputs[ti(p.side)]) || EMPTY; fz.t += dt / C.SPEED;
       if (p.aimOn) { p.aimN = Math.min(6, 1 + Math.floor(fz.t / 0.12)); p.aimX = -p.side * CW_X(p.aimN); }
-      if (!inp.jh || fz.t >= CW_T) { g.freeze = null; p.cwHold = false; p.hover = false; p.aimD = p.aimOn ? Math.abs(p.aimX) : null; if (!p.aimOn) p.aimN = 0; p.aimOn = false; p.spikeT = 0.2; p.spikeDir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0); p.act = g.time; p.feint = false; p.moveDir = 0; return; }
-      dt /= CW_SLOW; { const kk = ti(p.side); inputs = [inputs && inputs[0], inputs && inputs[1]]; inputs[kk] = { l: inp.l, r: inp.r }; } // 다른 사람은 그대로 조작됨(느리게)
+      if (fz.bot ? fz.t >= 0.12 * (fz.bot - 1) + 0.08 : !inp.jh || fz.t >= CW_T) { g.freeze = null; p.cwHold = false; p.hover = false; p.aimD = p.aimOn ? Math.abs(p.aimX) : null; if (!p.aimOn) p.aimN = 0; p.aimOn = false; p.spikeT = 0.2; p.spikeDir = fz.bot ? 0 : (inp.r ? 1 : 0) - (inp.l ? 1 : 0); p.act = g.time; p.feint = false; p.moveDir = 0; return; }
+      dt /= CW_SLOW; if (!fz.bot) { const kk = ti(p.side); inputs = [inputs && inputs[0], inputs && inputs[1]]; inputs[kk] = { l: inp.l, r: inp.r }; } // 다른 사람은 그대로 조작됨(느리게)
     }
     if (g.freeze && !g.freeze.cw) { // 돌풍 게이지 중: 모두 시간 정지(게이지만 움직임)
       const fz = g.freeze, p = g.players[fz.pi], k = ti(p.side), inp = (inputs && inputs[k]) || EMPTY;
       fz.t += dt / C.SPEED; const u = (fz.t % GUST_CYCLE) / (GUST_CYCLE / 2); p.gz = u <= 1 ? u : 2 - u;
       if (fz.x1 != null) { const kd = clamp(fz.t / 0.12, 0, 1); p.x = fz.x0 + (fz.x1 - fz.x0) * (1 - (1 - kd) * (1 - kd)); } // 돌진
-      if (!inp.jh || fz.t > 3) { if (!inp.jh && Number.isFinite(inp.gz)) p.gz = clamp(inp.gz, 0, 1); g.freeze = null; gustLeap(g, p, g.state === 'serve'); } // 온라인: 떼는 순간 화면에 보이던 게이지 값으로 판정
+      if (fz.bot) { if (fz.t >= fz.bot * GUST_CYCLE / 2) { p.gz = fz.bot; g.freeze = null; gustLeap(g, p); } } // 봇 서사라: 게이지가 목표까지 차면 뜀
+      else if (!inp.jh || fz.t > 3) { if (!inp.jh && Number.isFinite(inp.gz)) p.gz = clamp(inp.gz, 0, 1); g.freeze = null; gustLeap(g, p, g.state === 'serve'); } // 온라인: 떼는 순간 화면에 보이던 게이지 값으로 판정
+      if (fz.bot) { const o = 1 - k, a = inputs && inputs[o]; if (a && (a.rp || a.jp || a.sp)) { const bf = g.fzIn || (g.fzIn = [null, null]), z = bf[o] || (bf[o] = {}); for (const q of ['rp', 'jp', 'sp']) if (a[q]) z[q] = 1; } } // 멈춘 동안 상대가 누른 버튼은 풀리자마자 적용
       return;
     }
+    if (g.fzIn) { inputs = [0, 1].map((i) => (g.fzIn[i] ? Object.assign({}, inputs && inputs[i], g.fzIn[i]) : inputs && inputs[i])); g.fzIn = null; }
     g.stateT += dt; g.time += dt;
     // 경기 시작 전 카운트다운: 아무도 움직이지 않고 기다림
     if (g.state === 'ready') {
@@ -2566,13 +2569,20 @@
     if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
       if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
       const ax = attackX(g, p);
-      if (p.state === 'run' && ax.t > 0 && ax.t <= (botGust(g, p) ? 0.1 : tUp + 0.03) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
+      if (p.state === 'run' && ax.t > 0 && ax.t <= (botGust(g, p) ? (p.sk === 'typhoon' && p.skT > 0 ? 0.2 : 0.45) : tUp + 0.03) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0 && helBot(g, p) && !p.blocking && (p.lowG || p.frontJ)) { // 헬리오스: 공이 노란 선까지 내려오면 날아듦
         const gd = heliosGuide(p.cid, p.x, p.y, side), a = (b.x - gd.hx) * f / gd.cs, h = b.y + b.vy * Math.max(0, a) / HELIOS_V - (gd.hy - gd.sn * a);
         if (h < 0.12 && h > -0.6 && a > 0.1 && a < gd.L + 0.2) { inp.jp = 1; inp.hel = 1; return inp; }
         if (h >= 0.12) return inp;
       }
+      const cwB = p.R0.T.coldwind && p.state === 'air' && !p.blocking && !p.spiked && p.spikeT <= 0 && p.gustFly && g.human[k] !== p.role, tyB = p.sk === 'typhoon' && p.skT > 0;
+      if (cwB && !tyB && !p.cwUsed && p.vy <= 0) { const pr = predict(b, p.y + R.reach + 0.05); if (pr.t > 0.05 && pr.t < 0.9) { p.cwUsed = p.cwHold = p.hover = true; p.cwAt = g.time; } } // 봇 칼바람(평소): 서사라만 천천히 떨어지며 공을 기다림
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0) swing();
+      if (cwB && p.cwHold && !g.freeze && (inp.jp || inp.rp || g.time - p.cwAt > CW_T * C.SPEED || b.y < p.y + R.reach - 0.5)) { p.cwHold = false; p.hover = false; }
+      if (cwB && tyB && inp.jp && !p.cwUsed && !g.freeze) { // 봇 칼바람(태풍): 모든 시간이 느려지고 목표 점이 멀어지는 것이 상대에게도 보임
+        inp.jp = 0; p.cwUsed = p.cwHold = p.hover = p.aimOn = true; p.aimN = 1; p.aimX = -side * CW_X(1);
+        g.freeze = { pi: g.players.indexOf(p), t: 0, cw: true, bot: rand() < BOT_AIM ? 3 : 2 + Math.floor(rand() * 3) };
+      }
       return inp;
     }
     // CPU 미들 속공: 우리 첫 터치가 세터에게 가는 중이면 가끔(30%, 가벼운 움직임 45%) 네트 앞으로 가서 미리 뜀
