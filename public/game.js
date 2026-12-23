@@ -1921,8 +1921,9 @@
       b.chemArm = false;
       return;
     }
-    const fwd = (p.spikeDir || 0) * front(p);
-    let depth = fwd > 0 ? rnd(2.0, 3.6) : fwd < 0 ? rnd(7.2, 8.7) : rnd(4.5, 6.5);
+    const fwd = (p.spikeDir || 0) * front(p), isH = g.human[ti(p.side)] === p.role;
+    // 사람: 맞는 순간 공이 손보다 앞(네트 쪽)이면 짧게, 뒤면 깊게(조이스틱과 상관없음). 손 바로 위 = 약 5.4 m. CPU는 스스로 고른 방향
+    let depth = isH ? clamp(5.4 - 3.3 * clamp((p.hitR || 0) / 0.62, -1, 1) + rnd(-0.35, 0.35), 1.9, 8.7) : fwd > 0 ? rnd(2.0, 3.6) : fwd < 0 ? rnd(7.2, 8.7) : rnd(4.5, 6.5);
     const whirl = !!b.whirl; b.whirl = false;
     let speed = (gq === 'PERFECT' ? 36 * R.smash : gq === 'GREAT' ? 33 : gq === 'GOOD' ? 28 : 18) * R.power * (wasQuick ? R.quickMul : 1); // 특성: 강타·번개 속공
     const bc = R.T.beast ? p.bc || 0 : 0; p.bc = 0;
@@ -2178,7 +2179,7 @@
       // 스파이크: 스윙 중에 손 근처
       if (p.state === 'air' && p.spikeT > 0 && !p.spiked && (mySide || (b.lastSide === -p.side && !b.fromServe && b.y > C.NET_H + 0.15)) && !(g.spot && g.spot.side === p.side && !spotLit(g))) { // 스포트라이트 토스는 빛나기 전엔 못 때림
         if (p.dive) { if (heliosNear(p, b) < 0.75) { p.best = 0.1; spike(g, p, 0.1); return; } } // 헬리오스: 날아드는 동안 가이드선 위의 공은 무조건 맞힘
-        else { const bs = ballSeen(g, p), d = hyp(bs.x - (p.x + f * 0.22), bs.y - (p.y + R.reach + 0.05));
+        else { const bs = ballSeen(g, p), d = hyp(bs.x - (p.x + f * 0.22), bs.y - (p.y + R.reach + 0.05)); p.hitR = (bs.x - (p.x + f * 0.22)) * f; // 맞는 순간 공이 손보다 얼마나 앞(네트 쪽)에 있나(m)
           if (swingHit(p, d, b.nearSet && b.lastSide === -p.side ? 0.5 : 1)) { spike(g, p, p.best); return; } } // 네트 바로 앞 토스(엘리오·제로)를 상대가 다이렉트로 칠 때는 범위 넓이 1/4(반지름 1/2)
       }
       // 상대 스파이크는 몸을 뚫지 못함: 몸에 맞으면 튕김(첫 터치로 계산)
@@ -2525,7 +2526,7 @@
         // 맹호(홍시)는 페인트를 자주(약 3번에 1번) 섞지만 스파이크가 기본. 같은 공격이 너무 이어지면 반대로
         let fp = p.R0.T.tiger ? (oppFront ? 0.25 : 0.38) : level > 0.9 && !oppFront ? 0.3 : 0.15;
         if ((p.feintRun || 0) >= 2) fp = 0.05; else if ((p.spikeRun || 0) >= 3 && p.R0.T.tiger) fp = 0.6;
-        if (g.state === 'rally' && rand() < fp) { inp.rp = 1; p.feintRun = (p.feintRun || 0) + 1; p.spikeRun = 0; } else { inp.jp = 1; p.spikeRun = (p.spikeRun || 0) + 1; p.feintRun = 0; }
+        if (g.state === 'rally' && rand() < fp && !g.noFeint) { inp.rp = 1; p.feintRun = (p.feintRun || 0) + 1; p.spikeRun = 0; } else { inp.jp = 1; p.spikeRun = (p.spikeRun || 0) + 1; p.feintRun = 0; }
         const r = rand();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
       }

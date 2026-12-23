@@ -28,23 +28,24 @@
     aim(b, o.tx, o.ty, o.T);
     if (o.to != null) { g.setFor[k] = o.to; g.attacker[k] = o.to; g.ctrl[k] = o.to; }
   }
-  const hitD = (p, b, la) => Math.hypot(b.x + b.vx * la - (p.x + p.vx * la - p.side * 0.22), b.y + b.vy * la - (p.y + p.vy * la + p.R.reach + 0.05));
+  const hitD = (p, b, la, off) => Math.hypot(b.x + b.vx * la - (off || 0) - (p.x + p.vx * la - p.side * 0.22), b.y + b.vy * la - (p.y + p.vy * la + p.R.reach + 0.05));
   // 안내로 멈추는 첫 시도는 딱 맞는 순간에, 그다음부터는 사람이 보고 누를 시간(약 0.15초)만큼 일찍 버튼을 반짝임
   const guided = (T) => !!(S(T).guide && T.ok === 0), lead = (T) => (guided(T) ? 0 : 0.15);
-  const atHand = (T, p, b) => (guided(T) ? hitD(p, b, 0.1) < 0.3 : hitD(p, b, 0.22) < 0.55 || hitD(p, b, 0.1) < 0.3);
+  const atHand = (T, p, b) => (guided(T) ? hitD(p, b, 0.1, T.off) < 0.3 : hitD(p, b, 0.22, T.off) < 0.55 || hitD(p, b, 0.1, T.off) < 0.3);
   const has = (evs, ...n) => evs.find((e) => n.includes(e[0]));
   const lost = (T) => T.g.state === 'point' || T.g.state === 'over';
 
   // ---------- 스파이크 연습용 토스: 세터 손에서 높이 ----------
-  function openToss(T, px) {
+  // off: 맞는 순간 공이 손보다 앞에 있어야 할 거리(m, 음수면 뒤)
+  function openToss(T, px, off) {
     const p = me(T); clear(T, []);
     fly(T, { side: -1, role: 2, n: 2, x: -1.2, y: 2.4, tx: -3, ty: 2.95, T: 1.6, to: 0 });
-    const ax = attackX(T.g, p); T.mark = ax.x; p.x = px == null ? ax.x : px; T.near = 0.45;
+    const ax = attackX(T.g, p); T.off = off || 0; T.mark = ax.x - T.off; p.x = px == null ? T.mark : px; T.near = T.off ? 0.2 : 0.45;
   }
   // 점프할 때·때릴 때 알려 주기(첫 시도는 멈춤)
   function spikeCue(T, sw) {
     const g = T.g, p = me(T), b = g.ball;
-    if (p.state === 'run') { const ax = attackX(g, p); T.mark = ax.x; if (ax.t > 0 && ax.t <= upT(p, p.R.jump) + 0.03 + lead(T) * 0.6) return { need: 'jp', hi: B.j, msg: '지금 점프!' }; }
+    if (p.state === 'run') { const ax = attackX(g, p); T.mark = ax.x - (T.off || 0); if (ax.t > 0 && ax.t <= upT(p, p.R.jump) + 0.03 + lead(T) * 0.6) return { need: 'jp', hi: B.j, msg: '지금 점프!' }; }
     if (p.state === 'air' && !p.spiked && p.spikeT <= 0) { T.mark = null; if (atHand(T, p, b)) return sw || { need: 'jp', hi: B.j, msg: '지금 스파이크!' }; }
     return null;
   }
@@ -54,7 +55,7 @@
     else if (ft) return ['no', '페인트가 나갔습니다. 스파이크 버튼을 누르세요'];
     if (sp) {
       if (sp[3] === 'BAD') return ['no', '너무 늦게 때렸습니다. 가장 높이 떴을 때 치세요'];
-      if (want) { const f = (p.spikeDir || 0) * -p.side, need = want === 'short' ? 1 : -1; if (f !== need) return ['no', want === 'short' ? '때리는 순간 네트 쪽 방향을 누르고 있어야 합니다' : '때리는 순간 뒤쪽 방향을 누르고 있어야 합니다']; }
+      if (want) { const r = p.hitR || 0; if (want === 'short' ? r < 0.15 : r > -0.15) return ['no', want === 'short' ? '공이 몸보다 앞에 와야 합니다. 표시 위에서, 조금 뒤에서 뛰세요' : '공이 머리 뒤에 와야 합니다. 표시 위에서, 조금 더 네트 쪽에서 뛰세요']; }
       return ['ok', sp[3] === 'PERFECT' ? '완벽합니다!' : sp[3] === 'GREAT' ? '아주 좋아요!' : '좋아요! 더 높은 곳에서 치면 더 셉니다'];
     }
     if (lost(T) || T.g.ball.y < 1.2) return ['no', p.spiked ? '스윙이 빗나갔습니다. 공이 손끝에 왔을 때 누르세요' : T.jumped ? '점프는 했지만 때리지 못했습니다' : '초록색 표시 위에서 공이 떨어지기 시작할 때 점프하세요'];
@@ -111,16 +112,16 @@
         setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e) },
       { name: '달려가서 때리기', text: '실제 경기에서는 공이 떨어질 곳으로 직접 가야 합니다.\n초록색 표시가 뛸 자리입니다. 뒤에서 달려와 때려 보세요.', tip: '초록색 표시까지 달려가서 점프!', need: 2,
         setup(T) { openToss(T, -5.6); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e) },
-      { name: '짧게 치기', text: '때리는 순간 네트 쪽 방향(→)을 누르고 있으면 상대 코트 앞쪽에 짧게 꽂힙니다.', tip: '→ 를 누른 채 스파이크', need: 1, guide: true,
-        setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T, { need: 'jp', hi: B.j, dir: 1, msg: '→ 를 누른 채 스파이크!' }), judge: (T, e) => spikeJudge(T, e, 'short') },
-      { name: '깊게 치기', text: '때리는 순간 뒤쪽 방향(←)을 누르고 있으면 상대 코트 끝까지 깊게 날아갑니다.\n상대가 없는 곳을 노리세요.', tip: '← 를 누른 채 스파이크', need: 1, guide: true,
-        setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T, { need: 'jp', hi: B.j, dir: -1, msg: '← 를 누른 채 스파이크!' }), judge: (T, e) => spikeJudge(T, e, 'deep') },
+      { name: '짧게 치기', text: '공이 떨어지는 곳은 공과 내 몸의 위치로 정해집니다.\n공보다 조금 뒤에서 뛰어 <b>공을 몸 앞에 두고</b> 때리면 더 짧게 떨어집니다. 높이 뜨는 선수일수록 네트에 더 가깝게 꽂습니다.', tip: '공을 몸 앞에 두고 때리기', need: 2, guide: true,
+        setup(T) { openToss(T, T.ok ? -5.4 : null, 0.4); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e, 'short') },
+      { name: '깊게 치기', text: '반대로 공보다 네트 쪽으로 더 들어가서 <b>공을 머리 뒤에 두고</b> 때리면 상대 코트 끝까지 깊게 날아갑니다.\n상대가 없는 곳을 노리세요.', tip: '공을 머리 뒤에 두고 때리기', need: 2, guide: true,
+        setup(T) { openToss(T, T.ok ? -5.4 : null, -0.4); }, filter(T, inp) { inp.sp = 0; }, cue: (T) => spikeCue(T), judge: (T, e) => spikeJudge(T, e, 'deep') },
       { name: '페인트', text: '공중에서 {r} 자리의 페인트 버튼을 누르면 공을 살짝 넘깁니다.\n블로커가 떴거나 상대가 모두 뒤에 있을 때 좋습니다.', tip: '점프한 뒤 페인트 버튼', need: 2, guide: true,
         setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; if (me(T).state === 'run') inp.rp = inp.rh = 0; }, cue: (T) => spikeCue(T, { need: 'rp', hi: B.r, msg: '지금 페인트!' }), judge: (T, e) => spikeJudge(T, e, 'feint') },
     ] },
     { id: 'block', name: '블로킹', sub: '상대 스파이크 막기', role: 0, steps: [
       { name: '블로킹', text: '네트 앞에서는 {r} 버튼이 블로킹으로 바뀝니다.\n누르고 있으면 힘을 모으고, 떼는 순간 뜁니다. 오래 모을수록 높이 뜹니다.\n상대가 점프한 뒤에 떼세요.', tip: '누르고 있다가, 상대가 뛰면 떼기', need: 3, guide: true,
-        setup(T) { clear(T, [3]); const g = T.g; me(T).x = -0.8; g.players[3].x = 4.6; fly(T, { side: 1, role: 2, n: 2, x: 1.2, y: 2.4, tx: 3, ty: 2.95, T: 1.7, to: 0 }); },
+        setup(T) { clear(T, [3]); const g = T.g; g.noFeint = true; /* 블로킹 연습: 상대는 스파이크만 */ me(T).x = -0.8; g.players[3].x = 4.6; fly(T, { side: 1, role: 2, n: 2, x: 1.2, y: 2.4, tx: 3, ty: 2.95, T: 1.7, to: 0 }); },
         filter(T, inp) { inp.sp = inp.jp = 0; if (me(T).state === 'run') inp.l = inp.r = 0; },
         cue(T) {
           const g = T.g, p = me(T), o = g.players[3];
@@ -131,7 +132,6 @@
         },
         judge(T, evs) {
           const p = me(T); if (has(evs, 'block', 'soft')) return ['ok', has(evs, 'block') ? '블로킹 성공!' : '손에 맞았습니다!'];
-          if (has(evs, 'feint')) return ['re', '상대가 페인트를 했습니다. 다시!'];
           if (lost(T) || (T.g.ball.lastSide === 1 && T.g.ball.x < -1.2)) return ['no', !T.jumped ? '상대가 뛴 뒤에 버튼을 떼야 블로킹이 됩니다' : p.state === 'air' && p.vy > 0 ? '조금 늦었습니다. 더 일찍 떼세요' : '공이 손을 지나갔습니다. 오래 모았다가 상대가 뜬 직후 떼세요'];
           return null;
         } },
@@ -175,7 +175,7 @@
     return T;
   }
   const S = (T) => T.L.steps[T.si];
-  function setup(T) { T.res = null; T.resT = 0; T.cueNow = null; T.frozen = false; T.stay = 0; T.sl = T.slid = T.jumped = false; T.hit = null; T.late = 0; T.mark = null; if (S(T).setup) S(T).setup(T); }
+  function setup(T) { T.res = null; T.resT = 0; T.cueNow = null; T.frozen = false; T.stay = 0; T.sl = T.slid = T.jumped = false; T.hit = null; T.late = 0; T.off = 0; T.mark = null; if (S(T).setup) S(T).setup(T); }
   // 한 틱: 입력 → (멈춤 검사) → 진행 → 판정. 돌려주는 값은 이번 틱의 사건들
   function tick(T, inp, dt) {
     const g = T.g, st = S(T); inp = Object.assign({}, inp);
