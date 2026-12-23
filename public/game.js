@@ -1898,6 +1898,7 @@
 
   // 나침반 바늘들의 기울기(0 = 수평 … 1.2 = 약 50도 아래)를 시간에 따라
   const cmpS = (c) => Array.from({ length: c.n }, (_, i) => { const u = ((c.t * 1.1 * c.w + c.p + i / c.n) % 1) * 2; return 1.2 * (u < 1 ? u : 2 - u); });
+  const BLZ_X = 0.2; // 블릿츠 스핀이 꺾일 수 있는 가장 앞(네트를 지나 m)
   function spike(g, p, d, dy) {
     const R = p.R, capS = capKmh(p);
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
@@ -2035,11 +2036,15 @@
     b.slideP = !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD'); // 니시카와: 번개 점프 스파이크는 슬라이딩으로 받아도 크게 튕김(리그 보스는 제외)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
-    if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 남들과 똑같이 때리고(네트를 넘는 높이도 같아서 똑같이 막힘), 궤도 가운데쯤에서 갑자기 아래로 꺾임
-      const u0 = b.x * -p.side, land = landX(b.x, b.y, b.vx, b.vy, b.ts), ub = clamp((u0 + (land == null ? depth : land * -p.side)) / 2, 1.0, 4.4); // 네트 바로 뒤 1 m보다 앞에서는 안 꺾임(블로킹은 그 전에)
-      let x = b.x, y = b.y, vx = b.vx, vy = b.vy; for (let q = 0; q < 600 && x * -p.side < ub && y > 0.3; q++) { const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx / 240; vy -= (C.G + b.ts + C.DRAG * sp * vy) / 240; x += vx / 240; y += vy / 240; }
-      const m = clamp(-vy / Math.max(0.1, Math.abs(vx)), 0, 1), tt = 0.42 + 0.02 * p.R0.bt; // 꺾이는 각도: 약 23도(5돌파 27도) 더 아래로
-      b.bend = { x: ub, k: clamp((m + tt) / (1 - m * tt), 0.6, 1.5), on: 0, read: rand() < 0.8 ? 1 : 0 }; // k = 꺾인 뒤 기울기(최대 약 56도), read: 상대 봇이 꺾임을 읽음
+    if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 남들과 똑같이 때리고, 타점에서 실제 떨어지는 곳까지 앞뒤 거리의 절반에서 아래로 확 꺾임
+      const tt = 0.42 + 0.02 * p.R0.bt, f1 = -p.side, u0 = -b.x * f1; // 꺾이는 각도: 약 23도(5돌파 27도) 더 아래로
+      let x = b.x, y = b.y, vx = b.vx, vy = b.vy, k = 1;
+      for (let q = 0; q < 900 && y > 0.3; q++) {
+        const m = clamp(-vy / Math.max(0.1, Math.abs(vx)), 0, 1); k = clamp((m + tt) / (1 - m * tt), 0.6, 1.5);
+        if (x * f1 >= BLZ_X && x * f1 + u0 >= (y - C.BR) / k) break; // 여기서 꺾으면 지나온 거리 = 남은 거리. 네트는 넘은 뒤
+        const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx / 240; vy -= (C.G + b.ts + C.DRAG * sp * vy) / 240; x += vx / 240; y += vy / 240;
+      }
+      b.bend = { x: x * f1, k, on: 0, read: rand() < 0.8 ? 1 : 0 }; // k = 꺾인 뒤 기울기(최대 약 56도), read: 상대 봇이 꺾임을 읽음
     }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
