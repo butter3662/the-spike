@@ -963,6 +963,8 @@
   }
   // 걸어서(슬라이딩 없이) 제때 갈 수 있는지. 블로킹하고 내려오는 중인 사람도 셈
   const runOK = (q, x, t) => (q.state === 'run' || q.state === 'recv' || q.state === 'land' || (q.state === 'air' && q.blocking && t > 0.7)) && Math.abs(q.x - x) < q.R.speed * Math.max(0, t - (q.state === 'air' ? 0.6 : 0.1)) + 0.5;
+  // 방금 블로킹으로 공을 건드린 '사람': 막 착지해서 스스로 받기 어려우니, CPU는 이 사람이 받을 거라고 믿지 않음
+  const justBlk = (g, side, r) => { const b = g.ball; return !!b.fromBlock && b.lastSide === side && b.lastRole === r && g.human[ti(side)] === r; };
   function updateRoles(g, side) {
     const k = ti(side), b = g.ball;
     g.backup = g.backup || [-1, -1]; const bk0 = g.backup[k]; g.backup[k] = -1;
@@ -981,7 +983,7 @@
     const hq = g.human[k] === 1 ? P(g, side, 1) : null, mbBlock = hq && (hq.state === 'blockCharge' || (hq.state === 'air' && hq.blocking));
     // 세터 양보 정도는 로테이션 자리에 따라: 뒤에 있으면 다른 선수처럼 받음(첫 터치 특성이 살게), 네트 앞이면 웬만하면 양보
     const setPen = [0.3, 1.2, 2.8][slotOf(g, P(g, side, 2))];
-    const blk = b.lastSide === side && b.fromBlock && [0, 1].some((r) => runOK(P(g, side, r), lx, tt)); // 블로킹에 맞고 뜬 공: 윙·미들이 갈 수 있으면 세터는 토스 준비
+    const blk = b.lastSide === side && b.fromBlock && [0, 1].some((r) => !justBlk(g, side, r) && runOK(P(g, side, r), lx, tt)); // 블로킹에 맞고 뜬 공: 윙·미들이 갈 수 있으면 세터는 토스 준비
     const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? (blk ? 20 : setPen) : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
     let best = g.ctrl[k];
     for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
@@ -1014,7 +1016,7 @@
       const ps = predict(b, sp.R.reach + SET_UP);
       if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < sp.R.speed * ps.t + 0.5) return -1;
     }
-    let best = -1, bd = 1e9; const noSe = t === 0 && [0, 1].some((r) => runOK(P(g, side, r), pr.x, pr.t)); // 첫 공을 윙·미들(유저 포함)이 받을 수 있으면 세터는 빠짐
+    let best = -1, bd = 1e9; const noSe = t === 0 && [0, 1].some((r) => !justBlk(g, side, r) && runOK(P(g, side, r), pr.x, pr.t)); // 첫 공을 윙·미들(유저 포함)이 받을 수 있으면 세터는 빠짐. 방금 블로킹한 사람은 빼고 셈(그 사람을 믿고 세터가 빠져서 아무도 안 받던 문제)
     for (let r = 0; r < 3; r++) {
       if (r === g.human[k] || (r === 2 && noSe)) continue;
       const q = P(g, side, r);
@@ -2655,7 +2657,8 @@
         else {
           moveTo(tx, 0.04);
           const near = front3 ? 1.2 : 0.7; // 앞쪽 공은 조금 멀어도 리시브 자세로
-          if (pr.t > 0 && pr.t < 0.9 && dist < near && b.x * side > -3 && (Math.abs(p.x) >= C.NEAR_NET || ownLow(g, p) || front3)) { inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
+          if (pr.t > 0 && pr.t < 0.9 && dist < near && b.x * side > -3 && (Math.abs(p.x) >= C.NEAR_NET || ownLow(g, p) || (front3 && !b.fromBlock))) { // 블로킹에 맞고 뜬 공: 네트 앞에서 일찍 누르면 블로킹으로 뛰어 버려서 못 받았음 → 낮아질 때까지 기다림
+          inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
         }
       }
       return inp;
