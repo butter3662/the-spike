@@ -68,7 +68,7 @@
     // 리그 계속하기: 이기면 다음 경기, 지면(리그 초기화) 1경기부터. 5경기까지 다 이기면 null(리그 화면으로)
     leagueCleared: (L) => LG(L).got || lgCan(L),
     leagueNext: (o, won) => (!won ? (LG(o.L).got || lgCan(o.L) ? null : leagueMatch(o.L, 0)) : o.m < 4 ? leagueMatch(o.L, o.m + 1) : null),
-    towerNext: () => towerMatch(TW().tf), // 무한의 탑 다음 층
+    get LV_FIX() { return LV_FIX; }, towerNext: () => towerMatch(TW().tf), // 무한의 탑 다음 층
     openLeague: (L) => { lgSel = L; go('league'); },
     onPoint(mine, reason, byMe) {
       if (!mine) return;
@@ -412,7 +412,7 @@
   // 처음엔 기본 C급 6명(+ 지금 라인업)만 보유. 테스트 계정은 전부 보유
   if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))];
   S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
-  const ensureOwn = () => { if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
+  const ensureOwn = () => { if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.npc && !S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.npc).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
   const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
@@ -501,17 +501,27 @@
   // 리그 10 보스부터 보스전이 급격히 어려워짐. 리그 11부터 1~4경기는 예전 리그 10 보스(Lv.50) 수준
   const matchPower = (L, m) => {
     if (L >= 10 && m === 4) return { ai: Math.min(2.2, 1.8 + 0.05 * (L - 10)), up: 1, bt: V.BT_MAX, plus: 30 + 8 * (L - 10) };
-    if (L >= 11) { const P = lvPower(50); return Object.assign(P, { plus: P.plus + Math.round(1.5 * (L - 11)) }); }
+    if (L >= 11) { const P = lvPower(50), d = lgLevel(L, m) - 51; return Object.assign(P, { ai: P.ai + 0.04 + 0.012 * d, plus: P.plus + 4 + d }); } // Lv.51~84: 레벨마다 능력치·실력이 오름
     return lvPower(lgLevel(L, m));
   };
-  const subOf = (tm, P) => (tm.sub ? { r: 0, at: tm.sub.at, cid: tm.sub.id, bt: P.bt, st: V.autoAlloc(tm.sub.id, Math.round(V.poolOf(tm.sub.id) * P.up)), plus: Array.isArray(P.plus) ? P.plus : P.plus ? [P.plus, P.plus, P.plus, P.plus] : null } : null);
+  // 리그 11부터(와 무한의 탑): 등급이 낮아도 레벨이 높으니 S+와의 능력치 차이만큼 메우고, 특성이 없는 만큼 더 얹음 [공, 수, 스, 점]
+  // 백시우(주인공): 이영섭보다 좋게
+  const LV_FIX = { on: 1, a: 1.5, hero: [45, 30, 25, 60] };
+  function lvFix(id) {
+    if (!LV_FIX.on) return [0, 0, 0, 0];
+    if (id === 58) return LV_FIX.hero;
+    const c = V.CHARS[id], gap = V.gradeSum('S+') - V.gradeSum(c.grade); if (/^S\+?$/.test(c.grade)) return [0, 0, 0, 0];
+    const k = (gap / 4 + (c.npc ? 14 : 6)) * LV_FIX.a; return [k * 1.2, k * 1.3, k * 0.7, k * 0.8].map(Math.round);
+  }
+  const addFix = (id, pl) => lvFix(id).map((x, i) => x + (pl ? (Array.isArray(pl) ? pl[i] : pl) : 0));
+  const subOf = (tm, P) => (tm.sub ? { r: 0, at: tm.sub.at, cid: tm.sub.id, bt: P.bt, st: V.autoAlloc(tm.sub.id, Math.round(V.poolOf(tm.sub.id) * P.up)), plus: addFix(tm.sub.id, P.plus) } : null);
   function leagueMatch(L, m) {
     const lg = LEAGUES[L - 1], tm = TEAMS[lg.t[m]], n = lgLevel(L, m), P = matchPower(L, m);
     const ro = (a) => [a[2], a[0], a[1]]; // 명단은 [MB, 세터, WS] 순 → 게임은 [WS, MB, 세터] 순
     const opp = ro(tm.lu), weak = ro(tm.weak || [false, false, false]);
     const bt = [0, 1, 2].map((r) => (weak[r] ? 0 : P.bt));
     const st = opp.map((id, r) => V.autoAlloc(id, weak[r] ? 0 : Math.round(V.poolOf(id) * P.up)));
-    const plus = [0, 1, 2].map((r) => (weak[r] || !P.plus ? null : [P.plus, P.plus, P.plus, P.plus]));
+    const plus = [0, 1, 2].map((r) => (weak[r] || !P.plus ? null : L >= 11 ? addFix(opp[r], P.plus) : [P.plus, P.plus, P.plus, P.plus]));
     return { L, m, n, opp, lv: P.ai, bt, st, plus, cap: tm.cap ? ro(tm.cap) : null, boss: tm.boss ? ro(tm.boss) : null, name: tm.name, win: m < 4 ? 5 : 12, any: true, rule: RULES[L] ? RULES[L][0] : null, sub: subOf(tm, P) }; // 1~4경기 5점, 5경기 12점
   }
   const LG = (L) => { if (S.lgVer !== 2) { S.league = {}; S.lgVer = 2; } return (S.league[L] = S.league[L] || { r: [-1, -1, -1, -1, -1], got: false }); }; // 리그 개편(2): 예전 진행 초기화
@@ -561,7 +571,7 @@
     const tm = TEAMS[twTeam(f)], n = lgLevel(LG_N, 4) + f, B = matchPower(LG_N, 4), ro = (a) => [a[2], a[0], a[1]], opp = ro(tm.lu);
     const g = f <= 60 ? 1.5 * f : 90 + 40 * Math.log(f / 60); // 층마다 +1.5, 60층부터는 천천히(끝없이) 오름
     const pl = [B.plus + g, B.plus + g, B.plus + Math.min(80, g * 0.6), B.plus + Math.min(60, g * 0.5)].map(Math.round), P = { up: 1, bt: V.BT_MAX, plus: pl }; // 스피드·점프력은 경기가 깨지지 않을 만큼만
-    return { tower: true, f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st: opp.map((id) => V.autoAlloc(id, V.poolOf(id))), plus: [pl, pl, pl], cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub: subOf(tm, P) };
+    return { tower: true, f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st: opp.map((id) => V.autoAlloc(id, V.poolOf(id))), plus: opp.map((id) => addFix(id, pl)), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub: subOf(tm, P) };
   }
   function towerResult(o, won) {
     const t = TW(); if (!won) return `무한의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
