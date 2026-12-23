@@ -2025,7 +2025,9 @@
       b.bend = { x: ub, k: 0.6 + 0.04 * p.R0.bt, on: 0, read: rand() < 0.8 ? 1 : 0 }; // read: 상대 봇이 꺾임을 읽음
     }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
-    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts, b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0); // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음) ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
+    // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
+    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts, b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0);
+    ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
     if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(블로킹 불가), 제자리 = 보라(공격력 높은 선수만 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
