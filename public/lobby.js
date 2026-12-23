@@ -103,8 +103,18 @@
     VB.drawPortrait($('homeArt'), mainId, { pose: 'serve0', team: 0, big: true, ball: true });
     VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
   }
-  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => VB.drawPortrait(c, S.lineup[Number(c.dataset.c) === 3 ? 1 : 0], { pose: Number(c.dataset.c) === 3 ? 'swing' : 'ready', team: 0 }));
+  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
+    $('trFt').textContent = `튜토리얼 ${tutN()}/${VolleyTut.LESSONS.length}`;
     $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : `리그 ${LG_N}까지 모두 깨면 열림`; $('lgFt').textContent = `리그 ${LG_N}개 · 승점 보상`; }
+  // ---------- 훈련(튜토리얼) ----------
+  const tutOf = () => S.tut || {}, tutN = () => VolleyTut.LESSONS.filter((L) => tutOf()[L.id]).length;
+  window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
+  function renderTrain() {
+    const LS = VolleyTut.LESSONS, i0 = LS.findIndex((L) => !tutOf()[L.id]);
+    $('trBody').innerHTML = `<div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료 · 정해진 연습용 선수로 합니다</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div><div class="tr-grid">`
+      + LS.map((L, i) => `<button class="tr-l${tutOf()[L.id] ? ' done' : ''}${i === i0 ? ' cur' : ''}" data-t="${i}"><i>${tutOf()[L.id] ? '✓' : i + 1}</i><div><b>${L.name}</b><span>${L.sub}</span></div></button>`).join('') + '</div>';
+  }
+  $('trBody').addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (b) VB.startTut(Number(b.dataset.t)); });
   let mTab = 'd';
   function renderMission() {
     document.querySelectorAll('.ms-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mt === mTab));
@@ -363,7 +373,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }

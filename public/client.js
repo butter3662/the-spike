@@ -1847,7 +1847,7 @@
       if (type === 'set' || type === 'toss' || type === 'quick') ballKind = 'set';
       else if (['spike', 'serve', 'feint', 'receive', 'dig', 'block', 'soft', 'body', 'fail'].includes(type)) ballKind = 'hit';
       if (type === 'spike') {
-        if (window.LOBBY && mode !== 'menu') LOBBY.onSpike(q, x * mySide > 0);
+        if (window.LOBBY && mode !== 'menu' && !TT) LOBBY.onSpike(q, x * mySide > 0);
         burst(x, y, q === 'PERFECT' ? '#ff4fb8' : '#ffffff', q === 'PERFECT' ? 18 : 8, q === 'PERFECT' ? 5 : 3);
         hitRing(x, y, q === 'PERFECT' || q === 'GREAT');
         if (q === 'PERFECT') popup('CRITICAL!', x, y + 0.9, '#ffffff');
@@ -2080,14 +2080,14 @@
   }
   $('npzOk').addEventListener('click', () => { if (!ws || ws.readyState !== 1) return; ws.send(JSON.stringify(pzSt === 'req' ? { t: 'pzAns', ok: 1 } : { t: 'pzReady' })); });
   $('npzNo').addEventListener('click', () => { if (ws && ws.readyState === 1 && pzSt === 'req') ws.send(JSON.stringify({ t: 'pzAns', ok: 0 })); });
-  $('pvMenu').addEventListener('click', () => { setPause(false); toMenu(); });
-  $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); startCpu(cpuOpts); }); // 같은 상대(리그면 같은 경기)로 처음부터
+  $('pvMenu').addEventListener('click', () => { setPause(false); if (TT) leaveTut(); else toMenu(); });
+  $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); if (TT) startTut(TT.li); else startCpu(cpuOpts); }); // 같은 상대(리그면 같은 경기)로 처음부터
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu') setPause(!paused); });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   // 확대·화면 끌림은 막되, 메뉴의 스크롤 되는 칸(설정·선수 목록·미션·리그·픽업 등)은 손가락으로 넘길 수 있게
-  const SCROLLERS = '.pre-box, .card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
+  const SCROLLERS = '.pre-box, .tb, .tr-wrap, .card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
   // 화면을 돌려 보여 줄 때(세로 폰)는 브라우저 기본 스크롤 방향이 어긋나므로 직접 스크롤: 손가락 이동을 돌린 좌표로 바꿔 적용
   let scEl = null, scX = 0, scY = 0;
   const scrollerOf = (t) => { let el = t && t.closest ? t.closest(SCROLLERS) : null; while (el && !(el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2)) el = el.parentElement && el.parentElement.closest ? el.parentElement.closest(SCROLLERS) : null; return el; };
@@ -2119,7 +2119,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2127,14 +2127,68 @@
   // 경기 기록 올리기(CPU 경기: 끝날 때·나갈 때·다시 시작할 때·앱을 내릴 때). 길어진 만큼만 다시 보냄
   function sendLog(why) {
     const g = game;
-    if (!g || mode !== 'cpu' || !g.log || g.log.length <= (g.logSentN || 0) || !window.LOBBY || !LOBBY.sendLog) return;
+    if (!g || TT || mode !== 'cpu' || !g.log || g.log.length <= (g.logSentN || 0) || !window.LOBBY || !LOBBY.sendLog) return;
     g.logSentN = g.log.length;
     LOBBY.sendLog({ ver: VER, mode: cpuOpts ? 'league' : 'cpu', info: Object.assign(V.logInfo(g), { why, league: cpuOpts ? { L: cpuOpts.L, m: cpuOpts.m, name: cpuOpts.name } : null, ua: navigator.userAgent.slice(0, 160) }), log: g.log });
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) sendLog('hidden'); });
   addEventListener('pagehide', () => sendLog('pagehide'));
+  // ===== 훈련(튜토리얼): 상황·판정은 tutorial.js, 여기는 화면과 입력 =====
+  let TT = null, ttSeen = '';
+  function startTut(li) {
+    sendLog('restart'); mySide = -1; audio(); setPause(false); cpuOpts = null;
+    TT = VolleyTut.start(li); game = TT.g; myRole = TT.L.role || 0; mode = 'cpu'; acc = 0; ttSeen = ''; clearBallFx();
+    view = prevView = V.snapshot(game);
+    $('menu').style.display = 'none'; $('over').style.display = 'none'; tutUI();
+  }
+  const touchUI = () => matchMedia('(pointer: coarse)').matches;
+  // 설명 속 버튼 이름: 키보드를 쓰는 기기면 실제로 정해 둔 키도 붙임
+  const BN = { s: ['슬라이드', 's'], r: ['리시브', 'v'], j: ['점프', 'j'] };
+  const tutTx = (t) => t.replace(/\{lr\}/g, () => (touchUI() ? '<b>왼쪽 조이스틱</b>' : `<b>${keyTx('l')}</b> 와 <b>${keyTx('r')}</b> 키`)).replace(/\{([srj])\}/g, (_, k) => `<b>${BN[k][0]}</b>${touchUI() ? '' : ` (${keyTx(BN[k][1])})`}`).replace(/\n/g, '<br>');
+  function tutUI() {
+    const on = !!TT && mode !== 'menu', el = $('tut'); el.classList.toggle('on', on); $('hint').style.visibility = on ? 'hidden' : '';
+    const c = on && !TT.card && !TT.done && !TT.res ? TT.cueNow : null;
+    for (const id of ['bSlide', 'bRecv', 'bJump']) $(id).classList.toggle('tut-hi', !!c && c.hi === id);
+    if (!on) return;
+    const st = VolleyTut.step(TT), key = [TT.li, TT.si, TT.ok, TT.card, TT.done, TT.res ? TT.res[1] : '', c ? c.msg || '' : '', TT.frozen, paused].join('|');
+    if (key === ttSeen) return; ttSeen = key;
+    const L = TT.L, n = VolleyTut.LESSONS.length;
+    $('tutBar').style.display = L.match || TT.card || TT.done ? 'none' : ''; $('tutTip').textContent = `${st.name} · ${st.tip}`;
+    $('tutDots').innerHTML = Array.from({ length: st.need }, (_, i) => `<i class="${i < TT.ok ? 'on' : ''}"></i>`).join('');
+    const m = $('tutMsg'), txt = TT.card || TT.done ? '' : TT.res ? TT.res[1] : c && c.msg && (TT.frozen || c.soft || !st.guide || TT.ok) ? c.msg : '';
+    m.textContent = txt; m.className = txt ? (TT.res ? (TT.res[0] === 'ok' ? 'ok' : 'no') : 'cue') : '';
+    const box = $('tutCard'); box.classList.toggle('on', (TT.card || TT.done) && !paused);
+    if (TT.done) {
+      if (window.LOBBY && LOBBY.tutDone && !TT.skipped && !(L.match && TT.res && TT.res[0] !== 'ok')) LOBBY.tutDone(L.id);
+      const lose = L.match && TT.res && TT.res[0] !== 'ok', nx = TT.li + 1 < n;
+      $('tutH').textContent = lose ? '아쉽게 졌습니다' : nx ? `${L.name} 훈련 ${TT.skipped ? '끝' : '완료!'}` : '마지막 훈련 완료!';
+      $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : '이제 리그에 도전해 보세요.';
+      $('tutGo').textContent = lose ? '다시 하기' : nx ? '다음 훈련' : '훈련 목록'; $('tutSkip').style.display = 'none';
+    } else if (TT.card) {
+      $('tutH').innerHTML = `<small>${TT.li + 1}. ${L.name}${L.steps.length > 1 ? ` · ${TT.si + 1}/${L.steps.length}` : ''}</small>${st.name}`;
+      $('tutP').innerHTML = tutTx(st.text); $('tutGo').textContent = '시작'; $('tutSkip').style.display = L.match ? 'none' : '';
+    }
+  }
+  $('tutGo').addEventListener('click', () => {
+    if (!TT) return;
+    if (TT.done) { const lose = TT.L.match && TT.res && TT.res[0] !== 'ok'; if (lose) startTut(TT.li); else if (TT.li + 1 < VolleyTut.LESSONS.length) startTut(TT.li + 1); else leaveTut(); return; }
+    TT.card = false; for (const k2 of ['sp', 'rp', 'jp']) pend[k2] = 0; tutUI();
+  });
+  $('tutSkip').addEventListener('click', () => { if (TT && TT.card) { VolleyTut.skip(TT); tutUI(); } });
+  $('tutOut').addEventListener('click', () => leaveTut());
+  function leaveTut() { toMenu(); setTimeout(() => window.LOBBY && LOBBY.go('train'), 10); }
+  // 바닥의 초록색 표시(가야 할 곳)
+  function drawTutMark(now) {
+    if (!TT || TT.mark == null || TT.card || TT.res) return;
+    const [x, y] = P(TT.mark, 0.6), on = Math.abs(TT.g.players[TT.L.role || 0].x - TT.mark) < (TT.near || 0.4), rx = s * 0.55, u = (now % 900) / 900, ay = y - s * (2.35 + 0.14 * Math.sin(now / 150));
+    ctx.save(); ctx.strokeStyle = on ? '#fff27a' : '#4dff8a'; ctx.fillStyle = on ? 'rgba(255,242,122,.4)' : 'rgba(77,255,138,.3)'; ctx.lineWidth = Math.max(2.5, s * 0.06);
+    ctx.beginPath(); ctx.ellipse(x, y, rx, rx * 0.32, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.ellipse(x, y, rx * (1 + u * 0.7), rx * 0.32 * (1 + u * 0.7), 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    if (!on) { ctx.fillStyle = '#4dff8a'; ctx.beginPath(); ctx.moveTo(x, ay + s * 0.3); ctx.lineTo(x - s * 0.2, ay); ctx.lineTo(x + s * 0.2, ay); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+  }
   function startCpu(o) {
-    sendLog('restart');
+    sendLog('restart'); TT = null; tutUI();
     mySide = -1; audio();
     cpuOpts = o && o.opp ? o : null;
     const sv = window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' };
@@ -2410,7 +2464,7 @@
   }
   function toMenu() {
     sendLog('menu');
-    mode = 'menu'; snapBuf = []; closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+    mode = 'menu'; if (TT) { TT = null; tutUI(); } snapBuf = []; closeRtc(); if (ws) { try { ws.close(); } catch (e) {} ws = null; }
     mySide = -1;
     $('menu').style.display = 'block'; $('over').style.display = 'none';
     if (window.LOBBY) setTimeout(() => LOBBY.go('home'), 0);
@@ -2429,7 +2483,7 @@
   // 메뉴에서 쓰는 기능
   window.VB = {
     drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
-    startCpu: (o) => startCpu(o),
+    startCpu: (o) => startCpu(o), startTut: (li) => startTut(li),
     // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
     drawGymBg(cnv) {
       const w = Math.max(10, Math.round(cnv.offsetWidth || cnv.width)), h = Math.max(10, Math.round(cnv.offsetHeight || cnv.height)); // 화면을 돌린 상태에서도 실제 크기
@@ -2902,6 +2956,7 @@
     let lim = Math.max(0, 12.5 - halfView);
     let focus = v.b[0];
     if (v.st === 'serve' && v.srv >= 0) focus = v.p[v.srv][0] * 0.8;
+    if (TT && TT.L.id === 'move') focus = v.p[0][0]; // 이동 훈련: 내 선수가 늘 화면에
     let camR = 2.5;
     if (v.cw) { const q = v.p.find((z) => z[32] > 0 && z[18] != null); if (q) { lim = Math.max(lim, 17.6 - halfView); focus = (q[18] < 0 ? -1 : 1) * V.CW_X(q[32]) * 1.1; camR = 7; } } // 칼바람: 목표 점이 화면에 들어오게
     let tgt = clamp(focus * mir() * 0.7, -lim, lim);
@@ -2984,7 +3039,7 @@
       ctx.strokeStyle = `rgba(200,140,255,${0.7 * (1 - u)})`; ctx.beginPath(); ctx.ellipse(lx, ly, s * (0.2 + u * 1.6), s * (0.06 + u * 0.45), 0, 0, TAU); ctx.stroke();
       for (let i = 0; i < 8; i++) { const a2 = i / 8 * TAU; ctx.fillStyle = `rgba(255,255,255,${0.5 * (1 - u)})`; ctx.beginPath(); ctx.arc(lx + Math.cos(a2) * s * (0.3 + u * 1.5), ly + Math.sin(a2) * s * (0.1 + u * 0.4) - s * 0.15 * u, s * (0.2 + u * 0.3), 0, TAU); ctx.fill(); }
       ctx.restore(); } }
-    drawAim(v);
+    drawAim(v); drawTutMark(now);
     ballFx = v.b[5] || 0;
     drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawNetPole();
@@ -3016,10 +3071,10 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       if (pk !== lastPointKey) {
         lastPointKey = pk;
         const mine = v.ss === mySide, k0 = mySide < 0 ? 0 : 1;
-        if (window.LOBBY) LOBBY.onPoint(mine, v.msg, mine && v.hu && v.scr === v.hu[k0]);
+        if (window.LOBBY && !TT) LOBBY.onPoint(mine, v.msg, mine && v.hu && v.scr === v.hu[k0]);
       }
     }
-    if (v.st === 'point') {
+    if (v.st === 'point' && !(TT && !TT.L.match)) {
       // 원작처럼 득점 띠: "팀 (선수) 득점" + 방식 태그
       const win = v.ss, wk = win < 0 ? 0 : 1;
       const who = v.scr >= 0 ? ` (${charName(v, wk, v.scr)})` : '';
@@ -3053,7 +3108,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     }
     $('quit').style.display = mode === 'menu' ? 'none' : 'block';
     if (mode !== 'menu') updateButtons(v);
-    if (v.st === 'over' && $('over').style.display === 'none' && mode !== 'menu') {
+    if (v.st === 'over' && !TT && $('over').style.display === 'none' && mode !== 'menu') {
       sendLog('over');
       const won = v.w === mySide, L = mySide === 1 ? 1 : 0;
       $('overTitle').textContent = won ? (/몰수/.test(v.msg || '') ? '몰수승! (상대 이탈)' : '승리!') : '패배';
@@ -3094,12 +3149,16 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     if (mode === 'cpu' && game && paused) { acc = 0; }
     else if (mode === 'cpu' && game) {
       acc += el;
-      while (acc >= DT) { V.step(game, [takeLocalInput(), null], DT); handleEvents(game.events); acc -= DT; prevView = view; view = V.snapshot(game); }
+      while (acc >= DT) {
+        if (TT) { const r0 = TT.res; handleEvents(VolleyTut.tick(TT, takeLocalInput(), DT)); if (TT.res && TT.res !== r0 && TT.res[0] === 'ok' && !TT.L.match) SFX.fx('light', 1); }
+        else { V.step(game, [takeLocalInput(), null], DT); handleEvents(game.events); }
+        acc -= DT; prevView = view; view = V.snapshot(game); }
     } else if (mode === 'menu') {
       acc += el;
       while (acc >= DT) { V.step(demo, [null, null], DT); acc -= DT; prevView = view; view = V.snapshot(demo); }
       if (demo.state === 'over') Object.assign(demo, V.createGame({ teamNames: ['', ''], human: [-1, -1] }));
     }
+    if (TT) tutUI();
     crowdTick(view);
     if (view && view.st !== lastSt && mode !== 'menu') { if (view.st === 'serve' && lastSt === 'point') setTimeout(() => SFX.whistle(false), 500); if (view.st === 'over') SFX.whistle(true); lastSt = view.st; }
     const t0 = performance.now(); if (mode !== 'menu') render(now); lastFrameAt = now; const rt = performance.now() - t0; // 메뉴는 불투명이라 경기 화면을 그리지 않음
