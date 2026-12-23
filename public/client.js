@@ -2092,7 +2092,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.5.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.6.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2970,10 +2970,9 @@
     if (v.st === 'rally' || v.st === 'serve') {
       if (lastKmh) {
         ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.9)';
-        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastKmh), cx - 48, 70 + hudTop);
-        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastKmh % 1) * 100)).padStart(2, '0') + ' km/h', cx - 46, 72 + hudTop);
-        ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(Math.floor(lastHitH), cx + 42, 70 + hudTop);
-        ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('.' + String(Math.round((lastHitH % 1) * 100)).padStart(2, '0') + ' m', cx + 44, 72 + hudTop);
+const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(n, x, 70 + hudTop); ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(u, x + 2, 72 + hudTop); };
+        const fr = (z) => '.' + String(Math.floor((z % 1) * 100)).padStart(2, '0');
+        num(Math.floor(lastKmh), fr(lastKmh) + ' km/h', cx - 104); num(Math.round(lastRpm), ' RPM', cx + 14); num(Math.floor(lastHitH), fr(lastHitH) + ' m', cx + 84); // 속도 · 회전 · 타점 높이
       }
     }
     // 시작 카운트다운
