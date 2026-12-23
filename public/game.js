@@ -151,7 +151,7 @@
         { id: 'beast', name: '비스트 스파이커', desc: '네트 쪽으로 달리는 동안 게이지가 차고, 그 게이지는 공중으로 이어져 같은 속도로 계속 찬다(서브 포함). 공중에서는 뒤로 움직여도 찬다. 버튼을 누르면 바로 스윙한다. 방향 입력을 놓으면 바로, 네트 등에 막혀 0.3초 동안 못 움직이면 게이지가 끊긴다. 판정과 공 속도는 공이 어디에 맞든 게이지로만 정해진다. 게이지 95% 이상이면 PERFECT, 60% 이상이면 GREAT. 공 속도는 능력치 최대 기준 시속 155 km에서 가득 차면 215 km. CPU가 조작할 때는 공중에서 자동으로 게이지가 찬다.' },
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 움직여 와일드 파운스 게이지를 90% 이상 채우고, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라지고 슬라이딩으로 받은 공이 크게 튕긴다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '점프한 뒤 공중에서 뒤쪽 방향을 눌러 게이지를 90% 이상 채우고, 그대로 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
-        { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 공을 몸 앞에서 때리면 앞 구역, 바로 위에서 때리면 가운데, 몸 뒤에서 때리면 뒤 구역으로 간다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
+        { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 점프하는 순간의 자리로 타점을 예측해서, 공이 몸 앞에 오면 앞 구역, 바로 위면 가운데, 몸 뒤면 뒤 구역으로 정해지고 그 점프 동안 바뀌지 않는다. 도움닫기 없이 때리면 보라색 구역(공격력이 라울보다 높은 선수만 블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 위력이 크게 올라 평소보다 시속 25~35 km 더 빠르게 때린다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 1점 차마다 모든 능력치가 3%씩 오른다(최대 10점 차).' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
@@ -1078,9 +1078,22 @@
   // 사냥 구역 미리 보기(라울): 게이지를 채우는 동안 공이 떨어질 1/3 구역을 바닥에 표시
   // 사람: 공과의 상대 위치(relZone) / CPU: 충전 시작 때 구역·색을 미리 정함
   // 공이 라울의 때리는 손보다 앞(네트 쪽)이면 앞 구역, 바로 위면 가운데, 뒤면 뒤 구역. 서브는 앞이면 가운데, 아니면 뒤
+  // 뛰는 순간의 자리·속도로 타점(손과 공이 가장 가까워지는 때)을 미리 계산해 구역을 정하고, 그 점프 동안 바꾸지 않음
+  function lockZone(g, p, serve) {
+    const b = g.ball, f = front(p), ts = b.ts || 0, dt = 1 / 60; let x = b.x, y = b.y, vx = b.vx, vy = b.vy, px = p.x, py = p.y, pv = p.vy, best = 99, r = 0;
+    for (let i = 0; i < 180 && py >= 0; i++) {
+      const hx = px + f * 0.22, d = hyp(x - hx, y - (py + p.R.reach + 0.05)); if (d < best) { best = d; r = (x - hx) * f; }
+      const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt; x += vx * dt; y += vy * dt;
+      px += p.vx * dt; if (px * p.side < 0.3) px = p.side * 0.3; pv -= C.G * dt; py += pv * dt;
+    }
+    return zoneOf(r, serve);
+  }
+  const zoneOf = (r, serve) => (serve ? (r > 0 ? 1 : 2) : r > 0.2 ? 0 : r < -0.2 ? 2 : 1);
   function relZone(g, p, serve) {
+    if (p.zLock == null && p.state === 'air') p.zLock = lockZone(g, p, serve);
+    if (p.zLock != null) return p.zLock;
     const r = (g.ball.x - (p.x + front(p) * 0.22)) * front(p);
-    return serve ? (r > 0 ? 1 : 2) : r > 0.2 ? 0 : r < -0.2 ? 2 : 1;
+    return zoneOf(r, serve);
   }
   function zonePreview(g, p, dir, serve) {
     if (!p.R0.T.zone) return;
@@ -1114,7 +1127,7 @@
   }
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
   function jump(p, scale, keep) {
-    p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
+    p.zLock = null; p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
     p.thunderFull = false;
     p.jTop = null;
     p.thFull = !!(p.thunderNext && (p.thunderNext === true || p.thunderNext.full));
@@ -1569,7 +1582,7 @@
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
       if (p.y <= 0) {
         p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15; if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
-        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.kiA = false; p.cwUsed = false; p.aimN = 0;
+        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.zLock = null; p.kiA = false; p.cwUsed = false; p.aimN = 0;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
     }
@@ -1892,7 +1905,7 @@
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && rand() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (R.T.coldwind && g.human[ti(p.side)] !== p.role && p.sk === 'typhoon' && p.skT > 0) { p.aimN = rand() < BOT_AIM ? 3 : 2 + Math.floor(rand() * 3); p.aimD = CW_X(p.aimN); } // 봇 서사라: 태풍 중엔 칼바람 목표 점(코트 안 2~4번째)
     let cwB = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; cwB = KMH_OF(R.sv[0] + CW_ATK * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
-    if (R.T.zone && gq !== 'BAD' && g.human[ti(p.side)] === p.role) p.zIdx = relZone(g, p); // 사냥 구역(사람): 때린 순간 공과의 상대 위치로
+    if (R.T.zone && gq !== 'BAD' && g.human[ti(p.side)] === p.role) p.zIdx = relZone(g, p); // 사냥 구역(사람): 뛸 때 정해진(바닥에 비친) 구역으로
     if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
     if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.7, 2.3), 1.6, 8.6); // 사냥 구역: 미리 보인 구역 안으로
     if (R.T.lineshot && !burn) depth = rnd(8.0, 8.7); // 라인 샷(클레르)
