@@ -613,8 +613,8 @@
       return `<button class="lg-it ${L === lgSel ? 'on' : ''} ${open ? '' : 'lock'} ${lgCan(L) ? 'clr' : ''}" data-l="${L}"><b>리그 ${L}</b><span>${TEAMS[LEAGUES[i].t[4]].name}</span><i>${open ? `${p}/${needOf(L)}` : '잠김'}</i></button>`;
     }).join('');
     const L = lgSel, b = bandOf(L), st = LG(L), p = lgPts(L);
-    let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>${b.tip} · 1~4경기 5점 · 5경기 12점 · 보상: 배구공 ${rewardOf(L).toLocaleString()}개</small></div>` +
-      `<div class="lg-bar"><i style="width:${Math.min(1, p / needOf(L)) * 100}%"></i><span>승점 ${p} / ${needOf(L)} · 5승하고 채우면 보상</span></div>` +
+    let h = `<div class="lg-head"><div><h3>리그 ${L} · ${TEAMS[LEAGUES[L - 1].t[4]].name}</h3><small>보상: 배구공 ${rewardOf(L).toLocaleString()}개</small></div>` +
+      `<div class="lg-bar"><i style="width:${Math.min(1, p / needOf(L)) * 100}%"></i><span>승점 ${p} / ${needOf(L)}</span></div>` +
       (st.got ? '<button class="lg-claim" disabled>보상 받음</button>' : `<button class="lg-claim" id="lgClaim" ${lgCan(L) ? '' : 'disabled'}>보상 받기</button>`) + `</div>` + (RULES[L] ? `<div class="lg-rule"><b>리그 규칙</b>${RULES[L][1].map((x) => `<span>${x}</span>`).join('')}</div>` : '') + `<div class="lg-ms">`;
     for (let m = 0; m < 5; m++) {
       const mt = leagueMatch(L, m), r = st.r[m];
