@@ -1877,7 +1877,7 @@
       locks: [[[0.0, 0.0], [-0.05, 0.016], [-0.09, -0.03], [-0.1, -0.09], [-0.075, -0.14]], [0.014, 0.034, 0.036, 0.022, 0], 'hair', [[0.0, 0.0], [-0.03, -0.02], [-0.055, -0.07], [-0.095, -0.12]], [0.012, 0.024, 0.02, 0], 'hair'],
       top(k, B) { k.fill([B(1.2, -0.03, 1), B(0.99, 0.01), B(0.85, 0.06), B(0.82, 0.2, 1), B(1.2, 0.2, 1)], k.c('skin')); k.line([B(1.1, -0.03), B(0.99, 0.01), B(0.85, 0.06), B(0.82, 0.13)], k.c('shirt', 0.8), 0.009); },
       over(k, B) { const q = B(0.72, 0.108), s = k.wx * 0.12 + k.fl(210) * 0.003; k.line([B(1.05, 0.0), B(0.92, 0.07), q], k.c('black'), 0.0055); k.line([q, k.add(q, [s, -0.055])], k.c('trim'), 0.012, 1, 'butt'); }, head(k, H) { k.line([H(0.8, -0.86), H(0.7, -0.9)], k.c('hair'), 0.007, 0.7); } },
-    yama: { sl: 'long', bt: 'pants', hr: ['bangs', 'smooth', 'short'], jacket: 'a1', lining: 'black', slCol: 'a1', collar: 'none',
+    yama: { noCol: 1, sl: 'long', bt: 'pants', hr: ['bangs', 'smooth', 'short'], jacket: 'a1', lining: 'black', slCol: 'a1', collar: 'none',
       top(k, B) { k.line([B(-0.13, 0.13), B(-0.14, 0.0)], k.c('trim'), 0.012); }, over(k, B) { k.line([B(0.95, 0.03), B(0.72, 0.05), B(0.6, 0.044)], k.c('black'), 0.006); },
       head(k, H) { const o = [H(0.62, 1.16), H(0.9, 1.22), H(0.62, 1.52), H(0.0, 1.62), H(-0.66, 1.44), H(-1.16, 0.96), H(-1.34, 0.3), H(-1.24, -0.42), H(-1.02, -1.0), H(-0.5, -1.26), H(0.0, -1.16, 1), H(0.06, -0.7), H(0.0, -0.1), H(0.14, 0.62)]; k.grp([[o, k.c('a1')]]); k.inside([o], () => { k.fill([H(0.9, 1.3, 1), H(0.34, 1.12), H(0.0, 0.62), H(-0.14, -0.1), H(-0.08, -0.7), H(-0.14, -1.3, 1), H(0.3, -1.3, 1), H(0.3, 0.5, 1)], k.c('black'), 0.75); k.fill([H(-1.4, 0.6, 1), H(-0.9, 0.1), H(-0.7, -0.6), H(-0.5, -1.4, 1), H(-1.5, -1.4, 1)], k.c('a1', 0.62), 0.6); k.line([H(-0.4, 1.4), H(-0.8, 0.86), H(-0.9, 0.2)], k.c('a1', 1.35), 0.008, 0.6); }); } }, // 눌러쓴 후드
     iris: { fem: 1, sl: 'none', bt: 'shorts', E: 0.42, fit: 1, pad: 1, sockL: 1, guard: 2, hr: ['part', 'smooth', 'bob'], tip: [-0.3, -1.2], collar: 'trim', sideCol: 'h2', num: ['8', 'white', 0], leg2: 1,
@@ -2074,7 +2074,9 @@
     };
     drawArm(eB, hB, true); drawLocks();
     if (C.bt === 'skirt') { drawLeg(LB, true); drawLeg(LF, false); } else { drawLeg(LB, true); shortsLeg(LB, true); if (pants) { pelvis(); drawLeg(LF, false); } else { drawLeg(LF, false); shortsLeg(LF, false); } }
-    if (!C.bare) drawNeck(); drawTorso(); drawHeadC(); if (C.jacket && C.lining) line([B(1.13, -0.05), B(1.1, 0.02), B(0.96, 0.04)], c(C.lining), 0.016);
+    if (!C.bare) drawNeck(); drawTorso(); drawHeadC(); if (C.jacket && C.lining && !C.noCol) { // 재킷 깃: 목을 감싸는 낮은 깃 + 안감이 보이는 윗테두리(선만 목 위에 떠 보이지 않게)
+      const z = fem ? 0.93 : C.wide || 1, e = [B(1.135, -0.066 * z), B(1.085, -0.03 * z), B(1.03, 0.022 * z), B(0.955, 0.06 * z)], j = c(C.jacket), cl = [[...e[0], 1], e[1], e[2], [...e[3], 1], B(0.9, 0.04 * z), B(0.93, -0.02 * z), B(0.99, -0.088 * z, 1)];
+      grp([[cl, j]]); inside([cl], () => { fill([B(1.2, -0.03, 1), B(0.9, -0.035, 1), B(0.9, -0.15, 1), B(1.2, -0.15, 1)], shD(j, 0.7), 0.6); line(e, c(C.lining), 0.024, 1, 'butt'); }); }
     if (C.front) C.over(k, B); // 목도리·세운 깃·고글은 목 앞에
     drawArm(eF, hF, false); SHADE = keepShade;
   }
@@ -3089,7 +3091,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.3.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.3.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
