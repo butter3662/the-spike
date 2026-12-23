@@ -1848,7 +1848,7 @@
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
       else if (type === 'start') { SFX.whistle(true); }
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill && SFX.skill(); }
-      else if (type === 'impact') { burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
+      else if (type === 'impact') { popup('퍼스트 임팩트!', x, y + 1, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.spike(1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
       else if (type === 'helios') { burst(x, y, '#fff27a', 40, 9); burst(x, y, '#ffb020', 24, 6); if (q) burst(x, y, '#ffffff', 16, 5); popup('HELIOS', x, y + 0.8, '#ffe066', true); shake = Math.max(shake, 1.2); }
       else if (type === 'sunspot') { burst(x, y, '#111114', 30, 7); burst(x, y, '#ffcc33', 20, 5); popup('흑점 폭발', x, y + 1.1, '#ffcc33', true); shake = Math.max(shake, 1.4); }
@@ -2092,7 +2092,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.5.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.5.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

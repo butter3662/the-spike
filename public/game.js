@@ -1687,14 +1687,15 @@
         ev(g, 'ctr', p.x, p.y + 2, ['MISSED', 'BAD', 'GOOD', 'PERFECT'][cg]);
       }
       if (slid && g.rule && g.rule.slDmg && !killNoSave && !incomingBlock && kmhIn > 0) g.tstam[k] = Math.max(0, st - 0.6 * 33 * Math.max(1, kmhIn / 110) * p.R.recvCost * (1 - dk)); // 규칙: 슬라이딩도 체력을 잃음
-      else if (!killNoSave && !incomingBlock) {
+      else if (!slid && !killNoSave && !incomingBlock) {
         // 슬라이딩으로 받으면 어떤 경우에도 체력이 줄지 않음
         // 져서 꽉 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
         // 위력 기준과 속도 기준 중 더 많이 깎는 쪽. 속도: 110 km/h = 33, 210 km/h = 100(가득 찬 체력이 0)
         const spdCost = (v) => (v <= 110 ? 33 * v / 110 : 33 + 67 * (v - 110) / 100);
         const powCost = Math.max(33 * ((grazeK ? grazeP : powIn) || P_REF) / P_REF, spdCost(grazeK || kmhIn));
+        const fullSv = incomingServe && !slid && st >= tmaxOf(g, k) - 0.1;
         const cost = (chemHit ? 25 : 0) + (b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? Math.max(60 * Math.min(1, tmaxOf(g, k) / 100), powCost) : incomingSpike || grazeK ? powCost : incomingServe ? Math.max(20, powCost) : 10); // 화학 반응 공은 +25
-        g.tstam[k] = Math.max(0, st - (b0.whirlAtk && oppAtk ? cost : cost * ctrM * p.R.recvCost * (1 - dk))); // 특성: 수비 달인 · 수비력: 체력 감소량(118 = 그대로 … 240 = 0)
+        g.tstam[k] = Math.max(0, st - (b0.whirlAtk && oppAtk ? cost : fullSv ? Math.max(60, cost * p.R.recvCost * (1 - dk)) : cost * ctrM * p.R.recvCost * (1 - dk))); // 가득 찬 상태의 서브 리시브는 수비력·특성과 상관없이 최소 60 // 특성: 수비 달인 · 수비력: 체력 감소량(118 = 그대로 … 240 = 0)
       }
       // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
       // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
@@ -1938,7 +1939,7 @@
     let lastT = 0;
     // 파워 백어택: 어택 라인(3 m) 뒤에서 때리면 더 빠르게(같은 곳으로)
     const pb = R.T.powerback && Math.abs(hx) > 3 && gq !== 'BAD' ? R.TV.powerback : null;
-    let extra = pb ? pb.v : 0;
+    let extra = pb ? pb.v : 0, abX = 0; // abX: 심연의 토스로 붙는 속도(m/s) — 최고 속도 제한을 넘어서, 정해진 속도로 때리는 선수에게도 붙음
     let heliosVt = 0, heliosPierce = false; // 헬리오스: 정해진 공 속도(최고 속도 제한 215 km/h와 별개)
     const v00 = hyp(b.vx, b.vy) * C.SPEED;
     if (R.T.pride && gq !== 'BAD') extra += v00 * Math.min(0.18, 0.045 * Math.max(0, Math.abs(hx) - 3)); // 프라이드: 멀리서 때릴수록
@@ -1949,7 +1950,7 @@
     if (R.T.lowstrike && gq !== 'BAD') { const hh = p.y + R.reach, bon = clamp(0.1 - Math.max(0, hh - 2.6) * 0.075, 0, 0.1); extra += hyp(b.vx, b.vy) * C.SPEED * bon; }
     if (gq !== 'BAD') {
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
-      if (abyss > 0) { extra += v00 * (0.06 + (abyss - 0.06) * clamp((depth - 3) / 5, 0, 1)); ev(g, 'abyssHit', hx, hy); } // 심연의 토스: 기본 +6%, 깊게 때릴수록 더
+      if (abyss > 0) { abX = v00 * (0.06 + (abyss - 0.06) * clamp((depth - 3) / 5, 0, 1)); ev(g, 'abyssHit', hx, hy); } // 심연의 토스: 기본 +6%, 깊게 때릴수록 더
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
       if (R.T.helios) { // 헬리오스(루카스): 노란 선의 어느 곳에서 맞혔냐로 공 속도(120~220 km/h)
         const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(p.side)] !== p.role && rand() < BOT_HEL ? Math.sqrt(0.35 + 0.65 * rand()) : -1; // CPU: 가끔 씀
@@ -1969,11 +1970,13 @@
 
       if (R.T.icarus) { const hh = Math.min(hy, icTop(p)), prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
-    // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더
-    if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; extra += rnd(25, 35) / 3.6; ev(g, 'impact', b.x, b.y); }
+    // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 시속 25~35 km 더(최고 속도 제한 250을 넘어서 더해짐 — 전엔 풀 게이지가 이미 250이라 티가 안 났음)
+    let fiK = 0;
+    if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; fiK = rnd(25, 35); ev(g, 'impact', b.x, b.y); }
+    if (heliosVt > 0 && !R.T.beast && !R.T.thunder) heliosVt += abX / C.SPEED; // 루카스·류현
     const bv = bossV(p, gq); // 리그 보스: 정해진 속도로
-    if (R.T.beast) heliosVt = Math.min(250, beastKmh(R, bc) + extra * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
-    if (R.T.thunder && gq !== 'BAD') heliosVt = Math.min(TH_CAP, thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
+    if (R.T.beast) heliosVt = (Math.min(250, beastKmh(R, bc) + extra * 3.6) + fiK + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
+    if (R.T.thunder && gq !== 'BAD') heliosVt = Math.min(TH_CAP, thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED + abX / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
     if (bv > 0 || (heliosVt > 0 && (R.T.dragon || R.T.beast || R.T.thunder))) { // 류현·보스: 어디에 맞든 정해진 속도로 코트 안에(낮게 맞으면 회전을 더 걸어서)
       if (!(bv > 0) || !heliosVt) heliosVt = bv > 0 ? bv : heliosVt;
       b.x = hx; b.y = hy; if (fixedShot(b, p.side, heliosVt, clamp(depth, 1.5, 8.5), 160, 0.02, R.T.zone ? 1 : 0)) heliosVt = -1; // 찾음
@@ -1987,7 +1990,7 @@
       { const vn = hyp(b.vx, b.vy); if (!(vn > 0) || !Number.isFinite(vn) || Math.abs(vn - heliosVt) > 1) { const dl = hyp(tx - hx, hy) || 1; b.x = hx; b.y = hy; b.vx = (tx - hx) / dl * heliosVt; b.vy = -hy / dl * heliosVt; } } // 계산이 안 맞으면 곧게
       extra = 0;
     }
-    { const vcap = capS / 3.6 / C.SPEED, vn = hyp(b.vx, b.vy); extra = Math.min(extra, Math.max(0, (vcap - vn) * C.SPEED)); } // 어떤 공도 215 km/h를 넘지 않음(헬리오스 제외)
+    { const vcap = capS / 3.6 / C.SPEED, vn = hyp(b.vx, b.vy); extra = heliosVt ? 0 : Math.min(extra, Math.max(0, (vcap - vn) * C.SPEED)) + abX; } // 어떤 공도 215 km/h를 넘지 않음(헬리오스 제외)
     if (extra > 0) {
       const v0 = hyp(b.vx, b.vy), tx = -p.side * depth, k2 = v0 / (v0 + extra / C.SPEED);
       const T0 = hyp(tx - hx, hy) / v0 * 1.08;
