@@ -965,14 +965,6 @@
   const runOK = (q, x, t) => (q.state === 'run' || q.state === 'recv' || q.state === 'land' || (q.state === 'air' && q.blocking && t > 0.7)) && Math.abs(q.x - x) < q.R.speed * Math.max(0, t - (q.state === 'air' ? 0.6 : 0.1)) + 0.5;
   // 방금 블로킹으로 공을 건드린 '사람': 막 착지해서 스스로 받기 어려우니, CPU는 이 사람이 받을 거라고 믿지 않음
   const justBlk = (g, side, r) => { const b = g.ball; return !!b.fromBlock && b.lastSide === side && b.lastRole === r && g.human[ti(side)] === r; };
-  // 세터 아닌 우리 선수의 블로킹에 맞고 뜬 공: CPU 세터가 손 높이에서 바로 토스할 수 있으면 그 공을 만날 지점(아니면 null)
-  function blkToss(g, side) {
-    const b = g.ball, k = ti(side), q = P(g, side, 2);
-    if (g.state !== 'rally' || !b.fromBlock || b.lastSide !== side || b.lastRole === 2 || g.touches[k] !== 0 || b.held || g.human[k] === 2 || (b.noSave && !b.saveOK)) return null;
-    if (q.state !== 'run' && q.state !== 'land' && q.state !== 'recv' && q.state !== 'getup') return null;
-    const pr = predict(b, q.R.reach + SET_UP);
-    return pr.t > 0 && pr.x * side > 0.1 && Math.abs(pr.x) < C.HALF + 2 && Math.abs(q.x - pr.x) < q.R.speed * Math.max(0, pr.t - (q.state === 'getup' ? q.t : 0)) + 0.35 ? pr : null;
-  }
   // 상대 스파이크가 떠 있는 우리 블로커의 손에 걸릴 것 같은지(걸리면 공이 튀는 방향이 바뀌니 미리 몸을 날리지 않음)
   function blkWait(g, side, p) {
     const b = g.ball; if (b.x * side > 0.3 || !b.spiked || b.pierce || b.fiP || b.thP || b.zone || b.vx * side <= 0) return false;
@@ -1027,7 +1019,6 @@
     const b = g.ball, k = ti(side), t = g.touches[k];
     if (g.state !== 'rally' || b.lastSide !== side || b.fromServe || t >= 3 || b.held) return -1;
     if (b.noSave && !b.saveOK) return -1; // 수비 실패·킬블록 공은 웬만하면 포기
-    if (blkToss(g, side)) return 2; // 블로킹에 맞고 뜬 공은 세터가 와서 바로 토스
     const pr = predict(b, 0.72);
     if (pr.t <= 0 || pr.x * side < 0.15 || Math.abs(pr.x) > C.LIMIT + 1.5) return -1; // 코트 밖으로 튄 공도 받으러 감
     if (t === 1 && g.attacker[k] >= 0) {
@@ -2255,13 +2246,6 @@
       }
       // 세터 자동 토스
       const setterRole = g.subSetter[k] >= 0 ? g.subSetter[k] : 2;
-      if (p.role === 2 && g.human[k] !== 2 && b.fromBlock && b.lastSide === p.side && b.lastRole !== 2 && g.touches[k] === 0 && b.vy < 0 && !(b.noSave && !b.saveOK) && p.state !== 'air' &&
-          hyp(b.x - (p.x + f * 0.1), b.y - (p.y + R.reach + SET_UP)) < 0.45) { // 블로킹에 맞고 뜬 공을 세터가 바로 토스(두 번째 터치로 셈)
-        if (!touch(g, p)) return;
-        const h = g.human[k], ok = (r) => { const q = P(g, p.side, r); return q.state !== 'slide' && q.state !== 'down'; };
-        let a = h === 1 ? (rand() < 0.5 ? 1 : 0) : h === 0 ? 0 : rand() < 0.25 ? 1 : 0; if (!ok(a) && ok(1 - a)) a = 1 - a;
-        g.touches[k] = 2; g.attacker[k] = a; g.ctrl[k] = a; g.subSetter[k] = -1; g.setFor[k] = -1; placeSet(g, p); return;
-      }
       if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0 && !((g.tmask[k] >> p.role) & 1)) {
         const hx = p.x + f * 0.1, hy = p.y + R.reach + SET_UP; // 점프 토스: 뛰어올라 머리 위 높은 곳에서
         if (hyp(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
@@ -2673,7 +2657,6 @@
       const land = predict(b, C.BR);
       if (land.t > 0 && Math.abs(land.x) > C.HALF + 0.2 && land.x * side > 0 && !b.outMis && !b.bend) letGo = true;
     }
-    if (p.role === 2 && rescueMe) { const bt = blkToss(g, side); if (bt) { if (p.state === 'recv') p.state = 'run'; moveTo(ownClamp(side, bt.x - f * 0.1), 0.04); return inp; } } // 손 높이에서 만나러 감
     const backupMe = incoming && g.backup && g.backup[k] === p.role;
     if (((incoming && g.ctrl[k] === p.role) || rescueMe || backupMe) && !(b.noSave && !b.saveOK) && !letGo) {
       const pr = predict(b, 0.72);
