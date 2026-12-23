@@ -3066,7 +3066,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3109,7 +3109,7 @@
       if (window.LOBBY && LOBBY.tutDone && !TT.skipped && !(L.match && TT.res && TT.res[0] !== 'ok')) LOBBY.tutDone(L.id);
       const lose = L.match && TT.res && TT.res[0] !== 'ok', nx = TT.li + 1 < n;
       $('tutH').textContent = lose ? '아쉽게 졌습니다' : nx ? `${L.name} 훈련 ${TT.skipped ? '끝' : '완료!'}` : '마지막 훈련 완료!';
-      $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : '이제 리그에 도전해 보세요.';
+      $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : (window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 2 ? '튜토리얼을 모두 끝냈습니다! 훈련 목록에서 <b>이영섭</b>을 받으세요.' : window.LOBBY && LOBBY.tutGift && LOBBY.tutGift() === 1 ? '남은 훈련까지 모두 끝내면 <b>이영섭</b>을 받습니다.' : '이제 리그에 도전해 보세요.');
       $('tutGo').textContent = lose ? '다시 하기' : nx ? '다음 훈련' : '훈련 목록'; $('tutSkip').style.display = 'none';
     } else if (TT.card) {
       $('tutH').innerHTML = `<small>${TT.li + 1}. ${L.name}${L.steps.length > 1 ? ` · ${TT.si + 1}/${L.steps.length}` : ''}</small>${st.name}`;
