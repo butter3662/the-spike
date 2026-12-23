@@ -1342,8 +1342,8 @@
           fill([T(-0.3, -0.02, 1), T(0.1, -0.012), T(e + 0.1, -0.03, 1), T(e + 0.1, -0.082, 1), T(0.1, -0.07), T(-0.3, -0.075, 1)], P.stripe);
           line([T(-0.3, -0.046), T(0.1, -0.038), T(e + 0.1, -0.054)], P.shorts, 0.008);
           fill([T(-0.3, -0.09, 1), T(0.1, -0.092), T(e + 0.1, -0.088, 1), T(e + 0.1, -0.2, 1), T(-0.3, -0.2, 1)], P.navyD, 0.55);
-          digit2(T(e - 0.085, 0.066), 0.032, P.white, [T.n[0], T.n[1]].map((v) => v), [-T.u[0], -T.u[1]]);
-        } else digit2(T(e - 0.09, 0.072), 0.03, P.white, T.n, [-T.u[0], -T.u[1]]);
+          if (f > 0) digit2(T(e - 0.085, 0.066), 0.032, P.white, T.n, [-T.u[0], -T.u[1]]); // 번호는 오른쪽 다리에만: 오른쪽을 볼 땐 가까운 다리, 왼쪽을 볼 땐 먼 다리가 오른다리
+        } else if (f < 0) digit2(T(e - 0.09, 0.072), 0.03, P.white, T.n, [-T.u[0], -T.u[1]]);
         line([T(e - 0.035, 0.12), T(e - 0.025, 0), T(e - 0.045, -0.12)], P.navyD, 0.005, 0.7);
       });
       if (!far) line([B(0.02, 0.095), T(0.06, 0.07), T(0.13, 0.03)], P.navyD, 0.006, 0.6); // 고관절 주름
@@ -2469,7 +2469,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
