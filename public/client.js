@@ -2681,7 +2681,7 @@
   }
   const SFX = {
     spike: SFX0.spike, serve: SFX0.serve, bump: SFX0.bump, set: SFX0.set, toss: SFX0.toss, block: SFX0.block, floor: SFX0.floor, net: SFX0.net, body: SFX0.body, fail: SFX0.body, squeak: SFX0.squeak, // 공 때리는 소리·신발 소리는 원래 것
-    skill(id) { snd({ typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', stable: 'water', spot: 'light', sunflower: 'light', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
+    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', stable: 'water', spot: 'light', sunflower: 'light', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 0.9, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
     whistle(long) { SFX0.whistle(long); },
@@ -3066,7 +3066,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.1.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3503,7 +3503,7 @@
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
-  const SKFX = { farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
+  const SKFX = { painkiller: ['#ff7a4a', '#b8231c'], farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
   // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
   const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   function skillAura(id, fx, fy, m, now, idx, back) {
@@ -3579,6 +3579,9 @@
       P([[-0.24, -0.66], [0.24, -0.66], [0.14, -0.4], [-0.14, -0.4]], true); c.fill();
       c.globalAlpha = 0.35; P([[-0.12, -0.4], [0.12, -0.4], [0.5, 0.5], [-0.5, 0.5]], true); c.fill(); c.globalAlpha = 1;
       c.beginPath(); c.arc(0, 0.3 * r, 0.16 * r, 0, TAU); c.stroke();
+    } else if (id === 'painkiller') { // 페인 킬러: 전기 기타
+      c.beginPath(); c.arc(-0.3 * r, 0.34 * r, 0.27 * r, 0, TAU); c.fill(); c.beginPath(); c.arc(-0.06 * r, 0.1 * r, 0.19 * r, 0, TAU); c.fill();
+      P([[-0.02, 0.06], [0.44, -0.42]]); c.stroke(); P([[0.34, -0.5], [0.62, -0.62], [0.54, -0.3]], true); c.fill();
     } else if (id === 'flare') { // 플레어: 불꽃
       c.beginPath(); c.moveTo(0, -0.66 * r); c.bezierCurveTo(0.2 * r, -0.36 * r, 0.52 * r, -0.12 * r, 0.42 * r, 0.24 * r); c.bezierCurveTo(0.34 * r, 0.52 * r, 0.12 * r, 0.62 * r, 0, 0.62 * r); c.bezierCurveTo(-0.12 * r, 0.62 * r, -0.4 * r, 0.52 * r, -0.44 * r, 0.22 * r); c.bezierCurveTo(-0.48 * r, -0.04 * r, -0.28 * r, -0.16 * r, -0.2 * r, -0.36 * r); c.bezierCurveTo(-0.08 * r, -0.2 * r, -0.04 * r, -0.4 * r, 0, -0.66 * r); c.closePath(); c.stroke();
       c.beginPath(); c.moveTo(0, -0.06 * r); c.bezierCurveTo(0.14 * r, 0.1 * r, 0.22 * r, 0.26 * r, 0.14 * r, 0.42 * r); c.bezierCurveTo(0.06 * r, 0.52 * r, -0.08 * r, 0.52 * r, -0.14 * r, 0.42 * r); c.bezierCurveTo(-0.2 * r, 0.28 * r, -0.1 * r, 0.12 * r, 0, -0.06 * r); c.fill();

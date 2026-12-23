@@ -527,6 +527,15 @@
         look: { hair: [hs, hc], skin, bw: role === 1 ? 1.05 : role === 2 ? 0.95 : 1, jersey: col, shortsCol: col, trimCol: '#f4f4f8' } });
       NPC[key] = id;
     });
+    // 유리: S급 정식 선수(리그 팀에도 그대로 나옴)
+    Object.assign(CHARS[NPC.lio_mb], { grade: 'S', lg: false, cm: 185, pers: '트러블 메이커', num: 11, bday: '7월 13일', motto: '틀린 음은 다음 음으로 살린다!',
+      quote: '"눈치 같은 거 볼 시간에 한 번 더 뛰어."', story: '블랙 라이온즈 2군의 미들블로커. 남의 눈치를 안 보고 하고 싶은 말을 다 해서 인터뷰만 하면 기사가 크게 난다. 자기를 배구로 이끌어 준 빅토르를 뛰어넘는 것이 은혜를 갚는 길이라고 믿는다. 록 밴드를 좋아해 가방에 빨간 기타 열쇠고리를 달고 다닌다.',
+      desc: '페인 킬러 · 샌드맨', mul: { speed: 1.05, jump: 1.06, reach: 1.02, power: 1.1 }, def: 105, caps: [175, 150, 150, 175],
+      traits: [
+        { id: 'painkiller', active: true, name: '페인 킬러', desc: '발동하면 우리 팀 전원의 스피드와 수비력이 8 오른다. 유리는 공격력 16, 점프력 12도 오르지만, 중력을 160% 더 받아 훨씬 빨리 떠올랐다가 떨어지고, 슬라이딩한 뒤 50% 빨리 일어난다. 지속 25초, 대기 15초(돌파 2단계 27초·15초, 3단계 28초·14초, 4단계 30초·14초, 5단계 30초·12초).' },
+        { id: 'sandman', name: '샌드맨', desc: '상대 선수가 기죽음 컨디션에 걸리면 2초 더 오래간다. 직접 기죽음을 걸지는 않는다.' },
+        { id: 'cemetery', name: '세메트리 게이트', desc: '우리 팀 체력이 15% 이하면 팀 전원의 스피드와 수비력이 12 오른다.' },
+      ], bt: ['power', 'jump'] });
   }
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
   // S- 아래 선수 그림(client.js의 castOf): 같은 팀은 같은 유니폼, 팀이 없으면 무작위(번호로 고정)
@@ -620,7 +629,7 @@
   const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0, jh: 0 };
   const bossV = (p, gq) => (p.bs && p.bs.kmh ? p.bs.kmh * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85, BAD: 0 })[gq] / 3.6 / C.SPEED : 0); // 리그 보스: 정해진 공 속도(m/s)
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
-  const upT = (p, h) => Math.sqrt(2 * Math.max(0, h) / (C.G * (p.R.grav || 1))); // 그 높이까지 올라가는 시간(저중력 반영)
+  const upT = (p, h) => Math.sqrt(2 * Math.max(0, h) / (C.G * (p.R.grav || 1) * (p.R.hvG || 1))); // 그 높이까지 올라가는 시간(저중력 반영)
 
   // ===== 능력치(공격력·수비력·스피드·점프력) =====
   // 선수마다 능력치별 최대치(CAPS)가 있고, 등급별로 네 능력치 합의 상한(GRADE_SUM)이 있음.
@@ -922,7 +931,9 @@
   const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
   const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
-    myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 14 }, stable: { dur: 2, cd: 5 } };
+    myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 14 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 } };
+  const PK_DUR = [25, 25, 27, 28, 30, 30], PK_CD = [15, 15, 15, 14, 14, 12], PK_G = 2.6; // 페인 킬러(유리): 돌파별 지속·대기(초), 유리가 받는 중력 배율(160% 증가)
+  const cdOf = (q) => (q.sk === 'painkiller' ? PK_CD[q.R0.bt] : skillT(q.sk).cd), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
   const parryMax = (p) => 100 + 10 * p.R0.bt; // 패링 스택 한도: 돌파 1단계마다 +10
   const skillT = (id) => SKILL_T[id] || { dur: 12, cd: 25 };
   const skillOn = (g, side, id) => g.players.some((q) => q.side === side && q.sk === id && q.skT > 0);
@@ -938,7 +949,7 @@
     if (c === -1 && p.R0.T.brave) c = 1; // 용맹한 심장(루카스): 기죽음 대신 몰입
     const tend = p.R0.condTend && p.R0.condTend[c]; // 컨디션 성향(류현 등): 1보다 작으면 그만큼만 걸리고, 크면 오래감
     if (tend != null && tend < 1 && rand() >= tend) return;
-    p.ctrC = false; p.cond = c; p.condT = COND_T[c] * (tend > 1 ? tend : 1) * (g.rule && g.rule.cond ? 1.3 : 1); p.condRally = !!rally; ev(g, 'cond', p.x, p.y, c, g.players.indexOf(p)); } // rally: 그 랠리 동안만
+    p.ctrC = false; p.cond = c; p.condT = COND_T[c] * (tend > 1 ? tend : 1) * (g.rule && g.rule.cond ? 1.3 : 1) + (c === -1 && teamHas(g, -p.side, 'sandman') ? 2 : 0) /* 샌드맨(유리) */; p.condRally = !!rally; ev(g, 'cond', p.x, p.y, c, g.players.indexOf(p)); } // rally: 그 랠리 동안만
   // 기죽음은 확률로: 태양의 마음(한라)이 팀에 있으면 확률 절반
   function dispirit(g, q, chance, rally) { if (!q) return false; if (teamHas(g, q.side, 'sunheart')) chance *= 0.5; if (rand() < chance) { setCond(g, q, -1, rally); return true; } return false; }
   // 공격 실패: 기죽음 30% · 흥분 20%
@@ -984,6 +995,8 @@
     if (p.fmT > 0) add(-15, -15, -15, -15); // 멸화(하리)
     if (p.crowT > 0) add(0, -Math.round(0.2 * R0.sv[1]), 0, 0); // 다크 크로우
     { const od = g.players.find((q) => q.side === p.side && q.sk === 'overdrive' && q.skT > 0); if (od) { const c = od.odC || 0.3; add(Math.round(20 * c), 8, 8, Math.round(20 * c)); } } // 오버드라이브(클레르)
+    if (skillOn(g, p.side, 'painkiller')) add(pkOn(p) ? 16 : 0, 8, 8, pkOn(p) ? 12 : 0); // 페인 킬러(유리)
+    if (g.tstam[k] <= 0.15 * tmaxOf(g, k) && teamHas(g, p.side, 'cemetery')) add(0, 12, 12, 0); // 세메트리 게이트(유리)
     if (skillOn(g, p.side, 'gladius')) add(0, Math.round(0.12 * R0.sv[0]), 0, 0); // 글래디우스 월(시프)
     if (g.rule) { if (g.rule.stat) add(g.rule.stat[0], g.rule.stat[1], g.rule.stat[2], g.rule.stat[3]); if (g.rule.ys && R0.T.yunseok) add(35, 35, 35, 35); }
     if (R0.T.flare) { if (p.sk === 'flare' && p.skT > 0) add(18, 18, 18, 18); else if (p.flareN) { const v = -3 * Math.min(5, p.flareN); add(v, v, v, v); } } // 플레어(루카스)
@@ -1001,7 +1014,7 @@
       const key = ex.map((v) => Math.round(v)).join(','); p.xc = p.xc || {};
       B = p.xc[key] || (p.xc[key] = charStats(p.cid, R0.bt, p.alloc, ex.map((v, i) => Math.round(v) + (p.plus ? p.plus[i] : 0)))); // 리그 CPU 추가 능력치(R0엔 이미 들어 있음)도 함께
     }
-    p.R = Object.assign({}, B, { speed: B.speed * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1)), typh });
+    p.R = Object.assign({}, B, { speed: B.speed * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1)), typh, hvG: pkOn(p) ? PK_G : 0 });
   }
   // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
   // 로테이션 자리(0 맨 뒤 · 1 가운데 · 2 네트 앞)에 따라 서는 곳이 바뀜(세터가 뒤에 있으면 리시브도 함 — 아연 같은 첫 터치 특성이 살아남)
@@ -1032,7 +1045,7 @@
     const b = g.ball; if (b.x * side > 0.3 || !b.spiked || b.pierce || b.fiP || b.thP || b.zone || b.vx * side <= 0) return false;
     return g.players.some((q) => {
       if (q.side !== side || q === p || q.state !== 'air' || !q.blocking) return false;
-      const t = Math.max(0, (q.x - side * 0.3 - b.x) / b.vx), y = b.y + b.vy * t - 0.5 * C.G * t * t, qy = q.y + q.vy * t - 0.5 * C.G * t * t;
+      const t = Math.max(0, (q.x - side * 0.3 - b.x) / b.vx), y = b.y + b.vy * t - 0.5 * C.G * t * t, qy = q.y + q.vy * t - 0.5 * C.G * (q.gMul || 1) * t * t;
       return y < qy + q.R.reach + 0.05 + 0.17 * q.R.wallMul + C.BR && y > qy + q.R.h * 0.15;
     });
   }
@@ -1155,12 +1168,12 @@
     if (p.state === 'recv' || p.state === 'set' || p.state === 'land' || p.state === 'down') {
       p.t -= dt;
       if (p.state !== 'recv') accelTo(p, 0, 40, dt);
-      if (p.t <= 0) { p.state = p.state === 'down' ? 'getup' : 'run'; p.t = (p.R0.T.riptide ? 0.6 : 0.25) * (RS && RS.rule && RS.rule.slFast ? 0.4 : 1); } // 이안류: 일어나는 데 오래 걸림
+      if (p.t <= 0) { p.state = p.state === 'down' ? 'getup' : 'run'; p.t = (p.R0.T.riptide ? 0.6 : 0.25) * (RS && RS.rule && RS.rule.slFast ? 0.4 : 1) / (pkOn(p) ? 1.5 : 1); } // 이안류: 일어나는 데 오래 걸림
     } else if (p.state === 'getup') { accelTo(p, 0, 40, dt); p.t -= dt; if (p.t <= 0) p.state = 'run'; }
     else if (p.state === 'slide') {
       if (p.hX != null) { const tl = Math.max(dt, p.hT || 0), d = p.hX - p.slideDir * 1.0 - p.x; p.vx = clamp(d / tl, -40, 40); p.hT = tl - dt; if (p.hT <= 0) p.hX = null; } // 한라: 공이 떨어질 곳에 정확히 맞춰 몸을 날림
       else p.vx = p.slideDir * 12.5 * p.R.slideMul * pow12(Math.max(0.1, p.t / 0.45)); // 처음에 확 튀어 나감(약 2.5m)
-      p.t -= dt; if (p.t <= 0) { p.state = 'down'; p.t = (RS && RS.rule && RS.rule.slFast ? 0.27 : 0.45) * (RS && solo(RS, p) ? HL_UP : 1); }
+      p.t -= dt; if (p.t <= 0) { p.state = 'down'; p.t = (RS && RS.rule && RS.rule.slFast ? 0.27 : 0.45) * (RS && solo(RS, p) ? HL_UP : 1) / (pkOn(p) ? 1.5 : 1); }
     }
   }
 
@@ -1237,7 +1250,8 @@
     p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); p.frontJ = !!helF; if (helF) p.lowG = false; // 어택 라인 앞에서 뜀: 저중력 없음, 착지까지 공격력 -40(높이는 뒤에서 뛸 때와 같음)
     // // 코트 밖에서 뜀: 착지까지 공격력 +10
     const jH = (p.R.helJ && !p.lowG && !helF ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
-    p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
+    if (p.R0.T.painkiller) p.gMul = p.R.hvG || 1; // 페인 킬러(유리): 높이는 같고 빨리 오르내림
+    p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * (p.R.hvG || 1) * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
     p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) p.kiR = rnd(BOT_KI, 1.1) / 0.5; // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
@@ -1897,7 +1911,7 @@
     }
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
     const hp = g.players.find((q) => q.side === p.side && q.quickReq && q !== p) || null, hr = hp ? hp.role : -1; // 사람 또는 CPU 미들
-    const tA = hp && hp.state === 'air' ? hp.vy / C.G : -1; // 정점까지 남은 시간
+    const tA = hp && hp.state === 'air' ? hp.vy / (C.G * (hp.R0.T.painkiller && hp.gMul || 1)) : -1; // 정점까지 남은 시간
     // CPU 미들이 뛰면 늘 속공은 아님: 일정 확률로만 속공 토스, 나머지는 속공 페이크(블로커 끌어내고 윙에게)
     if (hp && hp.quickReq && hp !== p && g.human[k] !== hr) {
       const give = rand() < (hp.R0.T.lightstep ? 0.45 : 0.35);
@@ -1905,7 +1919,7 @@
     }
     if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
       hp.quickReq = false;
-      const R = hp.R, gH = C.G * (hp.lowG && !hp.blocking ? R.grav : 1), tA2 = hp.vy / gH;
+      const R = hp.R, gH = C.G * (hp.lowG && !hp.blocking ? R.grav : hp.R0.T.painkiller && hp.gMul || 1), tA2 = hp.vy / gH;
       const apexY = hp.y + hp.vy * tA2 - 0.5 * gH * tA2 * tA2;
       g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
       if (hp.R0.T.helios) { // 루카스 속공: 노란 가이드선의 가장 진한 곳(정점 손에서 3.5 m)으로
@@ -2354,7 +2368,7 @@
     if (q.sk === 'myeol') for (const z of g.players) if (z.side === -q.side && z.fm > 0) { z.fmT = 8; if (z.fm >= 2) z.stunT = 1.2; z.fm = 0; ev(g, 'mark', z.x, z.y); }
     if (q.sk === 'gladius' || q.sk === 'stable') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + (q.sk === 'gladius' ? 30 : 15)); }
     if (q.sk === 'cheer') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + 30); }
-    if (st.dur > 0) q.skT = q.sk === 'flare' ? st.dur + 1.2 * q.R0.bt : st.dur; else q.cdT = st.cd; // 플레어: 돌파할수록 오래
+    if (st.dur > 0) q.skT = q.sk === 'flare' ? st.dur + 1.2 * q.R0.bt : q.sk === 'painkiller' ? PK_DUR[q.R0.bt] : st.dur; else q.cdT = st.cd; // 플레어: 돌파할수록 오래
     ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
   }
   function point(g, winner, why) {
@@ -2565,7 +2579,7 @@
         if (p.sk) { // 액티브 스킬 시간(실제 초): 지속 → 대기 → 사용 가능. CPU는 쓸 수 있으면 바로 발동
           const rdt = live ? dt / C.SPEED : 0;
           if (skillT(p.sk).toggle) { if (g.human[k] < 0 && p.skT <= 0) activateSkill(g, p); } // 켜고 끄는 스킬: 시간이 흐르지 않음(CPU는 켜 둠)
-          else if (p.skT > 0) { p.skT -= rdt; if (p.skT <= 0) { p.skT = 0; p.cdT = skillT(p.sk).cd; } }
+          else if (p.skT > 0) { p.skT -= rdt; if (p.skT <= 0) { p.skT = 0; p.cdT = cdOf(p); } }
           else if (p.cdT > 0) { if (p.sk !== 'overdrive') p.cdT = Math.max(0, p.cdT - rdt); }
           else if (g.human[k] < 0) activateSkill(g, p);
         }
