@@ -82,11 +82,11 @@
   // 체육관 벽(원작 구도): 위에서부터 빨간 좌석 관중석 → 노란 난간·회색 발코니 → 나무 벽(문·현수막·전광판) → 흰·파란 광고판
   // 카메라가 공을 따라 위로 올라가도 보이게 위쪽(EXT)을 더 그려 둠
   let WALL_EXT = 0, wallBoards = [];
-  // 경기장 종류: 'gym'(체육관) · 'tower:층'(무한의 탑)
+  // 경기장 종류: 'gym'(체육관) · 'tower:층'(심연의 탑)
   let arena = 'gym', wallTorch = [];
   const inTower = () => arena !== 'gym';
   function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
-  // 무한의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
+  // 심연의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
   function buildTower() {
     const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(26 * u + W), T = base + EXT;
     wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * dpr); wallCv.height = Math.round(T * dpr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
@@ -2218,7 +2218,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.9.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.9.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3221,7 +3221,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       $('btnNext').textContent = !lgO ? '' : !won && !lgClr ? '1경기부터 다시' : leagueNextO ? `다음 경기 (${leagueNextO.m + 1}/5)` : '리그 화면으로';
       $('btnAgain').style.display = lgO && !won && !lgClr ? 'none' : ''; // 이미 깬 리그는 져도 그대로라 다시 하기 가능. 못 깬 리그는 지면 리그가 초기화되니 같은 경기 다시 하기는 숨김
       $('btnMenu').textContent = lgO ? '리그 목록' : '메뉴';
-      if (mode === 'cpu' && cpuOpts && cpuOpts.tower) { // 무한의 탑: 이기면 다음 층, 지면 같은 층 다시
+      if (mode === 'cpu' && cpuOpts && cpuOpts.tower) { // 심연의 탑: 이기면 다음 층, 지면 같은 층 다시
         leagueNextO = won ? LOBBY.towerNext() : null; $('btnNext').style.display = won ? '' : 'none'; if (won) $('btnNext').textContent = `다음 층 (${leagueNextO.f}층)`;
         $('btnAgain').style.display = won ? 'none' : ''; $('btnMenu').textContent = '탑으로';
       }

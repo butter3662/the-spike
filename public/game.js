@@ -709,7 +709,7 @@
     // plus: 리그 CPU 전용 추가 능력치 [공, 수, 스, 점](유저 상한·돌파와 별개로 더해짐)
     const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
-    g.hmax = opts.hmax || null; // 팀별 손끝 최고 높이 상한(m, 무한의 탑 CPU: 층마다 4.5~5.1) — 특성·스킬로도 못 넘음
+    g.hmax = opts.hmax || null; // 팀별 손끝 최고 높이 상한(m, 심연의 탑 CPU: 층마다 4.5~5.1) — 특성·스킬로도 못 넘음
     if (opts.cap) for (const q of g.players) { const c = opts.cap[ti(q.side)] && opts.cap[ti(q.side)][q.role]; if (c) q.topCap = c; } // 리그용 약한 선수: 손끝 최고 높이 제한
     if (opts.boss) for (const q of g.players) { const c = opts.boss[ti(q.side)] && opts.boss[ti(q.side)][q.role]; if (c) q.bs = { top: c.top || 0, kmh: c.kmh || 0, th: c.th == null ? -1 : c.th }; } // 리그 보스: 정해진 타점·공 속도·번개 확률
     // 나비(클라이드): 고양이 한 마리 + 팀 체력 최대치 +15%

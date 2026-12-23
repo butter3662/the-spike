@@ -68,7 +68,7 @@
     // 리그 계속하기: 이기면 다음 경기, 지면(리그 초기화) 1경기부터. 5경기까지 다 이기면 null(리그 화면으로)
     leagueCleared: (L) => LG(L).got || lgCan(L),
     leagueNext: (o, won) => (!won ? (LG(o.L).got || lgCan(o.L) ? null : leagueMatch(o.L, 0)) : o.m < 4 ? leagueMatch(o.L, o.m + 1) : null),
-    get LV_FIX() { return LV_FIX; }, towerNext: () => towerMatch(TW().tf), // 무한의 탑 다음 층
+    get LV_FIX() { return LV_FIX; }, towerNext: () => towerMatch(TW().tf), // 심연의 탑 다음 층
     openLeague: (L) => { lgSel = L; go('league'); },
     onPoint(mine, reason, byMe) {
       if (!mine) return;
@@ -437,13 +437,13 @@
     fetch('bgm.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => bgmAC.decodeAudioData(ab, ok, no))).then((buf) => { bgmBuf = buf; updateBgm(); }).catch(() => {});
     return bgmAC;
   }
-  // 무한의 탑 경기 음악(tower.mp3): 탑에 처음 들어갈 때만 받음. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
+  // 심연의 탑 경기 음악(tower.mp3, 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴): 탑에 처음 들어갈 때만 받음. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
   let twBuf = null, twSrc = null, twGain = null, twLoad = false, twOff = 0;
   function towerTick(on) {
     const ac = bgmAC; if (!ac) return;
     if (on) {
       twOff = 0;
-      if (!twBuf) { if (!twLoad) { twLoad = true; fetch('tower.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((bf) => { twBuf = bf; twLoad = false; updateBgm(); }).catch(() => { setTimeout(() => { twLoad = false; }, 5000); }); } return; }
+      if (!twBuf) { if (!twLoad) { twLoad = true; fetch('tower.mp3?m=2').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((bf) => { twBuf = bf; twLoad = false; updateBgm(); }).catch(() => { setTimeout(() => { twLoad = false; }, 5000); }); } return; }
       if (!twSrc) { twGain = ac.createGain(); twGain.gain.setValueAtTime(0.0001, ac.currentTime); twGain.gain.linearRampToValueAtTime(0.8, ac.currentTime + 1.2); twGain.connect(bgmGain); twSrc = ac.createBufferSource(); twSrc.buffer = twBuf; twSrc.loop = true; twSrc.connect(twGain); twSrc.start(0); }
     } else {
       if (twSrc) { try { twSrc.stop(); } catch (e) {} twSrc.disconnect(); twSrc = null; twOff = Date.now(); }
@@ -576,7 +576,7 @@
     if (L >= 11) { const P = lvPower(50), d = lgLevel(L, m) - 51; return Object.assign(P, { ai: P.ai + 0.04 + 0.012 * d, plus: P.plus + 4 + d }); } // Lv.51~84: 레벨마다 능력치·실력이 오름
     return lvPower(lgLevel(L, m));
   };
-  // 리그 11부터(와 무한의 탑): 등급이 낮아도 레벨이 높으니 S+와의 능력치 차이만큼 메우고, 특성이 없는 만큼 더 얹음 [공, 수, 스, 점]
+  // 리그 11부터(와 심연의 탑): 등급이 낮아도 레벨이 높으니 S+와의 능력치 차이만큼 메우고, 특성이 없는 만큼 더 얹음 [공, 수, 스, 점]
   // 백시우(주인공): 이영섭보다 좋게
   const LV_FIX = { on: 1, a: 1.5, hero: [45, 30, 25, 60] };
   function lvFix(id) {
@@ -632,7 +632,7 @@
     const g = e.target.closest('.lg-go'); if (!g || g.disabled || g.dataset.m == null) return;
     const lm = leagueMatch(lgSel, Number(g.dataset.m)); pre(() => VB.startCpu(lm));
   });
-  // ---------- 무한의 탑 ----------
+  // ---------- 심연의 탑 ----------
   // 리그를 모두 깨면 열림. 한 층에 팀 하나(리그에 나온 팀 중 무작위, 층마다 고정), 12점 경기. 레벨 = 리그 마지막 경기 레벨 + 층. 이기면 배구공 500개와 다음 층, 지면 그 층에 머무름
   const TW_BALL = 500, TW_TEAMS = [...new Set(LEAGUES.flatMap((x) => x.t))];
   const twOpen = () => tester || Array.from({ length: LG_N }, (_, i) => i + 1).every((L) => LG(L).got || lgCan(L));
@@ -653,9 +653,9 @@
     return { tower: true, hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f))), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
   }
   function towerResult(o, won) {
-    const t = TW(); if (!won) return `무한의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
+    const t = TW(); if (!won) return `심연의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
     if (o.f === t.tf) { t.tf++; S.balls = (S.balls || 0) + TW_BALL; save(); renderTop(); }
-    return `무한의 탑 ${o.f}층 돌파! · 배구공 +${TW_BALL}`;
+    return `심연의 탑 ${o.f}층 돌파! · 배구공 +${TW_BALL}`;
   }
   function renderTower() {
     if (!twOpen()) { go('play'); return; }
