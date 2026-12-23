@@ -2070,7 +2070,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.3.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2876,6 +2876,7 @@
       drawPlayer(v.p[i], i, v, now, dt, isMe, isResp && !isMe);
     }
     // 공 떨어질 곳: 엔진이 회전까지 계산해 준 자리(전엔 회전을 빼고 어림해서 왔다갔다했음). 크기는 화면의 공과 같게
+    if (v.st !== 'rally' && (v.st === 'ready' || (v.st === 'serve' && v.sst === 0))) clearBallFx(); // 서브 준비 중: 지난 랠리의 공 이펙트를 남기지 않음
     if (v.st === 'rally' && v.ld != null && Math.abs(v.ld) < 14) {
       if (landS == null || Math.abs(v.ld - landS) > 0.6) landS = v.ld; else landS += (v.ld - landS) * (1 - Math.exp(-dt * 14)); // 아주 작은 흔들림은 부드럽게
       const lx = SX(landS), ly = SY(0), rb = Math.max(5, C.BR * 1.7 * s);
