@@ -167,9 +167,9 @@
       traits: [
         { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 12초 동안 점프력이 9 오르고 공 속도가 25% 빨라진다(4 m 타점 보너스와는 겹치지 않음). 끝나면 12초 뒤 다시 쓸 수 있다.' },
         { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다.' },
-        { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 시간이 20분의 1로 느려지고, 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 20씩 오르지만, 네 번째 점부터는 코트 밖이다.' },
+        { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 시간이 20분의 1로 느려지고, 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 20씩 오르지만, 다섯 번째 점부터는 코트 밖이다.' },
         { id: 'lash', name: '템페스트 래시', desc: '평소보다 넓은 범위에서 스파이크할 수 있다.' },
-        { id: 'stormeve', name: '폭풍전야', desc: '돌풍으로 뛰어오른 직후, 상대 선수들이 잠시 4분의 1 정도 속도로 느려진다.' },
+        { id: 'stormeve', name: '폭풍전야', desc: '돌풍으로 뛰어오른 직후, 상대 선수들이 잠시 3분의 1 정도 속도로 느려진다.' },
         { id: 'sp_sara', name: '바람길', desc: '[S+ 전용] 스피드가 40, 공격력이 10 높아진다.' },
       ], bt: ['speed', 'power'], look: { hair: ['twin', '#141218'], skin: 0 } },
     { id: 27, name: '남재현', role: 0, grade: 'S', cm: 193, pers: '노력파', num: 10, bday: '12월 31일', motto: '쉬지 않고 움직인다.',
@@ -926,10 +926,10 @@
 
   // ---------- 선수 ----------
   const CW_T = 0.8; // 칼바람 최대 지속 시간(실제 초)
-  const CALM = 0.27; // 폭풍전야: 상대 이동 속도 배율
+  const CALM = 0.33; // 폭풍전야: 상대 이동 속도 배율
   const CW_ATK = 20; // 칼바람 목표 점 하나마다 붙는 공격력
   const CW_SLOW = 20; // 칼바람 중 시간이 느려지는 배율
-  const CW_X = (n) => 1.5 + 3 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·4.5·7.5 m는 코트 안, 10.5·13.5·16.5 m는 밖)
+  const CW_X = (n) => 1.5 + 2.35 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·3.85·6.2·8.55 m는 코트 안, 10.9·13.25 m는 밖)
   const AIR_MOVE = 0.35, AIR_ACC = 14; // 공중 이동: 최고 속도(달리기 대비), 가속(m/s²)
   function accelTo(p, target, acc, dt) {
     const dv = target - p.vx, m = acc * dt;
@@ -1430,7 +1430,7 @@
     // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
-  const BOT_HEL = 0.9, BOT_GUST_USE = 0.72, BOT_KI = 0.58, BOT_TH = 0.55, BOT_GUST = 0.45, BOT_FRONT = 0.15, BOT_RED = 0.2; // 봇: 서사라 돌풍 성공률 기준, 라울 프론트 차징·빨간 구역 확률
+  const BOT_AIM = 0.7, BOT_HEL = 0.9, BOT_GUST_USE = 0.72, BOT_KI = 0.58, BOT_TH = 0.55, BOT_GUST = 0.45, BOT_FRONT = 0.15, BOT_RED = 0.2; // 봇: 서사라 돌풍 성공률 기준, 라울 프론트 차징·빨간 구역 확률
   const BEAST_T = 2.3; // 비스트(라울) 공중 게이지가 차는 시간(초) — 뛰어서 정점에 닿기 전에 가득 채울 수 있게
   const KI_T = 0.9; // 청룡 게이지가 다 줄어드는 시간(초)
   const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 60, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG); // 헬리오스: 날아드는 각도·속도
@@ -1758,7 +1758,7 @@
     if (whirl && gq !== 'BAD') speed *= 1.1;
     // CPU(실력 높을수록): 상대 수비수가 없는 곳으로
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && rand() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
-    if (R.T.coldwind && g.human[ti(p.side)] !== p.role && p.sk === 'typhoon' && p.skT > 0) { p.aimN = rand() < 0.4 ? 3 : 2; p.aimD = CW_X(p.aimN); } // 봇 서사라: 태풍 중엔 칼바람 목표 점(코트 안 2·3번째)
+    if (R.T.coldwind && g.human[ti(p.side)] !== p.role && p.sk === 'typhoon' && p.skT > 0) { p.aimN = rand() < BOT_AIM ? 3 : 2 + Math.floor(rand() * 3); p.aimD = CW_X(p.aimN); } // 봇 서사라: 태풍 중엔 칼바람 목표 점(코트 안 2~4번째)
     let cwB = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; cwB = KMH_OF(R.sv[0] + CW_ATK * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
     if (R.T.zone && gq !== 'BAD' && g.human[ti(p.side)] === p.role) p.zIdx = relZone(g, p); // 사냥 구역(사람): 때린 순간 공과의 상대 위치로
     if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
