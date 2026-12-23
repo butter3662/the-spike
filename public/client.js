@@ -2119,7 +2119,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '2.7.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -2956,11 +2956,11 @@
     let lim = Math.max(0, 12.5 - halfView);
     let focus = v.b[0];
     if (v.st === 'serve' && v.srv >= 0) focus = v.p[v.srv][0] * 0.8;
-    if (TT && TT.L.id === 'move') focus = v.p[0][0]; // 이동 훈련: 내 선수가 늘 화면에
+    const still = TT && TT.L.id === 'move'; if (still) focus = -5.5; // 이동 훈련: 화면을 우리 코트에 고정(상대 서버 쪽으로 끌려가지 않게)
     let camR = 2.5;
     if (v.cw) { const q = v.p.find((z) => z[32] > 0 && z[18] != null); if (q) { lim = Math.max(lim, 17.6 - halfView); focus = (q[18] < 0 ? -1 : 1) * V.CW_X(q[32]) * 1.1; camR = 7; } } // 칼바람: 목표 점이 화면에 들어오게
     let tgt = clamp(focus * mir() * 0.7, -lim, lim);
-    if (v.st === 'serve' && v.srv >= 0) { // 서버가 엔드라인 뒤로 멀리 물러나도 화면 안(가장자리에서 1.5 m)에 보이게
+    if (v.st === 'serve' && v.srv >= 0 && !still) { // 서버가 엔드라인 뒤로 멀리 물러나도 화면 안(가장자리에서 1.5 m)에 보이게
       const sx = v.p[v.srv][0] * mir(), need = sx - Math.sign(sx) * (halfView - 1.5);
       lim = Math.max(lim, 14.5 - halfView);
       if (Math.abs(need) > Math.abs(tgt) && Math.sign(need) === Math.sign(sx)) tgt = clamp(need, -lim, lim);
