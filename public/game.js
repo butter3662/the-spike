@@ -1670,7 +1670,7 @@
       const pfb = 1 - Math.min(1, st / 100); let pf = 0.75 * pfb * pfb;
       if (incomingFeint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
       if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - powFail(powIn)); // 위력에 의한 실패 확률(아래에서 받는 선수의 수비력만큼 줄어듦)
-      const dk = defK(p); pf *= 1 - Math.min(0.5, dk); // 수비력: 수비 실패 확률 감소(수비력 118 = 그대로 … 179부터 절반, 그 아래로는 안 줄어듦). 아래의 무조건 실패(회오리·킬블록 등)는 그대로
+      const dk = defK(p); pf *= failMul(p); // 수비력: 수비 실패 확률에 감소 배율을 곱함. 아래의 무조건 실패(회오리·킬블록 등)는 그대로
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
       if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
       if (forceFail) pf = 1;     // 회오리 볼·파워 백어택·맹호 자국
@@ -1771,6 +1771,9 @@
   const spotLit = (g) => !!g.spot && g.ball.vy < 1.5;
   // 수비력 효과(유저에게 안 보이는 수치): C- 세터 처음 수비력(118)이면 0, 240이면 1. 리시브 체력 감소량 ×(1-k), 수비 실패 확률 ×(1-k)
   const DEF_LO = 118, DEF_HI = 240;
+  // 수비 실패 확률 감소 배율(지수함수): 수비력 118 이하 ×1, 122 오를 때마다 절반(240 = ×0.5, 362 = ×0.25). 0이 되지는 않음
+  const half = (x) => { let r = 1, t = 1; const z = x * 0.6931471805599453 / 8; for (let i = 1; i < 12; i++) { t *= z / i; r += t; } r *= r; r *= r; r *= r; return 1 / r; }; // 0.5^x (기기마다 결과가 같도록 사칙연산만으로)
+  const failMul = (p) => half(Math.max(0, (p.R.sv ? p.R.sv[1] : DEF_LO) - DEF_LO) / (DEF_HI - DEF_LO));
   const defK = (p) => clamp(((p.R.sv ? p.R.sv[1] : DEF_LO) - DEF_LO) / (DEF_HI - DEF_LO), 0, 1);
   function spotFail(g) { // 스파이크하지 못함 → 그 공격수 기죽음
     const sp = g.spot; g.spot = null; if (!sp) return;
