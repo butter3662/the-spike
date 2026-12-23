@@ -524,7 +524,8 @@
     } else if (name === 'ready') {
       const br = Math.sin(now / 420 + idx) * 0.01; out.sh[1] += br; out.hd[1] += br;
     }
-    if (charId(v, idx < 3 ? 0 : 1, idx % 3) === 26) saraPose(out, name, sph != null, holdBall, speed, y, now, idx, (vx || 0) * (x < 0 ? 1 : -1) * (backRun[idx] ? -1 : 1) < 0 ? -1 : 1);
+    const cidP = charId(v, idx < 3 ? 0 : 1, idx % 3), poseF = cidP === 26 ? saraPose : cidP === 25 ? raulPose : null; // 전용 동작
+    if (poseF) poseF(out, name, sph != null, holdBall, speed, y, now, idx, (vx || 0) * (x < 0 ? 1 : -1) * (backRun[idx] ? -1 : 1) < 0 ? -1 : 1);
     return out;
   }
 
@@ -696,12 +697,12 @@
       if (ph == null && setPh[idx] != null && setPh[idx] < 0.5 && st !== 'air') ph = setPh[idx] + dt; // 동작 끝까지 이어서
       setPh[idx] = ph != null && ph < 0.5 ? ph : null;
     }
-    const tgt = targetPose(pp, idx, v, now), look0 = charId(v, team, role) === 26;
+    const tgt = targetPose(pp, idx, v, now), look0 = [25, 26].includes(charId(v, team, role)); // 전용 걸음
     let ps = pstate[idx];
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
     if (st === 'slide' && ps.st !== 'slide' && mode !== 'menu') SFX.squeak(); // 슬라이딩 신발 소리
     ps.st = st;
-    const a = 1 - Math.exp(-dt * (st === 'air' || st === 'set' ? 30 : look0 && runSpd[idx] > 0.4 ? 45 : 18)); // 서사라 걸음은 발 디딤이 뭉개지지 않게 바로 따라감
+    const a = 1 - Math.exp(-dt * (st === 'air' || st === 'set' ? 30 : look0 && runSpd[idx] > 0.4 ? 45 : 18)); // 전용 걸음(서사라·라울)은 발 디딤이 뭉개지지 않게 바로 따라감
     for (const j of JOINTS) { ps.j[j][0] = lerp(ps.j[j][0], tgt[j][0], a); ps.j[j][1] = lerp(ps.j[j][1], tgt[j][1], a); }
     const J = ps.j, k = R.h / 1.9;
     // 토스: 몸을 펴는 순간 살짝 뛰어오름(그림만)
@@ -973,6 +974,7 @@
   const ikS = [];
   function drawFigure(J, fx, fy, m0, f, look, idx, now, ik) {
     if (look.X && look.X.rig === 'sara') return drawSara(J, fx, fy, m0, f, look, idx, now, ik); // 전용 그림
+    if (look.X && look.X.rig === 'raul') return drawRaul(J, fx, fy, m0, f, look, idx, now, ik);
     const m = m0 * (look.hs || 1), bw = look.bw || 1; // 키(cm)만큼 크게·작게, 체격만큼 굵게
     SHADE = { dx: f * m * 0.032, dy: -m * 0.022 }; // 빛은 앞 위에서 → 그림자는 뒤·아래
     const Q = (p) => [fx + p[0] * f * m, fy - p[1] * m];
@@ -1229,8 +1231,9 @@
   // 다른 선수와 같은 관절(J)을 쓰되, 몸 부위를 하나씩 따로 그림: 각진 셀 음영, 옆판·점무늬 유니폼, 옆줄 반바지, 큰 무릎 보호대, 줄무늬 운동화, 휘날리는 포니테일·리본.
   // 좌표는 모두 미터(+x = 바라보는 쪽, +y = 위). 색은 look.X.pal(#rrggbb)만 써서 컨디션·발톱·잔상 색 바꾸기가 그대로 먹힘
   const saraSway = []; // 선수별 머리카락 쏠림(움직이는 반대쪽으로)
-  function drawSara(J, fx, fy, m0, f, look, idx, now, ik) {
-    const m = m0 * (look.hs || 1), P = look.X.pal, keepShade = SHADE; SHADE = null;
+  // 전용 그림 공용 도구: 뼈대 계산(다리·팔 길이 고정, 손을 공에 맞춤, 머리카락 쏠림)과 선·면 그리기. C = 뼈 길이(미터)
+  function rigKit(J, fx, fy, m0, f, look, idx, now, ik, C) {
+    const m = m0 * (look.hs || 1), P = look.X.pal;
     const PX = (p) => [fx + p[0] * f * m, fy - p[1] * m];
     const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
     const len = (a) => Math.hypot(a[0], a[1]) || 1e-6, unit = (a) => { const l = len(a); return [a[0] / l, a[1] / l]; }, mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
@@ -1252,8 +1255,8 @@
     const bone = (A, B, sg = 1) => { const u = unit(sub(B, A)), n = [-u[1] * sg, u[0] * sg], F = (t, w, c) => { const p = add(mix(A, B, t), n, w); return c ? [p[0], p[1], 1] : p; }; F.u = u; F.n = n; return F; };
 
     // ---- 비율: 다리가 길고 몸통이 짧은 체형, 뼈 길이는 늘 같게 ----
-    const TH = 0.465, SHN = 0.435, UA = 0.295, FA = 0.285;
-    const sh = J.sh.slice(); let hip = mix(J.hip, sh, 0.21);
+    const { TH, SHN, UA, FA } = C;
+    const sh = J.sh.slice(); let hip = mix(J.hip, sh, C.up);
     const gnd = (ft) => 1 - clamp((ft[1] - 0.02) / 0.12, 0, 1); // 1 = 발이 땅에 붙음
     const ank = (ft) => add(ft, [0, 0.07 * gnd(ft)]);
     for (const ft of [J.fF, J.fB]) if (gnd(ft) > 0.5) { const a = ank(ft), dx = a[0] - hip[0], mx = (TH + SHN) * 0.995, top = a[1] + Math.sqrt(Math.max(0.01, mx * mx - dx * dx)) + (1 - gnd(ft)) * 0.3; if (hip[1] > top) hip = [hip[0], Math.max(top, J.hip[1] - 0.1)]; }
@@ -1275,6 +1278,16 @@
       wx = -q.vx * f * 0.045; wy = -q.vy * 0.05; }
     else if (runSpd[idx]) wx = -runSpd[idx] * 0.045;
     wx = clamp(wx, -0.3, 0.16); wy = clamp(wy, -0.06, 0.34);
+    // 신발 좌표: 땅에서는 바닥과 나란히, 공중에서는 정강이를 따라 발끝을 뻗음
+    const footG = (L) => {
+      const s0 = unit(sub(L.a, L.k)), nt = Math.atan2(s0[0], -s0[1]) - 0.62; let a = nt; while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; a *= 1 - L.g; if (L.a[1] < 0.24 && a < 0) a = Math.max(a, -Math.asin(clamp((L.a[1] - 0.062) / 0.18, 0, 1))); // 앞코가 바닥을 뚫지 않게
+      const c = Math.cos(a), s = Math.sin(a), G = (x, y, k) => { const p = [L.a[0] + x * c - y * s, L.a[1] + x * s + y * c]; return k ? [p[0], p[1], 1] : p; };
+      return G; };
+    return { m, P, PX, add, sub, len, unit, mix, path, fill, line, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, wy, footG, FA };
+  }
+  function drawSara(J, fx, fy, m0, f, look, idx, now, ik) {
+    const keepShade = SHADE; SHADE = null;
+    const { m, P, PX, add, sub, len, unit, mix, path, fill, line, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, wy, footG, FA } = rigKit(J, fx, fy, m0, f, look, idx, now, ik, { TH: 0.465, SHN: 0.435, UA: 0.295, FA: 0.285, up: 0.21 });
 
     // ---- 부위 그리기 ----
     const drawArm = (e, h, far) => {
@@ -1290,8 +1303,7 @@
       inside([lo, hand], () => fill([D(-0.15, -0.008, 1), D(0.4, -0.012), D(wr, -0.006), D(1.2, -0.016, 1), D(1.2, -0.09, 1), D(-0.15, -0.09, 1)], sd));
     };
     const shoe = (L, far) => { // 줄무늬 운동화. 땅에서는 바닥과 나란히, 공중에서는 정강이를 따라 발끝을 뻗음
-      const s0 = unit(sub(L.a, L.k)), nt = Math.atan2(s0[0], -s0[1]) - 0.62; let a = nt; while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; a *= 1 - L.g; if (L.a[1] < 0.24 && a < 0) a = Math.max(a, -Math.asin(clamp((L.a[1] - 0.062) / 0.18, 0, 1))); // 앞코가 바닥을 뚫지 않게
-      const c = Math.cos(a), s = Math.sin(a), G = (x, y, k) => { const p = [L.a[0] + x * c - y * s, L.a[1] + x * s + y * c]; return k ? [p[0], p[1], 1] : p; };
+      const G = footG(L);
       const up = [G(-0.038, 0.03, 1), G(-0.052, 0.0), G(-0.062, -0.045), G(-0.05, -0.066), G(0.1, -0.066), G(0.178, -0.06), G(0.182, -0.04), G(0.15, -0.024), G(0.085, -0.008), G(0.034, 0.028, 1)];
       const b = far ? P.shoeF : P.shoe, w = far ? P.whiteF : P.white;
       grp([[up, b]]);
@@ -1472,6 +1484,122 @@
       to('eF', [-0.4, 1.38], 1); to('hF', [-0.18, 1.555], 1); to('eB', [0.15, 1.64], 1); to('hB', [0.39, 1.84], 1);
     } else if (name === 'swing' && y > 0.05) { const k = clamp(y / 0.45, 0, 1); to('fF', [-0.3, 0.42], k); to('fB', [-0.42, 0.5], k); to('eB', [0.2, 1.26], 1); to('hB', [0.12, 1.0], 1);
     } else if (name === 'follow') { const k = clamp(y / 0.45, 0, 1); to('fF', [-0.1, 0.24], k); to('fB', [-0.34, 0.36], k); }
+  }
+
+  // ===== 라울 전용 그림(디자인팀 시안 기준): 뒤로 넘긴 뻗친 은발(살구색 브릿지), 회색 어깨판의 검은 반소매(번호 없음), 통 좁은 검은 긴 바지, 회색 밑창의 검은 운동화 =====
+  function drawRaul(J, fx, fy, m0, f, look, idx, now, ik) {
+    const P = look.X.pal, keepShade = SHADE; SHADE = null;
+    const { m, PX, add, sub, unit, mix, path, fill, line, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, footG } = rigKit(J, fx, fy, m0, f, look, idx, now, ik, { TH: 0.47, SHN: 0.445, UA: 0.3, FA: 0.29, up: 0.2 });
+    const B = bone(hip, sh, -1), fl = (a, b = 0) => Math.sin(now / a + idx + b);
+    const fold = (p0, p1, p2, z, al, hi = P.shirtHi) => { const n = unit(sub(p2, p0)), q = [-n[1], n[0]]; fill([[p0[0], p0[1], 1], add(p1, q, z), [p2[0], p2[1], 1], add(p1, q, -z * 0.4)], P.black, al); line([add(p0, q, -z * 0.6), add(p1, q, -z * 1.1), add(p2, q, -z * 0.6)], hi, 0.004, al * 0.8); };
+
+    const drawArm = (e, h, far) => { // 맨살 팔(근육) + 팔꿈치 가까이 내려오는 헐렁한 소매
+      const sk = far ? P.skinF : P.skin, sd = far ? P.skinFS : P.skinS, U = bone(S0, e), D = bone(e, h), wr = 0.83;
+      const up = [U(-0.05, 0.03), U(0.15, 0.058), U(0.5, 0.054), U(0.85, 0.042), U(1.03, 0.038), U(1.07, 0), U(1.0, -0.04), U(0.75, -0.05), U(0.4, -0.055), U(0.1, -0.055)];
+      const lo = [D(-0.05, 0.037), D(0.22, 0.049), D(0.55, 0.038), D(wr + 0.02, 0.026), D(wr + 0.02, -0.025), D(0.55, -0.036), D(0.25, -0.046), D(-0.03, -0.038), D(-0.11, 0)];
+      const bend = -0.42 * clamp(D.u[1] * 2, 0, 1), cb = Math.cos(bend), sb = Math.sin(bend), hu = [D.u[0] * cb - D.u[1] * sb, D.u[0] * sb + D.u[1] * cb], hn = [-hu[1], hu[0]], W0 = D(wr, 0), G = (a, w) => add(add(W0, hu, a), hn, w);
+      const hand = [G(-0.012, 0.024), G(0.025, 0.031), G(0.055, 0.041), G(0.078, 0.04), G(0.09, 0.03), G(0.118, 0.021), G(0.15, 0.007), G(0.152, -0.01), G(0.125, -0.025), G(0.075, -0.033), G(0.028, -0.031), G(-0.012, -0.024)];
+      grp([[up, sk], [lo, sk], [hand, sk]]);
+      inside([up], () => fill([U(0.4, -0.014, 1), U(1.1, -0.006, 1), U(1.1, -0.1, 1), U(0.4, -0.1, 1)], sd));
+      inside([lo, hand], () => { fill([D(-0.15, -0.01, 1), D(0.3, -0.018), D(wr, -0.006), D(1.3, -0.016, 1), D(1.3, -0.1, 1), D(-0.15, -0.1, 1)], sd); line([D(0.08, 0.018), D(0.3, 0.012), D(0.5, 0.016)], sd, 0.005, 0.7); });
+      const sw = fl(120, far ? 1 : 0) * clamp(Math.abs(wx) * 0.05, 0, 0.008), e0 = 0.78;
+      const sl = [U(-0.12, 0.03), U(0.02, 0.07), U(0.35, 0.076), U(e0, 0.07 + sw, 1), U(e0 + 0.035, 0.0), U(e0 - 0.02, -0.074 - sw, 1), U(0.35, -0.078), U(0.02, -0.07), U(-0.14, -0.03)];
+      grp([[sl, far ? P.shirtF : grad(U(0, 0.07), U(0, -0.08), [[0, P.shirtL], [0.45, P.shirt], [1, P.shirtD]])]]);
+      inside([sl], () => {
+        if (!far) { fill([U(-0.2, 0.1, 1), U(0.34, 0.1, 1), U(0.16, 0.0), U(0.06, -0.1, 1), U(-0.2, -0.1, 1)], P.yoke); line([U(0.34, 0.1), U(0.16, 0.0), U(0.06, -0.1)], P.black, 0.006, 0.8); }
+        fold(U(0.72, 0.05), U(0.5, 0.03), U(0.24, 0.036), 0.008, 0.5); fold(U(0.74, -0.03), U(0.52, -0.02), U(0.3, -0.05), 0.009, 0.5);
+        fill([U(e0 - 0.075, 0.12, 1), U(e0 - 0.05, 0.0), U(e0 - 0.105, -0.12, 1), U(1.1, -0.12, 1), U(1.1, 0.12, 1)], far ? P.trimF : P.trim); // 회색 소맷단
+      });
+    };
+    const shoe = (L, far) => { const G = footG(L), b = far ? P.shoeF : P.shoe, c = far ? P.soleF : P.sole;
+      const up = [G(-0.036, 0.04, 1), G(-0.054, 0.004), G(-0.066, -0.045), G(-0.054, -0.068), G(0.1, -0.068), G(0.19, -0.062), G(0.196, -0.042), G(0.16, -0.022), G(0.09, 0.0), G(0.038, 0.038, 1)];
+      grp([[up, b]]);
+      inside([up], () => {
+        fill([G(-0.1, -0.09, 1), G(-0.1, -0.052, 1), G(0.05, -0.054), G(0.25, -0.046, 1), G(0.25, -0.09, 1)], c); // 회색 밑창
+        for (const [x0, y0, x1, y1] of [[0.0, 0.03, 0.075, -0.055], [0.03, 0.03, 0.105, -0.055], [-0.03, -0.055, 0.07, 0.015]]) line([G(x0, y0), G(x1, y1)], c, 0.0085, 0.95, 'butt'); // 옆면의 엇갈린 줄
+        fill([G(-0.08, 0.02, 1), G(-0.05, -0.01), G(-0.052, -0.05, 1), G(-0.1, -0.05, 1)], c, 0.8); line([G(0.13, -0.05), G(0.15, -0.03), G(0.17, -0.024)], P.black, 0.005, 0.6);
+      });
+    };
+    const drawLeg = (L, far) => { // 통 좁은 긴 바지: 허벅지·무릎·종아리가 한 천으로 이어짐
+      const T = bone(L.h, L.k), N = bone(L.k, L.a), kd = unit(add(T.n, N.n)), c = far ? P.pantsF : P.pants;
+      const sock = [N(0.84, 0.032, 1), N(1.06, 0.034, 1), N(1.06, -0.034, 1), N(0.84, -0.034, 1)]; grp([[sock, far ? P.whiteF : P.white]]);
+      shoe(L, far);
+      const th = [T(-0.05, 0.03), T(0.14, 0.1), T(0.4, 0.094), T(0.75, 0.074), T(1.0, 0.062), T(1.05, 0), T(1.0, -0.056), T(0.75, -0.07), T(0.42, -0.092), T(0.14, -0.116), T(-0.06, -0.05)];
+      const sn = [N(-0.05, 0.05), N(0.1, 0.061), N(0.4, 0.056), N(0.75, 0.044), N(0.89, 0.042, 1), N(0.905, 0), N(0.88, -0.043, 1), N(0.7, -0.052), N(0.35, -0.07), N(0.12, -0.062), N(-0.05, -0.045)];
+      const kn = []; for (let i = 0; i < 8; i++) kn.push(add(L.k, [Math.cos(i * TAU / 8), Math.sin(i * TAU / 8)], 0.06));
+      grp([[sn, c], [kn, c], [th, c]]);
+      inside([th], () => {
+        fill([T(-0.1, -0.05, 1), T(0.5, -0.04), T(1.1, -0.02, 1), T(1.1, -0.2, 1), T(-0.1, -0.2, 1)], P.black, 0.5);
+        fill([T(0.05, 0.05), T(0.4, 0.058), T(0.85, 0.036), T(0.82, 0.016), T(0.4, 0.02)], P.pantsHi, far ? 0.3 : 0.6); // 시안의 허벅지 윤기
+        if (!far) { line([T(-0.1, -0.02), T(0.4, -0.014), T(1.02, -0.006)], P.pipe, 0.006, 0.8); line([T(-0.1, -0.034), T(0.4, -0.028), T(1.02, -0.018)], P.pipe, 0.0035, 0.6); } // 옆선 두 줄
+        fold(T(0.93, -0.05), T(0.84, -0.01), T(0.8, 0.04), 0.008, 0.6, P.pantsHi); fold(T(0.1, 0.09), T(0.2, 0.05), T(0.24, 0.0), 0.009, 0.5, P.pantsHi);
+      });
+      inside([sn], () => {
+        fill([N(-0.1, -0.02, 1), N(0.4, -0.022), N(1.1, -0.008, 1), N(1.1, -0.12, 1), N(-0.1, -0.12, 1)], P.black, 0.5);
+        fill([N(0.12, 0.034), N(0.45, 0.034), N(0.86, 0.022), N(0.45, 0.01)], P.pantsHi, far ? 0.25 : 0.5);
+        if (!far) { line([N(-0.02, -0.006), N(0.45, -0.004), N(1, 0.0)], P.pipe, 0.006, 0.8); line([N(-0.02, -0.018), N(0.45, -0.018), N(1, -0.012)], P.pipe, 0.0035, 0.6); }
+        fold(N(0.06, -0.055), N(0.13, -0.01), N(0.15, 0.035), 0.007, 0.55, P.pantsHi); fold(N(0.9, -0.035), N(0.84, 0.0), N(0.85, 0.035), 0.006, 0.5, P.pantsHi);
+      });
+      fill([add(L.k, kd, 0.05), add(L.k, T.u, -0.035), add(L.k, kd, 0.018), add(L.k, N.u, 0.035)], P.pantsHi, far ? 0.2 : 0.4);
+    };
+    const pelvis = () => { const pv = [B(0.14, 0.08), B(0.0, 0.1), B(-0.16, 0.085), B(-0.27, 0.0), B(-0.17, -0.108), B(0.0, -0.112), B(0.14, -0.08)]; grp([[pv, P.pants]]); };
+    const drawTorso = () => {
+      const rp = clamp(Math.abs(wx) * 0.09, 0, 0.022), h1 = fl(100) * rp, h2 = fl(100, 1.8) * rp, bk = clamp(wx, -0.3, 0) * 0.1, bent = clamp(tor[0] * 1.4, 0, 1);
+      const tp = [B(-0.14 + h1, 0.118 + h1 * 0.4, 1), B(0.1, 0.108), B(0.35, 0.104), B(0.62, 0.126), B(0.8, 0.126), B(0.95, 0.082), B(1.05, 0.045, 1), B(1.0, 0.0), B(1.1, -0.05, 1), B(1.0, -0.086), B(0.82, -0.118), B(0.58, -0.112), B(0.34, -0.094), B(0.1, -0.108), B(-0.12 + h2, -0.126 + bk, 1), B(-0.17 - h2, -0.05 + bk * 0.5), B(-0.19 + h2, 0.03)];
+      grp([[tp, grad(B(0.5, 0.13), B(0.5, -0.13), [[0, P.shirtL], [0.4, P.shirt], [1, P.shirtD]])]]);
+      inside([tp], () => {
+        fill([B(1.2, -0.2, 1), B(1.2, 0.2, 1), B(0.86, 0.2, 1), B(0.8, 0.07), B(0.74, -0.03), B(0.8, -0.2, 1)], P.yoke); line([B(0.86, 0.16), B(0.8, 0.07), B(0.74, -0.03), B(0.8, -0.16)], P.black, 0.007, 0.9); // 회색 어깨판
+        fold(B(0.4, 0.11), B(0.32, 0.06), B(0.34, 0.0), 0.011, 0.5 + bent * 0.3); fold(B(0.24, 0.115), B(0.17, 0.07), B(0.2, 0.01), 0.01, 0.4 + bent * 0.4);
+        fold(B(0.42, -0.1), B(0.36, -0.06), B(0.38, -0.01), 0.011, 0.5); fold(B(0.24, -0.1), B(0.18, -0.07), B(0.2, -0.02), 0.01, 0.45); fold(B(0.68, -0.09), B(0.6, -0.06), B(0.5, -0.07), 0.009, 0.45);
+        fold(B(0.16, 0.05), B(0.0, 0.055 + h1), B(-0.16, 0.07 + h1), 0.009, 0.45); fold(B(0.12, -0.05), B(-0.02, -0.06 + h2), B(-0.15, -0.075 + h2), 0.01, 0.5);
+        fill([B(-0.105, 0.2, 1), B(-0.15, 0.02), B(-0.085, -0.2, 1), B(-0.3, -0.2, 1), B(-0.3, 0.2, 1)], P.trimF); // 밑단의 회색 안단
+        const z = B(0.72, 0.092); line([add(z, [-0.008, 0.012]), add(z, [0.008, 0.008]), add(z, [-0.004, -0.002]), add(z, [0.007, -0.012])], P.gold, 0.0075); // 금빛 장식
+      });
+    };
+    // 머리: u 앞, v 위
+    const r = 0.112, hc = add(J.hd, unit(sub(J.hd, sh)), -0.062), lean = Math.atan2(J.hd[0] - J.sh[0], Math.max(0.02, J.hd[1] - J.sh[1])), tl = lean < 0.05 ? Math.min(0.32, 0.1 - lean) : -clamp((lean - 0.35) * 0.4, -0.1, 0.12), ct = Math.cos(tl), st = Math.sin(tl);
+    const H = (u, v, c) => { const p = [hc[0] + r * (u * ct - v * st), hc[1] + r * (u * st + v * ct)]; return c ? [p[0], p[1], 1] : p; };
+    const drawHeadR = () => {
+      const nk = [add(sh, add([0, 0], tor, -0.02)), H(-0.55, -0.35), H(0.34, -0.6), add(sh, [0.052, -0.02])]; grp([[nk, P.skin]]); inside([nk], () => fill([H(-0.8, -0.3, 1), H(-0.3, -0.9), H(0.6, -1.4, 1), H(0.9, -0.5, 1)], P.skinS));
+      const face = [H(-0.6, 0.5), H(0.1, 1.0), H(0.78, 0.8), H(0.92, 0.36), H(0.945, 0.12), H(0.91, -0.02), H(0.955, -0.2), H(1.02, -0.36, 1), H(0.94, -0.42), H(0.915, -0.47, 1), H(0.935, -0.53), H(0.9, -0.58, 1), H(0.91, -0.64), H(0.885, -0.7), H(0.89, -0.8), H(0.83, -0.89), H(0.68, -0.905), H(0.28, -0.72), H(0.0, -0.48), H(-0.3, -0.28)];
+      grp([[face, P.skin]]);
+      inside([face], () => { fill([H(-0.6, -0.05, 1), H(0.0, -0.36), H(0.3, -0.6), H(0.72, -0.84, 1), H(0.8, -1.3, 1), H(-0.7, -1.3, 1)], P.skinS); fill([H(0.0, 0.7, 1), H(1.05, 0.75, 1), H(0.93, 0.42), H(0.5, 0.36), H(0.16, 0.05), H(0.0, 0.0, 1)], P.skinS, 0.7); });
+      // 눈·입 같은 표정은 그리지 않음(다른 선수와 같음)
+      const s = clamp(wx * 0.9, -0.22, 0.12) + fl(260) * 0.012, V2 = (u, v) => H(u + s, v, 1); // 뻗친 끝만 바람에 쏠림
+      const hr = [H(0.1, -0.36, 1), H(0.17, 0.06), H(0.3, 0.38), H(0.6, 0.5), H(0.9, 0.5, 1), H(1.02, 0.74), H(0.98, 1.0), V2(1.04, 1.26), H(0.76, 1.14), V2(0.66, 1.52), H(0.44, 1.27), V2(0.2, 1.62), H(0.08, 1.31), V2(-0.28, 1.58), H(-0.34, 1.22), V2(-0.78, 1.36), H(-0.72, 1.0), V2(-1.2, 1.02), H(-0.94, 0.68), V2(-1.44, 0.56), H(-1.03, 0.34), V2(-1.46, 0.08), H(-1.0, 0.0), V2(-1.3, -0.36), H(-0.84, -0.28), V2(-0.96, -0.66), H(-0.56, -0.44), H(-0.4, -0.62, 1), H(-0.3, -0.3), H(-0.3, 0.02), H(-0.1, 0.1), H(0.0, -0.05)];
+      grp([[hr, grad(H(0.2, 1.4), H(-0.5, -0.5), [[0, P.hairT], [0.5, P.hair], [1, P.hairD]])]]);
+      inside([hr], () => {
+        fill([H(0.2, 0.2), H(-0.1, 0.3), H(-0.6, 0.2), H(-1.1, -0.1, 1), H(-0.9, -0.8, 1), H(0.2, -0.6, 1)], P.hairS, 0.75); // 옆·뒤 짧은 머리의 그늘
+        for (const [a, b, c] of [[[0.8, 0.62], [0.4, 1.0], [-0.24, 1.4]], [[0.55, 0.56], [0.0, 0.92], [-0.76, 1.18]], [[0.36, 0.44], [-0.25, 0.7], [-1.1, 0.84]], [[0.2, 0.22], [-0.4, 0.44], [-1.2, 0.42]], [[-0.1, 0.16], [-0.6, 0.2], [-1.15, 0.0]], [[0.95, 0.8], [0.72, 1.12], [0.5, 1.32]]]) line([H(...a), H(...b), H(...c)], P.hairS, 0.0075, 0.85);
+        for (const [a, b, c] of [[[0.7, 0.7], [0.25, 1.1], [-0.28, 1.45]], [[0.46, 0.6], [-0.12, 0.86], [-0.92, 1.0]], [[0.28, 0.36], [-0.34, 0.58], [-1.2, 0.6]]]) line([H(...a), H(...b), H(...c)], P.white, 0.0065, 0.85);
+        for (let i = 0; i < 9; i++) { const q = i / 8, a0 = 0.35 + q * 2.9, cx = Math.cos(a0), sy = Math.sin(a0); line([H(cx * 0.62 - 0.12, sy * 0.72 + 0.36), H(cx * 0.95 - 0.2, sy * 0.95 + 0.36)], i % 2 ? P.hairS : P.white, 0.005, 0.6); } // 짧은 결
+        fill([H(0.9, 0.62, 1), H(0.62, 0.98), H(0.2, 1.28), H(-0.1, 1.5, 1), H(0.1, 1.16), H(0.5, 0.84)], P.peach, 0.7); // 살구색 브릿지
+      });
+      grp([[[H(0.8, 0.72), H(1.02, 0.96), H(1.24, 0.72), H(1.2, 0.34, 1), H(1.12, 0.66), H(0.98, 0.76), H(0.84, 0.56)], P.hairT]]); // 이마 앞으로 흘러내린 한 가닥
+      const ear = [H(-0.24, 0.1), H(-0.08, 0.06), H(-0.02, -0.16), H(-0.12, -0.38), H(-0.25, -0.28), H(-0.31, -0.04)]; grp([[ear, P.skin]]); line([H(-0.2, 0.02), H(-0.1, -0.06), H(-0.16, -0.22)], P.skinS, 0.005);
+      line([H(-0.27, 0.06), H(-0.2, 0.1)], P.white, 0.007); line([H(-0.14, -0.36), H(-0.1, -0.44), H(-0.16, -0.46)], P.orange, 0.006); // 귀걸이
+    };
+    const drawCollar = () => { // 열린 V넥 깃: 회색 안쪽 테 + 세워진 검은 깃
+      const c1 = [B(1.13, -0.056), B(1.08, 0.01), B(0.9, 0.09, 1), B(0.88, 0.02), B(0.9, -0.08, 1), B(1.03, -0.082, 1)]; grp([[c1, P.shirt]]);
+      line([B(1.12, -0.05), B(1.075, 0.016), B(0.9, 0.092)], P.trim, 0.012); };
+
+    drawArm(eB, hB, true);
+    drawLeg(LB, true); pelvis(); drawLeg(LF, false);
+    drawTorso(); drawHeadR(); drawCollar();
+    drawArm(eF, hF, false);
+    SHADE = keepShade;
+  }
+  // 라울 동작: 상체를 깊이 숙이고 두 팔을 늘어뜨린 준비 자세, 팔을 뒤로 당기고 두 다리를 크게 접는 스파이크 점프. 걷기·달리기·나머지는 서사라와 같은 계산
+  function raulPose(o, name, setting, holdBall, speed, y, now, idx, dir) {
+    if (!setting && name === 'ready') {
+      const br = Math.sin(now / 420 + idx) * 0.008;
+      Object.assign(o, { hip: [-0.25, 0.71], sh: [0.15, 1.12 + br], hd: [0.295, 1.265 + br], fF: [0.15, 0], fB: [-0.37, 0.05], eF: [0.17, 0.83 + br], hF: [0.22, 0.55 + br], eB: [0.27, 0.85 + br], hB: [0.36, 0.57 + br] });
+    } else if (!setting && name === 'jump') { const k = clamp(y / 0.45, 0, 1), to = (j, p, q) => { o[j] = [lerp(o[j][0], p[0], q), lerp(o[j][1], p[1], q)]; };
+      to('hip', [0.0, 1.0], 1); to('sh', [-0.02, 1.5], 1); to('hd', [-0.015, 1.71], 1); to('fF', [-0.66, 0.9], k); to('fB', [-0.58, 1.14], k);
+      to('eF', [-0.32, 1.5], 1); to('hF', [-0.14, 1.7], 1); to('eB', [0.27, 1.45], 1); to('hB', [0.52, 1.31], 1);
+      return;
+    }
+    saraPose(o, name, setting, holdBall, speed, y, now, idx, dir);
   }
 
   // 머리: 작은 얼굴 + 머리카락 덩어리(앞머리·뒷머리), 얼굴 표정은 그리지 않음(원작도 이 크기에선 거의 안 보임)
@@ -2469,7 +2597,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.0.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

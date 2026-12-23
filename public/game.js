@@ -443,7 +443,10 @@
     57: { hair: ['short', '#c4442a'], skin: 0, bw: 1.02, jersey: '#f2eef0', raglan: '#26262c', raglanLine: '#e0668a', chestSide: '#26262c', sleeveCol: '#26262c', sleeveTrim: '#e0668a', trimCol: '#e0668a', sleeve: '#f2f2f4', shortsCol: '#1e1e24', hemCol: '#e0668a' }, 58: { hair: ['side', '#eceef4'], skin: 1, bw: 1.0, jersey: '#26262c', raglan: '#f0a820', raglanLine: '#f0a820', sleeveCol: '#26262c', sleeveTrim: '#f0a820', trimCol: '#f0a820', shortsCol: '#1e1e24', shortsStripe: ['#f0a820', '#f0a820'], hemCol: '#1e1e24' }, // 조민준(일러스트 기준): 짧게 뻗친 붉은 머리 / 흰 몸판에 검정 래글런 소매·옆판, 분홍 깃·솔기·소맷단, 손목~팔뚝 흰 붕대, 검정 반바지 // 백시우(일러스트 기준): 흰 머리 / 노란 옆판·어깨선·V넥·소맷단의 검정 유니폼(12번), 노란 옆줄 검정 반바지
     50: { hair: ['side', '#2a2a30'], skin: 0, bw: 0.95, jersey: '#d8a020', shortsCol: '#1a1a22', trimCol: '#1a1a22' }, // 시무라(임시)
     44: { hair: ['pony', '#18181c'], skin: 0, bw: 0.98, eye: '#4fae5a', jacket: '#e2e0e4', jacketLining: '#7a9a3a', hoodDown: '#7a9a3a', longSleeve: '#e2e0e4', trimCol: '#7a9a3a', jersey: '#2a2236', galaxy: true, pants: '#a8a6a2', shoeCol: '#2a2a30' }, // 제로: 검은 머리 낮게 묶음, 초록 눈, 흰 재킷+초록 후드, 우주 무늬 검은 티, 회색 바지
-    25: { hair: ['swept', '#cfd2d8'], bw: 0.96, jersey: '#17171b', pants: '#141418', shoeCol: '#121216', trimCol: '#2a2a30' }, // 라울: 은발, 검은 상의·긴 바지·검은 신발
+    25: { rig: 'raul', hair: ['swept', '#cfd2d8'], bw: 0.96, jersey: '#17171b', pants: '#141418', shoeCol: '#121216', trimCol: '#2a2a30',
+      pal: { line: '#120f16', black: '#08080b', skin: '#f3d6c4', skinS: '#d9a797', skinF: '#ddb3a2', skinFS: '#bf8f80', hairT: '#dcdbe2', hair: '#a9a9b4', hairD: '#7b7b88', hairS: '#62626f', peach: '#eab08c',
+        shirt: '#1d1a1f', shirtL: '#302b30', shirtD: '#121014', shirtF: '#151317', shirtHi: '#5c5560', yoke: '#45444a', pipe: '#75747b', trim: '#77717c', trimF: '#47434c', orange: '#d98436', gold: '#e2b062',
+        pants: '#1f1f22', pantsF: '#151517', pantsHi: '#515156', shoe: '#2a2a2e', shoeF: '#1c1c1f', sole: '#a3a3aa', soleF: '#74747b', white: '#f4f5f9', whiteF: '#c9ccd6' } }, // 라울: 은발, 검은 상의·긴 바지·검은 신발. rig: client.js의 drawRaul로 따로 그림(색은 pal)
   };
   // ---- 리그 전용 선수(NPC): 뽑기·도감·보유 목록에는 안 나옴. 이름은 모두 가상 ----
   // [키, 이름, 포지션(0 WS·1 MB·2 Se), 등급, 팀 색, 머리 모양, 머리 색, 피부]
