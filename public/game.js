@@ -1520,8 +1520,8 @@
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0); ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
-    if (hVt && p.R0.T.helios) { if (hBr) b.pierce = true; ev(g, 'helios', bx0, by0, hBr ? 1 : 0, hLv); } // 헬리오스 연출은 루카스만
-    if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 0.95) b.pierce = true; ev(g, 'dragon', bx0, by0, kiK >= 0.95 ? 1 : 0, Math.round(kiK * 100)); } }
+    if (hVt && p.R0.T.helios) { if (hBr) b.hp = 2; ev(g, 'helios', bx0, by0, hBr ? 1 : 0, hLv); } // 헬리오스 연출은 루카스만
+    if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 0.95) b.hp = 1; ev(g, 'dragon', bx0, by0, kiK >= 0.95 ? 1 : 0, Math.round(kiK * 100)); } }
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
 
@@ -1657,7 +1657,7 @@
     if (bubbled) forceFail = false;
     const fiIn = !!b0.fiP && b0.lastSide === -p.side; // 퍼스트 임팩트
     const hybridIn = !!b0.hybrid && incomingServe; // 하이브리드 플로터 서브
-    const pierceIn = !!((b0.pierce && b0.hp) || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 2 ? HEL_SLIDE : HP_SLIDE)); // 슬라이딩 관통(헬리오스 레벨 6+, 청룡 최대)
+    const pierceIn = !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 2 ? HEL_SLIDE : HP_SLIDE)); // 슬라이딩 관통(헬리오스 레벨 6+, 청룡 최대)
     if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= 450) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
     const vxIn = b0.vx, vyIn = b0.vy, tsIn = b0.ts || 0; // 받기 전 공 속도·회전
     if (!touch(g, p)) return;
@@ -2008,7 +2008,7 @@
     void lastT;
     b.pbFail = !!(pb && rand() < (pb.fail || 0));
     // 프론트 차징(관통) / 백차징(크게 튕김)
-    b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD') || (heliosPierce && gq !== 'BAD');
+    b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD'); // 블로킹 관통은 라울 프론트 차징만(루카스·류현은 슬라이딩만 튕김)
     b.hp = heliosPierce && gq !== 'BAD' ? (R.T.helios ? 2 : 1) : false;
     b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE; // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
