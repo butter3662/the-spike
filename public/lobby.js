@@ -6,7 +6,7 @@
   const weekKey = () => { const d = new Date(); const day = (d.getDay() + 6) % 7; const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - day); return mon.getFullYear() + '-' + (mon.getMonth() + 1) + '-' + mon.getDate(); };
 
   // ---------- 저장 데이터 ----------
-  const DEF = { name: '', lineup: V.DEFAULT_LINEUP[0].slice(), main: 0, coins: 0, vp: 0, wins: 0, games: 0, attend: 0, lastDay: '',
+  const DEF = { name: '', lineup: V.DEFAULT_LINEUP[0].slice(), main: 0, coins: 0, wins: 0, games: 0, attend: 0, lastDay: '',
     d: { key: '', c: {}, got: [], dClaim: false }, w: { key: '', c: {}, got: [], ms: [] }, sound: true, diag: true, hq: true, chars: {} };
   let S;
   try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('vb-save') || '{}')); } catch (e) { S = Object.assign({}, DEF); }
@@ -52,7 +52,7 @@
     { id: 'perfect', name: 'PERFECT 스파이크 30회', n: 30, p: 1000 },
     { id: 'online', name: '온라인 경기 3회', n: 3, p: 800 },
   ];
-  const WEEK_MS = [{ at: 1000, coins: 500 }, { at: 3000, coins: 800 }, { at: 5000, vp: 30 }, { at: 7000, coins: 1500 }, { at: 10000, vp: 100 }];
+  const WEEK_MS = [{ at: 1000, coins: 500 }, { at: 3000, coins: 800 }, { at: 5000, coins: 1200 }, { at: 7000, coins: 1500 }, { at: 10000, coins: 2500 }];
   const pts = (box, list) => list.filter((m) => box.got.includes(m.id)).reduce((a, m) => a + m.p, 0);
   function add(key, n) { rollDays(); S.d.c[key] = (S.d.c[key] || 0) + n; S.w.c[key] = (S.w.c[key] || 0) + n; save(); renderTop(); }
   // 받을 보상이 있는지: 일일·주간 따로(각 탭에도 빨간 점)
@@ -91,7 +91,7 @@
 
   // ---------- 화면 ----------
   function renderTop() {
-    $('lbCoins').textContent = tester ? '∞' : S.coins.toLocaleString(); $('lbVP').textContent = tester ? '∞' : S.vp.toLocaleString(); $('lbBalls').textContent = tester ? '∞' : (S.balls || 0).toLocaleString();
+    $('lbCoins').textContent = tester ? '∞' : S.coins.toLocaleString(); $('lbBalls').textContent = tester ? '∞' : (S.balls || 0).toLocaleString();
     $('lbMisDot').classList.toggle('on', hasClaimable());
     $('msDotD').classList.toggle('on', dClaimable()); $('msDotW').classList.toggle('on', wClaimable());
   }
@@ -175,7 +175,7 @@
       $('msPts').innerHTML = `<b>${P.toLocaleString()}</b> /10,000P`;
       h += `<div class="ms-head" style="justify-content:space-around">` + WEEK_MS.map((x, i) => {
         const got = S.w.ms.includes(i), can = !got && P >= x.at;
-        return `<div style="text-align:center"><div>${x.at.toLocaleString()}P</div><div style="font-weight:700">${x.coins ? '코인 ' + x.coins : 'V포인트 ' + x.vp}</div><button data-claim="wm${i}" ${can ? 'class="ok"' : 'disabled'} style="width:64px;margin-top:4px">${got ? '받음' : '받기'}</button></div>`;
+        return `<div style="text-align:center"><div>${x.at.toLocaleString()}P</div><div style="font-weight:700">코인 ${x.coins}</div><button data-claim="wm${i}" ${can ? 'class="ok"' : 'disabled'} style="width:64px;margin-top:4px">${got ? '받음' : '받기'}</button></div>`;
       }).join('') + `</div>`;
     }
     for (const m of list) {
@@ -191,7 +191,7 @@
     const id = b.dataset.claim; if (!id) return;
     const box = mTab === 'd' ? S.d : S.w;
     if (id === 'daily') { if (!S.d.dClaim && pts(S.d, DAILY) >= DAILY_GOAL) { S.d.dClaim = true; S.coins += DAILY_REWARD; } }
-    else if (id.startsWith('wm')) { const i = Number(id.slice(2)), x = WEEK_MS[i]; if (!S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at) { S.w.ms.push(i); S.coins += x.coins || 0; S.vp += x.vp || 0; } }
+    else if (id.startsWith('wm')) { const i = Number(id.slice(2)), x = WEEK_MS[i]; if (!S.w.ms.includes(i) && pts(S.w, WEEKLY) >= x.at) { S.w.ms.push(i); S.coins += x.coins; } }
     else if (!box.got.includes(id)) box.got.push(id);
     save(); renderMission(); renderTop();
   });

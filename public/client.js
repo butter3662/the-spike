@@ -672,6 +672,9 @@
       ctx.restore();
     }
   }
+  // 게이지는 선수·공·네트·이펙트보다 위에: 모아 뒀다가 맨 마지막에 그림
+  const topQ = [], onTop = (fn) => topQ.push(fn);
+  function flushTop() { for (const fn of topQ) { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; fn(); ctx.restore(); } topQ.length = 0; }
   function drawPlayer(pp, idx, v, now, dt, isMe, isResp) {
     const [x, y, st, blk, spk, chg, sdir] = pp;
     const role = idx % 3, team = idx < 3 ? 0 : 1, R = ROLES[role];
@@ -826,7 +829,7 @@
     const gBack = x * mir() < 0 ? -1 : 1, gR = Math.max(m * 0.95, s * 1.0), gCy = fy - m * 1.0; // 큰 활 게이지: 등 뒤쪽
     if (pp[22] != null && pp[22] >= 0) {
       const gv = pp[22] / 100, zc = (pp[23] >= 0 ? pp[23] : 50) / 100, zl = zc - V.TH_W / 2, zh = zc + V.TH_W / 2;
-      arcGauge(fx, gCy, gR, gBack, gv, [zl, zh], gv >= zl && gv <= zh ? '#fff27a' : gv > zh ? '#ff5a5a' : '#ffb84a', 'rgba(255,200,80,.8)');
+      onTop(() => arcGauge(fx, gCy, gR, gBack, gv, [zl, zh], gv >= zl && gv <= zh ? '#fff27a' : gv > zh ? '#ff5a5a' : '#ffb84a', 'rgba(255,200,80,.8)'));
     }
     // 헬리오스(루카스): 공중에 있는 동안 발밑 큰 원, 아직 안 날아들었으면 노란 가이드선(앞으로 비스듬히 곧게, 가장 밝은 곳 = 레벨 6~8)
     { const chL = v.lu && V.CHARS[v.lu[team][role]];
@@ -853,16 +856,16 @@
     // 청룡(류현): 발밑 청룡 게이지(파랑) + 공중에서 모으는 기 게이지(100~112%가 최대 구역, 넘으면 빨강)
     if (pp[25] != null && pp[25] >= 0) { // 청룡(류현): 공중에 멈춰 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈, 0이면 발사). 정해진 구역 없음
       const u0 = clamp(pp[25] / 100, 0, 1), left = 1 - u0, used = V.kiF(v.lu[team][role], v.bt && v.bt[team] ? v.bt[team][role] || 0 : 0, u0); // used: 지금 떼면 나갈 위력
-      ctx.save(); const ar = gR * 0.95, rg = ctx.createRadialGradient(fx, gCy, ar * 0.2, fx, gCy, ar);
+      onTop(() => { ctx.save(); const ar = gR * 0.95, rg = ctx.createRadialGradient(fx, gCy, ar * 0.2, fx, gCy, ar);
       rg.addColorStop(0, 'rgba(160,220,255,.05)'); rg.addColorStop(0.75, `rgba(80,170,255,${0.12 + 0.3 * used})`); rg.addColorStop(1, 'rgba(80,170,255,0)');
-      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(fx, gCy, ar, 0, TAU); ctx.fill(); ctx.restore();
-      arcGauge(fx, gCy, gR, gBack, left, null, used >= 0.95 ? '#ffffff' : `rgb(${Math.round(90 + 150 * used)},${Math.round(190 + 50 * used)},255)`, 'rgba(90,180,255,.9)');
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(fx, gCy, ar, 0, TAU); ctx.fill(); ctx.restore(); });
+      onTop(() => arcGauge(fx, gCy, gR, gBack, left, null, used >= 0.95 ? '#ffffff' : `rgb(${Math.round(90 + 150 * used)},${Math.round(190 + 50 * used)},255)`, 'rgba(90,180,255,.9)'));
     }
     // 몸풀기(데이브): 푸시업 개수
-    if (pp[26] != null && pp[26] >= 1000) {
+    if (pp[26] != null && pp[26] >= 1000) onTop(() => {
       const fz = Math.max(10, Math.round(m * 0.12)); ctx.font = `800 ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
       ctx.lineWidth = fz * 0.22; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const tx2 = '푸시업 ' + (pp[26] % 1000); ctx.strokeText(tx2, fx, fy - m * 1.0); ctx.fillStyle = '#ffd080'; ctx.fillText(tx2, fx, fy - m * 1.0);
-    }
+    });
     // 타이어(마이크): 허리에 묶은 밧줄로 바닥의 타이어를 끌고 다님(끊어지면 사라짐)
     if (pp[27] === 1) {
       let tp = tirePos[idx]; const L = 0.95;
@@ -886,25 +889,25 @@
     { const gv = pp[17] != null && pp[17] >= 0 ? pp[17] / 100 : pp[31] != null && pp[31] >= 0 ? pp[31] / 100 : -1;
       if (gv >= 0) {
         const auto = !(v.hu && v.hu[team] === role), back = !auto && pp[16] & 16, rdy = gv >= 0.9;
-        arcGauge(fx, gCy, gR, gBack, gv, [0.9, 1], back ? (rdy ? '#ffb347' : '#ff8a2a') : rdy ? '#d77bff' : '#9a55e8', back ? 'rgba(255,140,40,.95)' : 'rgba(190,80,255,.95)');
+        onTop(() => arcGauge(fx, gCy, gR, gBack, gv, [0.9, 1], back ? (rdy ? '#ffb347' : '#ff8a2a') : rdy ? '#d77bff' : '#9a55e8', back ? 'rgba(255,140,40,.95)' : 'rgba(190,80,255,.95)'));
       } }
     // 패링(이사벨): 옆에 교차한 칼 문양, 테두리가 차오르고 숫자로 스택 표시
     if (pp[30] != null && pp[30] >= 0) {
       const bt = v.bt && v.bt[team] ? v.bt[team][role] || 0 : 0, mx = V.parryMax(bt), gv = clamp(pp[30] / mx, 0, 1), R0 = Math.max(15, m * 0.2), px = fx + gBack * (m * 0.42 + R0), py = fy - m * 1.35;
-      ctx.save(); ctx.fillStyle = 'rgba(12,12,28,.82)'; ctx.beginPath(); ctx.arc(px, py, R0, 0, TAU); ctx.fill();
+      onTop(() => { ctx.save(); ctx.fillStyle = 'rgba(12,12,28,.82)'; ctx.beginPath(); ctx.arc(px, py, R0, 0, TAU); ctx.fill();
       ctx.lineWidth = Math.max(3, R0 * 0.2); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke();
       if (gv > 0) { ctx.strokeStyle = gv >= 1 ? `rgba(255,240,150,${0.8 + 0.2 * Math.sin(now / 90)})` : '#7fc4ff'; ctx.shadowColor = '#7fc4ff'; ctx.shadowBlur = 8 * gv; ctx.beginPath(); ctx.arc(px, py, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke(); ctx.shadowBlur = 0; }
       for (const d of [-1, 1]) drawSword(px, py - R0 * 0.08, R0 * 1.15, d * Math.PI / 4 - Math.PI / 2, gv > 0 ? 1 : 0.55);
       const fz = Math.max(11, R0 * 0.62); ctx.font = `800 ${fz}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineWidth = fz * 0.25; ctx.strokeStyle = 'rgba(0,0,0,.8)'; const tt = String(pp[30]); ctx.strokeText(tt, px, py + R0 * 1.15); ctx.fillStyle = gv >= 1 ? '#fff096' : '#fff'; ctx.fillText(tt, px, py + R0 * 1.15);
-      ctx.restore();
+      ctx.restore(); });
     }
     // 번개 점프 게이지(점프를 누르고 있는 동안 선수 옆에)
     if (pp[11] != null && pp[11] >= 0) {
       const gv = pp[11] / 100, zc = (pp[13] >= 0 ? pp[13] : 50) / 100, zl = zc - V.TH_W / 2, zh = zc + V.TH_W / 2;
-      arcGauge(fx, gCy, gR, gBack, gv, [zl, zh], gv >= zl && gv <= zh ? '#fff27a' : gv > zh ? '#ff5a5a' : '#7fd3ff', 'rgba(255,230,90,.8)');
+      onTop(() => arcGauge(fx, gCy, gR, gBack, gv, [zl, zh], gv >= zl && gv <= zh ? '#fff27a' : gv > zh ? '#ff5a5a' : '#7fd3ff', 'rgba(255,230,90,.8)'));
     }
     // 서브 토스 포물선(점프를 누르고 있는 동안: 지금 떼면 공이 날아갈 길)
-    if (pp[12] != null && pp[12] >= 0) {
+    if (pp[12] != null && pp[12] >= 0) onTop(() => {
       const chT = view && view.lu ? V.CHARS[view.lu[team][role]] : null, tmx = chT && chT.traits.some((q) => q.id === 'longtoss') ? V.TOSS_LONG : V.TOSS_MAX;
       const cc = pp[12] / 100, fr = x < 0 ? 1 : -1, vy0 = V.TOSS_MIN + (tmx - V.TOSS_MIN) * cc;
       let bx = x + fr * 0.3, by = 1.9, bvx = fr * 0.9 * (chT && V.farToss && V.farToss(chT.id, cc) || 1) * 8.6 / vy0, bvy = vy0, apx = bx, apy = by;
@@ -921,7 +924,7 @@
       ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4;
       ctx.fillText('최고 ' + apy.toFixed(1) + ' m', inView ? SX(apx) : SX(apx) + s * 0.35, inView ? SY(apy) - 4 : SY(2.6));
       ctx.restore();
-    }
+    });
     const fs = Math.max(11, m * 0.17);
     ctx.font = `600 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     const nyy = SY(0) + fs * 1.35, nm = charName(v, team, role);
@@ -3126,7 +3129,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4019,11 +4022,11 @@
       const pp = v.p[v.fz[0]], gx = SX(pp[0]), gy = SY(pp[1] + 1.0), R = s * 1.1, gv = v.fz[1], [z0, z1] = V.GUST_RED, hit = gv >= z0 && gv <= z1, back = pp[0] * mir() < 0 ? -1 : 1;
       if (mode === 'online') { gzSeen = gv; gzSeenAt = performance.now(); }
       // 몸 둘레의 푸른 기운(서사라 유니폼·리본의 남색): 찰수록 밝아지고, 빨간 구간에서는 하늘빛으로 환해짐
-      const c3 = hit ? '150,195,255' : '62,98,205', rg = ctx.createRadialGradient(gx, gy, R * 0.2, gx, gy, R * 1.25);
+      onTop(() => { const c3 = hit ? '150,195,255' : '62,98,205', rg = ctx.createRadialGradient(gx, gy, R * 0.2, gx, gy, R * 1.25);
       rg.addColorStop(0, `rgba(${c3},.05)`); rg.addColorStop(0.7, `rgba(${c3},${0.14 + 0.24 * gv})`); rg.addColorStop(1, `rgba(${c3},0)`);
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(gx, gy, R * 1.25, 0, TAU); ctx.fill();
       const fg = ctx.createLinearGradient(0, gy - R * 0.95, 0, gy + R * 0.95); fg.addColorStop(0, '#2b4096'); fg.addColorStop(0.5, '#3f62cc'); fg.addColorStop(1, '#6f9ff0');
-      arcGauge(gx, gy, R, back, gv, [z0, z1], hit ? '#eef5ff' : fg, hit ? 'rgba(130,185,255,1)' : 'rgba(70,110,230,.95)', '255,58,84', true);
+      arcGauge(gx, gy, R, back, gv, [z0, z1], hit ? '#eef5ff' : fg, hit ? 'rgba(130,185,255,1)' : 'rgba(70,110,230,.95)', '255,58,84', true); });
     }
     if (trailSara && v.b) { // 서사라 공: 빛줄기를 따라 흰 바람 고리
       ringClock += dt; if (ringClock > 0.07) { ringClock = 0; saraRings.push({ x: SX(v.b[0]), y: SY(v.b[1]), a: Math.atan2(-v.b[4], v.b[3] * mir()), t0: performance.now() }); }
@@ -4042,6 +4045,7 @@
     drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawNetPole();
     drawEffects(dt);
+    flushTop();
     ctx.restore();
     if (blockFx) { blockFx.t += dt; if (blockFx.t > 0.6) blockFx = null; }
     drawVignette();
