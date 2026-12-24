@@ -630,7 +630,7 @@
   };
 
   // 큰 활 모양 게이지(서사라 돌풍 게이지처럼): 선수 등 뒤쪽에 아래→위로 차오름. zone = [lo, hi](빛나는 구간), col: 채움 색
-  function arcGauge(cx, cy, R, back, v, zone, col, glow) {
+  function arcGauge(cx, cy, R, back, v, zone, col, glow, zc) { // zc: 빛나는 구간 색(r,g,b)
     const h = Math.PI * 0.38, aB = back < 0 ? Math.PI - h : h, aT = back < 0 ? Math.PI + h : -h, A = (t) => aB + (aT - aB) * t;
     const seg = (t0, t1) => { ctx.beginPath(); for (let i = 0; i <= 24; i++) { const a = A(t0 + (t1 - t0) * i / 24), px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); };
     const lw = Math.max(6, R * 0.14);
@@ -638,7 +638,7 @@
     if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = lw * 1.2; }
     ctx.lineWidth = lw + 4; ctx.strokeStyle = 'rgba(8,10,24,.75)'; seg(0, 1);
     ctx.lineWidth = lw; ctx.strokeStyle = 'rgba(255,255,255,.28)'; seg(0, 1);
-    if (zone) { ctx.strokeStyle = `rgba(255,236,110,${0.55 + 0.3 * Math.sin(performance.now() / 70)})`; seg(clamp(zone[0], 0, 1), clamp(zone[1], 0, 1)); }
+    if (zone) { ctx.strokeStyle = `rgba(${zc || '255,236,110'},${(zc ? 0.75 : 0.55) + (zc ? 0.25 : 0.3) * Math.sin(performance.now() / 70)})`; seg(clamp(zone[0], 0, 1), clamp(zone[1], 0, 1)); }
     ctx.shadowBlur = 0;
     if (v > 0) { ctx.lineWidth = lw * 0.62; ctx.strokeStyle = col; seg(0, clamp(v, 0, 1)); }
     if (zone) { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; for (const z of zone) { const a = A(clamp(z, 0, 1)); ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (R - lw * 0.8), cy + Math.sin(a) * (R - lw * 0.8)); ctx.lineTo(cx + Math.cos(a) * (R + lw * 0.8), cy + Math.sin(a) * (R + lw * 0.8)); ctx.stroke(); } }
@@ -3106,7 +3106,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3996,14 +3996,14 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rg; ctx.fillRect(fx - rr, fy - rr, rr * 2, rr * 2); ctx.restore(); } }
     if (v.fz) { // 돌풍 게이지: 시간 정지 — 화면을 어둡게, 서사라 옆에 활 모양 게이지(빨간 구간에서 떼면 완벽)
       ctx.fillStyle = 'rgba(8,10,24,.55)'; ctx.fillRect(-40, -40, W + 80, H + 80);
-      const pp = v.p[v.fz[0]], gx = SX(pp[0]), gy = SY(pp[1] + 1.0), R = s * 1.1, a0 = Math.PI * 0.75, a1 = Math.PI * 1.25, ang = (z) => a0 + (a1 - a0) * (1 - z);
-      ctx.save(); ctx.lineCap = 'round';
-      ctx.lineWidth = Math.max(5, s * 0.16); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(gx, gy, R, a0, a1); ctx.stroke();
-      ctx.strokeStyle = '#ff3a4a'; ctx.beginPath(); ctx.arc(gx, gy, R, ang(V.GUST_RED[1]), ang(V.GUST_RED[0])); ctx.stroke();
-      if (mode === 'online') { gzSeen = v.fz[1]; gzSeenAt = performance.now(); }
-      const an = ang(v.fz[1]); ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = Math.max(3, s * 0.08);
-      ctx.beginPath(); ctx.moveTo(gx + Math.cos(an) * (R - s * 0.3), gy + Math.sin(an) * (R - s * 0.3)); ctx.lineTo(gx + Math.cos(an) * (R + s * 0.3), gy + Math.sin(an) * (R + s * 0.3)); ctx.stroke();
-      ctx.restore();
+      const pp = v.p[v.fz[0]], gx = SX(pp[0]), gy = SY(pp[1] + 1.0), R = s * 1.1, gv = v.fz[1], [z0, z1] = V.GUST_RED, hit = gv >= z0 && gv <= z1, back = pp[0] * mir() < 0 ? -1 : 1;
+      if (mode === 'online') { gzSeen = gv; gzSeenAt = performance.now(); }
+      // 몸 둘레의 보랏빛 기운: 찰수록 밝아지고, 빨간 구간에서는 분홍으로 환해짐
+      const c3 = hit ? '255,110,170' : '170,110,255', rg = ctx.createRadialGradient(gx, gy, R * 0.2, gx, gy, R * 1.25);
+      rg.addColorStop(0, `rgba(${c3},.05)`); rg.addColorStop(0.7, `rgba(${c3},${0.14 + 0.24 * gv})`); rg.addColorStop(1, `rgba(${c3},0)`);
+      ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(gx, gy, R * 1.25, 0, TAU); ctx.fill();
+      const fg = ctx.createLinearGradient(0, gy + R * 0.95, 0, gy - R * 0.95); fg.addColorStop(0, '#7a4dff'); fg.addColorStop(0.5, '#c06bff'); fg.addColorStop(1, '#ff8ad8');
+      arcGauge(gx, gy, R, back, gv, [z0, z1], hit ? '#fff0f8' : fg, hit ? 'rgba(255,90,150,1)' : 'rgba(180,100,255,.95)', '255,58,84');
     }
     if (trailSara && v.b) { // 서사라 공: 빛줄기를 따라 흰 바람 고리
       ringClock += dt; if (ringClock > 0.07) { ringClock = 0; saraRings.push({ x: SX(v.b[0]), y: SY(v.b[1]), a: Math.atan2(-v.b[4], v.b[3] * mir()), t0: performance.now() }); }
