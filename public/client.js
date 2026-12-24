@@ -475,12 +475,30 @@
     serve1: { hip: [0, 0.92], sh: [-0.04, 1.44], hd: [-0.02, 1.66], kF: [0.18, 0.47], fF: [0.2, 0], kB: [-0.06, 0.47], fB: [-0.2, 0], eF: [0.2, 1.78], hF: [0.26, 2.12], eB: [-0.22, 1.72], hB: [-0.16, 2.02] },
   };
   const JOINTS = Object.keys(POSE.ready);
+  // 수비 실패: 공에 맞아 뒤로 발라당. [시각(초), 자세] 맞고 젖혀짐 → 엉덩방아 → 등이 닿으며 두 다리가 번쩍 → 대자로 뻗음 → 윗몸 일으킴
+  const FALL = [
+    [0.09, { hip: [-0.12, 0.64], sh: [-0.38, 1.08], hd: [-0.5, 1.26], kF: [0.24, 0.8], fF: [0.52, 0.52], kB: [0.12, 0.36], fB: [0.12, 0.02], eF: [-0.14, 1.22], hF: [0.06, 1.38], eB: [-0.24, 1.32], hB: [-0.1, 1.54] }],
+    [0.21, { hip: [-0.26, 0.2], sh: [-0.7, 0.46], hd: [-0.9, 0.52], kF: [0.02, 0.54], fF: [0.3, 0.86], kB: [-0.04, 0.52], fB: [0.14, 0.9], eF: [-0.66, 0.75], hF: [-0.56, 0.98], eB: [-0.86, 0.7], hB: [-0.92, 0.95] }],
+    [0.34, { hip: [-0.34, 0.27], sh: [-0.83, 0.13], hd: [-1.05, 0.15], kF: [-0.3, 0.7], fF: [-0.32, 1.12], kB: [-0.46, 0.68], fB: [-0.66, 1.05], eF: [-0.62, 0.06], hF: [-0.4, 0.05], eB: [-1.06, 0.07], hB: [-1.3, 0.07] }],
+    [0.48, { hip: [-0.32, 0.13], sh: [-0.84, 0.12], hd: [-1.06, 0.15], kF: [0.0, 0.42], fF: [0.18, 0.04], kB: [0.1, 0.16], fB: [0.5, 0.07], eF: [-0.62, 0.06], hF: [-0.4, 0.05], eB: [-1.06, 0.07], hB: [-1.3, 0.07] }],
+    [0.55, null], // 잠깐 뻗어 있음
+    [0.68, { hip: [-0.26, 0.18], sh: [-0.42, 0.66], hd: [-0.4, 0.88], kF: [0.08, 0.46], fF: [0.16, 0.02], kB: [0.06, 0.4], fB: [0.02, 0.02], eF: [-0.56, 0.4], hF: [-0.6, 0.14], eB: [-0.62, 0.42], hB: [-0.72, 0.16] }],
+  ];
+  FALL[4][1] = FALL[3][1];
+  const fallT = []; // 선수별: 뒤로 넘어지기 시작한 뒤 지난 시간(초). 없으면 null
+  function fallPose(t) {
+    let i = 0; while (i < FALL.length - 1 && t > FALL[i + 1][0]) i++;
+    const A = i || t > FALL[0][0] ? FALL[i] : FALL[0], B = FALL[Math.min(i + 1, FALL.length - 1)], u = B === A ? 0 : clamp((t - A[0]) / (B[0] - A[0]), 0, 1), o = {};
+    for (const j of JOINTS) o[j] = [lerp(A[1][j][0], B[1][j][0], u), lerp(A[1][j][1], B[1][j][1], u)];
+    return o;
+  }
   const pstate = []; // 선수별 부드러운 관절 상태
   const setAt = [], setPrev = [], setPh = []; // 토스 동작: 시작 시각 / 공 닿는 순간 기준 진행 시간(초, 음수 = 닿기 전)
 
   const runSpd = [], backRun = []; window.__runSpd = runSpd;
   function targetPose(pp, idx, v, now) {
     const [x, y, st, blk, spk, chg, sdir, spiked, vx] = pp;
+    if (st === 'down' && fallT[idx] != null) return fallPose(fallT[idx]);
     let name = 'ready';
     if (st === 'recv') name = 'recv';
     else if (st === 'blockCharge') name = 'charge';
@@ -681,7 +699,9 @@
     const role = idx % 3, team = idx < 3 ? 0 : 1, R = ROLES[role];
     const T = TEAM[team];
     let f = (x * mir() < 0) ? 1 : -1;
-    if (st === 'slide' || st === 'down') f = sdir * mir();
+    // 슬라이딩 없이 바로 쓰러졌으면 수비 실패 → 네트를 보던 그대로 뒤로 넘어짐
+    if (st !== 'down') fallT[idx] = null; else if (fallT[idx] != null) fallT[idx] += dt; else if (setPrev[idx] && setPrev[idx] !== 'down' && setPrev[idx] !== 'slide') fallT[idx] = 0;
+    if (st === 'slide' || (st === 'down' && fallT[idx] == null)) f = sdir * mir();
     // 뒤로 달릴 때(서브 때 제외 — 서브 땐 뒷걸음질): 달리는 방향으로 좌우 반전(빠를 때 뒤집고, 느려지거나 방향 바뀌면 원래대로 — 깜빡임 방지)
     { const sv = st === 'run' && v.st !== 'serve' ? (pp[8] || 0) * mir() : 0, bk = sv * f < 0 && Math.abs(sv) > (backRun[idx] ? 0.6 : 1.2);
       backRun[idx] = bk; if (bk) f = -f; }
@@ -706,7 +726,7 @@
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
     if (st === 'slide' && ps.st !== 'slide' && mode !== 'menu') SFX.squeak(); // 슬라이딩 신발 소리
     ps.st = st;
-    const a = 1 - Math.exp(-dt * (st === 'air' || st === 'set' ? 30 : look0 && runSpd[idx] > 0.4 ? 45 : 18)); // 전용 걸음은 발 디딤이 뭉개지지 않게 바로 따라감
+    const a = 1 - Math.exp(-dt * (fallT[idx] != null ? 32 : st === 'air' || st === 'set' ? 30 : look0 && runSpd[idx] > 0.4 ? 45 : 18)); // 전용 걸음은 발 디딤이 뭉개지지 않게 바로 따라감
     for (const j of JOINTS) { ps.j[j][0] = lerp(ps.j[j][0], tgt[j][0], a); ps.j[j][1] = lerp(ps.j[j][1], tgt[j][1], a); }
     const J = ps.j, k = R.h / 1.9;
     // 토스: 몸을 펴는 순간 살짝 뛰어오름(그림만)
@@ -719,7 +739,8 @@
     // 그림자
     const shf = Math.max(0.25, 1 - y / 1.5) * (look.hs < 0.6 ? 0.5 : 1);
     ctx.fillStyle = `rgba(20,10,10,${0.28 * shf})`;
-    ctx.beginPath(); ctx.ellipse(fx, SY(0), m * 0.36 * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
+    const shX0 = fallT[idx] != null || st === 'getup' ? (J.hip[0] + J.sh[0]) / 2 : 0; // 뒤로 넘어지면 그림자도 몸 아래로
+    ctx.beginPath(); ctx.ellipse(fx + shX0 * f * m, SY(0), m * (0.36 + Math.abs(shX0) * 0.3) * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
     if (isMe) {
       ctx.strokeStyle = 'rgba(255,225,80,.95)'; ctx.lineWidth = Math.max(2, m * 0.03);
       ctx.beginPath(); ctx.ellipse(fx, SY(0), m * 0.45, m * 0.1, 0, 0, TAU); ctx.stroke();
@@ -3137,7 +3158,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
