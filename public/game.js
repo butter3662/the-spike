@@ -320,7 +320,7 @@
       quote: '"준비됐지, 데이브?"', story: '쌍둥이 동생 데이브와 함께 산장을 운영한다. 허리에 타이어를 매달고 달리는 과격한 단련법으로 유명하다. 머리숱은 없지만 구레나룻만큼은 누구보다 빽빽하다.',
       desc: '타이어 — 충격이 쌓이면 각성', mul: { speed: 1.02, jump: 1.04, reach: 1.04, power: 1.06 }, def: 108,
       traits: [
-        { id: 'tire', name: '타이어', desc: '허리에 타이어를 매고 경기한다. 리시브로 받은 공의 충격이 타이어에 쌓이고(받은 공 속도 합 800 km/h), 타이어가 끊어지면 그 경기 동안 모든 능력치가 15 오른다.' },
+        { id: 'tire', name: '타이어', desc: '허리에 타이어를 매고 경기한다. 리시브로 받은 공의 충격이 타이어에 쌓이고(받은 공 속도 합 600 km/h), 타이어가 끊어지면 그 경기 동안 모든 능력치가 15 오른다.' },
       ], bt: ['power', 'reach'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 49, name: '데이브', role: 0, grade: 'S', cm: 198, pers: '근육', num: 3, bday: '11월 11일', motto: '근육은 배신하지 않는다!',
       quote: '"시작하자, 마이크!"', story: '록웰 캠프가 열리는 산장의 공동 주인. 과거 배구 선수였지만 실력보다 멋진 콧수염과 우람한 체격으로 더 유명했다. 신사다운 호인이지만 아이들을 위하는 마음이 지나쳐 가끔 폭주한다.',
@@ -360,9 +360,9 @@
       quote: '"내 토스에 맞춰 줘."', story: '팀과 구단 사이에서 늘 고생하는 소심한 주장. 하지만 코트 위에서는 공격수에게 양보가 없는 까다로운 세터다.',
       desc: '나침반 토스', mul: { speed: 1.04, jump: 1.05, reach: 1.0, power: 1.05 }, def: 108,
       traits: [
-        { id: 'dictator', name: '친절한 독재자', desc: '빠르게 떨어지는 토스를 올린다. 공격수의 최고 타점 근처에서는 공이 잠깐 천천히 떨어진다.' },
-        { id: 'compass', name: '코트 위의 나침반', desc: '토스한 공에 도는 나침반이 생긴다. 바늘 방향과 스파이크 각도가 맞을수록 공이 빨라진다(최대 +12%). PERFECT가 쌓일수록 바늘이 빨리 돈다.' },
-        { id: 'imperial', active: true, name: '임페리얼 오더', desc: '5초 동안 나침반이 3개가 되고, 맞은 만큼 효과가 모두 더해진다. 대기 14초.' },
+        { id: 'dictator', name: '친절한 독재자', desc: '높은 토스(속공 제외)가 빠르게 떨어진다. 공격수의 최고 타점에 오면 0.7초 동안 아주 천천히 떨어진다.' },
+        { id: 'compass', name: '코트 위의 나침반', desc: '토스한 공에 빙글빙글 도는 나침반이 생긴다. 공이 공격수의 최고 타점에 왔을 때 바늘이 상대 코트를 가리킨다. 바늘 방향과 스파이크 각도가 맞을수록 정확도가 높다. PERFECT 공 속도 +20%·회전 +30%, GOOD +8%·+6%, FAIR 그대로, BAD 공 속도 -10%. PERFECT가 나올 때마다 그 경기 동안 바늘이 더 빨리 돈다.' },
+        { id: 'imperial', active: true, name: '임페리얼 오더', desc: '발동하면 5초(3돌파부터 6초) 동안 토스에 나침반이 3개 생긴다. 셋은 서로 다른 속도로 돌지만 상대 코트를 가리키며 겹치는 순간이 있고, 효과는 하나씩 따로 적용된다. 대기 12초(돌파마다 1초씩 줄어 4돌파부터 8초).' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 55, name: '크로우', role: 1, grade: 'S-', cm: 190, pers: '예민', num: 16, bday: '7월 7일', motto: '',
       quote: '"신경 거슬리게 하지 마."', story: '신경질적이고 강박적이지만, 믿는 동료에게는 누구보다 든든한 미들블로커.',
@@ -972,9 +972,10 @@
   const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
   const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
-    myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 14 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 } };
+    myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 } };
   const PK_DUR = [25, 25, 27, 28, 30, 30], PK_CD = [15, 15, 15, 14, 14, 12], PK_G = 2.6; // 페인 킬러(유리): 돌파별 지속·대기(초), 유리가 받는 중력 배율(160% 증가)
-  const cdOf = (q) => (q.sk === 'painkiller' ? PK_CD[q.R0.bt] : btx(q.cid, 'cd', q.R0.bt, skillT(q.sk).cd)), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
+  const IMP_CD = [12, 11, 10, 9, 8, 8], IMP_DUR = [5, 5, 5, 6, 6, 6]; // 임페리얼 오더(아이리스): 돌파별 대기·지속(0돌파 대기는 원작 값을 몰라 1초 간격으로 맞춤)
+  const cdOf = (q) => (q.sk === 'painkiller' ? PK_CD[q.R0.bt] : q.sk === 'imperial' ? IMP_CD[q.R0.bt] : btx(q.cid, 'cd', q.R0.bt, skillT(q.sk).cd)), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
   const parryMax = (p) => btx(33, 'par', p.R0.bt); // 패링 스택 한도(돌파할수록 늘어남)
   const skillT = (id) => SKILL_T[id] || { dur: 12, cd: 25 };
   const skillOn = (g, side, id) => g.players.some((q) => q.side === side && q.sk === id && q.skT > 0);
@@ -1175,7 +1176,7 @@
   const CW_SLOW = 20; // 칼바람 중 시간이 느려지는 배율
   const CW_X = (n) => 1.5 + 2.35 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·3.85·6.2·8.55 m는 코트 안, 10.9·13.25 m는 밖)
   const AIR_MOVE = 0.35, AIR_ACC = 14; // 공중 이동: 최고 속도(달리기 대비), 가속(m/s²)
-  const TIRE_MAX = 800; // 타이어(마이크): 받은 공 속도 합이 이만큼이면 끊어짐(km/h)
+  const TIRE_MAX = 600; // 타이어(마이크): 받은 공 속도 합이 이만큼이면 끊어짐(km/h)
   const FALL_T = 0.8 * C.SPEED; // 수비 실패 경직(게임 시간): 실제 0.8초, 일어나는 것까지
   function accelTo(p, target, acc, dt) {
     const dv = target - p.vx, m = acc * dt;
@@ -2023,7 +2024,7 @@
     if (p.R0.T.abyss) { b.abyss = btx(p.cid, 'ab', p.R0.bt, 24) / 100; ev(g, 'abyss', b.x, b.y); } // 심연의 토스(엘리오)
     let nearSet = false;
     if (p.R0.T.nettoss && p.role !== 2) hx = 0.75 + (err * 0); // 완벽한 이단 토스(클레르): 네트 가까이
-    if (p.R0.T.dictator) { tsSet = 7; Tset *= 0.95; } // 친절한 독재자(아이리스): 빨리 떨어지다가 타점 근처에서 잠깐 느려짐
+    if (p.R0.T.dictator && atk !== 1) { tsSet = 7; Tset *= 0.95; } // 친절한 독재자(아이리스): 빨리 떨어지다가 타점 근처에서 잠깐 느려짐
     if (p.sk === 'stable' && p.skT > 0) { tsSet = -C.G * 0.45; Tset = Math.max(Tset, 1.7); } // 스테이블 토스(정소희): 천천히 떨어짐
     if ((p.R0.T.abyss || p.R0.T.spot) && !g.spot) { hx = 0.3; nearSet = true; } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 제외)
     const hb = helBot(g, ap) && !(p.R0.T.snipe && Tset < 1); let ty = Math.min(H.y, ar.reach + ar.jump - 0.06);
@@ -2038,15 +2039,25 @@
     }
     aim(b, p.side * (nearSet ? clamp(hx + err * 0.15, C.BR + 0.12, 0.42) : hx + err), ty, Tset); // 공격수 타점에 맞춰 토스 높이
     b.nearSet = nearSet;
-    b.slowY = p.R0.T.dictator ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0;
-    if (p.R0.T.compass) { g.cmpN = g.cmpN || [0, 0]; b.cmp = { t: 0, w: 1 + 0.12 * Math.min(8, g.cmpN[k]), p: rand(), n: p.sk === 'imperial' && p.skT > 0 ? 3 : 1 }; } // 나침반(아이리스)
+    b.slowY = p.R0.T.dictator && atk !== 1 ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0;
+    if (p.R0.T.compass) { g.cmpN = g.cmpN || [0, 0]; b.cmp = { t: 0, w: CMP_W * (1 + 0.12 * Math.min(8, g.cmpN[k])), t0: peakT(b, ty + 0.22), a: Math.atan2(ty, hx + 5.4), n: p.sk === 'imperial' && p.skT > 0 ? 3 : 1 }; } // 나침반(아이리스)
     g.setFor[k] = atk; g.attacker[k] = atk; // 토스 받는 사람 = 공격수(어긋나면 CPU가 제자리에서 떨었음)
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
     ev(g, 'set', b.x, b.y);
   }
 
-  // 나침반 바늘들의 기울기(0 = 수평 … 1.2 = 약 50도 아래)를 시간에 따라
-  const cmpS = (c) => Array.from({ length: c.n }, (_, i) => { const u = ((c.t * 1.1 * c.w + c.p + i / c.n) % 1) * 2; return 1.2 * (u < 1 ? u : 2 - u); });
+  // 나침반(아이리스): 바늘은 한 바퀴를 계속 돌고, 공이 공격수의 최고 타점에 오는 순간(t0) 상대 코트 쪽(a)을 가리킴. 각도 0 = 수평으로 상대 쪽, +는 아래로
+  // 임페리얼 오더의 셋은 도는 속도만 다르고 t0에 모두 겹침
+  const SLOW_V = 0.55 / (0.7 * C.SPEED), CMP_W = Math.PI * 2 / 2.4, CMP_K = [1, 1.4, 1.8];
+  const cmpS = (c) => Array.from({ length: c.n }, (_, i) => c.a + (c.t - c.t0) * c.w * CMP_K[i]);
+  const CMP_G = [[12, 0.2, 0.3], [28, 0.08, 0.06], [70, 0, 0], [181, -0.1, 0]]; // [바늘과 스파이크의 각도 차이(도)까지, 공 속도, 회전]: PERFECT · GOOD · FAIR · BAD
+  const cmpGrade = (z, a) => { const q = Math.PI * 2, d = Math.abs(((z - a) % q + q * 1.5) % q - Math.PI) * 180 / Math.PI; return CMP_G.findIndex((x) => d <= x[0]); };
+  // 토스한 공이 높이 y로 내려올 때까지 걸리는 시간(느려지는 구간까지 계산)
+  function peakT(b, y) {
+    let py = b.y, vx = b.vx, vy = b.vy, t = 0; const h = 1 / 240;
+    for (; t < 4 && !(vy < 0 && py <= y); t += h) { const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + (b.ts || 0) + C.DRAG * sp * vy) * h; if (b.slowY && vy < -SLOW_V && py < b.slowY + 0.3 && py > b.slowY - 0.25) vy = -SLOW_V; py += vy * h; }
+    return t;
+  }
   const BLZ_X = 0.2; // 블릿츠 스핀이 꺾일 수 있는 가장 앞(네트를 지나 m)
   function spike(g, p, d, dy) {
     const R = p.R;
@@ -2124,6 +2135,7 @@
       if (R.T.beast && bc > 0) btW *= 1 + (flatUp(p.cid, p.airD && p.airD !== front(p) ? 'bb' : 'bf', lv, atk) - 1) * bc; // 라울: 게이지 비례
       if (R.T.coldwind && p.cwUsed) btW *= flatUp(p.cid, 'cw', lv, atk); // 서사라: 칼바람
     }
+    let cmpP = 0, cmpR = 0; // 나침반(아이리스): 공 속도·회전 보너스
     let helLv = 0, heliosVt = 0, heliosPierce = false; // 헬리오스: 정해진 공 속도(가이드선 위치로)
     const v00 = hyp(b.vx, b.vy) * C.SPEED;
     if (R.T.pride && gq !== 'BAD') extra += v00 * Math.min(0.18, 0.045 * Math.max(0, Math.abs(hx) - 3)); // 프라이드: 멀리서 때릴수록
@@ -2141,10 +2153,12 @@
         if (w >= 0) { btW *= 1 + (pctUp(p.cid, 'he', p.R0.bt) - 1) * w; heliosVt = heliosV(p, w); helLv = heliosLv(w); ev(g, 'helios', hx, hy, w >= 0.9 ? 1 : 0, Math.round(heliosKmh(w))); }
         if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); } // 때린 뒤엔 보통처럼 떨어짐
       }
-      if (b.cmp) { // 나침반: 바늘 기울기와 스파이크 각도(기울기)가 맞을수록 빠름
-        const sl = clamp(-b.vy / Math.max(1, Math.abs(b.vx)), 0, 1.2), cpu = g.human[ti(p.side)] !== p.role; let sum = 0;
-        for (const z of cmpS(b.cmp)) sum += cpu ? 0.5 * rand() : clamp(1 - Math.max(0, Math.abs(z - sl) - 0.08) / 0.25, 0, 1);
-        extra += v00 * 0.12 * sum; if (sum > 0.6) ev(g, 'cmpHit', hx, hy); if (gq === 'PERFECT') { g.cmpN = g.cmpN || [0, 0]; g.cmpN[ti(p.side)]++; }
+      if (b.cmp) { // 나침반: 바늘 방향과 스파이크 각도가 맞을수록 빠르고 회전이 많음. 바늘마다 따로 적용
+        const sa = Math.atan2(-b.vy, Math.abs(b.vx)); let best = 3;
+        if (g.human[ti(p.side)] !== p.role) b.cmp.t += rnd(-1, 1) * clamp(0.36 - 0.12 * aiLv(g, p), 0.1, 0.34); // CPU: 사람처럼 타이밍이 조금씩 빗나감(실력이 좋을수록 덜)
+        for (const z of cmpS(b.cmp)) { const i = cmpGrade(z, sa); cmpP += CMP_G[i][1]; cmpR += CMP_G[i][2]; best = Math.min(best, i); }
+        extra += v00 * cmpP; b.ts *= 1 + cmpR; ev(g, 'cmpHit', hx, hy, ['PERFECT', 'GOOD', 'FAIR', 'BAD'][best]);
+        if (best === 0) { g.cmpN = g.cmpN || [0, 0]; g.cmpN[ti(p.side)]++; }
       }
       if (R.T.sunspot && rand() < btx(p.cid, 'sun', p.R0.bt, 6) / 100) { extra += v00 * 0.3; ev(g, 'sunspot', hx, hy); } // 흑점 폭발
       if (R.T.dragon && p.kiShot != null) { // 청룡(류현): 게이지를 많이 쓸수록(남은 게 적을수록) 셈, 다 쓰면 관통
@@ -2157,7 +2171,7 @@
     // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 공격력 200 기준 290~300 km/h(엘리오 토스 가속은 따로 더 붙음)(최고 속도 제한 250을 넘어서 더해짐 — 전엔 풀 게이지가 이미 250이라 티가 안 났음)
     let fiK = 0;
     if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; fiK = 1; ev(g, 'impact', b.x, b.y); }
-    if (heliosVt > 0 && !R.T.beast && !R.T.thunder) heliosVt += abX / C.SPEED; // 루카스·류현
+    if (heliosVt > 0 && !R.T.beast && !R.T.thunder) heliosVt = heliosVt * (1 + cmpP) + abX / C.SPEED; // 루카스·류현
     const bv = bossV(p, gq); // 리그 보스: 정해진 속도로
     if (R.T.beast) heliosVt = ((fiK ? rnd(290, 300) * R.maxKmh / KMH_OF(200) : beastKmh(R, bc)) + extra * 3.6 + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
     if (R.T.thunder && gq !== 'BAD') heliosVt = (thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED + abX / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
@@ -2175,7 +2189,7 @@
       extra = 0;
     }
     extra = heliosVt ? 0 : extra + abX;
-    if (extra > 0) {
+    if (extra > 0 || (extra < 0 && cmpP < 0)) {
       const v0 = hyp(b.vx, b.vy), tx = -p.side * depth, k2 = v0 / (v0 + extra / C.SPEED);
       const T0 = hyp(tx - hx, hy) / v0 * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T0 * k2);
@@ -2204,7 +2218,8 @@
     }
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
-    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts, b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0);
+    setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts / (1 + cmpR), b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0);
+    if (cmpR) { b.rpm = Math.round(b.rpm * (1 + cmpR)); b.pow = (b.kmh / POW_V + b.rpm / RPM_HI) / 2; }
     b.pow *= btW;
     ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
@@ -2435,7 +2450,7 @@
     if (q.sk === 'myeol') for (const z of g.players) if (z.side === -q.side && z.fm > 0) { z.fmT = 8; if (z.fm >= 2) z.stunT = 1.2; z.fm = 0; ev(g, 'mark', z.x, z.y); }
     if (q.sk === 'gladius' || q.sk === 'stable') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + (q.sk === 'gladius' ? 30 : 15)); }
     if (q.sk === 'cheer') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + 30); }
-    if (st.dur > 0) q.skT = q.sk === 'painkiller' ? PK_DUR[q.R0.bt] : btx(q.cid, 'dur', q.R0.bt, st.dur); else q.cdT = st.cd; // 돌파할수록 오래
+    if (st.dur > 0) q.skT = q.sk === 'painkiller' ? PK_DUR[q.R0.bt] : q.sk === 'imperial' ? IMP_DUR[q.R0.bt] : btx(q.cid, 'dur', q.R0.bt, st.dur); else q.cdT = st.cd; // 돌파할수록 오래
     ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
   }
   // ---------- CPU의 액티브 스킬 판단 ----------
@@ -2532,7 +2547,7 @@
       const sp = hyp(b.vx, b.vy);
       b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
       if (b.nearSet && b.vx * b.lastSide < 0 && b.x * b.lastSide < 0.24) b.vx = 0; // 네트 바로 앞 토스(엘리오·제로): 못 때려도 네트에 걸리지 않고 우리 코트로 곧게 떨어져서 동료가 살릴 수 있음
-      if (b.slowY && b.vy < -1.6 && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -1.6; // 친절한 독재자
+      if (b.slowY && b.vy < -SLOW_V && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -SLOW_V; // 친절한 독재자: 최고 타점에서 0.7초
       b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
       if (b.bend && !b.bend.on && b.x * -b.lastSide >= b.bend.x) { // 블릿츠 스핀: 여기서 꺾임(속도는 그대로, 방향만 바닥으로)
         if (b.fromBlock || !b.spiked) b.bend = null;

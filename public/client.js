@@ -2494,7 +2494,9 @@
       const cx = SX(bx), cy = SY(by), R1 = Math.max(20, s * 0.55), fr = (bx < 0 ? 1 : -1) * mir();
       ctx.save(); ctx.strokeStyle = 'rgba(230,240,250,.8)'; ctx.fillStyle = 'rgba(16,30,48,.35)'; ctx.lineWidth = Math.max(1.5, R1 * 0.06); ctx.beginPath(); ctx.arc(cx, cy, R1, 0, TAU); ctx.fill(); ctx.stroke();
       for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R1 * 0.84, cy + Math.sin(a) * R1 * 0.84); ctx.lineTo(cx + Math.cos(a) * R1, cy + Math.sin(a) * R1); ctx.stroke(); }
-      for (const sl of view.cmp) { const a = Math.atan(sl), dx = Math.cos(a) * fr, dy = Math.sin(a), nx = -dy, ny = dx; ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(cx + dx * R1 * 1.25, cy + dy * R1 * 1.25); ctx.lineTo(cx + nx * R1 * 0.13, cy + ny * R1 * 0.13); ctx.lineTo(cx - nx * R1 * 0.13, cy - ny * R1 * 0.13); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e8eef6'; ctx.beginPath(); ctx.moveTo(cx - dx * R1 * 0.8, cy - dy * R1 * 0.8); ctx.lineTo(cx + nx * R1 * 0.13, cy + ny * R1 * 0.13); ctx.lineTo(cx - nx * R1 * 0.13, cy - ny * R1 * 0.13); ctx.closePath(); ctx.fill(); }
+      view.cmp.forEach((a, i) => { const dx = Math.cos(a) * fr, dy = Math.sin(a), nx = -dy, ny = dx, L = 1.25 - i * 0.14, w = 0.13; // 바늘: 상대 코트를 가리키는 순간에 맞춰 때리면 PERFECT
+        ctx.fillStyle = ['#ff5a4a', '#ffd24a', '#7fe0ff'][i % 3]; ctx.beginPath(); ctx.moveTo(cx + dx * R1 * L, cy + dy * R1 * L); ctx.lineTo(cx + nx * R1 * w, cy + ny * R1 * w); ctx.lineTo(cx - nx * R1 * w, cy - ny * R1 * w); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e8eef6'; ctx.beginPath(); ctx.moveTo(cx - dx * R1 * 0.7, cy - dy * R1 * 0.7); ctx.lineTo(cx + nx * R1 * w, cy + ny * R1 * w); ctx.lineTo(cx - nx * R1 * w, cy - ny * R1 * w); ctx.closePath(); ctx.fill(); });
       ctx.restore();
     }
     { // 화학반응 공: 주황색으로 타오르며 지나간 자리에 불꽃(플레어)이 잠깐 남음
@@ -2918,7 +2920,7 @@
       else if (type === 'ctr') glint(x, y, q === 'PERFECT' ? '#ffe14d' : q === 'GOOD' ? '#7dffb0' : q === 'BAD' ? '#ff9a5a' : '#ff5a5a', q === 'PERFECT'); // 카운터 리시브 판정
       else if (type === 'sub') { const c = V.CHARS[q]; if (c) pops.push({ text: '선수 교체 · ' + c.name, wx: x, wy: y + 1.6, t: 0, color: '#ffd36a' }); SFX.whistle && SFX.whistle(false); }
       else if (type === 'bend') burst(x, y, '#ff2a1a', 16, 4); // 블릿츠 스핀: 꺾이는 순간
-      else if (type === 'cmpHit') { burst(x, y, '#7fe0d0', 18, 4); }
+      else if (type === 'cmpHit') { if (q === 'PERFECT') { burst(x, y, '#ffd24a', 30, 6); glint(x, y, '#ffe69a', true); } else if (q === 'GOOD') burst(x, y, '#7fe0d0', 18, 4); else if (q === 'BAD') burst(x, y, '#8a8a96', 8, 1.5); }
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
       else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); if (q > 0) pops.push({ num: `+${Math.round(q * 10) / 10}%`, x: SX(x), y: SY(y + 0.7), t: 0 }); abyBall = true; abySide = Math.sign(x) || abySide; }
       else if (type === 'chem') { burst(x, y, '#ff8a1e', 30, 6); chemBall = true; chemSide = Math.sign(x) || chemSide; }
@@ -3158,7 +3160,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.6.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
