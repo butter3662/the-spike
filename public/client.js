@@ -540,7 +540,7 @@
       const bob = Math.abs(Math.sin(ph)) * 0.04 * a; for (const j of ['hip', 'sh', 'hd', 'eF', 'hF', 'eB', 'hB']) out[j][1] += bob;
       if (holdBall) { out.eF = [0.24, 1.2 + bob]; out.hF = [0.35, 1.15 + bob]; } // 공 든 손은 고정
     } else if (name === 'ready') {
-      const br = Math.sin(now / 420 + idx) * 0.01; out.sh[1] += br; out.hd[1] += br;
+      const br = Math.sin(now / 420 + idx) * 0.01; for (const j of ['sh', 'hd', 'eF', 'hF', 'eB', 'hB']) out[j][1] += br; // 숨쉬기: 팔도 어깨를 따라 오르내림(팔이 멈춰 있으면 숨을 안 쉬는 것처럼 보임)
     }
     const cidP = charId(v, idx < 3 ? 0 : 1, idx % 3), poseF = cidP === 26 ? saraPose : cidP === 25 ? raulPose : [6, 45, 46].includes(cidP) ? heroPose : isCast(cidP) ? (FEMALE.has(cidP) ? saraPose : heroPose) : null; // 전용 동작
     if (poseF) poseF(out, name, sph != null, holdBall, speed, y, now, idx, (vx || 0) * (x < 0 ? 1 : -1) * (backRun[idx] ? -1 : 1) < 0 ? -1 : 1, cidP, pp[28]);
@@ -3164,7 +3164,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.6.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.6.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
