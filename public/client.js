@@ -630,8 +630,8 @@
   };
 
   // 큰 활 모양 게이지(서사라 돌풍 게이지처럼): 선수 등 뒤쪽에 아래→위로 차오름. zone = [lo, hi](빛나는 구간), col: 채움 색
-  function arcGauge(cx, cy, R, back, v, zone, col, glow, zc) { // zc: 빛나는 구간 색(r,g,b)
-    const h = Math.PI * 0.38, aB = back < 0 ? Math.PI - h : h, aT = back < 0 ? Math.PI + h : -h, A = (t) => aB + (aT - aB) * t;
+  function arcGauge(cx, cy, R, back, v, zone, col, glow, zc, down) { // zc: 빛나는 구간 색(r,g,b), down: 위에서 아래로 참(서사라)
+    const h = Math.PI * 0.38 * (down ? -1 : 1), aB = back < 0 ? Math.PI - h : h, aT = back < 0 ? Math.PI + h : -h, A = (t) => aB + (aT - aB) * t;
     const seg = (t0, t1) => { ctx.beginPath(); for (let i = 0; i <= 24; i++) { const a = A(t0 + (t1 - t0) * i / 24), px = cx + Math.cos(a) * R, py = cy + Math.sin(a) * R; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); };
     const lw = Math.max(6, R * 0.14);
     ctx.save(); ctx.lineCap = 'round';
@@ -3106,7 +3106,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3998,12 +3998,12 @@
       ctx.fillStyle = 'rgba(8,10,24,.55)'; ctx.fillRect(-40, -40, W + 80, H + 80);
       const pp = v.p[v.fz[0]], gx = SX(pp[0]), gy = SY(pp[1] + 1.0), R = s * 1.1, gv = v.fz[1], [z0, z1] = V.GUST_RED, hit = gv >= z0 && gv <= z1, back = pp[0] * mir() < 0 ? -1 : 1;
       if (mode === 'online') { gzSeen = gv; gzSeenAt = performance.now(); }
-      // 몸 둘레의 보랏빛 기운: 찰수록 밝아지고, 빨간 구간에서는 분홍으로 환해짐
-      const c3 = hit ? '255,110,170' : '170,110,255', rg = ctx.createRadialGradient(gx, gy, R * 0.2, gx, gy, R * 1.25);
+      // 몸 둘레의 푸른 기운(서사라 유니폼·리본의 남색): 찰수록 밝아지고, 빨간 구간에서는 하늘빛으로 환해짐
+      const c3 = hit ? '150,195,255' : '62,98,205', rg = ctx.createRadialGradient(gx, gy, R * 0.2, gx, gy, R * 1.25);
       rg.addColorStop(0, `rgba(${c3},.05)`); rg.addColorStop(0.7, `rgba(${c3},${0.14 + 0.24 * gv})`); rg.addColorStop(1, `rgba(${c3},0)`);
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(gx, gy, R * 1.25, 0, TAU); ctx.fill();
-      const fg = ctx.createLinearGradient(0, gy + R * 0.95, 0, gy - R * 0.95); fg.addColorStop(0, '#7a4dff'); fg.addColorStop(0.5, '#c06bff'); fg.addColorStop(1, '#ff8ad8');
-      arcGauge(gx, gy, R, back, gv, [z0, z1], hit ? '#fff0f8' : fg, hit ? 'rgba(255,90,150,1)' : 'rgba(180,100,255,.95)', '255,58,84');
+      const fg = ctx.createLinearGradient(0, gy - R * 0.95, 0, gy + R * 0.95); fg.addColorStop(0, '#2b4096'); fg.addColorStop(0.5, '#3f62cc'); fg.addColorStop(1, '#6f9ff0');
+      arcGauge(gx, gy, R, back, gv, [z0, z1], hit ? '#eef5ff' : fg, hit ? 'rgba(130,185,255,1)' : 'rgba(70,110,230,.95)', '255,58,84', true);
     }
     if (trailSara && v.b) { // 서사라 공: 빛줄기를 따라 흰 바람 고리
       ringClock += dt; if (ringClock > 0.07) { ringClock = 0; saraRings.push({ x: SX(v.b[0]), y: SY(v.b[1]), a: Math.atan2(-v.b[4], v.b[3] * mir()), t0: performance.now() }); }
