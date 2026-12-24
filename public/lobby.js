@@ -470,11 +470,11 @@
   const ldArt = () => { VB.drawPortrait($('ldArt'), S.lineup[S.main] ?? S.lineup[0], { pose: 'serve0', team: 0, big: true, ball: true }); $('load').classList.add('art'); };
   function begin() {
     if (started || !$('load').classList.contains('ready')) return;
-    started = true; updateBgm(); $('load').classList.add('out'); window.LOBBY.refresh(); setTimeout(() => $('load').remove(), 800);
+    started = true; updateBgm(); setTimeout(() => fetch('match.mp3?m=1').then((r) => r.arrayBuffer()).catch(() => {}), 3000); /* 경기 음악을 미리 받아 둠 */ $('load').classList.add('out'); window.LOBBY.refresh(); setTimeout(() => $('load').remove(), 800);
   }
   $('load').addEventListener('click', begin);
   addEventListener('keydown', (e) => { if (started) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) begin(); }, true);
-  // ---------- 메뉴 배경음악(경기 중에는 끔) ----------
+  // ---------- 메뉴 배경음악(경기 중에는 경기 음악) ----------
   // <audio> 태그를 쓰면 아이폰·아이패드 잠금화면에 「배구 온라인」 재생기가 뜸 → 웹 오디오(버퍼)로만 재생해서 재생기가 안 뜨게
   let bgmGain = null, bgmAC = null, bgmBuf = null, bgmSrc = null, bgmOn = false;
   const bgmLevel = () => { const v = S.vol || {}; return Math.max(0, Math.min(1, 0.75 * ((v.all ?? 100) / 100) * ((v.bgm ?? 60) / 100))); };
@@ -486,19 +486,23 @@
     getProg('bgm.mp3', (f) => ldSet('bgm', f * 0.92)).then((ab) => new Promise((ok, no) => bgmAC.decodeAudioData(ab, ok, no))).then((buf) => { bgmBuf = buf; ldSet('bgm', 1); updateBgm(); }).catch(() => ldSet('bgm', 1));
     return bgmAC;
   }
-  // 심연의 탑 경기 음악(tower.mp3, 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴): 탑에 처음 들어갈 때만 받음. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
-  let twBuf = null, twSrc = null, twGain = null, twLoad = false, twOff = 0;
-  function towerTick(on) {
-    const ac = bgmAC; if (!ac) return;
-    if (on) {
-      twOff = 0;
-      if (!twBuf) { if (!twLoad) { twLoad = true; fetch('tower.mp3?m=2').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((bf) => { twBuf = bf; twLoad = false; updateBgm(); }).catch(() => { setTimeout(() => { twLoad = false; }, 5000); }); } return; }
-      if (!twSrc) { twGain = ac.createGain(); twGain.gain.setValueAtTime(0.0001, ac.currentTime); twGain.gain.linearRampToValueAtTime(0.8, ac.currentTime + 1.2); twGain.connect(bgmGain); twSrc = ac.createBufferSource(); twSrc.buffer = twBuf; twSrc.loop = true; twSrc.connect(twGain); twSrc.start(0); }
-    } else {
-      if (twSrc) { try { twSrc.stop(); } catch (e) {} twSrc.disconnect(); twSrc = null; twOff = Date.now(); }
-      if (twBuf && twOff && Date.now() - twOff > 60000) { twBuf = null; twOff = 0; } // 1분 넘게 안 쓰면 메모리 비움
-    }
+  // 경기 음악: 심연의 탑 tower.mp3 · 그 밖의 모든 경기 match.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
+  function track(url, vol) {
+    let buf = null, src = null, load = false, off = 0;
+    const tick = (on) => {
+      const ac = bgmAC; if (!ac) return;
+      if (on) {
+        off = 0;
+        if (!buf) { if (!load) { load = true; fetch(url).then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => ac.decodeAudioData(ab, ok, no))).then((bf) => { buf = bf; load = false; updateBgm(); }).catch(() => { setTimeout(() => { load = false; }, 5000); }); } return; }
+        if (!src) { const gn = ac.createGain(); gn.gain.setValueAtTime(0.0001, ac.currentTime); gn.gain.linearRampToValueAtTime(vol, ac.currentTime + 1.2); gn.connect(bgmGain); src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(gn); src.start(0); }
+      } else {
+        if (src) { try { src.stop(); } catch (e) {} src.disconnect(); src = null; }
+        if (buf && !off) off = Date.now(); if (buf && Date.now() - off > 60000) { buf = null; off = 0; } // 1분 넘게 안 쓰면 메모리 비움
+      }
+    };
+    return { tick, on: () => !!src };
   }
+  const twMusic = track('tower.mp3?m=2', 0.8), gmMusic = track('match.mp3?m=1', 0.72);
   function bgmStart() { // 버퍼가 준비되면 한 번만 무한 반복으로 시작(멈춤·재개는 컨텍스트 suspend/resume)
     if (bgmSrc || !bgmBuf || !bgmAC) return;
     bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; const mg = bgmAC.createGain(); if (bgmFade) { bgmFade = false; mg.gain.setValueAtTime(0.0001, bgmAC.currentTime); mg.gain.linearRampToValueAtTime(0.7, bgmAC.currentTime + 2.2); } else mg.gain.value = 0.7; /* 시작 화면을 누른 뒤엔 서서히 커짐 */ mg.connect(bgmGain); bgmSrc.connect(mg); bgmSrc.start(0); // 메인 음악은 원래 크기의 70%
@@ -508,11 +512,11 @@
   function updateBgm() {
     const ac = bgmCtx(); if (!ac) return;
     const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
-    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), want = snd && (inMenu || tw);
-    towerTick(snd ? tw : tw && !!twSrc); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
-    if (tw && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; } // 탑에서는 메뉴 음악을 끔
+    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), gm = !inMenu && !tw, want = snd;
+    for (const [m, me] of [[twMusic, tw], [gmMusic, gm]]) m.tick(snd ? me : me && m.on()); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
+    if (!inMenu && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; bgmFade = true; } // 경기 중에는 메뉴 음악을 끔(돌아오면 서서히 다시 시작)
     if (want) { if (inMenu) bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
-    else if (ac.state === 'running') ac.suspend().catch(() => {}); // 경기 중·앱 나가면 멈춤
+    else if (ac.state === 'running') ac.suspend().catch(() => {}); // 앱 나가면 멈춤
     bgmOn = want;
   }
   // 브라우저가 첫 터치 전엔 소리를 막을 수 있음: 바로 시도하고, 막혀 있으면 터치·클릭·키 입력 때마다 다시 깨움
