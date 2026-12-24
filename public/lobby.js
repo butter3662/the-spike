@@ -259,7 +259,7 @@
     thunder: (R) => `현재: 번개 점프면 최고 타점 ${(R.top + 0.28).toFixed(2)} m, 공 속도 ${R.maxKmh + 20} km/h`,
   };
   function btText(id, lv) {
-    const own = V.btLines(id, lv).map(([n, ...x]) => `<br><br>[${n}]<br>${x.map((y) => '&nbsp;' + y).join('<br>')}`).join(''); // 선수별 돌파 특성
+    const own = V.btLines(id, lv, V.charStats(id, lv, CS(id).st).sv[0]).map(([n, ...x]) => `<br><br>[${n}]<br>${x.map((y) => '&nbsp;' + y).join('<br>')}`).join(''); // 선수별 돌파 특성
     if (lv <= 0) return '<div style="opacity:.6">돌파 전 기본 능력치</div>' + own.replace('<br><br>', '<br>');
     const ch = V.CHARS[id], a = statNums(id, 0), b = statNums(id, lv), R = V.charStats(id, lv);
     const NM = { atk: '공격력', def: '수비력', spd: '스피드', jmp: '점프력' };
