@@ -268,6 +268,13 @@
     const tn = ch.trait && TRAIT_NOW[ch.trait.id];
     return `[스테이터스]<br>${lines.map((x) => '&nbsp;' + x).join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>&nbsp;${tn(R).replace('현재: ', '')}` : '');
   }
+  // 센시티브 블로킹(선수별 켜기·끄기): 발끝이 네트 끝에 맞는 높이까지만 블로킹 점프
+  window.LOBBY.sens = (lu) => (lu || S.lineup).map((id) => !!(S.chars[id] && S.chars[id].sb));
+  function sensRow() {
+    const cs = CS(chId), ft = V.blkFoot(chId, cs.bt, cs.st), hi = ft > V.C.NET_H, on = !!cs.sb;
+    return `<div class="sens"><div><b>센시티브 블로킹</b><small>${hi ? `블로킹할 때 발끝을 네트 끝에 맞춥니다. 발 높이 최대 ${ft.toFixed(2)} m → ${V.C.NET_H.toFixed(2)} m` : `이 선수는 발이 네트(${V.C.NET_H.toFixed(2)} m)보다 높이 올라가지 않아 켜도 그대로입니다. 발 높이 최대 ${ft.toFixed(2)} m`}</small></div><button id="sensBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
+  }
+  $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#sensBtn')) return; const cs = CS(chId); cs.sb = !cs.sb; save(); renderChar(); });
   function openChar(id) { chId = id; chTab = 'grow'; go('char'); }
   function renderChar() {
     trimSt(chId); const ch = V.CHARS[chId], cs = CS(chId), lv = cs.bt;
@@ -302,6 +309,7 @@
       h += `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>` +
         [0, 1, 2, 3].map(row).join('') +
         (used > 0 && owns(chId) ? `<div class="st-reset"><button id="stReset">성장 전부 되돌리기 (+${tester ? 0 : refundAll(chId, used).toLocaleString()} 코인)</button></div>` : '') +
+        sensRow() +
         `<div class="st-perf">최고 공 속도 <b>${R.maxKmh}</b> km/h · 최고 타점 <b>${R.top.toFixed(2)}</b> m · 달리기 <b>${R.speed.toFixed(1)}</b> m/s</div>`;
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
       const chev = '<svg viewBox="0 0 74 40">' + [0, 14, 28, 42].map((x, i) => `<path d="M${x + 4} 6 L${x + 18} 20 L${x + 4} 34" fill="none" stroke="${['#f2b632', '#f5a23a', '#f08a3a', '#ec7a3a'][i]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</svg>';

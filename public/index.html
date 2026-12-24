@@ -587,6 +587,8 @@
   .st-reset { display: flex; justify-content: flex-end; margin: 4px 0; } .st-reset button { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); color: #e8e8f0; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
   .st-up { flex: none; width: 30px; height: 30px; margin-left: 0; border-radius: 9px; border: 1px solid rgba(255,211,106,.6); background: rgba(255,211,106,.16); color: #ffd36a; font-size: 18px; font-weight: 800; line-height: 1; }
   .st-up:disabled { opacity: .3; }
+  .sens { display: flex; align-items: center; gap: 12px; margin: 10px 20px 0; padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,.07); } .sens > div { flex: 1; min-width: 0; } .sens b { display: block; font-size: 13px; } .sens small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.35; color: rgba(255,255,255,.65); }
+  .sens button { flex: 0 0 58px; height: 32px; border: 0; border-radius: 999px; background: rgba(255,255,255,.18); color: #fff; font-size: 13px; font-weight: 800; } .sens button.on { background: #f2b632; color: #2b190d; } .sens button:disabled { opacity: .4; }
   .st-perf { margin-top: 8px; padding: 0 20px; font-size: 12px; color: rgba(255,255,255,.7); } .st-perf b { color: #fff; }
   /* 등급 색(고정): C 회색 · B 파랑 · A 초록 · S- 연노랑 · S 노랑 · S+ 진한 주황빨강 */
   .gC { --gc: #aab4c6; } .gB { --gc: #4aa8ff; } .gA { --gc: #3ed17a; } .gSm { --gc: #fff08a; } .gS { --gc: #ffd22e; } .gSp { --gc: #ff5a1f; }
@@ -748,7 +750,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v3.6.5</summary>
+   <details class="help"><summary>규칙 · 조작법 · v3.6.6</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
