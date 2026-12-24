@@ -11,6 +11,7 @@
 
   // ---------- 화면·카메라 ----------
   var ctrl = null, applyCtrl = null; // 조작 설정(아래 '입력'에서 채움)
+  const VIEW_H = 7.0; // 항상 보여야 하는 높이(m)
   const skR = () => Math.max(24, Math.min(40, H * 0.042)); // 스킬 버튼 반지름
   let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0, hq = true, showDiag = true;
   const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
@@ -50,7 +51,7 @@
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     floorY = H * 0.75;
-    s = Math.min(W / 13.5, (floorY - 40) / 4.6); // px / m (원작처럼 약 13m가 보임)
+    s = Math.min(W / 13.5, (floorY - 34) / (VIEW_H + C.BR * 1.7)); // px / m: 화면 비율이 어떻든 높이 VIEW_H(7.0m)에 뜬 공이 점수판(위 34px) 아래로 통째로 보이게
     ds = s * 0.16;                              // 깊이 1 m 당 화면 y
     cx = W / 2;
     buildWall();
@@ -3136,7 +3137,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
