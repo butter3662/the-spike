@@ -690,11 +690,11 @@
   const lgFree = () => tester || !!stOf()['3-1'] || !!S.tutGift || !!S.tower || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))); // 전부터 리그를 하던 계정은 그대로
   const storyOpen = (id) => { const i = Story.EP.findIndex((e) => e.id === id), e = Story.EP[i]; return !!e && (tester || (!!stOf()[id]) || ((i === 0 || !!stOf()[Story.EP[i - 1].id]) && (e.c < 10 || lgAll()))); };
   function storyWhy(id) { const c = Number(id.split('-')[0]); return c >= 10 ? (!stOf()['9-9'] ? (lgAll() ? '스토리 챕터 9를 끝내면 열림' : '챕터 9와 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 먼저 끝내야 합니다'; }
-  const ST_COIN = 200, ST_BALL = 500;
+  const ST_COIN = 200, ST_BALL = 250, ST_BOSS = 500; // 한 편 / 보스 편 배구공
   function storyDone(ep) {
     if (stOf()[ep.id]) return { lines: [] };
-    S.story = Object.assign({}, S.story, { [ep.id]: 1 }); S.coins += ST_COIN; const lines = [`코인 +${ST_COIN}`]; let after = null;
-    if (ep.last) { S.balls = (S.balls || 0) + ST_BALL; lines.push(`배구공 +${ST_BALL}`); if (ep.c === 1) { if (!S.tutGift) { lines.push('이영섭이 찾아왔습니다'); after = tutGive; } } else { const b = [...Story.EP].reverse().find((e) => e.c === ep.c && e.boss != null); if (b) { CS(b.boss).sh = (CS(b.boss).sh || 0) + 1; lines.push(`${V.CHARS[b.boss].name} 노력의 조각 +1`); } } }
+    S.story = Object.assign({}, S.story, { [ep.id]: 1 }); S.coins += ST_COIN; const nb = ep.t.startsWith('[보스]') ? ST_BOSS : ST_BALL; S.balls = (S.balls || 0) + nb; const lines = [`배구공 +${nb}`, `코인 +${ST_COIN}`]; let after = null;
+    if (ep.last) { if (ep.c === 1) { if (!S.tutGift) { lines.push('이영섭이 찾아왔습니다'); after = tutGive; } } else { const b = [...Story.EP].reverse().find((e) => e.c === ep.c && e.boss != null); if (b) { CS(b.boss).sh = (CS(b.boss).sh || 0) + 1; lines.push(`${V.CHARS[b.boss].name} 노력의 조각 +1`); } } }
     if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.id === '9-9' && lgAll()) lines.push('심연의 탑이 열렸습니다');
     save(); renderTop(); return { lines, after };
   }
