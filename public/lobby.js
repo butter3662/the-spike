@@ -121,10 +121,16 @@
   }
   function renderTrain() {
     const LS = VolleyTut.LESSONS, i0 = LS.findIndex((L) => !tutOf()[L.id]);
-    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료${S.tutGift ? '' : ` · 끝까지 하면 ${V.CHARS[TUT_GIFT].name}(${V.CHARS[TUT_GIFT].grade}) 지급`}</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-grid">`
+    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료${S.tutGift ? '' : ` · 끝까지 하면 ${V.CHARS[TUT_GIFT].name}(${V.CHARS[TUT_GIFT].grade}) 지급`}</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-top sp"><div><b>S+ 튜토리얼</b><span>S+ 선수마다 다른 전용 조작을 배웁니다 · ${VolleyTut.HEROES.filter((h) => tutOf()['sp' + h.cid]).length}/${VolleyTut.HEROES.length} 완료</span></div><button data-go="splus">선수 고르기</button></div><div class="tr-grid">`
       + LS.map((L, i) => `<button class="tr-l${tutOf()[L.id] ? ' done' : ''}${i === i0 ? ' cur' : ''}" data-t="${i}"><i>${tutOf()[L.id] ? '✓' : i + 1}</i><div><b>${L.name}</b><span>${L.sub}</span></div></button>`).join('') + '</div>';
     tutGive();
   }
+  // S+ 튜토리얼: 다섯 명 중에서 고름(갖고 있지 않은 선수도 가능)
+  function renderSplus() {
+    $('spBody').innerHTML = VolleyTut.HEROES.map((h) => { const d = tutOf()['sp' + h.cid]; return `<button class="sp-c${d ? ' done' : ''}" data-h="${h.cid}"><canvas data-c="${h.cid}"></canvas>${d ? '<i>✓ 완료</i>' : ''}<b>${h.name}</b><span>${h.sub}</span></button>`; }).join('');
+    requestAnimationFrame(() => document.querySelectorAll('#spBody canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 0 })));
+  }
+  $('spBody').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) VB.startTut(-1, Number(b.dataset.h)); });
   // ---------- 연습 경기: 양 팀을 직접 고름. 모두 0돌파, 네 능력치 모두 0돌파 상한까지(갖고 있지 않은 선수도 가능) ----------
   let prT = 0, prR = 0; // 고르는 중인 팀(0 우리, 1 CPU)·자리
   const prOK = (a) => Array.isArray(a) && a.length === 3 && a.every((id, r) => V.CHARS[id] && V.CHARS[id].role === r);
@@ -153,7 +159,7 @@
     renderPrac();
   });
   $('prG').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const y = $('prG').scrollTop, d = PRC(); (prT ? d.cpu : d.me)[prR] = Number(b.dataset.id); save(); renderPrac(); $('prG').scrollTop = y; });
-  $('trBody').addEventListener('click', (e) => { if (e.target.closest('[data-go]')) { go('prac'); return; } const b = e.target.closest('[data-t]'); if (b) VB.startTut(Number(b.dataset.t)); });
+  $('trBody').addEventListener('click', (e) => { const to = e.target.closest('[data-go]'); if (to) { go(to.dataset.go); return; } const b = e.target.closest('[data-t]'); if (b) VB.startTut(Number(b.dataset.t)); });
   let mTab = 'd';
   function renderMission() {
     document.querySelectorAll('.ms-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mt === mTab));
@@ -411,7 +417,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }

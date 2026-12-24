@@ -171,6 +171,13 @@
   .tr-l i { flex: 0 0 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; background: rgba(255,255,255,.14); } .tr-l.done i { background: #2fbf6b; }
   .tr-l b { display: block; font-size: 15px; font-weight: 800; } .tr-l span { font-size: 12px; opacity: .7; }
   .tr-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 980px; margin: 0 auto 12px; } .tr-2 .tr-top { margin: 0; } .tr-top.pr { background: linear-gradient(135deg, #ff9a45, #c2402f); }
+  .tr-top.sp { background: linear-gradient(135deg, #c9932a, #6a3a10); }
+  .sp-w { height: calc(100% - 48px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 8px 20px 18px; max-width: 1060px; margin: 0 auto; box-sizing: border-box; }
+  .sp-c { position: relative; min-width: 0; max-height: 330px; display: flex; flex-direction: column; align-items: center; padding: 6px 6px 12px; border-radius: 16px; border: 1px solid rgba(255,207,90,.45); background: linear-gradient(180deg, rgba(255,207,90,.2), rgba(255,255,255,.05)); color: #fff; font-family: inherit; }
+  .sp-c:active { transform: scale(.98); } #menu .sp-c canvas { position: relative; width: 100%; flex: 1; min-height: 0; display: block; }
+  .sp-c b { font-size: 16px; font-weight: 900; } .sp-c span { font-size: 12px; opacity: .8; line-height: 1.35; min-height: 2.7em; word-break: keep-all; }
+  .sp-c i { position: absolute; z-index: 1; top: 8px; right: 8px; font-style: normal; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: #2fbf6b; }
+  .skbtn.tut-hi { border-radius: 50%; outline: 4px solid #ffe14d; animation: tutHi .5s ease-in-out infinite alternate; }
   /* 연습 경기 */
   .pr-n { font-size: 12px; opacity: .7; margin-left: 10px; }
   .pr-w { height: calc(100% - 48px); display: flex; gap: 12px; padding: 6px 20px 16px; color: #fff; } .pr-w button { color: #fff; border: 0; font-family: inherit; }
@@ -643,6 +650,11 @@
   <div class="tr-wrap" id="trBody"></div>
  </section>
 
+ <section class="lb-page" id="pg-splus">
+  <div class="lb-head"><button class="back" data-tab="train">‹</button><h2>S+ 튜토리얼</h2><small class="pr-n">배울 선수를 고르세요 · 갖고 있지 않은 선수도 할 수 있습니다</small></div>
+  <div class="sp-w" id="spBody"></div>
+ </section>
+
  <section class="lb-page" id="pg-prac">
   <div class="lb-head"><button class="back" data-tab="train">‹</button><h2>연습 경기</h2><small class="pr-n">모두 0돌파 · 능력치 전부 최대 · 갖고 있지 않은 선수도 쓸 수 있습니다</small></div>
   <div class="pr-w"><div class="pr-l" id="prL"></div><div class="pr-p"><div class="pr-h" id="prH"></div><div class="pr-g" id="prG"></div></div></div>
@@ -712,7 +724,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v3.4.0</summary>
+   <details class="help"><summary>규칙 · 조작법 · v3.4.1</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
