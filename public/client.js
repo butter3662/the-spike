@@ -3158,7 +3158,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3660,6 +3660,9 @@
     } else if (id === 'painkiller') { // 페인 킬러: 전기 기타
       c.beginPath(); c.arc(-0.3 * r, 0.34 * r, 0.27 * r, 0, TAU); c.fill(); c.beginPath(); c.arc(-0.06 * r, 0.1 * r, 0.19 * r, 0, TAU); c.fill();
       P([[-0.02, 0.06], [0.44, -0.42]]); c.stroke(); P([[0.34, -0.5], [0.62, -0.62], [0.54, -0.3]], true); c.fill();
+    } else if (id === 'will') { // 의지: 꽉 쥔 주먹
+      c.beginPath(); c.roundRect(-0.4 * r, -0.34 * r, 0.8 * r, 0.56 * r, 0.14 * r); c.stroke(); for (const a of [-0.2, 0, 0.2]) { P([[a, -0.34], [a, -0.04]]); c.stroke(); }
+      P([[-0.4, -0.02], [0.12, -0.02], [0.12, 0.1]]); c.stroke(); P([[-0.24, 0.22], [-0.24, 0.52]]); c.stroke(); P([[0.24, 0.22], [0.24, 0.52]]); c.stroke();
     } else if (id === 'flare') { // 플레어: 불꽃
       c.beginPath(); c.moveTo(0, -0.66 * r); c.bezierCurveTo(0.2 * r, -0.36 * r, 0.52 * r, -0.12 * r, 0.42 * r, 0.24 * r); c.bezierCurveTo(0.34 * r, 0.52 * r, 0.12 * r, 0.62 * r, 0, 0.62 * r); c.bezierCurveTo(-0.12 * r, 0.62 * r, -0.4 * r, 0.52 * r, -0.44 * r, 0.22 * r); c.bezierCurveTo(-0.48 * r, -0.04 * r, -0.28 * r, -0.16 * r, -0.2 * r, -0.36 * r); c.bezierCurveTo(-0.08 * r, -0.2 * r, -0.04 * r, -0.4 * r, 0, -0.66 * r); c.closePath(); c.stroke();
       c.beginPath(); c.moveTo(0, -0.06 * r); c.bezierCurveTo(0.14 * r, 0.1 * r, 0.22 * r, 0.26 * r, 0.14 * r, 0.42 * r); c.bezierCurveTo(0.06 * r, 0.52 * r, -0.08 * r, 0.52 * r, -0.14 * r, 0.42 * r); c.bezierCurveTo(-0.2 * r, 0.28 * r, -0.1 * r, 0.12 * r, 0, -0.06 * r); c.fill();
@@ -3700,7 +3703,17 @@
     const cs = mine && sp, R0 = skR() * (cs ? sp.s : 1); let y = H * 0.36 + hudTop * 0.5, yd = 1, cxs = 0; // 옮긴 스킬 버튼: 아래쪽에 두면 위로 쌓임
     if (cs) { const q = ctPlace(sp, skR() * 2, skR() * 2); cxs = q[0]; y = q[1]; if (y > H * 0.55) yd = -1; }
     for (let r = 0; r < 3; r++) {
-      const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null || pp[14] < 0) continue;
+      const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null) continue;
+      { const c0 = V.CHARS[v.lu[k][r]]; if (c0 && c0.traits.some((t) => t.id === 'will')) { // 의지(남재현): 저절로 켜지는 특성. 팀 체력이 30%에 가까워질수록 고리가 차고, 켜지면 금색(누르는 버튼 아님)
+        const x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0, q0 = v.tst[k] / (v.tmx[k] || 100), on = q0 < 0.3, gv = on ? 1 : clamp((1 - q0) / 0.7, 0, 1), col = on ? '#ffcf4a' : 'rgba(235,238,245,.85)';
+        ctx.save(); ctx.fillStyle = on ? 'rgba(70,46,10,.85)' : 'rgba(18,20,30,.62)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
+        ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = on ? `rgba(255,200,70,${0.7 + 0.3 * Math.sin(now / 140)})` : 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
+        skillIcon(ctx, 'will', x, y, R0 * 0.92, col);
+        const fz = Math.max(10, Math.round(R0 * 0.3)); ctx.font = `700 ${fz}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
+        ctx.fillText((mine ? '' : c0.name + ' · ') + '의지' + (on ? ' ON' : ''), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
+      } }
+      if (pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
       const on = pp[15] > 0, ready = !tog && !on && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;

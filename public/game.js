@@ -1732,8 +1732,10 @@
   const heliosU = (p, b) => (b && p.diveHX != null ? clamp(((b.x - p.diveHX) * front(p) * HELIOS_C + (p.diveHY - b.y) * HELIOS_S) / (p.diveL || 1), 0, 1) : clamp(heliosDist(p) / (p.diveL || 1), 0, 1));
   // 이 선수의 헬리오스 공 속도(m/s, 게임 단위): 공격력이 낮으면 비율대로
   // 청룡(류현): 게이지를 쓴 만큼 170~240 km/h(돌파 없는 공격력 최대 기준, 공격력이 낮으면 비율대로)
-  const dragonV = (p, kk) => (170 + RYU_ADD * clamp(kk, 0, 1)) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0] + 20)) / 3.6 / C.SPEED;
-  const heliosV = (p, w) => heliosKmh(w) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0])) / 3.6 / C.SPEED;
+  // 헬리오스·청룡의 최고 속도: 가장 센 곳에서 260 km/h(탑에서는 다른 공처럼 층마다 +1). 전엔 상한이 없어서 탑 CPU의 능력치가 그대로 곱해져 420 km/h까지 나왔음. 엘리오 토스 가속은 이 뒤에 따로 붙음
+  const SKILL_CAP = 260, capMul = (p, m, top) => Math.min(m, (SKILL_CAP + (p.kUp || 0)) / top);
+  const dragonV = (p, kk) => (170 + RYU_ADD * clamp(kk, 0, 1)) * capMul(p, p.R.maxKmh / KMH_OF(capsOf(p.cid)[0] + 20), 170 + RYU_ADD) / 3.6 / C.SPEED;
+  const heliosV = (p, w) => heliosKmh(w) * capMul(p, p.R.maxKmh / KMH_OF(capsOf(p.cid)[0]), 220) / 3.6 / C.SPEED;
   function integratePlayer(g, p, dt) {
     if (p.cwHold && !g.freeze) dt /= CW_SLOW; // 평소 칼바람: 서사라만 1/20 속도
     if (p.state === 'air') {
@@ -2435,6 +2437,44 @@
     if (st.dur > 0) q.skT = q.sk === 'painkiller' ? PK_DUR[q.R0.bt] : btx(q.cid, 'dur', q.R0.bt, st.dur); else q.cdT = st.cd; // 돌파할수록 오래
     ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
   }
+  // ---------- CPU의 액티브 스킬 판단 ----------
+  // 「지금 필요한가」가 아니라 「곧 필요해지겠다」 싶은 때에 켬. 사람처럼 상황을 보고 잠깐 뒤(0.2~0.7초)에 누르고, 가끔은 그냥 넘어감
+  // 돌려주는 값: 0 아직 아님, 1 켤 때, 2 급함(체력 바닥 등: 넘어가지 않음)
+  function botSkillWant(g, p) {
+    if (g.state !== 'rally') return 0;
+    const k = ti(p.side), ok = 1 - k, b = g.ball, st = g.tstam[k], mx = tmaxOf(g, k), miss = mx - st;
+    const mine = b.lastSide === p.side, good = !b.noSave && !b.pbFail;
+    const ourUp = mine && good && g.touches[k] >= 1 && g.touches[k] <= 2 && !b.spiked;           // 우리 팀이 받아서 공격을 만드는 중
+    const first = ourUp && g.touches[k] === 1;                                                    // 받은 공이 세터에게 가는 중(토스 전)
+    const oppJump = !mine && g.players.some((q) => q.side === -p.side && q.state === 'air' && !q.blocking); // 상대가 이미 뛰었으면 늦음
+    const oppUp = !mine && !b.spiked && g.touches[ok] >= 1 && g.touches[ok] <= 2 && !oppJump;      // 상대가 받아서 공격을 만드는 중(곧 스파이크가 옴)
+    const setter = first && b.lastRole !== p.role;                                                // 이번 토스를 내가 올릴 수 있음
+    const lead = g.score[k] - g.score[ok], oppPoint = g.score[ok] >= (g.win || C.WIN) - 1;
+    switch (p.sk) {
+      case 'absdef': return oppUp ? 1 : 0;                                       // 상대 공격이 만들어질 때 미리(뛰는 걸 보고 맞춰 켜지 않음)
+      case 'second': return oppUp ? 1 : 0;                                       // 수비력: 상대 공격 앞
+      case 'cheer': return miss < 30 ? 0 : st < mx * 0.35 ? 2 : st < mx * 0.6 && (oppUp || ourUp) ? 1 : 0; // 회복량이 버려지지 않고, 체력이 떨어졌을 때
+      case 'gladius': return miss < 25 ? 0 : st < mx * 0.35 ? 2 : oppUp ? 1 : 0; // 회복 + 수비력
+      case 'stable': return setter && p.role === 2 ? 1 : 0;
+      case 'spot': case 'imperial': case 'ambush': return setter ? 1 : 0;        // 토스·기습: 받은 공이 나에게 올 때
+      case 'fury': case 'typhoon': case 'highlight': return first ? 1 : 0;       // 공격: 받은 직후, 토스가 올라가기 전에
+      case 'flare': { const r0 = Math.min(5, p.flareN || 0); return first && b.lastRole !== p.role && (r0 >= 5 || lead < 4 || oppPoint) ? 1 : 0; } // 쓸 때마다 약해지므로 크게 이기고 있으면 아낌
+      case 'painkiller': return ourUp || oppUp ? 1 : 0;                          // 오래가는 팀 강화: 랠리가 이어질 때
+      case 'myeol': { let m = 0; for (const q of g.players) if (q.side === -p.side) m = Math.max(m, q.fm || 0); return m >= 2 && oppUp ? 1 : m >= 1 && oppUp && oppPoint ? 1 : 0; } // 표식 2개(잠깐 못 움직임)를 모아서 상대 공격 때
+      case 'overdrive': { const c = 1 - p.cdT / skillT(p.sk).cd; return first && (c >= 0.8 || (c >= 0.5 && lead <= -3) || (c >= 0.299 && oppPoint)) ? 1 : 0; } // 모아서, 밀리면 일찍
+    }
+    return ourUp || oppUp ? 1 : 0;
+  }
+  function botSkill(g, p, rdt) {
+    const w = botSkillWant(g, p);
+    if (!w) { p.bsW = 0; return; }
+    if (!p.bsW) { // 필요해진 순간: 누를 때까지 걸리는 시간과, 이번에 쓸지 정함(실력이 낮은 팀은 느리고 자주 놓침)
+      const lv = clamp(aiLv(g, p), 0.3, 1.2), quick = p.sk === 'stable' || p.sk === 'spot' || p.sk === 'imperial' || p.sk === 'ambush';
+      p.bsW = 1; p.bsT = (quick ? 0.1 + rand() * 0.2 : 0.2 + rand() * 0.5) + Math.max(0, 1 - lv) * 0.2; p.bsGo = rand() < 0.65 + 0.25 * lv;
+    }
+    p.bsT -= rdt;
+    if (p.bsT <= 0 && (p.bsGo || w === 2)) { p.bsW = 0; activateSkill(g, p); }
+  }
   function point(g, winner, why) {
     const b = g.ball;
     g.scorer = b.lastSide === winner ? b.lastRole : -1;
@@ -2642,12 +2682,12 @@
         if (p.fmT > 0) p.fmT -= dt / C.SPEED; if (p.crowT > 0) p.crowT -= dt / C.SPEED; if (p.stunT > 0) p.stunT -= dt / C.SPEED;
         const live = !(g.state === 'serve' && g.serveStage === 0); // 서브 대기 중엔 스킬·컨디션 시간이 흐르지 않음
         if (p.condT > 0 && live) { p.condT = Math.max(0, p.condT - dt / C.SPEED); if (p.condT <= 0) p.cond = 0; } // 컨디션 시간
-        if (p.sk) { // 액티브 스킬 시간(실제 초): 지속 → 대기 → 사용 가능. CPU는 쓸 수 있으면 바로 발동
+        if (p.sk) { // 액티브 스킬 시간(실제 초): 지속 → 대기 → 사용 가능. CPU는 상황을 보고 발동(botSkill)
           const rdt = live ? dt / C.SPEED : 0;
           if (skillT(p.sk).toggle) { if (g.human[k] < 0 && p.skT <= 0) activateSkill(g, p); } // 켜고 끄는 스킬: 시간이 흐르지 않음(CPU는 켜 둠)
           else if (p.skT > 0) { p.skT -= rdt; if (p.skT <= 0) { p.skT = 0; p.cdT = cdOf(p); } }
-          else if (p.cdT > 0) { if (p.sk !== 'overdrive') p.cdT = Math.max(0, p.cdT - rdt); }
-          else if (g.human[k] < 0) activateSkill(g, p);
+          else if (p.cdT > 0 && p.sk !== 'overdrive') p.cdT = Math.max(0, p.cdT - rdt);
+          else if (g.human[k] < 0) botSkill(g, p, rdt);
         }
         refreshR(g, p);
         tickTimers(p, dt);
