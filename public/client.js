@@ -2595,6 +2595,12 @@
     }
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i]; p.t += dt;
+      if (p.num) { // 심연의 토스(엘리오): 공이 몇 % 세졌는지
+        if (p.t > 1.1) { pops.splice(i, 1); continue; }
+        const fs = Math.max(18, s * 0.46) * (p.t < 0.1 ? 0.7 + p.t * 3 : 1), yy = Math.max(hudTop + 92, p.y) - p.t * s * 0.35;
+        ctx.globalAlpha = p.t < 0.75 ? 1 : 1 - (p.t - 0.75) / 0.35; ctx.font = `italic 900 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = fs * 0.18; ctx.strokeStyle = 'rgba(40,10,80,.85)'; ctx.strokeText(p.num, p.x, yy); ctx.fillStyle = '#dcb8ff'; ctx.fillText(p.num, p.x, yy); ctx.globalAlpha = 1; continue;
+      }
       const life = p.big ? 0.5 : 0.38; if (p.t > life) { pops.splice(i, 1); continue; }
       const u = p.t / life, r = s * (p.big ? 0.95 : 0.65) * (0.45 + 0.55 * (1 - (1 - u) * (1 - u)));
       const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); g.addColorStop(0, hexA(p.color, 'b0')); g.addColorStop(0.45, hexA(p.color, '48')); g.addColorStop(1, hexA(p.color, '00'));
@@ -2882,7 +2888,7 @@
       else if (type === 'bend') burst(x, y, '#ff2a1a', 16, 4); // 블릿츠 스핀: 꺾이는 순간
       else if (type === 'cmpHit') { burst(x, y, '#7fe0d0', 18, 4); }
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
-      else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); abyBall = true; abySide = Math.sign(x) || abySide; }
+      else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); if (q > 0) pops.push({ num: `+${Math.round(q * 10) / 10}%`, x: SX(x), y: SY(y + 0.7), t: 0 }); abyBall = true; abySide = Math.sign(x) || abySide; }
       else if (type === 'chem') { burst(x, y, '#ff8a1e', 30, 6); chemBall = true; chemSide = Math.sign(x) || chemSide; }
       else if (type === 'chemOn') { burst(x, y + 1.0, '#ffa040', 18, 3); chemBall = true; chemSide = Math.sign(x); }
       else if (type === 'chemBoom') { burst(x, y, '#ff7a12', 30, 6); burst(x, y, '#ffe14d', 14, 4); shake = 1; chemBall = false; }
@@ -3120,7 +3126,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

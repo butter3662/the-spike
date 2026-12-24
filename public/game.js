@@ -1095,6 +1095,11 @@
   }
   // 한라를 직접 조작하지 않을 때(CPU): 뒤를 혼자 책임지는 수비수. 체력 소모·수비 실패가 줄고, 리시브가 정확하고, 몸을 날린 뒤 빨리 일어남
   const HL_COST = 0.7, HL_FAIL = 0.65, HL_Q = 0.75, HL_UP = 0.75;
+  // 블로킹 담당: 로테이션에서 가장 앞(전위)에 있는 선수. 그 자리가 사람이면 사람 몫(-1). 사람이 블로킹 준비 중이면 CPU는 빠짐
+  const blockerOf = (g, side) => { const k = ti(side), r = g.rot[k][2]; return r === g.human[k] ? -1 : r; };
+  // 세터가 전위인 로테이션: 상대가 토스를 올리면 세터도 다른 선수처럼 블로킹하러 감
+  const setterBlk = (g, p) => g.state === 'rally' && p.state !== 'set' && g.ball.lastSide === -p.side && blockerOf(g, p.side) === 2 && (g.setFor[ti(-p.side)] >= 0 || p.state === 'blockCharge' || (p.state === 'air' && p.blocking));
+  const humanBlocks = (g, side) => { const h = g.human[ti(side)]; if (!(h >= 0)) return false; const q = P(g, side, h); return q.state === 'blockCharge' || (q.state === 'air' && q.blocking); };
   const solo = (g, p) => !!(p.R0.T.sunrecv && g.human[ti(p.side)] !== p.role);
   function updateRoles(g, side) {
     const k = ti(side), b = g.ball;
@@ -2124,7 +2129,7 @@
     if (R.T.lowstrike && gq !== 'BAD') { const hh = p.y + R.reach, bon = clamp(0.1 - Math.max(0, hh - 2.6) * 0.075, 0, 0.1); extra += hyp(b.vx, b.vy) * C.SPEED * bon; }
     if (gq !== 'BAD') {
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
-      if (abyss > 0) { abX = v00 * (0.06 + (abyss - 0.06) * clamp((hy / hyp(depth + Math.abs(hx), hy) - 0.42) / 0.45, 0, 1)); ev(g, 'abyssHit', hx, hy); } // 심연의 토스: 기본 +6%, 수직에 가깝게 내리꽂을수록 더(약 25도 아래 = +6% … 60도 = 최대)
+      if (abyss > 0) { abX = v00 * (0.06 + (abyss - 0.06) * clamp((hy / hyp(depth + Math.abs(hx), hy) - 0.42) / 0.45, 0, 1)); ev(g, 'abyssHit', hx, hy, Math.round(abX / v00 * 1000) / 10); } // 심연의 토스: 기본 +6%, 수직에 가깝게 내리꽂을수록 더(약 25도 아래 = +6% … 60도 = 최대)
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
       if (R.T.helios) { // 헬리오스(루카스): 노란 선의 어느 곳에서 맞혔냐로 공 속도(120~220 km/h)
         const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(p.side)] !== p.role && rand() < BOT_HEL ? Math.sqrt(0.35 + 0.65 * rand()) : -1; // CPU: 가끔 씀
@@ -2644,7 +2649,7 @@
         const isServerP = g.state === 'serve' && p === server(g);
         if (g.mute && g.mute[g.players.indexOf(p)]) applyInput(g, p, EMPTY, dt); // 훈련(튜토리얼): 가만히 서 있는 선수
         else if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
-        else if (r !== 2 || isServerP || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
+        else if (r !== 2 || isServerP || setterBlk(g, p) || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else autoMove(g, p, dt);
         integratePlayer(g, p, dt);
         if (p.thunder) { p.thunder = false; ev(g, 'thunder', p.x, p.y); }
@@ -2719,7 +2724,7 @@
     if (g.gustBlk && g.gustBlk.side === side) {
       const gb = g.gustBlk, dtb = g.time - gb.t;
       if (dtb > 1) g.gustBlk = null;
-      else if (p.role === (g.human[ti(side)] === 1 ? -1 : 1) && !(g.human[ti(side)] >= 0 && P(g, side, g.human[ti(side)]) !== p && Math.abs(P(g, side, g.human[ti(side)]).x) < C.NEAR_NET + 0.3) && Math.abs(p.x) < C.NEAR_NET) {
+      else if (p.role === blockerOf(g, side) && !humanBlocks(g, side) && Math.abs(p.x) < C.NEAR_NET) {
         if (p.state === 'blockCharge') { inp.rh = dtb < gb.d ? 1 : 0; if (!inp.rh) g.gustBlk = null; return inp; } // 이미 블로킹 준비 중이었어도 점프키 뗀 뒤 정해진 시간까지 기다렸다 뜀
         if (!gb.on && (p.state === 'run' || p.state === 'recv') && dtb >= gb.d - 0.06) { gb.on = true; p.state = 'blockCharge'; p.charge = 0; inp.rh = 1; inp.sp = 0; inp.rp = 0; return inp; } // 받기 자세였어도 블로킹으로 바꿔 뜀
         if (!gb.on && (p.state === 'run' || p.state === 'recv')) return inp; // 뜰 때까지 네트 앞에서 기다림
@@ -2818,18 +2823,17 @@
     // 블로킹: 상대 토스가 올라가면 네트 앞으로, 상대 공격수가 뜨면 점프
     const ok = ti(-side);
     const hr = g.human[k], hp = hr >= 0 ? P(g, side, hr) : null;
-    const humanAtNet = hp && hp !== p && (hp.state === 'blockCharge' || (hp.state === 'air' && hp.blocking) || Math.abs(hp.x) < C.NEAR_NET + 0.3);
-    // 사람이 블로킹 준비 중이면(상대 공격 차례) CPU 미들은 블로킹하지 않고 바로 뒤로 빠져 수비(둘이 같이 뜨던 문제)
-    if (!mine && b.lastSide === -side && humanAtNet && p.role === 1) {
+    const humanAtNet = hp && hp !== p && humanBlocks(g, side), blocker = blockerOf(g, side); // 네트 앞에 서 있기만 하는 건 블로킹이 아님: 준비(누르고 있기)하거나 떠 있을 때만
+    // 사람이 블로킹 준비 중이면(상대 공격 차례) 전위 CPU는 블로킹하지 않고 바로 뒤로 빠져 수비(둘이 같이 뜨던 문제)
+    if (!mine && b.lastSide === -side && humanAtNet && p.role === blocker) {
       if (p.state === 'blockCharge') { p.state = 'run'; p.charge = 0; }
-      const dx0 = hr === 0 ? 5.6 : defX(g, p); // 윙(사람)이 네트에 있으면 미들이 뒤 가운데를 맡음
+      const dx0 = defX(g, hp); // 사람이 비운 수비 자리를 맡음
       if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * dx0 - p.x) > 0.6; moveTo(side * dx0, 0.2); if (!far) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
     if (!mine && b.lastSide === -side && g.setFor[ok] >= 0) {
       const opp = P(g, -side, g.setFor[ok]);
-      // 블로커는 한 명: 사람이 미들이면 사람이, 아니면 CPU 미들. 사람이 네트 앞에 있으면 CPU는 수비
-      const blocker = hr === 1 ? -1 : hr !== 0 && solo(g, P(g, side, 1)) ? 0 : 1; // 한라(CPU) 팀은 윙(CPU)이 블로킹하고 한라가 뒤를 혼자 맡음
+      // 블로커는 한 명: 로테이션 전위. 사람이 블로킹 준비 중이면 CPU는 수비
       if (p.role === blocker && !humanAtNet) {
         if (p.state === 'blockCharge') { inp.rh = p.charge < (R.reach < 1 ? 0.12 : 0.06) ? 1 : 0; return inp; }
         if (p.state === 'run') {
@@ -2848,7 +2852,7 @@
         return inp;
       }
       // 수비: 뒤로 빠져서 리시브 자세
-      const dx1 = hr === 1 && humanAtNet && p.role === 0 ? 5.0 : blocker === 0 && p.role === 1 ? 5.6 : defX(g, p); // 미들(사람)이 블로킹 중이면 윙은 코트 가운데에서 다 받으러
+      const dx1 = defX(g, p);
       if (p.state === 'run' || p.state === 'recv') { const far = Math.abs(side * dx1 - p.x) > 0.6; if (far && p.state === 'recv') { inp.sp = 0; } moveTo(side * dx1, 0.2); if (!far && Math.abs(p.x) > 3.5) { inp.rh = 1; if (p.state === 'run') inp.rp = 1; } }
       return inp;
     }
