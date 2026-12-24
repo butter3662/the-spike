@@ -13,10 +13,9 @@
   var ctrl = null, applyCtrl = null; // 조작 설정(아래 '입력'에서 채움)
   const VIEW_H = 7.0; // 항상 보여야 하는 높이(m)
   const skR = () => Math.max(24, Math.min(40, H * 0.042)); // 스킬 버튼 반지름
-  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0, hq = true, showDiag = true;
+  let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0, hq = true, showDiag = true, slowPc = false;
   const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
   function resize() {
-    dpr = Math.min(hq ? 3 : 1.5, window.devicePixelRatio || 1); // 고화질: 아이폰(3배 화면)도 선명하게
     // 세로로 들고 있으면 화면 전체를 90도 돌려서 항상 가로로 보이게
     const vv = window.visualViewport;
     let vw0 = Math.max(innerWidth, vv ? Math.round(vv.width) : 0), vh0 = Math.max(innerHeight, document.documentElement.clientHeight, vv ? Math.round(vv.height) : 0);
@@ -47,6 +46,8 @@
       st.setProperty('--u', H / 100 + 'px'); st.setProperty('--v', W / 100 + 'px');
       st.setProperty('--st', hudTop + 'px'); // 상태바 높이(메뉴 위쪽 띄우기)
     }
+    { // 고화질: 아이폰(3배 화면)도 선명하게. 1배 화면(보통 PC 모니터)은 2배로 그린 뒤 줄여서 계단현상을 없앰(4K 넓이까지만, 느린 기기면 자동으로 원래 배율)
+      const nat = window.devicePixelRatio || 1, ss = hq && !slowPc && nat < 2 ? Math.max(nat, Math.min(2, Math.sqrt(8.3e6 / (W * H)))) : nat; dpr = Math.min(hq ? 3 : 1.5, ss); }
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -90,8 +91,8 @@
   // 심연의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
   function buildTower() {
     const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(26 * u + W), T = base + EXT;
-    wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * dpr); wallCv.height = Math.round(T * dpr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
-    const b = wallCv.getContext('2d'); b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const wr = wallRes(wpx, T); wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T * wr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
+    const b = wallCv.getContext('2d'); b.setTransform(wr, 0, 0, wr, 0, 0);
     let seed = 77; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const X0 = wpx / 2, eye = T - u * 1.1, HB = -1.1, RM = 12.5, A = (m) => m / RM, AE = (wpx / 2 / u + 2) / RM; // A: 벽 둘레 m → 각도, AE: 그릴 끝
     // 벽 위의 점(둘레 각도 a, 높이 h m, 뒤로 들어간 깊이 dp) → 그림 좌표. 둥글게 휘면 가운데가 파인 것처럼 보여서 평평하게 폄
@@ -154,7 +155,7 @@
     { const q = M(0, 2.78); b.save(); b.fillStyle = '#17181f'; b.fillRect(q[0] - u * 0.75, q[1] - u * 0.27, u * 1.5, u * 0.54); b.strokeStyle = '#a98f58'; b.lineWidth = Math.max(1, u * 0.035); b.strokeRect(q[0] - u * 0.75, q[1] - u * 0.27, u * 1.5, u * 0.54); b.fillStyle = '#e6c983'; b.font = `800 ${u * 0.38}px serif`; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(`${arena.split(':')[1] || 1}층`, q[0], q[1] + u * 0.02); b.restore(); }
     softenWall();
     // 어둠(위·양옆) → 횃불 빛 → 위에서 비스듬히 드는 달빛
-    b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    b.setTransform(wr, 0, 0, wr, 0, 0);
     const dk = b.createLinearGradient(0, 0, 0, T); dk.addColorStop(0, 'rgba(5,6,14,.6)'); dk.addColorStop(0.55, 'rgba(8,9,18,.3)'); dk.addColorStop(1, 'rgba(8,9,18,.18)'); b.fillStyle = dk; b.fillRect(0, 0, wpx, T);
     b.globalCompositeOperation = 'overlay';
     for (const t of wallTorch) { const rg = b.createRadialGradient(t.x, t.y - t.u * 0.2, 0, t.x, t.y - t.u * 0.2, t.u * 3.2); rg.addColorStop(0, 'rgba(255,170,80,.95)'); rg.addColorStop(1, 'rgba(255,140,60,0)'); b.fillStyle = rg; b.fillRect(t.x - t.u * 3.2, t.y - t.u * 3.4, t.u * 6.4, t.u * 6.4); }
@@ -174,15 +175,17 @@
       for (const [w, h, c] of [[0.15, 0.55, '#ff7a1e'], [0.1, 0.38, '#ffc247'], [0.05, 0.22, '#fff3c4']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - z * w, y); ctx.quadraticCurveTo(x - z * w * 1.3, y - z * h * 0.5 * fl, x + sw, y - z * h * fl); ctx.quadraticCurveTo(x + z * w * 1.3, y - z * h * 0.5 * fl, x + z * w, y); ctx.closePath(); ctx.fill(); }
     }
   }
+  // 벽 그림의 배율: 화면과 같게(1:1이라 선명). 너무 크면 기기가 못 그리므로 제한
+  const wallRes = (w, h) => Math.min(dpr, 8192 / w, Math.sqrt(16e6 / (w * h)));
   function buildWall() {
     if (inTower()) { buildTower(); return; }
     const span = 26; // 벽 폭(m)
     const base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2);
     const wpx = Math.ceil(span * s * 0.75 + W), T = base + EXT;
     wallCv = document.createElement('canvas');
-    wallCv.width = Math.round(wpx * dpr); wallCv.height = Math.round(T * dpr);
+    const wr = wallRes(wpx, T); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T * wr);
     const b = wallCv.getContext('2d');
-    b.setTransform(dpr, 0, 0, dpr, 0, 0);
+    b.setTransform(wr, 0, 0, wr, 0, 0);
     wallCv.w = wpx; wallCv.h = T;
     const u = s * 0.75; // 벽은 멀리 있어 0.75배
     let seed = 11; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -276,15 +279,11 @@
     softenWall();
   }
 
-  // 원작처럼 배경은 살짝 흐리고 어둡게(인물에 시선이 가게): 벽을 만든 뒤 한 번만 처리
+  // 배경은 위쪽만 살짝 어둡게(인물에 시선이 가게). 흐리게 하지는 않음
   function softenWall() {
-    const w = wallCv.width, h = wallCv.height;
-    const sm = document.createElement('canvas'); sm.width = Math.max(1, Math.round(w / 3)); sm.height = Math.max(1, Math.round(h / 3));
-    const sc = sm.getContext('2d'); sc.imageSmoothingQuality = 'high'; sc.drawImage(wallCv, 0, 0, sm.width, sm.height);
-    const b = wallCv.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0);
-    b.imageSmoothingQuality = 'high'; b.globalAlpha = 0.6; b.drawImage(sm, 0, 0, w, h); b.globalAlpha = 1;
+    const w = wallCv.width, h = wallCv.height, b = wallCv.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0);
     const fog = b.createLinearGradient(0, 0, 0, h);
-    fog.addColorStop(0, 'rgba(10,6,12,.45)'); fog.addColorStop(0.5, 'rgba(20,14,20,.15)'); fog.addColorStop(1, 'rgba(0,0,0,0)');
+    fog.addColorStop(0, 'rgba(10,6,12,.36)'); fog.addColorStop(0.5, 'rgba(20,14,20,.15)'); fog.addColorStop(1, 'rgba(0,0,0,0)');
     b.fillStyle = fog; b.fillRect(0, 0, w, h);
   }
   let vigCv = null, vigKey = '';
@@ -301,8 +300,8 @@
     ctx.drawImage(vigCv, 0, 0, W, H);
   }
   function drawWall(v) {
-    const par = 0.55;
-    const ox = (wallCv.w - W) / 2 + camX * s * par;
+    const par = 1 - 5.5 * 0.045; // 벽은 바닥 맨 뒤(z = -5.5 m)에 서 있으므로 그 자리의 원근과 똑같이 움직임(전엔 0.55라 카메라가 움직이면 코트와 미끄러졌음)
+    const ox = Math.round(((wallCv.w - W) / 2 + camX * s * par) * dpr) / dpr; // 화면 픽셀에 딱 맞춰서 번지지 않게
     ctx.drawImage(wallCv, -ox, -WALL_EXT + camYp, wallCv.w, wallCv.h);
     // 뒤쪽 전광판: 실제 점수(왼쪽 = 화면 왼쪽 팀)
     if (v && v.sc && wallBoards.length) {
@@ -2968,10 +2967,15 @@
   const KN = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: '스페이스', Enter: '엔터', Tab: 'Tab', ShiftLeft: '왼쪽 Shift', ShiftRight: '오른쪽 Shift', ControlLeft: '왼쪽 Ctrl', ControlRight: '오른쪽 Ctrl', AltLeft: '왼쪽 Alt', AltRight: '오른쪽 Alt', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`' };
   const keyNm = (c) => KN[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, '숫자패드 ');
   const keyTx = (a) => keysOf(a).map(keyNm).join(' / ');
+  // PC(마우스·키보드)면 조이스틱·버튼을 숨김. 화면을 터치하면 다시 나오고, 경기 중 조작 키를 누르면 숨김(터치되는 노트북·키보드 붙인 태블릿)
+  let kbUI = false;
+  function setKb(v) { if (v === kbUI) return; kbUI = v; $('app').classList.toggle('pcui', v); ttSeen = ''; }
+  addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') setKb(false); }, { passive: true, capture: true });
   // 글자가 아니라 키 자리(code)로 봄: 한글 입력 상태에서도 조작됨
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || $('ctrlEd').classList.contains('on')) return;
     const a = e.ctrlKey && !/^Control/.test(e.code) || e.metaKey ? null : actOf(e.code); if (!a) return;
+    if (mode !== 'menu') setKb(true);
     if (a === 'l') { keys.kl = 1; syncDir(); } else if (a === 'r') { keys.kr = 1; syncDir(); }
     else if (!e.repeat) {
       if (a === 's') press('s');
@@ -2987,10 +2991,10 @@
     else if (a === 'v') setHeld('rhKey', 0); else if (a === 'j') setHeld('jhKey', 0);
   });
   // 키 바꾸기 목록(설정)
-  let keyWait = null;
+  let keyWait = null, hintTx = '';
   function renderKeys() {
     $('keyList').innerHTML = Object.keys(KEY_DEF).map((a) => `<div class="kb-row"><span>${KEY_NM[a]}</span><button data-a="${a}" class="${keyWait === a ? 'wait' : ''}">${keyWait === a ? '바꿀 키를 누르세요' : keyTx(a)}</button></div>`).join('') + '<div class="kb-row"><small>버튼을 누르고 새 키를 누르면 바뀝니다. 이미 쓰는 키면 서로 맞바뀝니다. (Esc: 취소)</small><button id="keyReset">기본값</button></div>';
-    $('hint').textContent = `${keyTx('l')} · ${keyTx('r')} 이동 · ${keyTx('s')} 슬라이드 · ${keyTx('v')} 리시브/블로킹(누르고 떼기) · ${keyTx('j')} 점프/스파이크 · 공중에서 ${keyTx('v')} 페인트`;
+    hintTx = `${keyTx('l')} · ${keyTx('r')} 이동 · ${keyTx('s')} 슬라이드 · ${keyTx('v')} 리시브/블로킹(누르고 떼기) · ${keyTx('j')} 점프/스파이크 · 공중에서 ${keyTx('v')} 페인트`; $('hint').textContent = hintTx;
   }
   $('keyList').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -3160,7 +3164,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.6.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.6.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3182,12 +3186,23 @@
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none'; tutUI();
   }
-  const touchUI = () => matchMedia('(pointer: coarse)').matches;
+  const touchUI = () => !kbUI; if (matchMedia('(hover: hover) and (pointer: fine)').matches) setKb(true);
   // 설명 속 버튼 이름: 키보드를 쓰는 기기면 실제로 정해 둔 키도 붙임
   const BN = { s: ['슬라이드', 's'], r: ['리시브', 'v'], j: ['점프', 'j'] };
-  const tutTx = (t) => t.replace(/\{lr\}/g, () => (touchUI() ? '<b>왼쪽 조이스틱</b>' : `<b>${keyTx('l')}</b> 와 <b>${keyTx('r')}</b> 키`)).replace(/\{k\}/g, () => `<b>왼쪽 스킬</b>${touchUI() ? '' : ` (${keyTx('k0')})`}`).replace(/\{([srj])\}/g, (_, k) => `<b>${BN[k][0]}</b>${touchUI() ? '' : ` (${keyTx(BN[k][1])})`}`).replace(/\n/g, '<br>');
+  // PC용 문구: 「리시브 버튼을」 → 「리시브 키(K)를」처럼 실제로 정해 둔 키로 바꿈. 화면에 버튼이 없으므로 버튼이라는 말을 쓰지 않음
+  const PCN = { '스파이크 서브': 'v', '기본 서브': 's', '플로터 서브': 'j', 리시브: 'v', 블로킹: 'v', 페인트: 'v', 슬라이드: 's', 점프: 'j', 스파이크: 'j', 태풍: 'k0', 플레어: 'k0', 스킬: 'k0' };
+  const PCJ = { 을: '를', 를: '를', 으로: '로', 로: '로', 이: '가', 가: '가', 은: '는' }; // 버튼 → 키: 조사도 맞춤
+  function pcTx(t) {
+    const T = { s: '슬라이드', r: '리시브', j: '점프', k: '스킬' }, ky = (nm, jo) => `${nm} 키(${keyTx(PCN[nm])})${jo ? PCJ[jo] || jo : ''}`;
+    return t.replace(/\{r\} 자리의 페인트 버튼(을)?/g, (_, jo) => ky('페인트', jo))
+      .replace(/\{([srjk])\}(?: 버튼)?(을|으로|로|이)?/g, (_, k, jo) => ky(T[k], jo))
+      .replace(/(스파이크 서브|기본 서브|플로터 서브|리시브|블로킹|페인트|슬라이드|점프|스파이크|태풍|플레어) 버튼(을|으로|이)?/g, (_, nm, jo) => ky(nm, jo))
+      .replace(/버튼 세 개가 서브 종류로 바뀝니다/g, () => `${ky('기본 서브')} · ${ky('스파이크 서브')} · ${ky('플로터 서브')}로 종류를 고릅니다`)
+      .replace(/(기본 서브|플로터 서브): /g, (_, nm) => ky(nm) + ': ').replace(/가장 센 서브입니다\. 버튼을/g, () => `가장 센 서브입니다. ${ky('스파이크 서브')}를`).replace(/버튼(을|으로|이)/g, (_, jo) => '키' + PCJ[jo]).replace(/버튼/g, '키');
+  }
+  const tutTx = (t) => (kbUI ? pcTx(t.replace(/\{lr\}으로/g, () => `<b>${keyTx('l')}</b> 와 <b>${keyTx('r')}</b> 키로`)).replace(/키\(([^)]*)\)/g, '<b>키($1)</b>') : t).replace(/\{lr\}/g, () => (touchUI() ? '<b>왼쪽 조이스틱</b>' : `<b>${keyTx('l')}</b> 와 <b>${keyTx('r')}</b> 키`)).replace(/\{k\}/g, () => `<b>왼쪽 스킬</b>${touchUI() ? '' : ` (${keyTx('k0')})`}`).replace(/\{([srj])\}/g, (_, k) => `<b>${BN[k][0]}</b>${touchUI() ? '' : ` (${keyTx(BN[k][1])})`}`).replace(/\n/g, '<br>');
   function tutUI() {
-    const on = !!TT && mode !== 'menu', el = $('tut'); el.classList.toggle('on', on); $('hint').style.visibility = on ? 'hidden' : '';
+    const on = !!TT && mode !== 'menu', el = $('tut'); el.classList.toggle('on', on); if (!on || !kbUI) $('hint').style.visibility = on ? 'hidden' : ''; // PC 훈련: 안내 문구가 없을 때는 키 안내를 보여 줌
     const c = on && !TT.card && !TT.done && !TT.res ? TT.cueNow : null;
     for (const id of ['bSlide', 'bRecv', 'bJump']) $(id).classList.toggle('tut-hi', !!c && c.hi === id);
     skBtns[0].classList.toggle('tut-hi', !!c && c.hi === 'sk0');
@@ -3195,10 +3210,11 @@
     const st = VolleyTut.step(TT), key = [TT.li, TT.si, TT.ok, TT.card, TT.done, TT.res ? TT.res[1] : '', c ? c.msg || '' : '', TT.frozen, paused].join('|');
     if (key === ttSeen) return; ttSeen = key;
     const L = TT.L, n = VolleyTut.LESSONS.length;
-    $('tutBar').style.display = L.match || TT.card || TT.done ? 'none' : ''; $('tutTip').textContent = `${st.name} · ${st.tip}`;
+    $('tutBar').style.display = L.match || TT.card || TT.done ? 'none' : ''; $('tutTip').textContent = `${st.name} · ${kbUI ? pcTx(st.tip) : st.tip}`;
     $('tutDots').innerHTML = Array.from({ length: st.need }, (_, i) => `<i class="${i < TT.ok ? 'on' : ''}"></i>`).join('');
     const m = $('tutMsg'), txt = TT.card || TT.done ? '' : TT.res ? TT.res[1] : c && c.msg && (TT.frozen || c.soft || !st.guide || TT.ok) ? c.msg : '';
-    m.textContent = txt; m.className = txt ? (TT.res ? (TT.res[0] === 'ok' ? 'ok' : 'no') : 'cue') : '';
+    const ck = kbUI && c && txt && !TT.res && { bSlide: 's', bRecv: 'v', bJump: 'j', sk0: 'k0' }[c.hi]; // PC: 버튼이 안 보이니 누를 키를 붙여 줌
+    const tx = kbUI ? pcTx(txt) : txt; m.textContent = ck && !tx.includes('키(') ? `[${keyTx(ck)}] ${tx}` : tx; if (kbUI) $('hint').style.visibility = txt || TT.card || TT.done ? 'hidden' : ''; m.className = txt ? (TT.res ? (TT.res[0] === 'ok' ? 'ok' : 'no') : 'cue') : '';
     const box = $('tutCard'); box.classList.toggle('on', (TT.card || TT.done) && !paused);
     if (TT.done) {
       if (window.LOBBY && LOBBY.tutDone && !TT.skipped && !(L.match && TT.res && TT.res[0] !== 'ok')) LOBBY.tutDone(TT.hero ? 'sp' + TT.hero : L.id);
@@ -3862,6 +3878,7 @@
     const near = Math.abs(p[0]) < C.NEAR_NET && p[1] < 0.01 && !bl;
     const inAir = p[2] === 'air' && !p[3] && !p[7];
     const quickWin = v.st === 'rally' && v.ls === mySide && v.tc[k] === 1 && v.sf && v.sf[k] < 0 && p[2] === 'run';
+    if (kbUI) { const h = serving && v.sst === 0 && !(v.svn >= 0) ? `${keyTx('s')} 기본 서브 · ${keyTx('v')} 스파이크 서브 · ${keyTx('j')} 플로터 서브` : hintTx; if ($('hint').textContent !== h) $('hint').textContent = h; } // 버튼 대신 키 안내
     // 원작처럼 상황마다 버튼이 바뀜: 서브 직전엔 서브 종류 3개, 공중에선 페인트·스파이크 2개
     if (serving && v.sst === 0 && !(v.svn >= 0)) { setBtn('bSlide', '기본 서브'); setBtn('bRecv', '스파이크 서브'); setBtn('bJump', '플로터 서브'); return; }
     if (serving && v.sst === 0 && v.svn === 2) { setBtn('bSlide', '기본 서브', false); setBtn('bRecv', '스파이크 서브'); setBtn('bJump', '플로터 서브', false); return; } // 토스 충전 중: 누르고 있는 버튼은 그대로 둠
@@ -3878,9 +3895,10 @@
 
   // ---------- 렌더 ----------
   let lastFrame = performance.now();
-  let frozenNow = 0;
+  let frozenNow = 0, slowMs = 16, slowN = 0;
   function render(now) {
-    const dt0 = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
+    const gap = now - lastFrame, dt0 = Math.min(0.05, gap / 1000); lastFrame = now;
+    if (mode !== 'menu' && !slowPc && dpr > (window.devicePixelRatio || 1) && gap < 500) { slowMs += (gap - slowMs) * 0.02; if (++slowN > 240 && slowMs > 26) { slowPc = true; resize(); } } // 2배로 그리기에 느린 PC(약 38프레임 아래가 계속되면): 원래 배율로
     const frz = paused && mode !== 'online'; // 일시정지: 선수 동작·머리카락 흔들림까지 멈춤
     if (frz) now = frozenNow; else frozenNow = now;
     const dt = frz ? 0 : dt0;
