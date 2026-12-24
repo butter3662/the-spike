@@ -862,7 +862,7 @@
       const slot = g.rot[ti(p.side)].indexOf(p.role);
       p.x = p.side * SLOT_X[slot];
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
-      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null });
+      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, fell: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null });
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
@@ -1175,6 +1175,7 @@
   const CW_SLOW = 20; // 칼바람 중 시간이 느려지는 배율
   const CW_X = (n) => 1.5 + 2.35 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·3.85·6.2·8.55 m는 코트 안, 10.9·13.25 m는 밖)
   const AIR_MOVE = 0.35, AIR_ACC = 14; // 공중 이동: 최고 속도(달리기 대비), 가속(m/s²)
+  const FALL_T = 0.8 * C.SPEED; // 수비 실패 경직(게임 시간): 실제 0.8초, 일어나는 것까지
   function accelTo(p, target, acc, dt) {
     const dv = target - p.vx, m = acc * dt;
     p.vx += Math.abs(dv) < m ? dv : sgn(dv) * m;
@@ -1214,7 +1215,10 @@
         if (p.puW > 0.4) { p.pushing = true; p.puT = (p.puT || 0) + dt / C.SPEED; const per = (p.pu || 0) < 100 ? 0.5 : 5 + ((p.pu || 0) - 100) * 0.05; if (p.puT >= per) { p.puT = 0; p.pu = Math.min(300, (p.pu || 0) + 1); } }
       } else { p.puW = 0; p.puT = 0; p.pushing = false; }
     }
-    if (p.state === 'recv' || p.state === 'set' || p.state === 'land' || p.state === 'down') {
+    if (p.fell > 0) { // 수비 실패로 넘어짐: 일어날 때까지 0.8초(누구나 똑같음) 못 움직임
+      if (p.y > 0) { p.vy = Math.min(0, p.vy) - C.G * dt; p.y = Math.max(0, p.y + p.vy * dt); } // 공중에서 맞았으면 바닥으로 떨어짐
+      p.fell = Math.max(0, p.fell - dt); p.vx = 0; p.t = p.fell; p.state = p.fell > 0.25 ? 'down' : p.fell > 0 ? 'getup' : 'run';
+    } else if (p.state === 'recv' || p.state === 'set' || p.state === 'land' || p.state === 'down') {
       p.t -= dt;
       if (p.state !== 'recv') accelTo(p, 0, 40, dt);
       if (p.t <= 0) { p.state = p.state === 'down' ? 'getup' : 'run'; p.t = (p.R0.T.riptide ? 0.6 : 0.25) * (RS && RS.rule && RS.rule.slFast ? 0.4 : 1) / (pkOn(p) ? 1.5 : 1); } // 이안류: 일어나는 데 오래 걸림
@@ -1315,7 +1319,7 @@
     if (Math.abs(p.x - cx) <= 3 * 0.35) g.zoneCatch = g.players.indexOf(p);
   }
   function applyInput(g, p, inp, dt) {
-    if (p.stunT > 0 && p.state !== 'air') inp = EMPTY; // 멸화: 잠깐 못 움직임
+    if (p.fell > 0 || (p.stunT > 0 && p.state !== 'air')) inp = EMPTY; // 멸화: 잠깐 못 움직임
     zoneCatchCheck(g, p, inp);
     const R = p.R;
     const dir = (inp.r ? 1 : 0) - (inp.l ? 1 : 0);
@@ -1888,7 +1892,7 @@
         ev(g, 'knock', b.x, b.y); return;
       }
       if (rand() < pf) {
-        p.state = 'down'; p.t = 0.7; p.slideDir = -front(p);
+        p.state = 'down'; p.fell = p.t = FALL_T; p.vx = 0; p.slideDir = -front(p);
         b.vx = vxIn; b.vy = vyIn; b.ts = tsIn; b.hang = FAIL_HANG; b.spiked = false; p.hitCd = Math.max(p.hitCd, 0.6); // 멈추지 않고 원래 날아오던 속도·방향 그대로 뒤로 빠짐
         g.attacker[k] = -1;
         b.noSave = true; b.saveOK = rand() < 0.15; // 수비 실패 공: 동료도 웬만하면 못 살림
@@ -2247,7 +2251,7 @@
   // 세터가 유저에게 첫 터치를 양보할지: 유저가 공 떨어질 곳에서 리시브 자세이거나, 몸을 날린 길 위에 떨어지거나, 블로킹 뒤 뜬 공 바로 옆에 있음
   function yieldTo(g, p) {
     const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
-    const q = P(g, p.side, h), own = b.lastSide === p.side, pr = predict(b, q.state === 'slide' || q.state === 'down' ? 0.3 : 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
+    const q = P(g, p.side, h); if (q.fell > 0) return false; const own = b.lastSide === p.side, pr = predict(b, q.state === 'slide' || q.state === 'down' ? 0.3 : 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
     if (q.state === 'slide' || (q.state === 'down' && q.t > 0.25)) { // 슬라이딩이 리시브보다 우선: 공이 떨어질 때까지 손끝이 닿을 길 위면 동료는 손대지 않음(슬라이딩으로 못 받는 번개 서브는 제외)
       if (b.noSlide) return false;
       const a = q.slideX0 != null ? q.slideX0 : q.x, u = q.state === 'slide' ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = q.state === 'slide' ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
@@ -2268,7 +2272,7 @@
       return;
     }
     for (const p of g.players) {
-      if (p.hitCd > 0) continue;
+      if (p.hitCd > 0 || p.fell > 0) continue;
       const R = p.R, k = ti(p.side), f = front(p);
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
  // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
