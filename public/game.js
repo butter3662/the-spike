@@ -590,16 +590,16 @@
   function feintRpm(g, b) { const v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; setPower(b, v, b.ts || 0); const w = b.pow; b.pow = 0; b.kmh = 0; ev(g, 'pow', b.rpm, Math.round(w * 100) / 100); }
   const BT_MAX = 5;                                      // 돌파 최대 단계
   // 선수별 돌파(원작 수치). st: 단계마다 더해지는 [공격력, 수비력, 스피드, 점프력], 나머지는 [0돌파, 1 … 5돌파] 값.
-  // 0돌파 값은 원작 화면에 없어서 기존 값 또는 같은 간격으로 정함. ap: 단계마다 늘어나는 성장 포인트
+  // 0돌파 값은 원작 화면에 없어서 기존 값 또는 같은 간격으로 정함.
   const BTX = {
-    6: { ap: 2, st: [[0, 10, 0, 0], [2, 5, 0, 0], [2, 5, 0, 0], [1, 5, 3, 1], [1, 0, 2, 0]], th: [37.5, 38.3, 39.1, 40.2, 40.2, 40.2], spark: [0, 0, 3, 5, 8, 12] }, // 니시카와
-    25: { ap: 2, st: [[2, 1, 1, 2], [1, 2, 2, 1], [2, 2, 2, 1], [0, 3, 3, 0], [0, 2, 2, 0]], bf: [53.89, 58.07, 62.25, 64.34, 64.34, 66.43], bb: [41.18, 44.15, 47.12, 48.61, 48.61, 50.09], bs: [0, 15, 25, 30, 30, 35], nA: [38, 42, 46, 46, 50, 50], nS: [27, 30, 33, 33, 36, 36] }, // 라울
-    26: { ap: 2, st: [[5, 5, 5, 2], [1, 5, 0, 1], [1, 5, 0, 2], [1, 5, 5, 5], [2, 5, 0, 5]], cd: [12, 11, 10, 9, 8, 7], dur: [12, 13, 13, 13, 14, 15], evS: [44, 48, 52, 64, 64, 72], evT: [0.62, 0.65, 0.68, 0.78, 0.78, 0.85], cw: [55, 66, 68.75, 71.5, 74.25, 77] }, // 서사라(4·5돌파 점프력은 +5)
-    45: { ap: 2, st: [[3, 5, 0, 1], [1, 5, 0, 1], [3, 0, 0, 1], [0, 2, 3, 1], [0, 3, 2, 1]], sun: [15, 20, 25, 25, 30, 35], he: [41, 43.1, 45.1, 47.2, 47.2, 47.2], cd: [7, 6, 5, 5, 4, 4], dur: [5, 6, 6, 7, 7, 8], fA: [27, 30, 30, 33, 33, 33], fD: [51, 52, 52, 53, 53, 53], fS: [30.5, 31, 31, 31.5, 31.5, 31.5], fJ: [29, 29, 29, 29, 29, 29] }, // 루카스
-    46: { ap: 2, st: [[4, 0, 0, 4], [3, 0, 0, 2], [0, 5, 0, 1], [0, 3, 3, 0], [0, 2, 2, 0]], kv: [0, 20, 40, 80, 100, 200], kb: [30, 36, 42, 54, 60, 90], air: [100, 110, 110, 125, 145, 160] }, // 류현
-    43: { ap: 2, st: [[2, 3, 3, 2], [3, 2, 2, 2], [0, 5, 1, 1], [2, 5, 2, 0], [3, 0, 2, 0]], ab: [24, 25.2, 26.4, 27.6, 30, 30] }, // 엘리오
-    7: { ap: 2, st: [[0, 2, 2, 0], [2, 0, 0, 2], [0, 6, 6, 0], [2, 0, 0, 1], [3, 0, 0, 0]], cd: [10, 10, 10, 10, 10, 10], dur: [6, 6, 7, 7, 7, 7] }, // 김희성
-    33: { ap: 2, st: [[0, 0, 0, 0], [5, 10, 2, 0], [5, 10, 0, 0], [2, 5, 0, 0], [3, 0, 0, 0]], par: [100, 110, 120, 130, 130, 130] }, // 이사벨
+    6: { st: [[0, 10, 0, 0], [2, 5, 0, 0], [2, 5, 0, 0], [1, 5, 3, 1], [1, 0, 2, 0]], th: [37.5, 38.3, 39.1, 40.2, 40.2, 40.2], spark: [0, 0, 3, 5, 8, 12] }, // 니시카와
+    25: { st: [[2, 1, 1, 2], [1, 2, 2, 1], [2, 2, 2, 1], [0, 3, 3, 0], [0, 2, 2, 0]], bf: [53.89, 58.07, 62.25, 64.34, 64.34, 66.43], bb: [41.18, 44.15, 47.12, 48.61, 48.61, 50.09], bs: [0, 15, 25, 30, 30, 35], nA: [38, 42, 46, 46, 50, 50], nS: [27, 30, 33, 33, 36, 36] }, // 라울
+    26: { st: [[5, 5, 5, 2], [1, 5, 0, 1], [1, 5, 0, 2], [1, 5, 5, 5], [2, 5, 0, 5]], cd: [12, 11, 10, 9, 8, 7], dur: [12, 13, 13, 13, 14, 15], evS: [44, 48, 52, 64, 64, 72], evT: [0.62, 0.65, 0.68, 0.78, 0.78, 0.85], cw: [55, 66, 68.75, 71.5, 74.25, 77] }, // 서사라(4·5돌파 점프력은 +5)
+    45: { st: [[3, 5, 0, 1], [1, 5, 0, 1], [3, 0, 0, 1], [0, 2, 3, 1], [0, 3, 2, 1]], sun: [15, 20, 25, 25, 30, 35], he: [41, 43.1, 45.1, 47.2, 47.2, 47.2], cd: [7, 6, 5, 5, 4, 4], dur: [5, 6, 6, 7, 7, 8], fA: [27, 30, 30, 33, 33, 33], fD: [51, 52, 52, 53, 53, 53], fS: [30.5, 31, 31, 31.5, 31.5, 31.5], fJ: [29, 29, 29, 29, 29, 29] }, // 루카스
+    46: { st: [[4, 0, 0, 4], [3, 0, 0, 2], [0, 5, 0, 1], [0, 3, 3, 0], [0, 2, 2, 0]], kv: [0, 20, 40, 80, 100, 200], kb: [30, 36, 42, 54, 60, 90], air: [100, 110, 110, 125, 145, 160] }, // 류현
+    43: { st: [[2, 3, 3, 2], [3, 2, 2, 2], [0, 5, 1, 1], [2, 5, 2, 0], [3, 0, 2, 0]], ab: [24, 25.2, 26.4, 27.6, 30, 30] }, // 엘리오
+    7: { st: [[0, 2, 2, 0], [2, 0, 0, 2], [0, 6, 6, 0], [2, 0, 0, 1], [3, 0, 0, 0]], cd: [10, 10, 10, 10, 10, 10], dur: [6, 6, 7, 7, 7, 7] }, // 김희성
+    33: { st: [[0, 0, 0, 0], [5, 10, 2, 0], [5, 10, 0, 0], [2, 5, 0, 0], [3, 0, 0, 0]], par: [100, 110, 120, 130, 130, 130] }, // 이사벨
   };
   const btx = (cid, key, lv, d) => { const t = BTX[cid] && BTX[cid][key]; return t ? t[lv || 0] : d; };
   const btSum = (cid, lv) => { const o = [0, 0, 0, 0]; if (BTX[cid]) for (let i = 0; i < lv; i++) for (let j = 0; j < 4; j++) o[j] += BTX[cid].st[i][j]; return o; };
@@ -704,14 +704,13 @@
     const a = cap.map((v) => Math.floor(v * r));
     _base[cid] = a; return a.slice();
   }
-  const apOf = (cid, bt) => (BTX[cid] ? BTX[cid].ap * clamp(Math.round(bt == null ? BT_MAX : bt), 0, BT_MAX) : 0); // 돌파로 늘어난 성장 포인트(돌파를 모르면 최대로 보고 저장값을 지킴)
-  const poolOf = (cid, bt) => { const ch = CHARS[cid]; return apOf(cid, bt || 0) + gradeSum(ch ? ch.grade : 'C') - baseAlloc(cid).reduce((a, b) => a + b, 0); }; // 코인으로 올릴 수 있는 포인트
+  const poolOf = (cid) => { const ch = CHARS[cid]; return gradeSum(ch ? ch.grade : 'C') - baseAlloc(cid).reduce((a, b) => a + b, 0); }; // 코인으로 올릴 수 있는 포인트
   // 저장된 능력치가 규칙 안인지 확인(아니면 처음 값). 처음 값보다 낮을 수 없고, 최대치·등급 합을 넘을 수 없음
-  function cleanAlloc(cid, a, bt) {
+  function cleanAlloc(cid, a) {
     const b0 = baseAlloc(cid), cap = capsOf(cid), ch = CHARS[cid];
     if (!Array.isArray(a) || a.length !== 4) return b0;
     const v = a.map((x, i) => Math.round(Number(x) || 0));
-    if (v.some((x, i) => x < b0[i] || x > cap[i]) || v.reduce((x, y) => x + y, 0) > gradeSum(ch ? ch.grade : 'C') + apOf(cid, bt)) return b0;
+    if (v.some((x, i) => x < b0[i] || x > cap[i]) || v.reduce((x, y) => x + y, 0) > gradeSum(ch ? ch.grade : 'C')) return b0;
     return v;
   }
   const allocUsed = (cid, a) => cleanAlloc(cid, a).reduce((x, y) => x + y, 0) - baseAlloc(cid).reduce((x, y) => x + y, 0);
@@ -731,7 +730,7 @@
   // 돌파: 한 단계마다 그 선수의 돌파 능력치 두 개가 +5(상한·등급 합과 별개)
   const BT_KEY = { power: 0, def: 1, speed: 2, jump: 3, reach: 3 };
   function statVals(cid, btLv, alloc) {
-    const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX), v = cleanAlloc(cid, alloc, lv).slice();
+    const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX), v = cleanAlloc(cid, alloc).slice();
     if (BTX[cid]) { btSum(cid, lv).forEach((x, i) => { v[i] += x; }); return v; }
     if (ch) for (const k of ch.bt) if (BT_KEY[k] != null) { const hi = ch.btHi && ch.btHi[0] === k ? Math.max(0, lv - 2) : 0; v[BT_KEY[k]] += 5 * (lv - hi); if (hi) v[BT_KEY[ch.btHi[1]]] += 5 * hi; } // btHi: 3~5돌파에서는 앞의 능력치 대신 뒤의 능력치가 오름
     return v;
@@ -780,7 +779,7 @@
   function makePlayer(side, role, cid, btLv, alloc, plus) {
     const base = ROLES[role];
     const RR = charStats(cid, btLv, alloc, plus);
-    const alloc0 = cleanAlloc(cid, alloc, btLv || 0);
+    const alloc0 = cleanAlloc(cid, alloc);
     const act = CHARS[cid] && CHARS[cid].active;
     return {
       side, role, cid, alloc: alloc0, plus: plus || null, R: RR, R0: RR, sk: act ? act.id : '', skT: act && act.id === 'farset' ? 1 : 0, // 천방지축은 처음부터 켜져 있음
@@ -816,7 +815,7 @@
     const btOf = (k, r) => { const a = opts.bt && opts.bt[k]; return a ? Number(a[r]) || 0 : 0; };
     g.bt = [[0, 1, 2].map((r) => btOf(0, r)), [0, 1, 2].map((r) => btOf(1, r))];
     g.svt = [cleanSvt(opts.svt && opts.svt[0], g.lineup[0]), cleanSvt(opts.svt && opts.svt[1], g.lineup[1])];
-    g.st = [0, 1].map((k) => [0, 1, 2].map((r) => cleanAlloc(g.lineup[k][r], opts.st && opts.st[k] && opts.st[k][r], g.bt[k][r])));
+    g.st = [0, 1].map((k) => [0, 1, 2].map((r) => cleanAlloc(g.lineup[k][r], opts.st && opts.st[k] && opts.st[k][r])));
     // plus: 리그 CPU 전용 추가 능력치 [공, 수, 스, 점](유저 상한·돌파와 별개로 더해짐)
     const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
@@ -857,7 +856,7 @@
   function resetRally(g) {
     const b = g.ball;
     if (g.sub && g.score[0] >= g.sub.at) { // 상대 선수 교체
-      const u = g.sub, i = 3 + u.r; g.sub = null; g.lineup[1][u.r] = u.cid; g.bt[1][u.r] = u.bt || 0; g.st[1][u.r] = cleanAlloc(u.cid, u.st, u.bt || 0);
+      const u = g.sub, i = 3 + u.r; g.sub = null; g.lineup[1][u.r] = u.cid; g.bt[1][u.r] = u.bt || 0; g.st[1][u.r] = cleanAlloc(u.cid, u.st);
       g.players[i] = makePlayer(1, u.r, u.cid, u.bt || 0, g.st[1][u.r], u.plus || null); g.svt[1] = cleanSvt(null, g.lineup[1]); g.subEv = u.cid;
     }
     for (const p of g.players) {
@@ -2892,5 +2891,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { btLines, btx, kiF, apOf, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  return { btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });
