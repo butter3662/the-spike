@@ -502,7 +502,7 @@
     };
     return { tick, on: () => !!src };
   }
-  const twMusic = track('tower.mp3?m=2', 0.8), gmMusic = track('match.mp3?m=1', 0.72);
+  const twMusic = track('tower.mp3?m=2', 0.8), gmMusic = track('match.mp3?m=1', 1.1);
   function bgmStart() { // 버퍼가 준비되면 한 번만 무한 반복으로 시작(멈춤·재개는 컨텍스트 suspend/resume)
     if (bgmSrc || !bgmBuf || !bgmAC) return;
     bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; const mg = bgmAC.createGain(); if (bgmFade) { bgmFade = false; mg.gain.setValueAtTime(0.0001, bgmAC.currentTime); mg.gain.linearRampToValueAtTime(0.7, bgmAC.currentTime + 2.2); } else mg.gain.value = 0.7; /* 시작 화면을 누른 뒤엔 서서히 커짐 */ mg.connect(bgmGain); bgmSrc.connect(mg); bgmSrc.start(0); // 메인 음악은 원래 크기의 70%
