@@ -86,7 +86,7 @@
       S.games++; if (won) { S.wins++; add('win', 1); add((lg && lg.mine ? lg.mine.main : S.main) === 1 ? 'winMB' : 'winWS', 1); }
       if (online) add('online', 1);
       S.coins += won ? 120 : 40; save(); renderTop();
-      return lg && lg.tower ? towerResult(lg, won) : lg && sc && !lg.mine ? leagueResult(lg, won, sc) : '';
+      return lg && lg.story ? '' : lg && lg.tower ? towerResult(lg, won) : lg && sc && !lg.mine ? leagueResult(lg, won, sc) : '';
     },
   };
 
@@ -107,27 +107,25 @@
     VB.drawPortrait($('homeArt'), mainId, { pose: 'serve0', team: 0, big: true, ball: true });
     VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
   }
-  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
+  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
     $('trFt').textContent = '연습 경기 · 튜토리얼';
-    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : `리그 ${LG_N}까지 모두 깨면 열림`; $('lgFt').textContent = `리그 ${LG_N}개 · 승점 보상`; }
+    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : storyWhy('10-1'); $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
   // ---------- 훈련(튜토리얼) ----------
   const tutOf = () => S.tut || {}, tutN = () => VolleyTut.LESSONS.filter((L) => tutOf()[L.id]).length;
   window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
-  // 튜토리얼 7개를 모두 끝내면 이영섭 지급(한 번만, 이미 있으면 노력의 조각 1개). 전에 끝낸 계정도 훈련 탭에 들어오면 받음. 로그인 기기는 서버 기록을 받아 본 뒤에
-  const TUT_GIFT = 11, tutAll = () => !!S.tutEnd || !!tutOf().match || tutN() >= VolleyTut.LESSONS.length; let giftT = 0; // 건너뛴 훈련이 있거나 마지막 경기를 져도, 끝까지 가면 끝낸 것
-  window.LOBBY.tutFinish = () => { if (S.tutGift) return; S.tutEnd = 1; save(); tutGive(); }; // 마지막 훈련이 끝나는 순간 그 자리에서 지급
-  window.LOBBY.tutGift = () => (S.tutGift ? 0 : tutAll() ? 2 : 1); // 0 이미 받음 · 1 남은 훈련 있음 · 2 받을 차례
+  // 스토리 챕터 1을 끝내면 이영섭 지급(한 번만, 이미 있으면 노력의 조각 1개). 전에 튜토리얼 보상으로 받은 계정(tutGift)은 다시 주지 않음. 로그인 기기는 서버 기록을 받아 본 뒤에
+  const TUT_GIFT = 11; let giftT = 0;
+  window.LOBBY.tutFinish = () => { if (S.tutEnd) return; S.tutEnd = 1; save(); };
   function tutGive() {
-    clearTimeout(giftT); if (S.tutGift || !tutAll()) return;
+    clearTimeout(giftT); if (S.tutGift || !stOf()['1-7']) return;
     if (gaBusy || (hasLogin() && !(user && pulled))) { giftT = setTimeout(tutGive, 500); return; }
     S.tutGift = 1; const isNew = gain(TUT_GIFT); if (!isNew) CS(TUT_GIFT).sh = (CS(TUT_GIFT).sh || 0) + 1;
     save(); renderTop(); playGacha([{ kind: 'char', id: TUT_GIFT, isNew, rare: 3 }]);
   }
   function renderTrain() {
     const LS = VolleyTut.LESSONS, i0 = LS.findIndex((L) => !tutOf()[L.id]);
-    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료${S.tutGift ? '' : ` · 끝까지 하면 ${V.CHARS[TUT_GIFT].name}(${V.CHARS[TUT_GIFT].grade}) 지급`}</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-top sp"><div><b>S+ 튜토리얼</b><span>S+ 선수마다 다른 전용 조작을 배웁니다 · ${VolleyTut.HEROES.filter((h) => tutOf()['sp' + h.cid]).length}/${VolleyTut.HEROES.length} 완료</span></div><button data-go="splus">선수 고르기</button></div><div class="tr-grid">`
+    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-top sp"><div><b>S+ 튜토리얼</b><span>S+ 선수마다 다른 전용 조작을 배웁니다 · ${VolleyTut.HEROES.filter((h) => tutOf()['sp' + h.cid]).length}/${VolleyTut.HEROES.length} 완료</span></div><button data-go="splus">선수 고르기</button></div><div class="tr-grid">`
       + LS.map((L, i) => `<button class="tr-l${tutOf()[L.id] ? ' done' : ''}${i === i0 ? ' cur' : ''}" data-t="${i}"><i>${tutOf()[L.id] ? '✓' : i + 1}</i><div><b>${L.name}</b><span>${L.sub}</span></div></button>`).join('') + '</div>';
-    tutGive();
   }
   // S+ 튜토리얼: 다섯 명 중에서 고름(갖고 있지 않은 선수도 가능)
   function renderSplus() {
@@ -151,14 +149,14 @@
       <div class="pr-t cpu"><h3>CPU 팀<div class="pr-m"><button data-rand="1">무작위</button></div></h3><div class="pr-r">${d.cpu.map((id, r) => slot(1, id, r)).join('')}</div></div><button class="pr-go" id="prGo">경기 시작</button>`;
     const cur = (prT ? d.cpu : d.me)[prR], c0 = V.capsOf(cur);
     $('prH').innerHTML = `<b>${prT ? 'CPU 팀' : '우리 팀'} ${RN3[prR]} 고르기</b><span>${V.CHARS[cur].name} · 공 ${c0[0]} 수 ${c0[1]} 스 ${c0[2]} 점 ${c0[3]}</span>`;
-    $('prG').innerHTML = V.CHARS.filter((c) => c.role === prR).sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => `<button class="pr-c${c.id === cur ? ' on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}" data-tm="${prT}"></canvas><i>${c.grade}</i><b>${c.name}</b></button>`).join('');
+    $('prG').innerHTML = V.CHARS.filter((c) => c.role === prR && !c.hide).sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => `<button class="pr-c${c.id === cur ? ' on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}" data-tm="${prT}"></canvas><i>${c.grade}</i><b>${c.name}</b></button>`).join('');
     requestAnimationFrame(() => document.querySelectorAll('#pg-prac canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: Number(c.dataset.tm) })));
   }
   $('prL').addEventListener('click', (e) => {
     const b = e.target.closest('button'), d = PRC(); if (!b) return;
     if (b.id === 'prGo') { const o = pracMatch(); VB.startCpu(o); return; }
     if (b.dataset.m) { d.main = Number(b.dataset.m); save(); }
-    else if (b.dataset.rand) { d.cpu = [0, 1, 2].map((r) => { const l = V.CHARS.filter((c) => c.role === r); return l[Math.floor(Math.random() * l.length)].id; }); save(); }
+    else if (b.dataset.rand) { d.cpu = [0, 1, 2].map((r) => { const l = V.CHARS.filter((c) => c.role === r && !c.hide); return l[Math.floor(Math.random() * l.length)].id; }); save(); }
     else { prT = Number(b.dataset.t); prR = Number(b.dataset.r); }
     renderPrac();
   });
@@ -213,7 +211,7 @@
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(c.grade);
-    $('tmGrid').innerHTML = V.CHARS.filter((c) => (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.hide && (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id), slot = el.dataset.slot;
       VB.drawPortrait(el.querySelector('canvas'), id, { pose: slot === undefined ? 'ready' : 'ready', team: 0 });
@@ -431,7 +429,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'league') renderLeague(); else if (tab === 'gacha') renderGacha();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'story') { renderStory(); tutGive(); } else if (tab === 'league') { if (!lgFree()) return go('play'); renderLeague(); } else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }
@@ -520,7 +518,7 @@
   let focused = true;
   function updateBgm() {
     const ac = bgmCtx(); if (!ac) return;
-    const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
+    const inMenu = ($('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none') || !!(VB.inStory && VB.inStory()); // 스토리 대화 장면에서도 메뉴 음악
     const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), gm = !inMenu && !tw, want = snd;
     for (const [m, me] of [[twMusic, tw], [gmMusic, gm]]) m.tick(snd ? me : me && m.on()); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
     if (!inMenu && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; bgmFade = true; } // 경기 중에는 메뉴 음악을 끔(돌아오면 서서히 다시 시작)
@@ -551,7 +549,7 @@
     S.pity = S.pity || {}; if (S.pityG) return; S.pityG = 1;
     const cl = { 'S-': 60, S: 100, 'S+': 150 }; for (const g in cl) { let n = S.pity['g:' + g] || 0; for (const c of V.CHARS) if (c.grade === g) n += S.pity[c.id] || 0; S.pity['g:' + g] = Math.min(cl[g] - 1, n); }
   };
-  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
+  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.hide && !S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
   const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
@@ -597,7 +595,7 @@
     wha: { name: '블루 웨일', lu: [N.wha_mb, N.wha_se, N.wha_ws] }, bea: { name: '블랙 베어', lu: [N.bea_mb, N.bea_se, N.bea_ws] }, raf: { name: '라플레시아', lu: [N.lio_mb, 56, 30] }, oce: { name: '오션 파티', lu: [7, 32, 29] }, qui: { name: '퀵 아레나', lu: [8, 43, 26] },
   };
   // 리그 팀 선수 소개: 처음 나오는 팀 이름
-  for (const c of V.CHARS) if (c.lg && !c.story) { const t = Object.values(TEAMS).find((x) => x.lu.includes(c.id)); if (t) c.story = `${t.name}의 ${['윙스파이커', '미들블로커', '세터'][c.role]}.`; }
+  for (const c of V.CHARS) if (c.lg && !c.hide && !c.story) { const t = Object.values(TEAMS).find((x) => x.lu.includes(c.id)); if (t) c.story = `${t.name}의 ${['윙스파이커', '미들블로커', '세터'][c.role]}.`; }
   // 리그 규칙: [엔진에 넘길 값, 화면에 보일 설명]
   const RULES = {
     12: [{ tm: [1, 1.5], slFast: 1, blkFast: 1, blkHigh: 1 }, ['상대 팀 체력 150', '슬라이딩 뒤 빨리 일어남', '블로킹 준비가 빠르고 더 높이 뜀']],
@@ -702,7 +700,33 @@
   // ---------- 심연의 탑 ----------
   // 리그를 모두 깨면 열림. 한 층에 팀 하나(리그에 나온 팀 중 무작위, 층마다 고정), 12점 경기. 레벨 = 리그 마지막 경기 레벨 + 층. 이기면 배구공 500개와 다음 층, 지면 그 층에 머무름
   const TW_BALL = 500, TW_TEAMS = [...new Set(LEAGUES.flatMap((x) => x.t))];
-  const twOpen = () => tester || Array.from({ length: LG_N }, (_, i) => i + 1).every((L) => LG(L).got || lgCan(L));
+  const lgAll = () => Array.from({ length: LG_N }, (_, i) => i + 1).every((L) => LG(L).got || lgCan(L));
+  const twOpen = () => tester || (!!S.tower && S.tower.tf >= 1) || (lgAll() && !!stOf()['9-9']); // 스토리가 생기기 전에 이미 열린 계정은 그대로 열어 둠
+  // ---------- 스토리 ----------
+  // S.story: { '1-1': 1, … } 끝낸 이야기. 앞 이야기를 끝내야 다음이 열리고, 챕터 10은 챕터 9 + 모든 리그. 보상은 처음 끝낼 때 한 번
+  function stOf() { return S.story || {}; }
+  const lgFree = () => tester || !!stOf()['3-1'] || !!S.tutGift || !!S.tower || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))); // 전부터 리그를 하던 계정은 그대로
+  const storyOpen = (id) => { const i = Story.EP.findIndex((e) => e.id === id), e = Story.EP[i]; return !!e && (tester || (!!stOf()[id]) || ((i === 0 || !!stOf()[Story.EP[i - 1].id]) && (e.c < 10 || lgAll()))); };
+  function storyWhy(id) { const c = Number(id.split('-')[0]); return c >= 10 ? (!stOf()['9-9'] ? (lgAll() ? '스토리 챕터 9를 끝내면 열림' : '챕터 9와 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 먼저 끝내야 합니다'; }
+  const ST_COIN = 200, ST_BALL = 500;
+  function storyDone(ep) {
+    if (stOf()[ep.id]) return { lines: [] };
+    S.story = Object.assign({}, S.story, { [ep.id]: 1 }); S.coins += ST_COIN; const lines = [`코인 +${ST_COIN}`]; let after = null;
+    if (ep.last) { S.balls = (S.balls || 0) + ST_BALL; lines.push(`배구공 +${ST_BALL}`); if (ep.c === 1) { if (!S.tutGift) { lines.push('이영섭이 찾아왔습니다'); after = tutGive; } } else { const b = [...Story.EP].reverse().find((e) => e.c === ep.c && e.boss != null); if (b) { CS(b.boss).sh = (CS(b.boss).sh || 0) + 1; lines.push(`${V.CHARS[b.boss].name} 노력의 조각 +1`); } } }
+    if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.id === '9-9' && lgAll()) lines.push('심연의 탑이 열렸습니다');
+    save(); renderTop(); return { lines, after };
+  }
+  let syCh = 0;
+  function renderStory() {
+    const D = StoryData.chapters, nx = Story.EP.find((e) => !stOf()[e.id]); if (!syCh) syCh = nx ? nx.c : 1;
+    $('syList').innerHTML = D.map((c, i) => { const n = c.eps.filter((_, j) => stOf()[`${i + 1}-${j + 1}`]).length, op = storyOpen(`${i + 1}-1`); return `<button class="lg-it ${i + 1 === syCh ? 'on' : ''} ${op ? '' : 'lock'} ${n === c.eps.length ? 'clr' : ''}" data-c="${i + 1}"><b>챕터 ${i + 1}</b><span>${c.school}</span><i>${op ? `${n}/${c.eps.length}` : '잠김'}</i></button>`; }).join('');
+    const c = D[syCh - 1], op0 = storyOpen(`${syCh}-1`);
+    $('syBody').innerHTML = `<div class="sy-h"><h3>${c.t}</h3><small>${op0 ? '' : storyWhy(`${syCh}-1`)}</small></div>` + Story.EP.filter((e) => e.c === syCh).map((e) => { const op = storyOpen(e.id), dn = stOf()[e.id]; return `<button class="sy-e${e.boss != null ? ' boss' : ''}${op && !dn ? ' cur' : ''}" data-id="${e.id}" ${op ? '' : 'disabled'}><i>${e.id}</i><div><b>${op ? e.t : '???'}</b><br><span>${op ? (e.m ? '이야기 + ' + Story.goalTx(Story.match(e)) : '이야기') : '잠김'}</span></div>${dn ? '<em>완료</em>' : ''}</button>`; }).join('');
+    requestAnimationFrame(() => { const q = document.querySelector('#syBody .cur'); if (q) q.scrollIntoView({ block: 'nearest' }); const l = document.querySelector('#syList .on'); if (l) l.scrollIntoView({ block: 'nearest' }); });
+  }
+  $('syList').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; syCh = Number(b.dataset.c); renderStory(); });
+  $('syBody').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b && !b.disabled) { syCh = 0; Story.play(b.dataset.id); } });
+  Object.assign(window.LOBBY, { storyDone, storyOpen, storyWhy });
   const TW = () => { if (!S.tower || !(S.tower.tf >= 1)) S.tower = { tf: 1, sd: 1 + Math.floor(Math.random() * 1e6) }; return S.tower; };
   const twHash = (n) => { let t = (n * 0x6D2B79F5 + TW().sd * 7919) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (t ^ (t >>> 14)) >>> 0; };
   const twTeam = (f) => { const n = TW_TEAMS.length, a = twHash(f) % n; return f > 1 && twHash(f - 1) % n === a ? TW_TEAMS[(a + 1) % n] : TW_TEAMS[a]; }; // 같은 팀이 바로 이어지지 않게
@@ -715,11 +739,13 @@
     const ex = j0 - p[3]; p[0] += Math.ceil(ex / 2); p[1] += Math.floor(ex / 2); p[1] -= Math.max(0, V.charStats(id, bt, st, p).sv[1] - def); return p;
   }
   function towerMatch(f) {
-    const tm = TEAMS[twTeam(f)], n = lgLevel(LG_N, 4) + f, B = matchPower(LG_N, 4), ro = (a) => [a[2], a[0], a[1]], opp = ro(tm.lu);
+    const bs = Story.towerBoss(f), idOf = (n) => V.CHARS.findIndex((c) => c.name === n), bl = bs && (bs.lu ? bs.lu.map(idOf) : S.lineup.slice()); // 10층마다 스토리 보스
+    const tm = bs ? { name: bs.n, lu: [bl[1], bl[2], bl[0]] } : TEAMS[twTeam(f)], n = lgLevel(LG_N, 4) + f, B = matchPower(LG_N, 4), ro = (a) => [a[2], a[0], a[1]], opp = ro(tm.lu);
     const g = f <= 60 ? 1.5 * f : 90 + 40 * Math.log(f / 60); // 층마다 +1.5, 60층부터는 천천히(끝없이) 오름
     const pl = [B.plus + g, B.plus + g, B.plus + Math.min(80, g * 0.6), B.plus + Math.min(60, g * 0.5)].map(Math.round), P = { up: 1, bt: V.BT_MAX, plus: pl }; // 스피드·점프력은 경기가 깨지지 않을 만큼만
     const st = opp.map((id) => V.autoAlloc(id, V.poolOf(id))), sub = subOf(tm, P); if (sub) sub.plus = twPlus(sub.cid, pl, P.bt, sub.st, twTop(f), twDef(f));
-    return { tower: true, hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
+    const mod = bs ? Object.assign({}, bs.mod) : null; if (bs && bs.sy) mod.flat = bs.sy; if (bs && bs.swap) mod.subs = bs.swap.map((n, i) => { const id = idOf(n), s0 = V.autoAlloc(id, V.poolOf(id)); return { r: 0, at: (i + 1) * 3, cid: id, bt: P.bt, st: s0, plus: twPlus(id, pl, P.bt, s0, twTop(f), twDef(f)) }; });
+    return { tower: true, mod, shade: !!(bs && bs.shade), hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
   }
   function towerResult(o, won) {
     const t = TW(); if (!won) return `심연의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
@@ -759,7 +785,7 @@
     ensureOwn();
     const ch = V.CHARS[tid], ceil = CEIL[ch.grade];
     const key = pk(ch.grade), n = (S.pity[key] || 0) + 1;
-    const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && c.id !== not);
+    const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.hide && c.id !== not);
     const hitTarget = () => { S.pity[key] = 0; const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
     if (n >= ceil) return hitTarget(); // 천장: 확정
     S.pity[key] = n;

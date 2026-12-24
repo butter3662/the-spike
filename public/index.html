@@ -418,6 +418,9 @@
 
   .c-ball { width: 20px; height: 20px; border-radius: 50%; display: inline-block; position: relative; z-index: 1; margin-top: 2px; background: radial-gradient(circle at 35% 30%, #fff, #f4f4f8 45%, #c9cbd6); box-shadow: 0 0 8px rgba(255,255,255,.5); }
   .c-ball::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, #2a5bd7 0 60deg, transparent 60deg 120deg, #ffd23a 120deg 180deg, transparent 180deg 240deg, #2a5bd7 240deg 300deg, transparent 300deg); opacity: .85; mask: radial-gradient(circle, transparent 0 30%, #000 31%); -webkit-mask: radial-gradient(circle, transparent 0 30%, #000 31%); }
+  .lb-cards .c-story { background: linear-gradient(160deg, #ff8fa8, #a82a5c); cursor: pointer; }
+  .sy-e { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: linear-gradient(170deg, #2a3366, #141936); color: #fff; text-align: left; width: 100%; } .sy-e b { font-size: 15px; } .sy-e span { font-size: 12px; opacity: .75; } .sy-e > i { font-style: normal; font-weight: 900; color: #ffd36a; min-width: 38px; } .sy-e > div { flex: 1; min-width: 0; } .sy-e em { font-style: normal; font-size: 12px; font-weight: 800; color: #6dffa0; } .sy-e.boss { border-color: rgba(255,120,90,.6); } .sy-e.cur { border-color: #ffd36a; box-shadow: 0 0 0 1px #ffd36a; } .sy-e:disabled { opacity: .42; }
+  #syBody { gap: 7px; } .sy-h { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px; } .sy-h h3 { margin: 0; font-size: 18px; } .sy-h small { opacity: .75; } .mcard2.lock { filter: grayscale(.8) brightness(.7); }
   .lb-cards .c-league { background: linear-gradient(160deg, #ffcf5a, #c2721a); }
   .pc .pno { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; font-weight: 900; color: #fff; background: rgba(8,10,20,.55); font-size: 13px; letter-spacing: 1px; }
   /* 심연의 탑 */
@@ -658,12 +661,18 @@
  <section class="lb-page" id="pg-play">
   <div class="lb-head"><button class="back" data-tab="home">‹</button><h2>경기</h2></div>
   <div class="lb-cards">
-   <div class="mcard2 c-league" data-tab="league"><div class="mt"><svg viewBox="0 0 24 24"><path d="M6 3 H18 V9 A6 6 0 0 1 6 9 Z M12 15 V19 M8 21 H16 M6 5 H3 V7 A3 3 0 0 0 6 10 M18 5 H21 V7 A3 3 0 0 1 18 10" fill="none" stroke-width="2"/></svg>리그</div><div class="mart"><canvas class="mport" data-c="1"></canvas></div><div class="mft" id="lgFt">리그 · 승점 보상</div></div>
+   <div class="mcard2 c-story" data-tab="story"><div class="mt"><svg viewBox="0 0 24 24"><path d="M12 6 Q8 3 3 4 V19 Q8 18 12 21 Q16 18 21 19 V4 Q16 3 12 6 V21" fill="none" stroke-width="2"/></svg>스토리</div><div class="mart"><canvas class="mport" data-c="58" data-fix="1"></canvas></div><div class="mft" id="stFt">챕터 1</div></div>
+   <div class="mcard2 c-league" id="cdLeague" data-tab="league"><div class="mt"><svg viewBox="0 0 24 24"><path d="M6 3 H18 V9 A6 6 0 0 1 6 9 Z M12 15 V19 M8 21 H16 M6 5 H3 V7 A3 3 0 0 0 6 10 M18 5 H21 V7 A3 3 0 0 1 18 10" fill="none" stroke-width="2"/></svg>리그</div><div class="mart"><canvas class="mport" data-c="1"></canvas></div><div class="mft" id="lgFt">리그 · 승점 보상</div></div>
    <div class="mcard2 c-tower lock" id="btnTower"><div class="mt"><svg viewBox="0 0 24 24"><path d="M9 7 V3 H15 V7 M7 7 H17 V21.5 H7 Z M7 12 H17 M7 17 H17" fill="none" stroke-width="2"/></svg>심연의 탑</div><div class="mart tw-pic"><svg viewBox="0 0 100 172" preserveAspectRatio="xMidYMax meet"><path d="M24 170V130H76V170ZM26 130V106H74V130ZM26 106V82H74V106ZM26 82V58H74V82ZM26 58V34H74V58ZM34 34V12H66V34Z" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.75)" stroke-width="1.6"/><path d="M46 127V117A4 4 0 0 1 54 117V127ZM60 127V117A4 4 0 0 1 68 117V127ZM32 103V93A4 4 0 0 1 40 93V103ZM46 103V93A4 4 0 0 1 54 93V103ZM60 103V93A4 4 0 0 1 68 93V103ZM32 79V69A4 4 0 0 1 40 69V79ZM46 79V69A4 4 0 0 1 54 69V79ZM32 55V45A4 4 0 0 1 40 45V55ZM46 55V45A4 4 0 0 1 54 45V55ZM60 55V45A4 4 0 0 1 68 45V55ZM39.6 34V25A3.4 3.4 0 0 1 46.4 25V34ZM53.6 34V25A3.4 3.4 0 0 1 60.4 25V34ZM29.5 170V152A4.5 4.5 0 0 1 38.5 152V170ZM61.5 170V152A4.5 4.5 0 0 1 70.5 152V170Z" fill="rgba(10,20,50,.35)" stroke="none"/><path d="M44 170V151A6 6 0 0 1 56 151V170ZM60 79V69A4 4 0 0 1 68 69V79ZM32 127V117A4 4 0 0 1 40 117V127Z" fill="rgba(255,225,120,.85)" stroke="none"/><path d="M21 130H79M21 106H79M21 82H79M21 58H79M21 34H79M31 12H69M18 170H82" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div class="tw-lock"><svg viewBox="0 0 24 24"><path d="M6 11 H18 V21 H6 Z M8.5 11 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V11" fill="rgba(12,12,28,.6)" stroke="#fff" stroke-width="2"/></svg></div></div><div class="mft" id="twFt">리그를 모두 깨면 열림</div></div>
    <div class="mcard2 c-room"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>멀티플레이</div><div class="mart join"><button id="btnCreate" class="mk">방 만들기</button><div class="or">또는 친구 방에 참가</div><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리"><button id="btnJoin">참가</button></div><div class="mft" id="status">친구와 1 대 1 대전</div></div>
    <div class="mcard2 c-train" data-tab="train"><div class="mt"><svg viewBox="0 0 24 24"><path d="M2 9 L12 4 L22 9 L12 14 Z M6 11.5 V17 Q12 21 18 17 V11.5 M22 9 V16" fill="none" stroke-width="2"/></svg>훈련</div><div class="mart"><canvas class="mport" data-c="4"></canvas></div><div class="mft" id="trFt">튜토리얼</div></div>
   </div>
   <div id="online"></div>
+ </section>
+
+ <section class="lb-page" id="pg-story">
+  <div class="lb-head"><button class="back" data-tab="play">‹</button><h2>스토리</h2></div>
+  <div class="lg-wrap"><div class="lg-list" id="syList"></div><div class="lg-body" id="syBody"></div></div>
  </section>
 
  <section class="lb-page" id="pg-league">
@@ -750,7 +759,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v3.6.7</summary>
+   <details class="help"><summary>규칙 · 조작법 · v3.6.8</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
@@ -787,6 +796,8 @@
 <script src="game.js"></script>
 <script src="tutorial.js"></script>
 <script src="client.js"></script>
+<script src="storydata.js"></script>
+<script src="story.js"></script>
 <script src="lobby.js"></script>
 </body>
 </html>

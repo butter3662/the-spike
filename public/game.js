@@ -518,12 +518,21 @@
     ['wha_mb', '카치아토레', 1, 'A', '#2a6ab0', 'spiky', '#8a3a2a', 0], ['wha_se', '밀라네제', 2, 'A+', '#2a6ab0', 'bob', '#5a3a22', 0], ['bea_ws', '몽블랑', 0, 'A', '#2e2a28', 'messy', '#5a3a22', 0],
     ['bea_mb', '칼조네', 1, 'A+', '#2e2a28', 'swept', '#3a2a1e', 0], ['bea_se', '코르네토', 2, 'A+', '#2e2a28', 'messy', '#2a2026', 0],
   ];
+  // 스토리에만 나오는 인물(선수 목록·뽑기·연습 경기에는 안 나옴: hide). 항상 맨 뒤에 둠
+  const STORY_LIST = [
+    ['sm_se', '한결', 2, 'B', '#26407a', 'side', '#5a3a28', 0], ['sm_ws', '서명고 후배', 0, 'B', '#26407a', 'short', '#1e1a1e', 0],
+    ['soc_ws', '축구부 주장', 0, 'B', '#3a8a4a', 'spiky', '#1e1a18', 1], ['soc_mb', '축구부 골키퍼', 1, 'B', '#3a8a4a', 'buzz', '#1a1816', 1], ['soc_se', '축구부 막내', 2, 'B', '#3a8a4a', 'messy', '#5a3a22', 0],
+    ['lib_ws', '도서부장', 0, 'B', '#6a4a7a', 'side', '#24202a', 0], ['lib_mb', '도서부원', 1, 'B', '#6a4a7a', 'curly', '#3a2a22', 0], ['lib_se', '도서부 서기', 2, 'B', '#6a4a7a', 'bob', '#2a2026', 0],
+    ['clb_ws', '방송부원', 0, 'C', '#d07040', 'messy', '#6a4a2a', 0], ['clb_mb', '바둑부원', 1, 'C', '#d07040', 'short', '#18161a', 0], ['clb_se', '미술부원', 2, 'C', '#d07040', 'pony', '#8a4a3a', 0],
+    ['tea_mb', '스승', 1, 'B', '#5a5248', 'swept', '#b8b8c0', 0], ['rep_ws', '기자', 0, 'B', '#6a7080', 'short', '#2a2420', 0], ['tra_ws', '전학생', 0, 'C', '#e8e4da', 'messy', '#3a2a22', 0],
+  ];
+  const STORY_KEYS = new Set(STORY_LIST.map((x) => x[0])); NPC_LIST.push(...STORY_LIST);
   const NPC = {};
   { const CM = [[184, 189, 181], [194, 199, 196], [172, 178, 175]];
     NPC_LIST.forEach(([key, name, role, grade, col, hs, hc, skin], i) => {
       const gi = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'].indexOf(grade), id = CHARS.length, f = 1 + 0.006 * gi;
       const caps = role === 0 ? [140 + 4.5 * gi, 135 + 1.5 * gi, 140 + 2 * gi, 140 + 2.5 * gi] : role === 1 ? [135 + 3 * gi, 135 + 2 * gi, 125 + 1.5 * gi, 150 + 3 * gi] : [115 + 3 * gi, 150 + 3 * gi, 145 + 3 * gi, 125 + 2 * gi];
-      CHARS.push({ id, name, role, grade, lg: true, cm: CM[role][i % 3], pers: '', num: (i % 14) + 2, quote: '', story: '', desc: '', traits: [],
+      CHARS.push({ id, name, role, grade, lg: true, hide: STORY_KEYS.has(key), cm: CM[role][i % 3], pers: '', num: (i % 14) + 2, quote: '', story: '', desc: '', traits: [],
         mul: { speed: f, jump: f, reach: 1, power: 1 + 0.009 * gi }, def: 98 + gi, caps: caps.map(Math.round), bt: role === 2 ? ['def', 'speed'] : ['power', 'jump'],
         look: { hair: [hs, hc], skin, bw: role === 1 ? 1.05 : role === 2 ? 0.95 : 1, jersey: col, shortsCol: col, trimCol: '#f4f4f8' } });
       NPC[key] = id;
@@ -552,6 +561,7 @@
       iro: ['#5a6270', '#aab3c0', '#dfe4ea', '#343a45', 3, 'short', '#23272f'], art: ['#8a5ac8', '#f08ab8', '#fbe7f2', '#543290', 6, 'short', '#ffffff'], ari: ['#d880a8', '#fbf0f5', '#fbf0f5', '#a34e78', 7, 'none', '#a34e78'], bes: ['#5a8a3a', '#e8d9a8', '#e8d9a8', '#35561f', 1, 'short', '#ffffff'],
       dae: ['#2f2c33', '#f2a71e', '#f2a71e', '#2a272d', 8, 'short', '#f2a71e'], lio: ['#24242c', '#c9a03a', '#c9a03a', '#17171d', 4, 'short', '#ffffff'], new: ['#3aa0b8', '#f5f3ec', '#f0785a', '#1f6072', 2, 'short', '#1f6072'], wha: ['#2a6ab0', '#e9f3fb', '#7fc4e8', '#173f70', 5, 'short', '#ffffff'],
       bea: ['#2e2a28', '#8a5a34', '#d9b48a', '#1e1b1a', 7, 'short', '#d9b48a'], val: ['#d8a020', '#1a1a22', '#1a1a22', '#1a1a22', 1, 'short', '#1a1a22'] };
+    Object.assign(UT, { sm: ['#26407a', '#f4f6fa', '#f4f6fa', '#182a54', 2, 'short', '#ffffff'], soc: ['#3a8a4a', '#f4f6f2', '#f4f6f2', '#24582e', 6, 'short', '#ffffff'], lib: ['#6a4a7a', '#efe6d6', '#efe6d6', '#443050', 3, 'short', '#443050'], clb: ['#d07040', '#f8ecd8', '#f8ecd8', '#7a3e20', 1, 'short', '#ffffff'], tea: ['#5a5248', '#2e2a26', '#c8b088', '#2e2a26', 0, 'short', '#5a5248'], rep: ['#6a7080', '#e8eaf0', '#2a2c34', '#2a2c34', 0, 'short', '#6a7080'], tra: ['#e8e4da', '#33415c', '#33415c', '#33415c', 0, 'short', '#e8e4da'] });
     const RU = [['#e8574a', '#fff4e6', '#ffffff', '#8c2a24'], ['#2f7f7a', '#f4d35e', '#f4f6f4', '#1c4f4c'], ['#f4f5f8', '#2f6fdc', '#2f6fdc', '#2556b8'], ['#33415c', '#f08a4b', '#f08a4b', '#1f2a40'], ['#f2c14e', '#7a3b69', '#7a3b69', '#7a3b69'], ['#7fb069', '#2b3a2e', '#f4f7ef', '#2b3a2e'], ['#2a2630', '#d9334a', '#d9334a', '#8e1f2e'], ['#b8c4e0', '#4a5a90', '#ffffff', '#4a5a90']];
     const SK = ['#f8e4d9', '#f1d3bf', '#f5dccb', '#b98468', '#8a5a45'], teamOf = { 50: 'val' }; for (const k in NPC) teamOf[NPC[k]] = k.split('_')[0];
     for (const c of CHARS) { const lk = c.look; if (lk.rig) continue;
@@ -810,7 +820,7 @@
       human: opts.human ? opts.human.slice() : [0, -1], // 팀별 사람이 조작하는 역할(-1 = CPU)
       msg: '', winner: 0, events: [], log: [], time: 0, tstam: [100, 100], tmax: [100, 100], ailv: opts.ailv ? opts.ailv.slice() : [0.8, 0.8], aceRun: [0, 0], mark: [-1, -1], firstR: [-1, -1],
     };
-    g.lineup = [cleanLineup(opts.lineup && opts.lineup[0], 0), cleanLineup(opts.lineup && opts.lineup[1], 1, opts.any)];
+    g.lineup = [cleanLineup(opts.lineup && opts.lineup[0], 0, opts.anyMine), cleanLineup(opts.lineup && opts.lineup[1], 1, opts.any)];
     const btOf = (k, r) => { const a = opts.bt && opts.bt[k]; return a ? Number(a[r]) || 0 : 0; };
     g.bt = [[0, 1, 2].map((r) => btOf(0, r)), [0, 1, 2].map((r) => btOf(1, r))];
     g.svt = [cleanSvt(opts.svt && opts.svt[0], g.lineup[0]), cleanSvt(opts.svt && opts.svt[1], g.lineup[1])];
@@ -1026,6 +1036,7 @@
     const ex = [0, 0, 0, 0], add = (a, d, s2, j) => { ex[0] += a; ex[1] += d; ex[2] += s2; ex[3] += j; };
     if (R0.T.darknight) { const d = Math.min(10, g.score[ti(-p.side)] - g.score[k]) / 10; if (d > 0) add(Math.round(btx(p.cid, 'nA', R0.bt, 38) * d), 0, Math.round(btx(p.cid, 'nS', R0.bt, 27) * d), 0); }
     const typh = p.sk === 'typhoon' && p.skT > 0;
+    if (p.sy) add(p.sy[0], p.sy[1], p.sy[2], p.sy[3]); // 스토리 특별 규칙(보스 진심 모드 등): client 쪽에서 넣음
     if (typh) add(0, 0, 0, 9); // 태풍: 점프력 +9, 공 속도 ×1.25(공격력 최대 180 기준 160 → 200 km/h)
     if (R0.T.will && g.tstam[k] < 0.3 * tmaxOf(g, k)) add(10, 10, 10, 10); // 의지: 팀 체력 30% 미만
     if (R0.T.sunrise) { // 일출: 상대 2점마다 +2(최대 5번), 상대 8~10점 정오 +15, 상대 11점부터 일몰(점프 거의 불가)

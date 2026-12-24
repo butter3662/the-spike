@@ -733,6 +733,7 @@
     const fx = SX(x), fy = SY(y + hop), m = s * k * (pp[26] != null && pp[26] >= 0 ? 1 + 0.0006 * (pp[26] % 1000) : 1) * (1 + (v.tall || 0) / 1.85); // 몸풀기(데이브): 푸시업할수록 조금씩 커짐
     LW = Math.max(0.7, m * 0.0085);
     let look = lookOf(v, team, role);
+    if (mode === 'cpu' && cpuOpts && cpuOpts.shade && team === 1) look = shadeLook(look); // 그림자 상대(스토리·탑)
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
     if (pp[20] && COND_RGB[pp[20]]) look = condLook(look, COND_RGB[pp[20]]); // 컨디션: 몸 색(컨디션 동안 계속)
     // 그림자
@@ -981,6 +982,15 @@
     const walk = (o) => Array.isArray(o) ? o.map(walk) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, walk(v2)])) : wc(o);
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
+  const shadeCache = new Map();
+  function shadeCol(col) { // 그림자: 색을 거의 지우고 어두운 보랏빛으로(밝은 곳만 희미하게 남김)
+    if (typeof col !== 'string' || !(col[0] === '#' || col.startsWith('rgb'))) return col;
+    let r, g2, b; if (col[0] === '#' && col.length < 7) return col; if (col[0] === '#') { const n = parseInt(col.slice(1, 7), 16); r = (n >> 16) & 255; g2 = (n >> 8) & 255; b = n & 255; } else [r, g2, b] = col.match(/\d+/g).map(Number);
+    const L = (r * 0.3 + g2 * 0.59 + b * 0.11) / 255, h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0');
+    return '#' + h(20 + 52 * L) + h(14 + 44 * L) + h(38 + 92 * L);
+  }
+  function shadeLook(look) { const key = (look.X && look.X.rig || '') + JSON.stringify(look.hair) + look.num + (look.X && look.X.g ? look.X.g.id : ''); let r = shadeCache.get(key); if (r) return r;
+    const w = (o) => Array.isArray(o) ? o.map(w) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2)])) : shadeCol(o); r = w(look); shadeCache.set(key, r); return r; }
   function tintLook(o) { if (Array.isArray(o)) return o.map(tintLook); if (o && typeof o === 'object') { const r = {}; for (const k2 in o) r[k2] = tintLook(o[k2]); return r; } return tintCol(o); }
   // 얼굴형 3가지(성별별): r 둥근 / m 중간 / a 각진. 남자는 라울 = a, 여자는 서사라 = m 이 기준. 이마~입은 성별 공통이고 턱선(jaw)과 턱 밑 그늘(sh)만 다름. 좌표는 머리 좌표 H(u, v)
   const FACE_TOP = { 1: [[-0.6, 0.5], [0.1, 1.0], [0.8, 0.72], [0.93, 0.2], [0.915, -0.08], [0.945, -0.24], [0.995, -0.35, 1], [0.92, -0.42], [0.9, -0.47, 1], [0.925, -0.525], [0.885, -0.57, 1], [0.89, -0.615]],
@@ -3110,9 +3120,9 @@
   }
   $('npzOk').addEventListener('click', () => { if (!ws || ws.readyState !== 1) return; ws.send(JSON.stringify(pzSt === 'req' ? { t: 'pzAns', ok: 1 } : { t: 'pzReady' })); });
   $('npzNo').addEventListener('click', () => { if (ws && ws.readyState === 1 && pzSt === 'req') ws.send(JSON.stringify({ t: 'pzAns', ok: 0 })); });
-  $('pvMenu').addEventListener('click', () => { setPause(false); if (TT) leaveTut(); else toMenu(); });
-  $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); if (TT) startTut(TT.li, TT.hero); else startCpu(cpuOpts); }); // 같은 상대(리그면 같은 경기)로 처음부터
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu') setPause(!paused); });
+  $('pvMenu').addEventListener('click', () => { setPause(false); const st = mode === 'cpu' && cpuOpts && cpuOpts.story; if (TT) leaveTut(); else { toMenu(); if (st) setTimeout(() => LOBBY.go('story'), 10); } });
+  $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); if (TT) startTut(TT.li, TT.hero); else { if (cpuOpts && cpuOpts.story) cpuOpts.fin = 0; startCpu(cpuOpts); } }); // 같은 상대(리그면 같은 경기)로 처음부터
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu' && mode !== 'story') setPause(!paused); });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
@@ -3164,7 +3174,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.6.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.6.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3221,7 +3231,7 @@
       const lose = L.match && TT.res && TT.res[0] !== 'ok', nx = !TT.hero && TT.li + 1 < n;
       $('tutH').textContent = lose ? '아쉽게 졌습니다' : nx ? `${L.name} 훈련 ${TT.skipped ? '끝' : '완료!'}` : TT.hero ? `${L.name} 튜토리얼 ${TT.skipped ? '끝' : '완료!'}` : '마지막 훈련 완료!';
       $('tutP').innerHTML = lose ? '한 번 더 해 보세요. 어려우면 앞의 훈련을 다시 할 수 있습니다.' : nx ? `다음은 <b>${VolleyTut.LESSONS[TT.li + 1].name}</b>입니다.` : TT.hero ? '연습 경기에서 직접 써 보세요. 갖고 있지 않은 선수도 고를 수 있습니다.' : '이제 리그에 도전해 보세요.';
-      if (!nx && !TT.hero && window.LOBBY && LOBBY.tutFinish) LOBBY.tutFinish(); // 이겨도 져도 이영섭 지급
+      if (!nx && !TT.hero && window.LOBBY && LOBBY.tutFinish) LOBBY.tutFinish();
       $('tutGo').textContent = lose ? '다시 하기' : nx ? '다음 훈련' : TT.hero ? '선수 목록' : '훈련 목록'; $('tutSkip').style.display = 'none';
     } else if (TT.card) {
       $('tutH').innerHTML = `<small>${TT.hero ? 'S+' : TT.li + 1 + '.'} ${L.name}${L.steps.length > 1 ? ` · ${TT.si + 1}/${L.steps.length}` : ''}</small>${st.name}`;
@@ -3249,15 +3259,15 @@
   function startCpu(o) {
     sendLog('restart'); TT = null; tutUI();
     mySide = -1; audio();
-    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : 'gym');
+    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : cpuOpts && cpuOpts.arena || 'gym'); if (window.Story) Story.ready(cpuOpts);
     const mine = cpuOpts && cpuOpts.mine, sv = Object.assign({}, window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' }, mine ? { lineup: mine.lineup, main: mine.main } : null); // mine: 연습 경기에서 고른 우리 팀
     myRole = sv.main;
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.lg);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
-    game = V.createGame({ ready: 2, teamNames: [sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      bt: [mine ? [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
-    game.solo = true;
+    game = V.createGame({ ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
+      anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
+    game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -3542,7 +3552,7 @@
   // 메뉴에서 쓰는 기능
   window.VB = { ver: VER,
     drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
-    inTower: () => mode !== 'menu' && inTower(),
+    inTower: () => mode !== 'menu' && mode !== 'story' && inTower(), inStory: () => mode === 'story',
     startCpu: (o) => startCpu(o), startTut: (li, h) => startTut(li, h),
     // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
     drawGymBg(cnv) {
@@ -3598,6 +3608,54 @@
       const vv = sv.vol || {}; VOL = { all: (vv.all ?? 100) / 100, bgm: (vv.bgm ?? 60) / 100, sfx: (vv.sfx ?? 100) / 100, crowd: (vv.crowd ?? 100) / 100 };
       if (master) { const t = actx.currentTime; master.gain.setTargetAtTime(0.9 * VOL.all, t, 0.05); for (const [n, v] of [[sfxIn, VOL.sfx], [sfxWet, VOL.sfx], [crowdIn, VOL.crowd], [crowdWet, VOL.crowd]]) n.gain.setTargetAtTime(v, t, 0.05); }
     },
+  };
+  // ---------- 스토리 컷신이 쓰는 그리기 도구(public/story.js) ----------
+  Object.assign(POSE, { // 대화용 자세
+    talk: { ...POSE.stand, eF: [0.23, 1.15], hF: [0.45, 1.24], eB: [0.06, 1.1], hB: [0.16, 0.92] },
+    talk2: { ...POSE.stand, eF: [0.24, 1.2], hF: [0.4, 1.38], eB: [0.16, 1.14], hB: [0.36, 1.2] },
+    point: { ...POSE.stand, eF: [0.35, 1.36], hF: [0.6, 1.4], eB: [0.04, 1.1], hB: [0.06, 0.88] },
+    give: { ...POSE.stand, eF: [0.3, 1.22], hF: [0.54, 1.22], eB: [0.22, 1.18], hB: [0.44, 1.12] },
+    cheer: { ...POSE.stand, hd: [0.08, 1.6], eF: [0.2, 1.64], hF: [0.26, 1.9], eB: [-0.04, 1.62], hB: [-0.08, 1.88] },
+    fist: { ...POSE.stand, eF: [0.26, 1.18], hF: [0.3, 1.42], eB: [0.02, 1.1], hB: [0.1, 0.92] },
+    think: { ...POSE.stand, hd: [0.13, 1.56], eF: [0.24, 1.16], hF: [0.2, 1.42], eB: [0.2, 1.1], hB: [0.32, 1.18] },
+    cross: { ...POSE.stand, eF: [0.24, 1.12], hF: [0.06, 1.2], eB: [0.2, 1.1], hB: [0.3, 1.22] },
+    sad: { ...POSE.stand, sh: [0.1, 1.34], hd: [0.21, 1.49], eF: [0.13, 1.06], hF: [0.18, 0.82], eB: [0.09, 1.06], hB: [0.13, 0.82] },
+    bow: { ...POSE.stand, hip: [-0.12, 0.84], sh: [0.3, 1.16], hd: [0.49, 1.16], eF: [0.32, 0.9], hF: [0.28, 0.66], eB: [0.28, 0.9], hB: [0.24, 0.66] },
+    hold: { ...POSE.stand, eF: [0.2, 1.1], hF: [0.4, 1.06], eB: [0.13, 1.1], hB: [0.36, 0.98] },
+    note: { ...POSE.stand, hd: [0.13, 1.55], eF: [0.2, 1.12], hF: [0.4, 1.2], eB: [0.13, 1.1], hB: [0.34, 1.14] },
+    sit: { hip: [-0.1, 0.17], sh: [-0.12, 0.7], hd: [-0.05, 0.9], kF: [0.28, 0.47], fF: [0.44, 0.02], kB: [0.2, 0.44], fB: [0.34, 0.02], eF: [0.08, 0.5], hF: [0.27, 0.44], eB: [0.03, 0.5], hB: [0.23, 0.42] },
+    bench: { hip: [-0.1, 0.5], sh: [-0.05, 1.03], hd: [0.02, 1.23], kF: [0.3, 0.5], fF: [0.3, 0.02], kB: [0.27, 0.48], fB: [0.22, 0.02], eF: [0.08, 0.8], hF: [0.26, 0.6], eB: [0.04, 0.8], hB: [0.23, 0.6] },
+    kneel: { hip: [-0.1, 0.44], sh: [0.04, 0.95], hd: [0.13, 1.13], kF: [0.26, 0.43], fF: [0.24, 0], kB: [0.0, 0.05], fB: [-0.36, 0.06], eF: [0.2, 0.7], hF: [0.33, 0.5], eB: [0.1, 0.68], hB: [0.24, 0.46] },
+  });
+  window.VB.scene = {
+    env: () => ({ ctx, W, H, s, ds, floorY, cx, mode }), SX, SY, setCam: (x) => { camX = x; camYp = 0; mySide = -1; }, setArena, SFX,
+    begin() { mode = 'story'; mySide = -1; audio(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('app').classList.add('story'); crowdStop(); },
+    end() { $('app').classList.remove('story'); toMenu(); }, off() { $('app').classList.remove('story'); },
+    tx: (t) => (kbUI ? pcTx(t) : t), gym(net) { drawWall(null); drawFloor(); if (net) drawNet2D(); }, netFront() { drawNetPole(); }, vignette: () => drawVignette(),
+    actor(a, now, dt) { // a: { cid, x, y, z, f, pose, pt, spd, idx, shade, hold, tall }
+      const ch = V.CHARS[a.cid], fem = FEMALE.has(a.cid); if (!ch) return;
+      let out;
+      if (a.pose === 'fall') out = fallPose(a.pt);
+      else { const nm = a.spd > 0.4 ? 'ready' : a.pose === 'ready' ? 'ready' : POSE[a.pose] ? a.pose : 'stand', base = POSE[nm]; out = {}; for (const j of JOINTS) out[j] = base[j].slice();
+        if (nm === 'ready' || a.y > 0.05) (fem ? saraPose : a.cid === 25 ? raulPose : heroPose)(out, nm, false, false, a.spd, a.y, now, a.idx, 1, a.cid);
+        else if (a.y <= 0.05) { const br = Math.sin(now / 480 + a.idx) * 0.009; for (const j of ['sh', 'hd', 'eF', 'hF', 'eB', 'hB']) out[j][1] += br; }
+        if (a.nod) { const n = Math.sin(now / 95 + a.idx) * 0.5 + 0.5; out.hd[1] -= 0.012 * n; out.hF[1] += 0.03 * n; } } // 말하는 동안 고개·손
+      if (!a.j || a.jf !== a.f) { a.j = out; a.jf = a.f; } else { const k = 1 - Math.exp(-dt * (a.pose === 'fall' ? 32 : a.y > 0.05 ? 26 : a.spd > 0.4 ? 40 : 11)); for (const j of JOINTS) { a.j[j][0] = lerp(a.j[j][0], out[j][0], k); a.j[j][1] = lerp(a.j[j][1], out[j][1], k); } }
+      const m = s * ROLES[ch.role].h / 1.9 * (a.tall || 1), fx = SX(a.x), fy = SY(a.y, a.z); LW = Math.max(0.7, m * 0.0085);
+      let look = lookOf(null, 0, ch.role, a.cid); if (a.shade) look = shadeLook(look);
+      const shf = Math.max(0.25, 1 - a.y / 1.5) * (look.hs < 0.6 ? 0.5 : 1), lie = a.pose === 'fall' || a.pose === 'down' || a.pose === 'slide' ? (a.j.hip[0] + a.j.sh[0]) / 2 : 0;
+      ctx.fillStyle = `rgba(20,10,10,${0.3 * shf})`; ctx.beginPath(); ctx.ellipse(fx + lie * a.f * m, SY(0, a.z), m * (0.34 + Math.abs(lie) * 0.4) * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
+      drawFigure(a.j, fx, fy, m, a.f, look, a.idx, now, null);
+      return { hx: fx + a.j.hd[0] * a.f * m * (look.hs || 1), hy: fy - a.j.hd[1] * m * (look.hs || 1), hand: [fx + (a.j.hF[0] + 0.1) * a.f * m, fy - (a.j.hF[1] + 0.02) * m], m };
+    },
+    ball(x, y, r, rot, glow) {
+      ctx.save(); ctx.translate(x, y); if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = r * 2; } ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = '#fbfbf6'; ctx.fill(); ctx.shadowBlur = 0; ctx.clip(); ctx.rotate(rot);
+      ['#f2c230', '#2f6fdc', '#fbfbf6'].forEach((c) => { ctx.rotate(TAU / 3); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(r * 0.55, 0, r * 0.75, r * 0.28, 0.6, 0, TAU); ctx.fill(); }); ctx.rotate(-rot);
+      const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(0.6, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.3)'); ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
+      ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = Math.max(0.6, r * 0.07); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+    },
+    banner(t, col) { pops.push({ text: t, wx: 0, wy: 3.6, t: 0, color: col || '#ffd36a' }); }, crowd: { cheer: (b) => bigCheer(b), oooh },
+    finish(win) { if (game && mode === 'cpu') { game.state = 'over'; game.winner = win ? -1 : 1; } }, // 목표 달성으로 경기 끝내기
   };
   $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(cpuOpts); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };
   let leagueNextO = null;
@@ -3834,7 +3892,7 @@
     const yg = ctx.createLinearGradient(0, hy - hh, 0, hy + hh); yg.addColorStop(0, '#ffe25a'); yg.addColorStop(1, '#e8a90c');
     ctx.fillStyle = yg; ctx.fill();
     ctx.fillStyle = '#1a1206'; ctx.font = 'italic 900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('VS', cx, hy + 3);
-    ctx.font = '800 8px sans-serif'; { const w0 = (v && v.win) || V.C.WIN || 12, lo = v && v.sc ? Math.min(v.sc[0], v.sc[1]) : 0; ctx.fillText(String(Math.max(w0, lo >= w0 - 1 ? lo + 2 : 0)), cx, hy - hh + 6); } // 목표 점수. 듀스면 이기는 데 필요한 점수(낮은 쪽 + 2)
+    ctx.font = '800 8px sans-serif'; { const w0 = (v && v.win) || V.C.WIN || 12, lo = v && v.sc ? Math.min(v.sc[0], v.sc[1]) : 0; if (w0 < 999) ctx.fillText(String(Math.max(w0, lo >= w0 - 1 ? lo + 2 : 0)), cx, hy - hh + 6); } // 목표 점수. 듀스면 이기는 데 필요한 점수(낮은 쪽 + 2)
     // 서브권: 작은 공 표시
     const servLeft = (v.ss === -1) === (L === 0);
     const bxS = servLeft ? cx - half + 6 : cx + half - 6;
@@ -4115,6 +4173,7 @@
     flushTop();
     ctx.restore();
     if (blockFx) { blockFx.t += dt; if (blockFx.t > 0.6) blockFx = null; }
+    if (cpuOpts && cpuOpts.mod && mode === 'cpu' && window.Story) Story.veil(ctx, W, H, now, v);
     drawVignette();
     drawHud(v); drawSkills(v); // 선수 대사 카드는 없앰
     // 공 속도·높이(원작처럼 상단)
@@ -4177,7 +4236,8 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     }
     $('quit').style.display = mode === 'menu' ? 'none' : 'block';
     if (mode !== 'menu') updateButtons(v);
-    if (v.st === 'over' && !TT && $('over').style.display === 'none' && mode !== 'menu') {
+    if (v.st === 'over' && cpuOpts && cpuOpts.story && mode === 'cpu') { if (!cpuOpts.fin) { cpuOpts.fin = 1; sendLog('over'); const w0 = v.w === mySide, o0 = cpuOpts, g0 = game; setTimeout(() => { if (cpuOpts === o0 && game === g0 && mode === 'cpu') Story.over(o0, w0, v.sc); }, 1100); } }
+    else if (v.st === 'over' && !TT && $('over').style.display === 'none' && mode !== 'menu') {
       sendLog('over');
       const won = v.w === mySide, L = mySide === 1 ? 1 : 0;
       $('overTitle').textContent = won ? (/몰수/.test(v.msg || '') ? '몰수승! (상대 이탈)' : '승리!') : '패배';
@@ -4215,12 +4275,13 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
   }
   function frameBody(now) {
     const el = Math.min(0.1, (now - last) / 1000); last = now;
+    if (mode === 'story') { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); $('quit').style.display = 'none'; if (window.Story) Story.frame(now, el); lastFrameAt = now; requestAnimationFrame(frame); return; } // 스토리 컷신
     if (mode === 'cpu' && game && paused) { acc = 0; }
     else if (mode === 'cpu' && game) {
       acc += el;
       while (acc >= DT) {
         if (TT) { const r0 = TT.res; handleEvents(VolleyTut.tick(TT, takeLocalInput(), DT)); if (TT.res && TT.res !== r0 && TT.res[0] === 'ok' && !TT.L.match) SFX.fx('light', 1); }
-        else { V.step(game, [takeLocalInput(), null], DT); handleEvents(game.events); }
+        else { V.step(game, [takeLocalInput(), null], DT); if (cpuOpts && cpuOpts.mod && window.Story) Story.tick(game, cpuOpts); handleEvents(game.events); }
         acc -= DT; prevView = view; view = V.snapshot(game); }
     } else if (mode === 'menu') {
       acc += el;
