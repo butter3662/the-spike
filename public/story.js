@@ -6,6 +6,7 @@
   const ID = {}; for (const c of V.CHARS) { ID[c.name] = c.id; const f = c.name.split(' ')[0]; if (f !== c.name && ID[f] == null) ID[f] = c.id; }
   for (const n of ['백시우', '정강윤', '박서진', '윤태오', '최도현', '송하린', '임유나', '서사라', '남재현', '마윤석', '이영섭', '권두팔', '김우석', '이석기', '자근형', '박소인', '김희성']) ID[n.slice(1)] = ID[n];
   Object.assign(ID, { 후배: ID['서명고 후배'], 축구주장: ID['축구부 주장'], 골키퍼: ID['축구부 골키퍼'], 막내: ID['축구부 막내'], 서기: ID['도서부 서기'] });
+  for (const c of V.CHARS) if (c.hide && c.name.includes(' ')) ID[c.name.replace(/ /g, '')] = c.id; // 대본에서는 띄어쓰기 없이 적음
   const who = (n) => { let m = { n, shade: false, tall: 1 }; if (n.startsWith('그림자')) { m.shade = true; n = n.slice(3); m.name = '그림자'; } if (n.startsWith('어린')) { m.tall = 0.78; n = n.slice(2); m.name = '어린 ' + n; } if (ID[n] == null) { console.warn('이름 없음', n); return null; } m.cid = ID[n]; if (!m.name) m.name = V.CHARS[m.cid].name; return m; };
   // ---------- 화면 요소 ----------
   const css = document.createElement('style'); css.textContent = `
