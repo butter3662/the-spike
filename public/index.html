@@ -185,11 +185,6 @@
   .tr-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 980px; margin: 0 auto 12px; padding: 12px 16px; border-radius: 16px; background: linear-gradient(135deg, #7a4fe0, #3a2a8a); }
   .tr-top b { font-size: 18px; font-weight: 900; font-style: italic; display: block; } .tr-top span { font-size: 12px; opacity: .8; }
   .tr-top button { flex: 0 0 auto; border: 0; border-radius: 999px; padding: 11px 22px; font-size: 15px; font-weight: 900; color: #3a1a05; background: linear-gradient(135deg, #ffcf5a, #ff8a3a); }
-  .tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; max-width: 980px; margin: 0 auto; }
-  .tr-l { display: flex; align-items: center; gap: 12px; text-align: left; padding: 13px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06); color: #fff; }
-  .tr-l:active { transform: scale(.98); } .tr-l.cur { border-color: #ffcf5a; background: rgba(255,207,90,.12); }
-  .tr-l i { flex: 0 0 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; background: rgba(255,255,255,.14); } .tr-l.done i { background: #2fbf6b; }
-  .tr-l b { display: block; font-size: 15px; font-weight: 800; } .tr-l span { font-size: 12px; opacity: .7; }
   .tr-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 980px; margin: 0 auto 12px; } .tr-2 .tr-top { margin: 0; } .tr-top.pr { background: linear-gradient(135deg, #ff9a45, #c2402f); }
   .tr-top.sp { background: linear-gradient(135deg, #c9932a, #6a3a10); }
   .sp-w { height: calc(100% - 48px); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 8px 20px 18px; max-width: 1060px; margin: 0 auto; box-sizing: border-box; }
@@ -225,9 +220,6 @@
   #tutCard .tb { width: min(480px, 88%); max-height: 94%; overflow-y: auto; padding: 18px 22px; border-radius: 20px; background: linear-gradient(160deg, #2a3366, #161b3a); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 14px 40px rgba(0,0,0,.5); }
   #tutCard h2 { margin: 0 0 8px; font-size: 21px; font-weight: 900; } #tutCard h2 small { display: block; font-size: 12px; font-weight: 700; opacity: .65; margin-bottom: 2px; }
   #tutCard p { margin: 0 0 16px; font-size: 14.5px; line-height: 1.65; word-break: keep-all; } #tutCard p b { color: #ffd36b; }
-  #tutAsk { position: absolute; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: rgba(6,8,20,.65); color: #fff; } #tutAsk.on { display: flex; }
-  #tutAsk .tb { width: min(400px, 86%); padding: 22px; border-radius: 20px; text-align: center; background: linear-gradient(160deg, #2a3366, #161b3a); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 14px 40px rgba(0,0,0,.5); }
-  #tutAsk h2 { margin: 0 0 18px; font-size: 20px; font-weight: 900; word-break: keep-all; } #tutAsk small { display: block; margin-top: 14px; font-size: 12.5px; opacity: .7; }
   .tbb { display: flex; gap: 8px; } .tbb button { flex: 1; border: 0; border-radius: 12px; padding: 12px 6px; font-size: 14px; font-weight: 800; color: #fff; background: rgba(255,255,255,.14); } .tbb button.ok { flex: 1.6; color: #3a1a05; background: linear-gradient(135deg, #ffcf5a, #ff8a3a); }
   .btn.tut-hi { border-color: #ffe14d !important; background: radial-gradient(circle at 50% 35%, rgba(255,214,70,.75), rgba(190,120,10,.72)) !important; animation: tutHi .5s ease-in-out infinite alternate; }
   @keyframes tutHi { from { box-shadow: 0 0 0 0 rgba(255,225,77,.8); } to { box-shadow: 0 0 0 14px rgba(255,225,77,.12), 0 0 24px 6px rgba(255,225,77,.7); } }
@@ -627,7 +619,6 @@
 <div id="hint" class="ui">←/→ 이동 · J 슬라이드 · K 리시브/블로킹(누르고 떼기) · L/스페이스 점프/스파이크 · 공중에서 K 페인트</div>
 
 <div id="menu">
-<div id="tutAsk"><div class="tb"><h2>튜토리얼을 확인하시겠습니까?</h2><div class="tbb"><button id="taNo">취소</button><button id="taOk" class="ok">확인</button></div><small>이후 훈련 탭에서 다시 확인할 수 있습니다</small></div></div>
 <div id="preOv"><div class="pre-box">
  <div class="pre-h"><h2>경기 준비</h2><button id="preNo" class="pre-x">취소</button></div>
  <div class="pre-cols">
@@ -665,7 +656,7 @@
    <div class="mcard2 c-league" id="cdLeague" data-tab="league"><div class="mt"><svg viewBox="0 0 24 24"><path d="M6 3 H18 V9 A6 6 0 0 1 6 9 Z M12 15 V19 M8 21 H16 M6 5 H3 V7 A3 3 0 0 0 6 10 M18 5 H21 V7 A3 3 0 0 1 18 10" fill="none" stroke-width="2"/></svg>리그</div><div class="mart"><canvas class="mport" data-c="1"></canvas></div><div class="mft" id="lgFt">리그 · 승점 보상</div></div>
    <div class="mcard2 c-tower lock" id="btnTower"><div class="mt"><svg viewBox="0 0 24 24"><path d="M9 7 V3 H15 V7 M7 7 H17 V21.5 H7 Z M7 12 H17 M7 17 H17" fill="none" stroke-width="2"/></svg>심연의 탑</div><div class="mart tw-pic"><svg viewBox="0 0 100 172" preserveAspectRatio="xMidYMax meet"><path d="M24 170V130H76V170ZM26 130V106H74V130ZM26 106V82H74V106ZM26 82V58H74V82ZM26 58V34H74V58ZM34 34V12H66V34Z" fill="rgba(255,255,255,.22)" stroke="rgba(255,255,255,.75)" stroke-width="1.6"/><path d="M46 127V117A4 4 0 0 1 54 117V127ZM60 127V117A4 4 0 0 1 68 117V127ZM32 103V93A4 4 0 0 1 40 93V103ZM46 103V93A4 4 0 0 1 54 93V103ZM60 103V93A4 4 0 0 1 68 93V103ZM32 79V69A4 4 0 0 1 40 69V79ZM46 79V69A4 4 0 0 1 54 69V79ZM32 55V45A4 4 0 0 1 40 45V55ZM46 55V45A4 4 0 0 1 54 45V55ZM60 55V45A4 4 0 0 1 68 45V55ZM39.6 34V25A3.4 3.4 0 0 1 46.4 25V34ZM53.6 34V25A3.4 3.4 0 0 1 60.4 25V34ZM29.5 170V152A4.5 4.5 0 0 1 38.5 152V170ZM61.5 170V152A4.5 4.5 0 0 1 70.5 152V170Z" fill="rgba(10,20,50,.35)" stroke="none"/><path d="M44 170V151A6 6 0 0 1 56 151V170ZM60 79V69A4 4 0 0 1 68 69V79ZM32 127V117A4 4 0 0 1 40 117V127Z" fill="rgba(255,225,120,.85)" stroke="none"/><path d="M21 130H79M21 106H79M21 82H79M21 58H79M21 34H79M31 12H69M18 170H82" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div class="tw-lock"><svg viewBox="0 0 24 24"><path d="M6 11 H18 V21 H6 Z M8.5 11 V7.5 A3.5 3.5 0 0 1 15.5 7.5 V11" fill="rgba(12,12,28,.6)" stroke="#fff" stroke-width="2"/></svg></div></div><div class="mft" id="twFt">리그를 모두 깨면 열림</div></div>
    <div class="mcard2 c-room"><div class="mt"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="12" cy="6" r="3"/><circle cx="18" cy="7" r="2.6"/><path d="M2.5 18 Q3 11 6 11 Q8 11 8.6 13 Q9.5 10 12 10 Q14.5 10 15.4 13 Q16 11 18 11 Q21 11 21.5 18 Z"/></svg>멀티플레이</div><div class="mart join"><button id="btnCreate" class="mk">방 만들기</button><div class="or">또는 친구 방에 참가</div><input id="code" inputmode="numeric" maxlength="4" placeholder="방 번호 4자리"><button id="btnJoin">참가</button></div><div class="mft" id="status">친구와 1 대 1 대전</div></div>
-   <div class="mcard2 c-train" data-tab="train"><div class="mt"><svg viewBox="0 0 24 24"><path d="M2 9 L12 4 L22 9 L12 14 Z M6 11.5 V17 Q12 21 18 17 V11.5 M22 9 V16" fill="none" stroke-width="2"/></svg>훈련</div><div class="mart"><canvas class="mport" data-c="4"></canvas></div><div class="mft" id="trFt">튜토리얼</div></div>
+   <div class="mcard2 c-train" data-tab="train"><div class="mt"><svg viewBox="0 0 24 24"><path d="M2 9 L12 4 L22 9 L12 14 Z M6 11.5 V17 Q12 21 18 17 V11.5 M22 9 V16" fill="none" stroke-width="2"/></svg>훈련</div><div class="mart"><canvas class="mport" data-c="4"></canvas></div><div class="mft" id="trFt">연습 경기</div></div>
   </div>
   <div id="online"></div>
  </section>
@@ -759,7 +750,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v3.6.8</summary>
+   <details class="help"><summary>규칙 · 조작법 · v3.6.9</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

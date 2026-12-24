@@ -302,12 +302,14 @@
   let cur = null;
   const EP = []; D.chapters.forEach((ch, i) => ch.eps.forEach((e, j) => EP.push(Object.assign(e, { c: i + 1, n: j + 1, id: `${i + 1}-${j + 1}`, last: j === ch.eps.length - 1 }))));
   const byId = (id) => EP.find((e) => e.id === id);
-  function play(id) { cur = byId(id); if (!cur) return; card.classList.remove('on'); run(cur.pre, [`챕터 ${cur.c} · ${D.chapters[cur.c - 1].t}`, `${cur.id}  ${cur.t}`], () => (cur.m ? brief() : done())); }
+  function play(id) { cur = byId(id); if (!cur) return; card.classList.remove('on'); run(cur.pre, [`챕터 ${cur.c} · ${D.chapters[cur.c - 1].t}`, `${cur.id}  ${cur.t}`], () => (cur.tut ? tut() : cur.m ? brief() : done())); }
+  function tut() { bgKey = ''; SC.off(); VB.startTut(null, { list: cur.tut, quit: leave, end: () => { SC.begin(); if (cur.m) brief(); else after(); } }); } // 진짜 튜토리얼 → (있으면) 경기 → 뒷이야기
+  function after() { if (cur.post) run(cur.post, null, done); else { SC.begin(); done(); } }
   const btns = (L) => `<div class="tbb">${L.map(([t], i) => `<button data-i="${i}" class="${i === L.length - 1 ? 'ok' : ''}">${t}</button>`).join('')}</div>`;
   function show(h, p, L) { card.innerHTML = `<div class="tb"><h2>${h}</h2>${p}${btns(L)}</div>`; card.classList.add('on'); card.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); card.classList.remove('on'); L[+b.dataset.i][1](); }; }); }
   function brief() { const o = match(cur), m = cur.m; o.T5 = (m.op || D.power[cur.c - 1][1]); bgKey = ''; const nm = (a) => a.map((c) => V.CHARS[c].name).join(' · ');
     show(cur.t, `<span class="goal">목표: ${goalTx(o)}</span><div class="vs">조작: <b>${V.CHARS[o.mine.lineup[o.mine.main]].name}</b><br>${nm(o.mine.lineup)} <b>대</b> ${nm(o.opp)}</div>${m.tip ? `<p>${SC.tx(m.tip)}</p>` : ''}`, [['그만하기', leave], ['시작', () => { SC.off(); VB.startCpu(o); }]]); }
-  function over(o, won, sc) { goalEl.classList.remove('on'); LOBBY.onMatchEnd(won, false, sc, o); if (won) { if (cur.post) run(cur.post, null, done); else { SC.begin(); done(); } } else show('아쉽게 졌습니다', '<p>몇 번이든 다시 도전할 수 있습니다.</p>', [['그만하기', leave], ['다시 하기', () => { o.fin = 0; VB.startCpu(o); }]]); }
+  function over(o, won, sc) { goalEl.classList.remove('on'); LOBBY.onMatchEnd(won, false, sc, o); if (won) after(); else show('아쉽게 졌습니다', '<p>몇 번이든 다시 도전할 수 있습니다.</p>', [['그만하기', leave], ['다시 하기', () => { o.fin = 0; VB.startCpu(o); }]]); }
   function leave() { stop(); M = null; SC.end(); setTimeout(() => LOBBY.go('story'), 10); }
   function done() {
     const r = LOBBY.storyDone(cur), nx = EP[EP.indexOf(cur) + 1], open = nx && LOBBY.storyOpen(nx.id);

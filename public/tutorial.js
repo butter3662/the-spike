@@ -1,4 +1,4 @@
-// 훈련(튜토리얼): 공을 정해진 대로 날려 주고, 첫 시도에서는 중요한 순간에 시간을 멈춰 누를 버튼을 알려 줌.
+// 튜토리얼(스토리 초반 · S+ 선수): 공을 정해진 대로 날려 주고, 첫 시도에서는 중요한 순간에 시간을 멈춰 누를 버튼을 알려 줌.
 // 화면·입력은 client.js가 맡고, 여기는 상황 만들기와 판정만 함(노드에서도 시험 가능).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./game.js'));
@@ -84,11 +84,11 @@
   // 각 단계: name 제목 · text 카드 설명(버튼 이름은 {s}{r}{j}{lr}로 적으면 키보드 키가 붙음) · tip 위쪽에 늘 보이는 한 줄 · need 성공 횟수 · guide 첫 시도는 멈춰서 안내
   const LESSONS = [
     { id: 'move', name: '이동과 슬라이드', sub: '움직이기 · 몸 날리기', role: 0, steps: [
-      { name: '이동', text: '{lr}으로 움직입니다.\n바닥의 초록색 표시까지 가 보세요.', tip: '초록색 표시로 이동하세요', need: 3,
+      { name: '이동', still: true, text: '{lr}으로 움직입니다.\n바닥의 초록색 표시까지 가 보세요.', tip: '초록색 표시로 이동하세요', need: 3,
         setup(T) { if (!T.kept) { clear(T, []); } T.kept = true; T.mark = [-3, -8, -5][T.ok % 3]; T.near = 0.35; },
         filter(T, inp) { T.g.stateT = 0; inp.sp = inp.rp = inp.jp = inp.rh = 0; },
         judge(T) { const p = me(T); T.stay = Math.abs(p.x - T.mark) < 0.35 ? (T.stay || 0) + 1 : 0; return T.stay > 6 ? ['ok', '좋아요!'] : null; }, wait: 0.25 },
-      { name: '슬라이드', text: '{s} 버튼을 누르면 몸을 날립니다.\n방향을 누르면서 쓰면 그쪽으로 날아가고, 걸어가서는 늦는 공도 받을 수 있습니다.', tip: '네트 쪽으로 방향을 누른 채 슬라이드!', need: 3,
+      { name: '슬라이드', still: true, text: '{s} 버튼을 누르면 몸을 날립니다.\n방향을 누르면서 쓰면 그쪽으로 날아가고, 걸어가서는 늦는 공도 받을 수 있습니다.', tip: '네트 쪽으로 방향을 누른 채 슬라이드!', need: 3,
         setup(T) { clear(T, []); const p = me(T); p.x = -7; T.mark = -5.2; T.near = 0.4; },
         filter(T, inp) { T.g.stateT = 0; inp.rp = inp.jp = inp.rh = 0; },
         cue(T) { return me(T).state === 'run' ? { hi: B.s, soft: true } : null; },
@@ -155,9 +155,6 @@
           if (lost(T) || (T.g.touches[0] === 2 && p.state === 'run' && (T.late = (T.late || 0) + 1) > 20)) return ['no', T.jumped ? '점프한 뒤 공이 오면 바로 때리세요' : '세터가 공을 만지기 전에 뛰어야 합니다'];
           return null;
         } },
-    ] },
-    { id: 'match', name: '실전 연습', sub: '배운 것을 경기에서', role: 0, match: true, steps: [
-      { name: '3점 경기', text: '약한 CPU와 3점을 먼저 따는 경기입니다.\n· 우리 팀은 세 번 안에 공을 넘겨야 합니다. 토스는 세터가 자동으로 합니다.\n· 점수판 아래 막대는 팀 체력입니다. 낮으면 수비 실패가 납니다.\n· 서브권을 가져오면 자리를 옮기고, 맨 뒤 선수가 서브합니다.', tip: '', need: 1 },
     ] },
   ];
   // ---------- S+ 튜토리얼: 선수마다 전용 조작을 따로 배움 ----------
@@ -352,10 +349,14 @@
   }
   const BLK_VY = 1.6; // 상대 공격수가 이만큼 느려졌을 때(정점 직전) 손을 떼면 맞음
 
-  function start(li) {
-    const L = LESSONS[li], T = { li, L, si: 0, ok: 0, tries: 0, card: true, cueNow: null, frozen: false, res: null, done: false, mark: null };
-    if (L.match) T.g = V.createGame({ ready: 2, win: 3, teamNames: ['우리팀', '연습 상대'], human: [0, -1], lineup: LU, any: true, ailv: [0.95, 0.35], st: null });
-    else { T.g = V.createGame({ teamNames: ['훈련', '연습 상대'], human: [L.role, -1], lineup: LU, any: true, ailv: [0.9, 0.85], st: null }); setup(T); }
+  // 스토리 속 튜토리얼: '레슨.단계' 목록(예: 'recv.0 recv.1')을 이어서 함
+  function startSteps(list) {
+    const Q = list.split(' ').map((x) => { const [id, i] = x.split('.'), L = LESSONS.find((l) => l.id === id); return [L, L.steps[+i]]; });
+    return start(-1, { id: 'story', name: '튜토리얼', role: Q[0][0].role, steps: Q.map((q) => q[1]) });
+  }
+  function start(li, own) {
+    const L = own || LESSONS[li], T = { li, L, si: 0, ok: 0, tries: 0, card: true, cueNow: null, frozen: false, res: null, done: false, mark: null };
+    T.g = V.createGame({ teamNames: ['훈련', '연습 상대'], human: [L.role, -1], lineup: LU, any: true, ailv: [0.9, 0.85], st: null }); setup(T);
     T.g.solo = true;
     T.g.log = null;
     return T;
@@ -366,7 +367,6 @@
   function tick(T, inp, dt) {
     const g = T.g, st = S(T); inp = Object.assign({}, inp);
     if (T.card || T.done) return [];
-    if (T.L.match) { V.step(g, [inp, null], dt); if (g.state === 'over') { T.res = [g.winner === -1 ? 'ok' : 'no', g.winner === -1 ? '이겼습니다!' : '졌습니다']; T.done = true; } return g.events; }
     const p = me(T);
     if (T.res) { // 결과를 보여 주는 동안 경기는 그대로 흐름
       V.step(g, [{ l: 0, r: 0, rh: inp.rh }, null], dt); T.resT += dt; T.cueNow = null; if (st.after) st.after(T);
@@ -392,5 +392,5 @@
     setup(T);
   }
   const skip = (T) => { T.skipped = true; T.ok = S(T).need; next(T); };
-  return { LESSONS, HEROES, start, startHero, tick, skip, step: S };
+  return { LESSONS, HEROES, start, startSteps, startHero, tick, skip, step: S };
 });

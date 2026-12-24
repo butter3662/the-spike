@@ -108,31 +108,28 @@
     VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
   }
   function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
-    $('trFt').textContent = '연습 경기 · 튜토리얼';
+    $('trFt').textContent = '연습 경기 · S+ 튜토리얼';
     $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : storyWhy('10-1'); $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
   // ---------- 훈련(튜토리얼) ----------
-  const tutOf = () => S.tut || {}, tutN = () => VolleyTut.LESSONS.filter((L) => tutOf()[L.id]).length;
+  const tutOf = () => S.tut || {};
   window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
   // 스토리 챕터 1을 끝내면 이영섭 지급(한 번만, 이미 있으면 노력의 조각 1개). 전에 튜토리얼 보상으로 받은 계정(tutGift)은 다시 주지 않음. 로그인 기기는 서버 기록을 받아 본 뒤에
   const TUT_GIFT = 11; let giftT = 0;
-  window.LOBBY.tutFinish = () => { if (S.tutEnd) return; S.tutEnd = 1; save(); };
   function tutGive() {
     clearTimeout(giftT); if (S.tutGift || !stOf()['1-7']) return;
     if (gaBusy || (hasLogin() && !(user && pulled))) { giftT = setTimeout(tutGive, 500); return; }
     S.tutGift = 1; const isNew = gain(TUT_GIFT); if (!isNew) CS(TUT_GIFT).sh = (CS(TUT_GIFT).sh || 0) + 1;
     save(); renderTop(); playGacha([{ kind: 'char', id: TUT_GIFT, isNew, rare: 3 }]);
   }
-  function renderTrain() {
-    const LS = VolleyTut.LESSONS, i0 = LS.findIndex((L) => !tutOf()[L.id]);
-    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top"><div><b>튜토리얼</b><span>${tutN()}/${LS.length} 완료</span></div><button id="trGo" data-t="${Math.max(0, i0)}">${i0 < 0 ? '처음부터 다시' : i0 ? '이어서 하기' : '처음부터 시작'}</button></div></div><div class="tr-top sp"><div><b>S+ 튜토리얼</b><span>S+ 선수마다 다른 전용 조작을 배웁니다 · ${VolleyTut.HEROES.filter((h) => tutOf()['sp' + h.cid]).length}/${VolleyTut.HEROES.length} 완료</span></div><button data-go="splus">선수 고르기</button></div><div class="tr-grid">`
-      + LS.map((L, i) => `<button class="tr-l${tutOf()[L.id] ? ' done' : ''}${i === i0 ? ' cur' : ''}" data-t="${i}"><i>${tutOf()[L.id] ? '✓' : i + 1}</i><div><b>${L.name}</b><span>${L.sub}</span></div></button>`).join('') + '</div>';
+  function renderTrain() { // 기본 튜토리얼은 스토리 초반에 있음
+    $('trBody').innerHTML = `<div class="tr-2"><div class="tr-top pr"><div><b>연습 경기</b><span>양 팀 선수를 직접 골라서 CPU와 경기</span></div><button data-go="prac">선수 고르기</button></div><div class="tr-top sp"><div><b>S+ 튜토리얼</b><span>S+ 선수마다 다른 전용 조작 · ${VolleyTut.HEROES.filter((h) => tutOf()['sp' + h.cid]).length}/${VolleyTut.HEROES.length} 완료</span></div><button data-go="splus">선수 고르기</button></div></div>`;
   }
   // S+ 튜토리얼: 다섯 명 중에서 고름(갖고 있지 않은 선수도 가능)
   function renderSplus() {
     $('spBody').innerHTML = VolleyTut.HEROES.map((h) => { const d = tutOf()['sp' + h.cid]; return `<button class="sp-c${d ? ' done' : ''}" data-h="${h.cid}"><canvas data-c="${h.cid}"></canvas>${d ? '<i>✓ 완료</i>' : ''}<b>${h.name}</b><span>${h.sub}</span></button>`; }).join('');
     requestAnimationFrame(() => document.querySelectorAll('#spBody canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 0 })));
   }
-  $('spBody').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) VB.startTut(-1, Number(b.dataset.h)); });
+  $('spBody').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) VB.startTut(Number(b.dataset.h)); });
   // ---------- 연습 경기: 양 팀을 직접 고름. 모두 0돌파, 네 능력치 모두 0돌파 상한까지(갖고 있지 않은 선수도 가능) ----------
   let prT = 0, prR = 0; // 고르는 중인 팀(0 우리, 1 CPU)·자리
   const prOK = (a) => Array.isArray(a) && a.length === 3 && a.every((id, r) => V.CHARS[id] && V.CHARS[id].role === r);
@@ -161,7 +158,7 @@
     renderPrac();
   });
   $('prG').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const y = $('prG').scrollTop, d = PRC(); (prT ? d.cpu : d.me)[prR] = Number(b.dataset.id); save(); renderPrac(); $('prG').scrollTop = y; });
-  $('trBody').addEventListener('click', (e) => { const to = e.target.closest('[data-go]'); if (to) { go(to.dataset.go); return; } const b = e.target.closest('[data-t]'); if (b) VB.startTut(Number(b.dataset.t)); });
+  $('trBody').addEventListener('click', (e) => { const to = e.target.closest('[data-go]'); if (to) { go(to.dataset.go); return; } });
   let mTab = 'd';
   function renderMission() {
     document.querySelectorAll('.ms-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.mt === mTab));
@@ -433,23 +430,8 @@
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }
-  document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.tab); if (b.dataset.tab === 'play') askTut(); }));
-  // 처음 시작한 유저가 처음으로 '경기'를 누르면 튜토리얼을 권함(한 번만)
-  // 전적(경기·승리·리그·탑)이 하나라도 있으면 안 띄움. 로그인된 기기는 서버 기록을 받아 본 뒤에 판단하고, 못 받으면(인터넷 끊김) 띄우지 않음
-  const played = () => !!(S.tutAsk || S.games > 0 || S.wins > 0 || tutN() > 0 || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))) || (S.tower && S.tower.tf > 1));
+  document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.tab); }));
   const hasLogin = () => { try { return !!(user || localStorage.getItem('spike-auth')); } catch (e) { return !!user; } };
-  let askT = 0;
-  function askTut() {
-    clearInterval(askT); if (played()) return;
-    const el = $('tutAsk'), t0 = Date.now(), show = () => el.classList.add('on');
-    if (!hasLogin()) show();
-    askT = setInterval(() => { // 기다리는 동안, 그리고 떠 있는 동안에도 기록이 들어오면 바로 닫음
-      if (played() || !$('pg-play').classList.contains('on')) { el.classList.remove('on'); clearInterval(askT); return; }
-      if (!el.classList.contains('on')) { if (!hasLogin() || (user && pulled)) show(); else if (Date.now() - t0 > 15000) clearInterval(askT); }
-    }, 200);
-  }
-  const tutAns = (yes) => { S.tutAsk = 1; save(); clearInterval(askT); $('tutAsk').classList.remove('on'); if (yes) VB.startTut(0); };
-  $('taOk').addEventListener('click', () => tutAns(true)); $('taNo').addEventListener('click', () => tutAns(false));
   window.LOBBY.go = go;
   window.LOBBY.refresh = () => { const on = document.querySelector('.lb-page.on'); go(on ? on.id.slice(3) : 'home'); };
   addEventListener('resize', () => setTimeout(window.LOBBY.refresh, 60));
@@ -721,7 +703,7 @@
     const D = StoryData.chapters, nx = Story.EP.find((e) => !stOf()[e.id]); if (!syCh) syCh = nx ? nx.c : 1;
     $('syList').innerHTML = D.map((c, i) => { const n = c.eps.filter((_, j) => stOf()[`${i + 1}-${j + 1}`]).length, op = storyOpen(`${i + 1}-1`); return `<button class="lg-it ${i + 1 === syCh ? 'on' : ''} ${op ? '' : 'lock'} ${n === c.eps.length ? 'clr' : ''}" data-c="${i + 1}"><b>챕터 ${i + 1}</b><span>${c.school}</span><i>${op ? `${n}/${c.eps.length}` : '잠김'}</i></button>`; }).join('');
     const c = D[syCh - 1], op0 = storyOpen(`${syCh}-1`);
-    $('syBody').innerHTML = `<div class="sy-h"><h3>${c.t}</h3><small>${op0 ? '' : storyWhy(`${syCh}-1`)}</small></div>` + Story.EP.filter((e) => e.c === syCh).map((e) => { const op = storyOpen(e.id), dn = stOf()[e.id]; return `<button class="sy-e${e.boss != null ? ' boss' : ''}${op && !dn ? ' cur' : ''}" data-id="${e.id}" ${op ? '' : 'disabled'}><i>${e.id}</i><div><b>${op ? e.t : '???'}</b><br><span>${op ? (e.m ? '이야기 + ' + Story.goalTx(Story.match(e)) : '이야기') : '잠김'}</span></div>${dn ? '<em>완료</em>' : ''}</button>`; }).join('');
+    $('syBody').innerHTML = `<div class="sy-h"><h3>${c.t}</h3><small>${op0 ? '' : storyWhy(`${syCh}-1`)}</small></div>` + Story.EP.filter((e) => e.c === syCh).map((e) => { const op = storyOpen(e.id), dn = stOf()[e.id]; return `<button class="sy-e${e.boss != null ? ' boss' : ''}${op && !dn ? ' cur' : ''}" data-id="${e.id}" ${op ? '' : 'disabled'}><i>${e.id}</i><div><b>${op ? e.t : '???'}</b><br><span>${op ? ['이야기', e.tut && '튜토리얼', e.m && Story.goalTx(Story.match(e))].filter(Boolean).join(' + ') : '잠김'}</span></div>${dn ? '<em>완료</em>' : ''}</button>`; }).join('');
     requestAnimationFrame(() => { const q = document.querySelector('#syBody .cur'); if (q) q.scrollIntoView({ block: 'nearest' }); const l = document.querySelector('#syList .on'); if (l) l.scrollIntoView({ block: 'nearest' }); });
   }
   $('syList').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; syCh = Number(b.dataset.c); renderStory(); });
