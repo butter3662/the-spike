@@ -2598,6 +2598,13 @@
     }
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i]; p.t += dt;
+      if (p.text) { // 선수 교체 문구(예전 글씨 그대로)
+        if (p.t > 0.9) { pops.splice(i, 1); continue; }
+        const fs = Math.max(14, s * 0.62) * (p.t < 0.1 ? 0.6 + p.t * 4 : 1), yy = SY(p.wy) - p.t * s * 0.8;
+        ctx.globalAlpha = p.t < 0.6 ? 1 : 1 - (p.t - 0.6) / 0.3; ctx.font = `italic 900 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = fs * 0.16; ctx.strokeStyle = 'rgba(0,0,0,.65)'; const hw = ctx.measureText(p.text).width / 2 + 12, px = Math.max(hw, Math.min(W - hw, SX(p.wx))); // 카메라를 따라가고 화면 밖으로 안 잘림
+        ctx.strokeText(p.text, px, yy); ctx.fillStyle = p.color; ctx.fillText(p.text, px, yy); ctx.globalAlpha = 1; continue;
+      }
       if (p.num) { // 심연의 토스(엘리오): 공이 몇 % 세졌는지
         if (p.t > 1.1) { pops.splice(i, 1); continue; }
         const fs = Math.max(18, s * 0.46) * (p.t < 0.1 ? 0.7 + p.t * 3 : 1), yy = Math.max(hudTop + 92, p.y) - p.t * s * 0.35;
@@ -2887,7 +2894,7 @@
       else if (type === 'lock') { burst(x, y + 1.5, '#a58bff', 14, 2.5); }
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
       else if (type === 'ctr') glint(x, y, q === 'PERFECT' ? '#ffe14d' : q === 'GOOD' ? '#7dffb0' : q === 'BAD' ? '#ff9a5a' : '#ff5a5a', q === 'PERFECT'); // 카운터 리시브 판정
-      else if (type === 'sub') { const c = V.CHARS[q]; if (c) glint(x, y + 1.2, '#ffd36a', true); SFX.whistle && SFX.whistle(false); }
+      else if (type === 'sub') { const c = V.CHARS[q]; if (c) pops.push({ text: '선수 교체 · ' + c.name, wx: x, wy: y + 1.6, t: 0, color: '#ffd36a' }); SFX.whistle && SFX.whistle(false); }
       else if (type === 'bend') burst(x, y, '#ff2a1a', 16, 4); // 블릿츠 스핀: 꺾이는 순간
       else if (type === 'cmpHit') { burst(x, y, '#7fe0d0', 18, 4); }
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
@@ -3129,7 +3136,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3493,7 +3500,7 @@
   $('btnCreate').onclick = () => pre(() => connect(myMsg('create')));
   $('btnJoin').onclick = () => { const code = $('code').value.trim(); pre(() => connect(myMsg('join', { code }))); };
   // 메뉴에서 쓰는 기능
-  window.VB = {
+  window.VB = { ver: VER,
     drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
     inTower: () => mode !== 'menu' && inTower(),
     startCpu: (o) => startCpu(o), startTut: (li, h) => startTut(li, h),

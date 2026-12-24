@@ -446,6 +446,34 @@
   window.LOBBY.go = go;
   window.LOBBY.refresh = () => { const on = document.querySelector('.lb-page.on'); go(on ? on.id.slice(3) : 'home'); };
   addEventListener('resize', () => setTimeout(window.LOBBY.refresh, 60));
+  // ---------- 로딩 화면: 음악·효과음·계정 기록을 받은 뒤 「터치해 시작」. 누르는 순간 음악이 서서히 시작됨 ----------
+  let started = false, bgmFade = true, ldReady = false, ldT0 = Date.now(), ldShown = 0;
+  const LD = { bgm: 0, sfx: 0, acct: 0 }, LDW = { bgm: 0.62, sfx: 0.13, acct: 0.15 }, LD_MAX = 15000; // 인터넷이 느려도 15초면 시작할 수 있음(음악은 받는 대로 나옴)
+  const ldSet = (k, v) => { LD[k] = Math.max(LD[k], Math.min(1, v)); };
+  function getProg(url, cb) { // 받은 만큼 진행률을 알려 주며 받기
+    return fetch(url).then(async (r) => {
+      const n = Number(r.headers.get('content-length')) || 0; if (!r.ok) throw new Error('load'); if (!r.body || !r.body.getReader || !n) return r.arrayBuffer();
+      const rd = r.body.getReader(), parts = []; let got = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; cb(Math.min(1, got / n)); }
+      const out = new Uint8Array(got); let o = 0; for (const c of parts) { out.set(c, o); o += c.length; } return out.buffer;
+    });
+  }
+  function ldTick() {
+    if (started) return;
+    if (!hasLogin() || (user && pulled) || Date.now() - ldT0 > 7000) ldSet('acct', 1); // 계정 서버가 안 열리면 7초만 기다림(시작한 뒤 이어서 맞춤)
+    const p = 0.1 + Object.keys(LDW).reduce((a, k) => a + LDW[k] * LD[k], 0), late = Date.now() - ldT0 > LD_MAX;
+    ldShown = Math.max(ldShown, late ? 1 : p); $('ldBar').style.width = ldShown * 100 + '%'; $('ldPc').textContent = Math.round(ldShown * 100) + '%';
+    $('ldTx').textContent = LD.bgm < 1 ? '음악을 불러오는 중' : LD.sfx < 1 ? '효과음을 불러오는 중' : '내 기록을 불러오는 중';
+    if (!ldReady && ldShown > 0.995) { ldReady = true; setTimeout(() => { $('load').classList.add('ready'); $('ldTx').textContent = $('homeTip').textContent; ldArt(); }, 260); return; }
+    if (!ldReady) setTimeout(ldTick, 80);
+  }
+  const ldArt = () => { VB.drawPortrait($('ldArt'), S.lineup[S.main] ?? S.lineup[0], { pose: 'serve0', team: 0, big: true, ball: true }); $('load').classList.add('art'); };
+  function begin() {
+    if (started || !$('load').classList.contains('ready')) return;
+    started = true; updateBgm(); $('load').classList.add('out'); window.LOBBY.refresh(); setTimeout(() => $('load').remove(), 800);
+  }
+  $('load').addEventListener('click', begin);
+  addEventListener('keydown', (e) => { if (started) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) begin(); }, true);
   // ---------- 메뉴 배경음악(경기 중에는 끔) ----------
   // <audio> 태그를 쓰면 아이폰·아이패드 잠금화면에 「배구 온라인」 재생기가 뜸 → 웹 오디오(버퍼)로만 재생해서 재생기가 안 뜨게
   let bgmGain = null, bgmAC = null, bgmBuf = null, bgmSrc = null, bgmOn = false;
@@ -455,7 +483,7 @@
     if (bgmAC) return bgmAC;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     bgmAC = new AC(); bgmGain = bgmAC.createGain(); bgmGain.connect(bgmAC.destination); bgmVol();
-    fetch('bgm.mp3').then((r) => r.arrayBuffer()).then((ab) => new Promise((ok, no) => bgmAC.decodeAudioData(ab, ok, no))).then((buf) => { bgmBuf = buf; updateBgm(); }).catch(() => {});
+    getProg('bgm.mp3', (f) => ldSet('bgm', f * 0.92)).then((ab) => new Promise((ok, no) => bgmAC.decodeAudioData(ab, ok, no))).then((buf) => { bgmBuf = buf; ldSet('bgm', 1); updateBgm(); }).catch(() => ldSet('bgm', 1));
     return bgmAC;
   }
   // 심연의 탑 경기 음악(tower.mp3, 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴): 탑에 처음 들어갈 때만 받음. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
@@ -473,14 +501,14 @@
   }
   function bgmStart() { // 버퍼가 준비되면 한 번만 무한 반복으로 시작(멈춤·재개는 컨텍스트 suspend/resume)
     if (bgmSrc || !bgmBuf || !bgmAC) return;
-    bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; const mg = bgmAC.createGain(); mg.gain.value = 0.7; mg.connect(bgmGain); bgmSrc.connect(mg); bgmSrc.start(0); // 메인 음악은 원래 크기의 70%
+    bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; const mg = bgmAC.createGain(); if (bgmFade) { bgmFade = false; mg.gain.setValueAtTime(0.0001, bgmAC.currentTime); mg.gain.linearRampToValueAtTime(0.7, bgmAC.currentTime + 2.2); } else mg.gain.value = 0.7; /* 시작 화면을 누른 뒤엔 서서히 커짐 */ mg.connect(bgmGain); bgmSrc.connect(mg); bgmSrc.start(0); // 메인 음악은 원래 크기의 70%
   }
   try { if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) {}
   let focused = true;
   function updateBgm() {
     const ac = bgmCtx(); if (!ac) return;
     const inMenu = $('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none';
-    const snd = S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), want = snd && (inMenu || tw);
+    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), want = snd && (inMenu || tw);
     towerTick(snd ? tw : tw && !!twSrc); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
     if (tw && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; } // 탑에서는 메뉴 음악을 끔
     if (want) { if (inMenu) bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
@@ -497,6 +525,9 @@
   VB.applyOptions && VB.applyOptions();
   go('home');
   updateBgm();
+  $('ldVer').textContent = 'v' + VB.ver;
+  Promise.all([fetch('sfx.json?v=' + VB.ver), fetch('sfx.mp3?v=' + VB.ver).then((r) => r.arrayBuffer())]).then(() => ldSet('sfx', 1), () => ldSet('sfx', 1)); // 미리 받아 두면 첫 효과음이 바로 남
+  setTimeout(() => { ldArt(); ldTick(); }, 0);
 
   // ---------- 보유 선수 · 배구공 ----------
   // 처음엔 기본 C급 6명(+ 지금 라인업)만 보유. 테스트 계정은 전부 보유

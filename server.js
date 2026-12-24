@@ -62,7 +62,7 @@ const server = http.createServer((req, res) => {
       res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${data.length}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 });
       return res.end(data.subarray(start, end + 1));
     }
-    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': type === 'audio/mpeg' ? 'max-age=86400' : 'no-cache', 'Accept-Ranges': 'bytes' });
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': type === 'audio/mpeg' ? 'max-age=86400' : 'no-cache', 'Accept-Ranges': 'bytes', 'Content-Length': data.length });
     res.end(data);
   });
 });
