@@ -6,7 +6,8 @@
   const weekKey = () => { const d = new Date(); const day = (d.getDay() + 6) % 7; const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - day); return mon.getFullYear() + '-' + (mon.getMonth() + 1) + '-' + mon.getDate(); };
 
   // ---------- 저장 데이터 ----------
-  const DEF = { name: '', lineup: V.DEFAULT_LINEUP[0].slice(), main: 0, coins: 0, wins: 0, games: 0, attend: 0, lastDay: '',
+  // 처음 시작하면 주는 선수: 백시우(윙) · 윤태오 · 송하린이 주전, 나머지 기본 C급(정강윤은 백시우로 바뀌어 빠짐)
+  const DEF = { name: '', lineup: [58, 2, 4], main: 0, coins: 0, wins: 0, games: 0, attend: 0, lastDay: '',
     d: { key: '', c: {}, got: [], dClaim: false }, w: { key: '', c: {}, got: [], ms: [] }, sound: true, diag: true, hq: true, chars: {} };
   let S;
   try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('vb-save') || '{}')); } catch (e) { S = Object.assign({}, DEF); }
@@ -543,14 +544,14 @@
 
   // ---------- 보유 선수 · 배구공 ----------
   // 처음엔 기본 C급 6명(+ 지금 라인업)만 보유. 테스트 계정은 전부 보유
-  if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg).map((c) => c.id).concat(S.lineup))];
+  if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))];
   S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
   // 예전 선수별 천장 스택 → 등급별 스택(같은 등급끼리 더함, 천장 바로 앞까지). 한 번만
   const pityMove = () => {
     S.pity = S.pity || {}; if (S.pityG) return; S.pityG = 1;
     const cl = { 'S-': 60, S: 100, 'S+': 150 }; for (const g in cl) { let n = S.pity['g:' + g] || 0; for (const c of V.CHARS) if (c.grade === g) n += S.pity[c.id] || 0; S.pity['g:' + g] = Math.min(cl[g] - 1, n); }
   };
-  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
+  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
   const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };

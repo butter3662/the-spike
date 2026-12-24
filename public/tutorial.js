@@ -6,7 +6,7 @@
 })(typeof self !== 'undefined' ? self : this, function (V) {
   'use strict';
   const { predict, upT, attackX, resetRally, aim } = V._t, C = V.C;
-  const LU = [[0, 2, 4], [1, 3, 5]]; // 특성이 단순한 C급 선수(윙 정강윤 · 미들 윤태오 · 세터 송하린 / 상대 박서진 · 최도현 · 임유나)
+  const LU = [[58, 2, 4], [1, 3, 5]]; // 특성이 단순한 선수(윙 백시우(처음 주는 선수) · 미들 윤태오 · 세터 송하린 / 상대 박서진 · 최도현 · 임유나)
   const rnd = (a, b) => a + Math.random() * (b - a);
   const me = (T) => T.g.players[T.L.role || 0];
   const B = { s: 'bSlide', r: 'bRecv', j: 'bJump' };
