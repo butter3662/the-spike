@@ -971,7 +971,7 @@
   };
   // 일러스트를 보고 나눈 얼굴형. 여기 없는 선수는 기준 얼굴(남 a, 여 m)
   const FACE_OF = {};
-  for (const [k, ids] of [['r', 'heesung seolhwa minjun viola hongsi lysia sodam tania iris'], ['m', 'yama youngseop jaehyun sang clyde zero ryu claire siwoo yuri'], ['a', 'halla elio sif']]) for (const n of ids.split(' ')) FACE_OF[n] = k; // 열쇠 = look.rig
+  for (const [k, ids] of [['r', 'heesung seolhwa minjun youngseop hongsi lysia sodam tania'], ['m', 'yama jaehyun sang clyde zero ryu claire siwoo yuri'], ['a', 'halla elio sif']]) for (const n of ids.split(' ')) FACE_OF[n] = k; // 열쇠 = look.rig
   const faceG = (H, fem, rig) => { const g = fem ? 1 : 0, t = FACE_JAW[g][FACE_OF[rig] || (fem ? 'm' : 'a')], q = (a) => a.map((v) => H(...v)); return { face: q([...FACE_TOP[g], ...t.jaw, [-0.3, -0.28]]), sh: [H(-0.6, -0.05, 1), ...q(t.sh), H(0.8, -1.3, 1), H(-0.7, -1.3, 1)] }; };
   const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56, 118, 120, 126]); // 여자 선수(몸통 윤곽을 조금 다르게)
   function lookOf(v, team, role, cidOverride) {
@@ -3120,7 +3120,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
