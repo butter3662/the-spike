@@ -320,13 +320,13 @@
       quote: '"준비됐지, 데이브?"', story: '쌍둥이 동생 데이브와 함께 산장을 운영한다. 허리에 타이어를 매달고 달리는 과격한 단련법으로 유명하다. 머리숱은 없지만 구레나룻만큼은 누구보다 빽빽하다.',
       desc: '타이어 — 충격이 쌓이면 각성', mul: { speed: 1.02, jump: 1.04, reach: 1.04, power: 1.06 }, def: 108,
       traits: [
-        { id: 'tire', name: '타이어', desc: '허리에 타이어를 매고 경기한다. 리시브로 받은 공의 충격이 타이어에 쌓이고(받은 공 속도 합 450 km/h), 타이어가 끊어지면 그 경기 동안 모든 능력치가 15 오른다.' },
+        { id: 'tire', name: '타이어', desc: '허리에 타이어를 매고 경기한다. 리시브로 받은 공의 충격이 타이어에 쌓이고(받은 공 속도 합 800 km/h), 타이어가 끊어지면 그 경기 동안 모든 능력치가 15 오른다.' },
       ], bt: ['power', 'reach'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 49, name: '데이브', role: 0, grade: 'S', cm: 198, pers: '근육', num: 3, bday: '11월 11일', motto: '근육은 배신하지 않는다!',
       quote: '"시작하자, 마이크!"', story: '록웰 캠프가 열리는 산장의 공동 주인. 과거 배구 선수였지만 실력보다 멋진 콧수염과 우람한 체격으로 더 유명했다. 신사다운 호인이지만 아이들을 위하는 마음이 지나쳐 가끔 폭주한다.',
       desc: '몸풀기 — 가만히 있으면 푸시업', mul: { speed: 1.0, jump: 1.04, reach: 1.04, power: 1.06 }, def: 108,
       traits: [
-        { id: 'pushup', name: '몸풀기', desc: '움직이지 않고 서 있으면 푸시업을 한다. 푸시업 1개(1.2초)마다 모든 능력치가 조금씩(최대 +16) 오르고 몸이 조금씩 커진다(최대 20개).' },
+        { id: 'pushup', name: '몸풀기', desc: '움직이지 않고 서 있으면 푸시업을 한다. 푸시업을 할수록(1초에 2개) 모든 능력치가 조금씩 올라 100개면 +16이 되고, 몸도 조금씩 커진다. 100개를 넘으면 아주 천천히 더 오른다.' },
       ], bt: ['power', 'def'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 50, name: '시무라', role: 2, grade: 'A+', cm: 176, pers: '침착', num: 2, bday: '', motto: '',
       quote: '"토스는 맡겨."', story: '발렌티아 스파이크스의 세터. 화려하진 않아도 실수가 적은 안정적인 토스를 올린다.',
@@ -1175,6 +1175,7 @@
   const CW_SLOW = 20; // 칼바람 중 시간이 느려지는 배율
   const CW_X = (n) => 1.5 + 2.35 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·3.85·6.2·8.55 m는 코트 안, 10.9·13.25 m는 밖)
   const AIR_MOVE = 0.35, AIR_ACC = 14; // 공중 이동: 최고 속도(달리기 대비), 가속(m/s²)
+  const TIRE_MAX = 800; // 타이어(마이크): 받은 공 속도 합이 이만큼이면 끊어짐(km/h)
   const FALL_T = 0.8 * C.SPEED; // 수비 실패 경직(게임 시간): 실제 0.8초, 일어나는 것까지
   function accelTo(p, target, acc, dt) {
     const dv = target - p.vx, m = acc * dt;
@@ -1823,7 +1824,7 @@
     const fiIn = !!b0.fiP && b0.lastSide === -p.side; // 퍼스트 임팩트
     const hybridIn = !!b0.hybrid && incomingServe; // 하이브리드 플로터 서브
     const pierceIn = !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(청룡 최대, 태풍, 번개 서브). 헬리오스는 블로킹을 뚫으므로 슬라이딩은 항상 통함
-    if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= 450) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
+    if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= TIRE_MAX) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
     const vxIn = b0.vx, vyIn = b0.vy, tsIn = b0.ts || 0; // 받기 전 공 속도·회전
     if (!touch(g, p)) return;
     b0.chemHit = false;
@@ -2932,7 +2933,7 @@
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
         p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.round(1000 * (1 - p.cdT / cdOf(p))) / 10) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0) | (p.bwd ? 8 : 0) | (p.fm > 0 ? 32 : 0) | (p.stunT > 0 ? 64 : 0) | (p.R0.T.pounce && (p.y > 0 ? p.airD : p.fcd) === p.side ? 16 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked && !p.blocking && (p.bChg || p.bc > 0) ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
-        -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1) : 0, p.dive ? 1 : 0, p.lowG || p.frontJ ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0]), // 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
+        -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1 + Math.min(0.99, Math.round((p.tireDmg || 0) / TIRE_MAX * 100) / 100)) : 0, p.dive ? 1 : 0, p.lowG || p.frontJ ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0]), // 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };

@@ -889,7 +889,7 @@
       ctx.lineWidth = fz * 0.22; ctx.strokeStyle = 'rgba(0,0,0,.7)'; const tx2 = '푸시업 ' + (pp[26] % 1000); ctx.strokeText(tx2, fx, fy - m * 1.0); ctx.fillStyle = '#ffd080'; ctx.fillText(tx2, fx, fy - m * 1.0);
     });
     // 타이어(마이크): 허리에 묶은 밧줄로 바닥의 타이어를 끌고 다님(끊어지면 사라짐)
-    if (pp[27] === 1) {
+    if (pp[27] >= 1 && pp[27] < 2) {
       let tp = tirePos[idx]; const L = 0.95;
       if (!tp || Math.abs(tp.x - x) > 3.5) tp = tirePos[idx] = { x: x + (idx < 3 ? -L : L), d: 0 };
       const x0 = tp.x; if (Math.abs(x - tp.x) > L) tp.x = x - Math.sign(x - tp.x) * L;
@@ -3158,7 +3158,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.5.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3660,6 +3660,11 @@
     } else if (id === 'painkiller') { // 페인 킬러: 전기 기타
       c.beginPath(); c.arc(-0.3 * r, 0.34 * r, 0.27 * r, 0, TAU); c.fill(); c.beginPath(); c.arc(-0.06 * r, 0.1 * r, 0.19 * r, 0, TAU); c.fill();
       P([[-0.02, 0.06], [0.44, -0.42]]); c.stroke(); P([[0.34, -0.5], [0.62, -0.62], [0.54, -0.3]], true); c.fill();
+    } else if (id === 'tire') { // 타이어: 바퀴 + 홈
+      c.beginPath(); c.arc(0, 0, 0.54 * r, 0, TAU); c.stroke(); c.beginPath(); c.arc(0, 0, 0.24 * r, 0, TAU); c.stroke();
+      for (let i = 0; i < 10; i++) { const a = i * TAU / 10; P([[Math.cos(a) * 0.38, Math.sin(a) * 0.38], [Math.cos(a) * 0.54, Math.sin(a) * 0.54]]); c.stroke(); }
+    } else if (id === 'pushup') { // 몸풀기: 팔굽혀펴기 하는 사람
+      c.beginPath(); c.arc(0.46 * r, -0.26 * r, 0.13 * r, 0, TAU); c.fill(); c.lineWidth *= 1.5; P([[0.28, -0.1], [-0.58, 0.3]]); c.stroke(); P([[0.24, -0.08], [0.3, 0.36]]); c.stroke(); c.lineWidth /= 1.5; P([[-0.64, 0.42], [0.6, 0.42]]); c.stroke();
     } else if (id === 'will') { // 의지: 꽉 쥔 주먹
       c.beginPath(); c.roundRect(-0.4 * r, -0.34 * r, 0.8 * r, 0.56 * r, 0.14 * r); c.stroke(); for (const a of [-0.2, 0, 0.2]) { P([[a, -0.34], [a, -0.04]]); c.stroke(); }
       P([[-0.4, -0.02], [0.12, -0.02], [0.12, 0.1]]); c.stroke(); P([[-0.24, 0.22], [-0.24, 0.52]]); c.stroke(); P([[0.24, 0.22], [0.24, 0.52]]); c.stroke();
@@ -3704,14 +3709,14 @@
     if (cs) { const q = ctPlace(sp, skR() * 2, skR() * 2); cxs = q[0]; y = q[1]; if (y > H * 0.55) yd = -1; }
     for (let r = 0; r < 3; r++) {
       const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null) continue;
-      { const c0 = V.CHARS[v.lu[k][r]]; if (c0 && c0.traits.some((t) => t.id === 'will')) { // 의지(남재현): 저절로 켜지는 특성. 팀 체력이 30%에 가까워질수록 고리가 차고, 켜지면 금색(누르는 버튼 아님)
-        const x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0, q0 = v.tst[k] / (v.tmx[k] || 100), on = q0 < 0.3, gv = on ? 1 : clamp((1 - q0) / 0.7, 0, 1), col = on ? '#ffcf4a' : 'rgba(235,238,245,.85)';
+      { const c0 = V.CHARS[v.lu[k][r]]; const ps0 = c0 && ['will', 'tire', 'pushup'].find((id) => c0.traits.some((t) => t.id === id)); if (ps0) { // 저절로 켜지는 특성(누르는 버튼 아님): 고리가 다 차면 금색. 의지(남재현) 팀 체력 30%까지 · 타이어(마이크) 받은 공 속도 합 · 몸풀기(데이브) 푸시업 100개
+        const x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0, q0 = v.tst[k] / (v.tmx[k] || 100), pu = Math.max(0, pp[26] || 0) % 1000, on = ps0 === 'will' ? q0 < 0.3 : ps0 === 'tire' ? pp[27] >= 2 : pu >= 100, gv = on ? 1 : clamp(ps0 === 'will' ? (1 - q0) / 0.7 : ps0 === 'tire' ? pp[27] - 1 : pu / 100, 0, 1), col = on ? '#ffcf4a' : 'rgba(235,238,245,.85)';
         ctx.save(); ctx.fillStyle = on ? 'rgba(70,46,10,.85)' : 'rgba(18,20,30,.62)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
         ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
         ctx.strokeStyle = on ? `rgba(255,200,70,${0.7 + 0.3 * Math.sin(now / 140)})` : 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
-        skillIcon(ctx, 'will', x, y, R0 * 0.92, col);
+        skillIcon(ctx, ps0, x, y, R0 * 0.92, col);
         const fz = Math.max(10, Math.round(R0 * 0.3)); ctx.font = `700 ${fz}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-        ctx.fillText((mine ? '' : c0.name + ' · ') + '의지' + (on ? ' ON' : ''), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
+        ctx.fillText((mine ? '' : c0.name + ' · ') + { will: '의지', tire: '타이어', pushup: '몸풀기' }[ps0] + (on ? ' ON' : ''), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
       } }
       if (pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
