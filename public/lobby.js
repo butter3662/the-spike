@@ -300,6 +300,9 @@
         (tester && lv > 0 ? `<button class="bt-go" id="btReset" style="min-width:0">초기화</button>` : '') + `</div>` +
         `<div class="bt-cmp"><div><h4>${lv ? '돌파 ' + lv : '기본'}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">${chev}</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
         `<div class="ch-note">노력의 조각은 픽업에서 이 선수가 중복으로 나오면 1개씩 생깁니다. 조각 1개로 1돌파.</div>`;
+    } else if (chTab === 'info') {
+      h += `${ch.quote ? `<div class="info-q">${ch.quote}</div>` : ''}<div class="info-s">${ch.story}</div>` +
+        `<div class="info-g">${ch.bday ? `<div><b>생일</b><span>${ch.bday}</span></div>` : ''}<div><b>등번호</b><span style="color:#ffd36a">${ch.num}</span></div>${ch.motto ? `<div class="wide"><b>좌우명</b><span style="font-size:15px">${ch.motto}</span></div>` : ''}</div>`;
     } else {
       const R = V.charStats(chId, lv);
       if (!ch.traits.length) h += `<div style="opacity:.6;padding:20px 4px">특별한 스킬이 없는 선수입니다.</div>`;
@@ -538,6 +541,8 @@
     lio: { name: '블랙 라이온즈 2군', lu: [N.lio_mb, N.lio_se, N.lio_ws] }, luk: { name: '언럭키-럭키', lu: [8, 39, 57] }, neh: { name: '뉴 하은', lu: [55, N.new_se, N.new_ws] }, wes: { name: '웨스턴', lu: [52, 53, 46] },
     wha: { name: '블루 웨일', lu: [N.wha_mb, N.wha_se, N.wha_ws] }, bea: { name: '블랙 베어', lu: [N.bea_mb, N.bea_se, N.bea_ws] }, raf: { name: '라플레시아', lu: [N.lio_mb, 56, 30] }, oce: { name: '오션 파티', lu: [7, 32, 29] }, qui: { name: '퀵 아레나', lu: [8, 43, 26] },
   };
+  // 리그 팀 선수 소개: 처음 나오는 팀 이름
+  for (const c of V.CHARS) if (c.lg && !c.story) { const t = Object.values(TEAMS).find((x) => x.lu.includes(c.id)); if (t) c.story = `${t.name}의 ${['윙스파이커', '미들블로커', '세터'][c.role]}.`; }
   // 리그 규칙: [엔진에 넘길 값, 화면에 보일 설명]
   const RULES = {
     12: [{ tm: [1, 1.5], slFast: 1, blkFast: 1, blkHigh: 1 }, ['상대 팀 체력 150', '슬라이딩 뒤 빨리 일어남', '블로킹 준비가 빠르고 더 높이 뜀']],
