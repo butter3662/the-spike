@@ -65,7 +65,7 @@
     { id: 6, name: '니시카와', role: 0, grade: 'S+', cm: 188, pers: '번개', num: 25, bday: '1월 2일', motto: '1%라도 좋다. 어제의 나를 뛰어넘자',
       quote: '"내가 널 증명해 줄게."', story: '세계 5대 스파이커 중 한 명. 그가 스파이크를 날리면 체육관에 천둥소리가 울린다고 하여 사람들은 그를 ‘천둥의 니시카와’라 부른다. 5대 스파이커 가운데서도 가장 뛰어난 점프력을 지닌 선수로 평가받으며, 배구를 막 시작한 유소년 선수들은 모두 그처럼 되기를 꿈꾼다. ‘안경을 벗으면 잘생겨진다’는 클리셰를 현실로 보여주는 인물이기도 하다. 평소엔 두꺼운 뿔테 안경을 쓰고 있지만, 안경을 벗으면 날카로운 눈매가 드러난다. 어린 시절 날카로운 눈빛 때문에 자주 오해를 받았던 탓에 안경을 쓰기 시작했다고 한다. 안경 디자인이 촌스러운 이유는 그의 은사가 골라줬기 때문이다.',
       desc: '번개 점프 · 높은 타점 서브', mul: { speed: 1.04, jump: 1.04, reach: 1.02, power: 1.2 }, def: 104,
-      traits: [{ id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 번개 점프로 때리면 보통 점프보다 시속 30 km 빠르다(최고 240 km). 번개 점프로 때린 스파이크는 자주(40%) 블로킹을 뚫는다. 번개 점프로 때린 서브는 슬라이딩으로 받으면 거의 느려지지 않고 튕겨 나간다.' },
+      traits: [{ id: 'thunder', name: '번개 점프', desc: '점프 버튼을 길게 누르면 게이지가 차오른다. 빛나는 구역에서 떼면 번개와 함께 매우 높이 뛴다. 번개 점프로 때리면 보통 점프보다 시속 30 km 빠르다(서브는 최고 240 km). 번개 점프로 때린 스파이크는 자주(40%) 블로킹을 뚫는다. 번개 점프로 때린 서브는 슬라이딩으로 받으면 거의 느려지지 않고 튕겨 나간다.' },
         { id: 'spark', name: '스파크', desc: '타점이 4 m보다 낮을 때 스파이크의 위력이 오른다(2돌파부터, 5돌파 +12%).' },
         { id: 'sp_nishi', name: '뇌신의 손', desc: '[S+ 전용] 공격력이 20 높아진다.' }],
       bt: ['power', 'speed'], look: { hair: ['messy', '#d8b673'], skin: 0, jersey: '#17171d', sleeveless: true } },
@@ -153,7 +153,7 @@
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 움직여 와일드 파운스 게이지를 90% 이상 채우고, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라진다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '점프한 뒤 공중에서 뒤쪽 방향을 눌러 게이지를 90% 이상 채우고, 그대로 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 점프하는 순간의 자리로 타점을 예측해서, 공이 몸 앞이나 바로 위에 오면 앞 구역(전체 판정의 65%), 살짝 뒤면 가운데, 많이 뒤면 뒤 구역으로 정해지고 그 점프 동안 바뀌지 않는다. 도움닫기 없이 때리면(백차징 포함) 보라색 구역(블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
-        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 최고 300 km/h로 때리고, 누구의 블로킹이든 뚫는다(절대 방어는 못 뚫음). 리시브로 받으면 무조건 수비 실패가 된다(슬라이딩은 받을 수 있음).' },
+        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 300 km/h 안팎으로 때리고, 누구의 블로킹이든 뚫는다(절대 방어는 못 뚫음). 리시브로 받으면 무조건 수비 실패가 된다(슬라이딩은 받을 수 있음).' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 점수 차만큼 공격력과 스피드가 크게 오르고, 수비력과 점프력도 1점 차마다 3%씩 오른다(10점 차에서 최대). 돌파할수록 더 많이 오른다.' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
         { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 네트 쪽으로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다.' },
@@ -293,7 +293,7 @@
       quote: '"시키는 대로만 해서야 슈퍼스타라고 할 수 있겠어?"', story: '팬텀 리그 최강의 스파이커. 타고난 센스와 재능으로 무슨 일이든 평균 이상으로 해낸다. 자기중심적이고, 나르시시즘이 강하지만, 그만큼 슈퍼스타로서의 책임감도 확고하다. 팬텀 리그에서의 마지막 경기를 앞두고, 우연히 상현의 태블릿을 엿본 적 있다. 루카스는 그 안에는 수없이 지우고 다시 써 내려간 메모를 발견한다. 그리고 마지막 줄에 적힌 단어 ‘오아시스’를 본 순간, 이름에 담긴 의미를 단숨에 파악하곤, 이를 자신의 예명으로 삼는다.',
       desc: '헬리오스 · 플레어', mul: { speed: 1.04, jump: 1.06, reach: 1.02, power: 1.1 }, def: 112,
       traits: [
-        { id: 'helios', name: '헬리오스', desc: '공중에서 스파이크를 누르면 노란 가이드선을 따라 앞으로 비스듬히 아주 빠르게 날아든다(네트 앞에서 멈춤). 날아드는 동안 공에 닿으면 때린다. 공이 노란 선의 어디에 맞았는지로 레벨(양 끝 1 ~ 가운데 10)이 정해지고, 레벨이 높을수록 공이 빠르다. 레벨 1마다 6% 확률로 블로킹을 뚫고(레벨 10이면 60%, 절대 방어는 못 뚫음), 레벨 10이면 슬라이딩으로 받아도 자주(80%) 크게 튕겨 나간다. 네트보다 낮은 곳에서 때리면 각도가 들려 아웃된다. 스파이크 방향은 타점·거리·높이로 자동으로 정해진다.' },
+        { id: 'helios', name: '헬리오스', desc: '공중에서 스파이크를 누르면 노란 가이드선을 따라 앞으로 비스듬히 아주 빠르게 날아든다(네트 앞에서 멈춤). 날아드는 동안 공에 닿으면 때린다. 공이 노란 선의 어디에 맞았는지로 레벨(양 끝 1 ~ 가운데 10)이 정해지고, 레벨이 높을수록 공이 빠르다. 레벨 1마다 6% 확률로 블로킹을 뚫고(레벨 10이면 60%, 절대 방어는 못 뚫음). 네트보다 낮은 곳에서 때리면 각도가 들려 아웃된다. 스파이크 방향은 타점·거리·높이로 자동으로 정해진다.' },
         { id: 'flare', active: true, name: '플레어', desc: '발동하면 잠시 모든 능력치가 크게 오른다(5초, 5돌파 8초). 대신 쓸 때마다 꺼져 있는 동안의 모든 능력치가 3씩 줄어든다(최대 -15). 대기 7초(5돌파 4초).' },
         { id: 'sunspot', name: '흑점 폭발', desc: '15%(5돌파 35%) 확률로 흑점이 폭발해 훨씬 강한(공 속도 +30%) 스파이크가 나간다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
@@ -568,8 +568,7 @@
   // 등급별 최고 타점(서 있는 손끝 높이 + 점프, m)
   const GRADE_TOP = [3.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.9, 4.0, 4.1, 4.2];
   const gradeTop = (gr) => GRADE_TOP[Math.max(0, GRADES.indexOf(gr))];
-  const KMH_CAP = 215; // 모든 공의 최고 속도(km/h)
-  const capKmh = (p) => (p.R0.T.parry && p.parry > 0 ? 270 : KMH_CAP) + (p.kUp || 0); // 패링(이사벨) 스택이 있을 때만 제한을 넘을 수 있음
+  // 공 속도 상한은 없음(능력치만큼 빨라짐). 번개 서브만 TH_CAP: 슬라이딩을 뚫어서 리시브로만 받을 수 있으므로
   // 공의 위력 = ((속도/240) + (회전수/RPM_HI))/2. RPM_HI = 기준 회전수(1200 rpm)
   // 회전수: 때린 세기(속도)와 탑스핀 정도에 비례(PERFECT 탑스핀이면 속도 210 km/h ↔ 900 rpm)
   const RPM_HI = 1200;
@@ -1637,7 +1636,7 @@
     const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
     const thBase = p.R.maxKmh + (p.thunderFull ? TH_PLUS : 0);
     const svK = p.R0.T.beast ? beastKmh(p.R, sbc) : thBase; // 스파이크 서브는 누구나 자기 스파이크와 같은 속도(등급별 비율)
-    const thS = sv === 2 ? bossV(p, gq) || hVt || Math.min(p.R0.T.thunder ? TH_CAP : capKmh(p), svK * p.R.serveMul * (p.R0.T.thunder ? 1 : hiMul)) * thTab[gq] / 3.6 / C.SPEED : 0;
+    const thS = sv === 2 ? bossV(p, gq) || hVt || Math.min(p.R0.T.thunder ? TH_CAP : Infinity, svK * p.R.serveMul * (p.R0.T.thunder ? 1 : hiMul)) * thTab[gq] / 3.6 / C.SPEED : 0;
     let Ts = (dist / (thS || hVt || speed * hiMul * kiMul)) * 1.05;
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
@@ -1645,7 +1644,7 @@
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = hVt ? hVt : Math.min(KMH_CAP, (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : p.R.maxKmh) * hiMul * kiMul) / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
+      const vmax = hVt ? hVt : (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : p.R.maxKmh) * hiMul * kiMul / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
       if (vnow <= vmax || Ts > 1.9) break; // 너무 느리게 넣으려다 계산이 터지지 않게
       Ts *= vnow / vmax * 1.01;
     }
@@ -1664,7 +1663,7 @@
       if (!b.float && !b.sky) {
         const ovx = b.vx, ovy = b.vy, lx = landX(bx0, by0, b.vx, b.vy, b.ts);
         if (lx != null && Math.abs(b.vx) > 0.5) {
-          const v0 = hyp(b.vx, b.vy), vcap = KMH_CAP / 3.6 / C.SPEED, k2 = Math.min(1.25, vcap / v0);
+          const k2 = 1.25;
           aim(b, lx, 0, Math.abs(lx - bx0) / Math.abs(b.vx) / k2);
           if (crossY(bx0, by0, b.vx, b.vy, b.ts) < C.NET_H + C.BR + 0.05) { b.vx = ovx; b.vy = ovy; } // 네트에 걸리면 원래대로
         }
@@ -1679,7 +1678,7 @@
     ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
-    if (hVt && p.R0.T.helios) { if (hBr) b.hp = 2; ev(g, 'helios', bx0, by0, hBr ? 1 : 0, hLv); } // 헬리오스 연출은 루카스만
+    if (hVt && p.R0.T.helios) { ev(g, 'helios', bx0, by0, hBr ? 1 : 0, hLv); } // 헬리오스 연출은 루카스만
     if (kiK >= 0 && gq !== 'BAD') { if (kiOver) ev(g, 'dragonOver', bx0, by0); else { if (kiK >= 0.95) b.hp = 1; ev(g, 'dragon', bx0, by0, kiK >= 0.95 ? 1 : 0, Math.round(kiK * 100)); } }
     if (sv !== 2) g.lastSv = SV_NAMES[sv];
   }
@@ -1732,10 +1731,8 @@
   const heliosU = (p, b) => (b && p.diveHX != null ? clamp(((b.x - p.diveHX) * front(p) * HELIOS_C + (p.diveHY - b.y) * HELIOS_S) / (p.diveL || 1), 0, 1) : clamp(heliosDist(p) / (p.diveL || 1), 0, 1));
   // 이 선수의 헬리오스 공 속도(m/s, 게임 단위): 공격력이 낮으면 비율대로
   // 청룡(류현): 게이지를 쓴 만큼 170~240 km/h(돌파 없는 공격력 최대 기준, 공격력이 낮으면 비율대로)
-  // 헬리오스·청룡의 최고 속도: 가장 센 곳에서 260 km/h(탑에서는 다른 공처럼 층마다 +1). 전엔 상한이 없어서 탑 CPU의 능력치가 그대로 곱해져 420 km/h까지 나왔음. 엘리오 토스 가속은 이 뒤에 따로 붙음
-  const SKILL_CAP = 260, capMul = (p, m, top) => Math.min(m, (SKILL_CAP + (p.kUp || 0)) / top);
-  const dragonV = (p, kk) => (170 + RYU_ADD * clamp(kk, 0, 1)) * capMul(p, p.R.maxKmh / KMH_OF(capsOf(p.cid)[0] + 20), 170 + RYU_ADD) / 3.6 / C.SPEED;
-  const heliosV = (p, w) => heliosKmh(w) * capMul(p, p.R.maxKmh / KMH_OF(capsOf(p.cid)[0]), 220) / 3.6 / C.SPEED;
+  const dragonV = (p, kk) => (170 + RYU_ADD * clamp(kk, 0, 1)) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0] + 20)) / 3.6 / C.SPEED;
+  const heliosV = (p, w) => heliosKmh(w) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0])) / 3.6 / C.SPEED;
   function integratePlayer(g, p, dt) {
     if (p.cwHold && !g.freeze) dt /= CW_SLOW; // 평소 칼바람: 서사라만 1/20 속도
     if (p.state === 'air') {
@@ -1821,7 +1818,7 @@
     if (bubbled) forceFail = false;
     const fiIn = !!b0.fiP && b0.lastSide === -p.side; // 퍼스트 임팩트
     const hybridIn = !!b0.hybrid && incomingServe; // 하이브리드 플로터 서브
-    const pierceIn = !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 2 ? HEL_SLIDE : b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(헬리오스 레벨 6+, 청룡 최대)
+    const pierceIn = !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(청룡 최대, 태풍, 번개 서브). 헬리오스는 블로킹을 뚫으므로 슬라이딩은 항상 통함
     if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= 450) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
     const vxIn = b0.vx, vyIn = b0.vy, tsIn = b0.ts || 0; // 받기 전 공 속도·회전
     if (!touch(g, p)) return;
@@ -2047,7 +2044,7 @@
   const cmpS = (c) => Array.from({ length: c.n }, (_, i) => { const u = ((c.t * 1.1 * c.w + c.p + i / c.n) % 1) * 2; return 1.2 * (u < 1 ? u : 2 - u); });
   const BLZ_X = 0.2; // 블릿츠 스핀이 꺾일 수 있는 가장 앞(네트를 지나 m)
   function spike(g, p, d, dy) {
-    const R = p.R, capS = capKmh(p);
+    const R = p.R;
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
     const b1 = g.ball, spdIn = b1.speedT ? Math.max(0, -b1.vy) : 0, abyss = b1.abyss || 0, spotIn = g.spot && g.spot.side === p.side ? g.spot : null; // 터치하면 지워지는 토스 효과
     g.inSpike = true; let okT = false; try { okT = touch(g, p); } finally { g.inSpike = false; }
@@ -2105,7 +2102,7 @@
       const tx = -p.side * depth;
       const T = hyp(tx - hx, hy) / speed * 1.08;
       b.x = hx; b.y = hy; aim(b, tx, 0, T);
-      const vmax = Math.min(capS, (R.T.beast ? beastKmh(R, bc) : R.T.thunder ? thunderKmh(R, p, gq) : R.maxKmh) * hiMul * cwB) / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
+      const vmax = (R.T.beast ? beastKmh(R, bc) : R.T.thunder ? thunderKmh(R, p, gq) : R.maxKmh) * hiMul * cwB / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
       if (vnow > vmax) { speed *= vmax / vnow * 0.99; i--; if (speed < 5) break; continue; } // 등급 최대 속도를 넘지 않게(비스트는 게이지에 따라)
       if (crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05) break;
       if (R.T.zone && p.zIdx != null) { const tx2 = -p.side * depth; b.x = hx; b.y = hy; aimOver(b, tx2, 0, hyp(tx2 - hx, hy) / speed * 1.08, 0.08); break; } // 사냥 구역: 떨어질 곳은 그대로, 네트를 넘는 궤적으로
@@ -2122,7 +2119,7 @@
       if (R.T.beast && bc > 0) btW *= 1 + (flatUp(p.cid, p.airD && p.airD !== front(p) ? 'bb' : 'bf', lv, atk) - 1) * bc; // 라울: 게이지 비례
       if (R.T.coldwind && p.cwUsed) btW *= flatUp(p.cid, 'cw', lv, atk); // 서사라: 칼바람
     }
-    let helLv = 0, heliosVt = 0, heliosPierce = false; // 헬리오스: 정해진 공 속도(최고 속도 제한 215 km/h와 별개)
+    let helLv = 0, heliosVt = 0, heliosPierce = false; // 헬리오스: 정해진 공 속도(가이드선 위치로)
     const v00 = hyp(b.vx, b.vy) * C.SPEED;
     if (R.T.pride && gq !== 'BAD') extra += v00 * Math.min(0.18, 0.045 * Math.max(0, Math.abs(hx) - 3)); // 프라이드: 멀리서 때릴수록
     const chem = !!b.chemArm && gq !== 'BAD'; b.chemArm = false;
@@ -2136,7 +2133,7 @@
       if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
       if (R.T.helios) { // 헬리오스(루카스): 노란 선의 어느 곳에서 맞혔냐로 공 속도(120~220 km/h)
         const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(p.side)] !== p.role && rand() < BOT_HEL ? Math.sqrt(0.35 + 0.65 * rand()) : -1; // CPU: 가끔 씀
-        if (w >= 0) { btW *= 1 + (pctUp(p.cid, 'he', p.R0.bt) - 1) * w; heliosVt = heliosV(p, w); helLv = heliosLv(w); heliosPierce = w >= 0.9; ev(g, 'helios', hx, hy, w >= 0.9 ? 1 : 0, Math.round(heliosKmh(w))); }
+        if (w >= 0) { btW *= 1 + (pctUp(p.cid, 'he', p.R0.bt) - 1) * w; heliosVt = heliosV(p, w); helLv = heliosLv(w); ev(g, 'helios', hx, hy, w >= 0.9 ? 1 : 0, Math.round(heliosKmh(w))); }
         if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); } // 때린 뒤엔 보통처럼 떨어짐
       }
       if (b.cmp) { // 나침반: 바늘 기울기와 스파이크 각도(기울기)가 맞을수록 빠름
@@ -2157,8 +2154,8 @@
     if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; fiK = 1; ev(g, 'impact', b.x, b.y); }
     if (heliosVt > 0 && !R.T.beast && !R.T.thunder) heliosVt += abX / C.SPEED; // 루카스·류현
     const bv = bossV(p, gq); // 리그 보스: 정해진 속도로
-    if (R.T.beast) heliosVt = ((fiK ? Math.min(300, rnd(290, 300) * R.maxKmh / KMH_OF(200) + extra * 3.6) : Math.min(250, beastKmh(R, bc) + extra * 3.6)) + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
-    if (R.T.thunder && gq !== 'BAD') heliosVt = Math.min(TH_CAP, thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED + abX / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
+    if (R.T.beast) heliosVt = ((fiK ? rnd(290, 300) * R.maxKmh / KMH_OF(200) : beastKmh(R, bc)) + extra * 3.6 + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
+    if (R.T.thunder && gq !== 'BAD') heliosVt = (thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED + abX / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
     if (bv > 0 || (heliosVt > 0 && (R.T.dragon || R.T.beast || R.T.thunder))) { // 류현·보스: 어디에 맞든 정해진 속도로 코트 안에(낮게 맞으면 회전을 더 걸어서)
       if (!(bv > 0) || !heliosVt) heliosVt = bv > 0 ? bv : heliosVt;
       b.x = hx; b.y = hy; if (fixedShot(b, p.side, heliosVt, clamp(depth, 1.5, 8.5), 160, 0.02, R.T.zone ? 1 : 0)) heliosVt = -1; // 찾음
@@ -2172,7 +2169,7 @@
       { const vn = hyp(b.vx, b.vy); if (!(vn > 0) || !Number.isFinite(vn) || Math.abs(vn - heliosVt) > 1) { const dl = hyp(tx - hx, hy) || 1; b.x = hx; b.y = hy; b.vx = (tx - hx) / dl * heliosVt; b.vy = -hy / dl * heliosVt; } } // 계산이 안 맞으면 곧게
       extra = 0;
     }
-    { const vcap = capS / 3.6 / C.SPEED, vn = hyp(b.vx, b.vy); extra = heliosVt ? 0 : Math.min(extra, Math.max(0, (vcap - vn) * C.SPEED)) + abX; } // 어떤 공도 215 km/h를 넘지 않음(헬리오스 제외)
+    extra = heliosVt ? 0 : extra + abX;
     if (extra > 0) {
       const v0 = hyp(b.vx, b.vy), tx = -p.side * depth, k2 = v0 / (v0 + extra / C.SPEED);
       const T0 = hyp(tx - hx, hy) / v0 * 1.08;
@@ -2183,7 +2180,7 @@
     b.pbFail = !!(pb && rand() < (pb.fail || 0));
     // 프론트 차징(관통) / 백차징(크게 튕김)
     b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD'); // 블로킹 관통은 라울 프론트 차징만(루카스·류현은 슬라이딩만 튕김)
-    b.hp = heliosPierce && gq !== 'BAD' ? (R.T.helios ? 2 : 1) : R.typh && gq !== 'BAD' ? 3 : false; // 3: 서사라 태풍
+    b.hp = heliosPierce && gq !== 'BAD' ? 1 : R.typh && gq !== 'BAD' ? 3 : false; // 3: 서사라 태풍
     b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE || helLv > 0 && gq !== 'BAD' && rand() < HEL_PIERCE * helLv; // 루카스: 헬리오스 레벨만큼 // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
     b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? !!p.bwd : !b.pierce && rand() < 0.25));
@@ -2407,7 +2404,6 @@
   const HEL_PIERCE = 0.06; // 루카스: 헬리오스 레벨 1마다 블로킹을 뚫을 확률(레벨 10 = 60%)
   const heliosLv = (w) => clamp(Math.ceil(w * 10 - 1e-9), 1, 10); // 헬리오스 레벨 1~10: 노란 선 양 끝 1 … 가운데 10
   const SARA_SLIDE = 0.6; // 서사라: 태풍 중 스파이크를 슬라이딩으로 받았을 때 튕길 확률
-  const HEL_SLIDE = 0.8; // 루카스
   const HP_SLIDE = 1; // 류현의 최고 스파이크를 슬라이딩으로 받았을 때 크게 튕길 확률
   const TH_PIERCE = 0.4; // 번개 점프 스파이크가 블로킹을 뚫을 확률
   const TH_PLUS = 30, TH_CAP = 240; // 번개 점프면 시속 30 km 더(최고 240)
