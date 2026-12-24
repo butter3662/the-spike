@@ -852,7 +852,7 @@
     }
     // 청룡(류현): 발밑 청룡 게이지(파랑) + 공중에서 모으는 기 게이지(100~112%가 최대 구역, 넘으면 빨강)
     if (pp[25] != null && pp[25] >= 0) { // 청룡(류현): 공중에 멈춰 게이지가 위에서부터 줄어듦(남은 게 적을수록 셈, 0이면 발사). 정해진 구역 없음
-      const used = clamp(pp[25] / 100, 0, 1), left = 1 - used;
+      const u0 = clamp(pp[25] / 100, 0, 1), left = 1 - u0, used = V.kiF(v.lu[team][role], v.bt && v.bt[team] ? v.bt[team][role] || 0 : 0, u0); // used: 지금 떼면 나갈 위력
       ctx.save(); const ar = gR * 0.95, rg = ctx.createRadialGradient(fx, gCy, ar * 0.2, fx, gCy, ar);
       rg.addColorStop(0, 'rgba(160,220,255,.05)'); rg.addColorStop(0.75, `rgba(80,170,255,${0.12 + 0.3 * used})`); rg.addColorStop(1, 'rgba(80,170,255,0)');
       ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(fx, gCy, ar, 0, TAU); ctx.fill(); ctx.restore();
@@ -3120,7 +3120,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.4.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3672,7 +3672,7 @@
       ctx.fillStyle = on ? 'rgba(70,46,10,.85)' : 'rgba(18,20,30,.62)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
       // 게이지 고리
       ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
-      const dur = (V.SKILL_T && V.SKILL_T[ch.active.id] || { dur: 12 }).dur || 1, gt = tog ? (on ? 1 : 0) : on ? Math.min(1, pp[15] / dur) : pp[14] / 100;
+      const dur = V.btx(ch.id, 'dur', v.bt && v.bt[k] ? v.bt[k][r] || 0 : 0, (V.SKILL_T && V.SKILL_T[ch.active.id] || { dur: 12 }).dur) || 1, gt = tog ? (on ? 1 : 0) : on ? Math.min(1, pp[15] / dur) : pp[14] / 100;
       const sm = skSm[idx] || (skSm[idx] = { g: gt, on }); if (sm.on !== on || Math.abs(sm.g - gt) > 0.15) { sm.g = gt; sm.on = on; } else sm.g += (gt - sm.g) * 0.25; // 고리가 부드럽게 줄고 참
       const gv = sm.g; // 발동 중엔 남은 시간만큼 고리
       ctx.strokeStyle = on || ready ? `rgba(255,200,70,${ready ? 0.7 + 0.3 * Math.sin(now / 140) : 1})` : 'rgba(255,255,255,.9)';

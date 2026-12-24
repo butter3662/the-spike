@@ -256,10 +256,12 @@
     thunder: (R) => `현재: 번개 점프면 최고 타점 ${(R.top + 0.28).toFixed(2)} m, 공 속도 ${R.maxKmh + 20} km/h`,
   };
   function btText(id, lv) {
-    if (lv <= 0) return '<div style="opacity:.6">돌파 전 기본 능력치</div>';
+    const own = V.btLines(id, lv).map(([n, ...x]) => `<br><br>[${n}]<br>${x.map((y) => '&nbsp;' + y).join('<br>')}`).join(''), ap = V.apOf(id, lv); // 선수별 돌파 특성
+    if (lv <= 0) return '<div style="opacity:.6">돌파 전 기본 능력치</div>' + own.replace('<br><br>', '<br>');
     const ch = V.CHARS[id], a = statNums(id, 0), b = statNums(id, lv), R = V.charStats(id, lv);
     const NM = { atk: '공격력', def: '수비력', spd: '스피드', jmp: '점프력' };
     const lines = Object.keys(NM).filter((k) => b[k] !== a[k]).map((k) => `${NM[k]} +${b[k] - a[k]}`);
+    if (own) return `[스테이터스]<br>${lines.length ? lines.map((x) => '&nbsp;' + x).join('<br>') : '&nbsp;-'}${own}<br><br>&nbsp;성장 포인트 +${ap}`;
     const tn = ch.trait && TRAIT_NOW[ch.trait.id];
     return `[스테이터스]<br>${lines.map((x) => '&nbsp;' + x).join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>&nbsp;${tn(R).replace('현재: ', '')}` : '');
   }
@@ -286,8 +288,8 @@
     if (chTab === 'grow') {
       // 능력치 성장: 코인으로 1씩(능력치별 최대치·등급 합 안에서). 돌파 보너스는 따로 더해짐
       const al = V.cleanAlloc(chId, cs.st), b0 = V.baseAlloc(chId), cap = V.capsOf(chId), sv = V.statVals(chId, lv, cs.st);
-      const used = V.allocUsed(chId, cs.st), gsum = V.gradeSum(ch.grade), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
-      const pool = V.poolOf(chId);
+      const used = V.allocUsed(chId, cs.st), gsum = V.gradeSum(ch.grade) + V.apOf(chId, lv), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
+      const pool = V.poolOf(chId, lv);
       const canUp = (i) => owns(chId) && used < pool && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
       const row = (i) => { const full = 230, btv = sv[i] - al[i];
@@ -350,7 +352,7 @@
     const upB = e.target.closest('.st-up');
     if (upB) { // 능력치 +1(코인)
       const i = Number(upB.dataset.up), cs = CS(chId), ch = V.CHARS[chId], al = V.cleanAlloc(chId, cs.st), used = V.allocUsed(chId, cs.st), cost = V.upCost(chId, used);
-      if (!owns(chId) || used >= V.poolOf(chId) || al.reduce((x, y) => x + y, 0) >= V.gradeSum(ch.grade) || al[i] >= V.capsOf(chId)[i]) return;
+      if (!owns(chId) || used >= V.poolOf(chId, cs.bt) || al.reduce((x, y) => x + y, 0) >= V.gradeSum(ch.grade) + V.apOf(chId, cs.bt) || al[i] >= V.capsOf(chId)[i]) return;
       if (!tester) { if (S.coins < cost) return; S.coins -= cost; }
       al[i]++; cs.st = al; save(); renderChar(); renderTop(); return;
     }
