@@ -555,7 +555,7 @@
         { id: 'cemetery', name: '세메트리 게이트', desc: '우리 팀 체력이 15% 이하면 팀 전원의 스피드와 수비력이 12 오른다.' },
       ], bt: ['power', 'jump'] });
   }
-  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, grade: 'S', cm: 181, pers: '다정', num: 7, motto: '아직 안 떨어졌어',
+  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, grade: 'S', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
     desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [145, 180, 175, 145], bt: ['def', 'speed'],
     traits: [
@@ -580,7 +580,7 @@
     for (const c of CHARS) { const lk = c.look; if (lk.rig) continue;
       if (c.id === NPC.lio_mb) { c.num = 11; c.look = Object.assign({}, lk, { rig: 'yuri', pal: { white: '#f6f5f8', black: '#252125', line: '#1d1720', sock: '#f6f5f8', skin: '#f8e6de', hair: '#d9592a', shirt: '#f4f4f6', a1: '#d3ae48', a2: '#e0662c', trim: '#b4b4bd', bot: '#29252a', pad: '#201d21', shoe: '#f4f4f6', sole: '#d3ae48', mark: '#252125' } }); continue; } // 유리: 전용 그림
       if (c.id === 58) { c.look = Object.assign({}, lk, { rig: 'siwoo', pal: { white: '#f6f5f8', black: '#17161b', line: '#1d1720', sock: '#f6f5f8', skin: '#e6bda6', hair: '#e9ebf4', shirt: '#2f2c33', a1: '#f2a71e', trim: '#f2a71e', bot: '#2a272d', pad: '#1e1c21', shoe: '#f4f4f6', sole: '#f2a71e', mark: '#2f2c33' } }); continue; }
-      if (c.id === NPC.sm_se) { c.look = Object.assign({}, lk, { rig: 'hangyeol', hair: ['side', '#8a5230'], pal: { white: '#f7f8fb', black: '#17161b', line: '#1b1a24', sock: '#f7f8fb', skin: '#f7ddce', hair: '#8a5230', h2: '#c98a50', shirt: '#26407a', a1: '#f4f6fb', a2: '#5fc0ee', a2d: '#3f9fd2', gold: '#f2a71e', wrist: '#f2a71e', trim: '#5fc0ee', bot: '#1c3164', pad: '#f0f2f8', shoe: '#f4f6fb', sole: '#5fc0ee', mark: '#26407a' } }); continue; } // 한결: 전용 그림
+      if (c.id === NPC.sm_se) { c.look = Object.assign({}, lk, { rig: 'hangyeol', hair: ['side', '#8a5230'], pal: { white: '#f7f8fb', black: '#17161b', line: '#1b1a24', sock: '#f7f8fb', skin: '#f7ddce', hair: '#8a5230', h2: '#c98a50', shirt: '#f4f5fa', a1: '#f2a71e', a2: '#5fc0ee', a2d: '#3f9fd2', gold: '#f2a71e', wrist: '#2f2c33', trim: '#f2a71e', bot: '#2a272d', pad: '#f0f2f8', shoe: '#2a272d', sole: '#f2a71e', mark: '#f2a71e' } }); continue; } // 한결: 전용 그림
       const h = (Math.imul(c.id + 7, 2654435761) >>> 0), t = teamOf[c.id], u = t && UT[t] || (() => { const v = RU[h % RU.length]; return [...v, (h >>> 5) % 8, (h >>> 9) % 4 ? 'short' : 'none', ['#f4f5f8', '#f2c14e', '#b8c4e0', '#7fb069'].includes(v[0]) ? v[3] : '#ffffff']; })(), acc = (h >>> 12) % 11, wh = (h >>> 17) % 2;
       c.look = Object.assign({}, lk, { rig: 'gen', g: { id: c.id, role: c.role, num: c.num, pat: u[4], sl: u[5], acc, pad: (h >>> 20) % 5 ? 1 : 0, gd: lk.sleeve ? 1 : 0, bd: lk.band ? 1 : 0, wr: lk.wrist ? 1 : 0 },
         pal: { white: '#f6f5f8', black: '#17161b', line: '#1d1720', sock: '#f6f5f8', gold: '#e0b13c', tape: '#d9c19c', skin: typeof lk.skin === 'string' ? lk.skin : SK[lk.skin || 0], hair: lk.hair[1], shirt: u[0], a1: u[1], trim: u[2], bot: u[3], num: u[6], pad: (h >>> 22) % 3 ? '#232228' : u[3], shoe: wh ? '#f3f3f6' : '#2a292e', sole: u[0], mark: wh ? u[3] : u[2], guard: lk.sleeve || '#26252a', wrist: lk.wrist || '#26252a', band: lk.band || u[1] } }); } }

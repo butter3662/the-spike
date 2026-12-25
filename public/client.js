@@ -1996,10 +1996,10 @@
       head(k, H) { const p = [H(-0.16, 0.06), H(-0.3, 0.62), H(-0.24, 1.12), H(-0.02, 1.42)]; k.line(p, k.c('black'), 0.022); k.line(p, k.c('a2'), 0.012); const q = H(-0.15, -0.12), el = (a, b) => { const o = []; for (let i = 0; i < 9; i++) o.push(k.add(q, [Math.cos(i * TAU / 9) * a, Math.sin(i * TAU / 9) * b])); return o; }; k.grp([[el(0.036, 0.046), k.c('a2')]]); k.fill(el(0.028, 0.037), k.c('a1')); k.fill(el(0.023, 0.031), k.c('black')); k.line([k.add(q, [0, 0.022]), k.add(q, [0, -0.022])], k.c('a2'), 0.014); } }, // 헤드폰
     // 백시우(주인공): 흰 머리, 노란 V넥·어깨판·옆줄의 검은 대지고 유니폼 12번
     siwoo: { mus: 1.02, sl: 'short', bt: 'shorts', E: 0.58, pad: 1, hr: ['curl', 'tuft', 'short'], ear: 1, cuff: 'a1', collar: 'a1', sideCol: 'a1', num: ['12', 'a1', 1], numB: 1, top: (k, B) => UNI[8](k, B) },
-    // 한결(서명고 세터): 밤색 머리에 길게 날리는 하늘색 머리띠, 흰 어깨·남색 몸통의 서명고 7번, 몸통을 가로지르는 토스 궤적과 공, 백시우와 같은 금색 손목 밴드
-    hangyeol: { sl: 'short', bt: 'shorts', E: 0.57, pad: 1, tapeW: 1, wrist: 1, hr: ['part', 'flick', 'nape'], tip: [-0.1, -1.1], ear: 1, slCol: 'a1', cuff: 'a2', raglanFill: 'a1', raglan: 'a2', collar: 'a2', hem: 'a2', sideCol: 'a2', num: ['7', 'white', 1], lockAt: [-1.02, 0.5],
+    // 한결: 백시우 유니폼(검정·금)을 뒤집은 짝 유니폼 — 흰 바탕에 같은 금색 깃·어깨판·옆 무늬, 검은 반바지, 번호는 12를 뒤집은 21. 밤색 머리에 길게 날리는 하늘색 머리띠
+    hangyeol: { sl: 'short', bt: 'shorts', E: 0.57, pad: 1, tapeW: 1, wrist: 1, hr: ['part', 'flick', 'nape'], tip: [-0.1, -1.1], ear: 1, cuff: 'a1', collar: 'a1', sideCol: 'a1', num: ['21', 'a1', 1], lockAt: [-1.02, 0.5],
       locks: [[[0.02, 0.0], [-0.07, -0.005], [-0.15, -0.06], [-0.22, -0.15], [-0.31, -0.2]], [0.01, 0.024, 0.027, 0.024, 0.014], 'a2', [[0.02, 0.0], [-0.04, -0.05], [-0.09, -0.14], [-0.12, -0.25], [-0.19, -0.33]], [0.01, 0.022, 0.026, 0.023, 0.013], 'a2d'],
-      top(k, B) { const A = [B(-0.1, -0.09), B(0.2, -0.06), B(0.42, 0.0), B(0.57, 0.066)]; k.line(A, k.c('a2'), 0.017); k.line(A, k.c('white'), 0.005, 0.9); const q = B(0.6, 0.074); k.dot(q, 0.03, k.c('gold')); k.dot(q, 0.021, k.c('white')); k.line([k.add(q, [-0.016, 0.008]), k.add(q, [0, -0.002]), k.add(q, [0.012, -0.015])], k.c('shirt'), 0.005); }, // 떨어지지 않은 공
+      top: (k, B) => UNI[8](k, B),
       head(k, H) { const b = [H(1.03, 0.6), H(0.5, 0.74), H(-0.2, 0.74), H(-0.8, 0.6), H(-1.12, 0.44)]; k.line(b, k.c('line'), 0.041, 1, 'butt'); k.line(b, k.c('a2'), 0.034, 1, 'butt'); k.line(b.map((p) => k.add(p, [0, 0.009])), k.c('a2', 1.18), 0.006, 0.9); const q = H(-1.1, 0.46); k.grp([[[k.add(q, [0.02, 0.03]), k.add(q, [-0.022, 0.024]), k.add(q, [-0.026, -0.018]), k.add(q, [0.016, -0.026])], k.c('a2')]]); // 머리띠와 매듭
         k.grp([[[H(0.62, 1.12), H(0.86, 0.92), H(0.94, 0.56), H(0.83, 0.16, 1), H(0.76, 0.5), H(0.5, 0.94)], k.c('hair', 1.06)], [[H(0.2, 1.16), H(0.48, 0.98), H(0.58, 0.62), H(0.5, 0.3, 1), H(0.36, 0.62), H(0.06, 0.98)], k.c('hair', 1.06)]]);
         for (const l of [[[0.66, 1.02], [0.84, 0.74], [0.84, 0.42]], [[0.26, 1.04], [0.46, 0.78], [0.49, 0.5]]]) k.line(l.map((p) => H(...p)), k.c('hair', 1.4), 0.006, 0.7); } }, // 머리띠 위로 흘러내린 앞머리
@@ -3226,7 +3226,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.9.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.9.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
