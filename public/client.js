@@ -2771,7 +2771,7 @@
     return a;
   }
   // 라울 프론트 차징: 뛰는 순간 '두웅' 하고 소리를 빨아들임 → 나머지 소리(음악·관중·효과음)는 높은 음부터 차례로 사라져 0 → 공을 때리는 순간 한꺼번에 돌아옴
-  let duckOn = null; const DUCK_D = 0.42, DUCK_OFF = 0.16; // DUCK_OFF: 음악·관중·효과음이 완전히 0이 되는 시간(때리기 전에 확실히 다 빨려 들어가게)
+  let duckOn = null; const DUCK_D = 0.42, DUCK_OFF = 0.5; // DUCK_OFF: 음악·관중·효과음이 완전히 0이 되는 시간
   function duckStart(pi) {
     const a = bus(); if (!a || !duckF) return; const t = a.currentTime; clearTimeout(duckOn && duckOn.tm);
     duckF.frequency.cancelScheduledValues(t); duckF.frequency.setValueAtTime(16000, t); duckF.frequency.exponentialRampToValueAtTime(45, t + DUCK_OFF);
@@ -3284,7 +3284,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
