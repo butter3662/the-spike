@@ -993,25 +993,27 @@
       T *= 1.1;
     }
   }
-  // 플로터 서브: 거의 수평으로 밀어 쳐서 네트까지 곧게 가고(중력을 덜 받음), 네트를 넘으면 힘이 빠지며 뚝 떨어짐. b.flat = 넘은 뒤의 낙하 세기
-  const FLOAT_TS = -7.6, FLOAT_WOB = 4.5;
+  // 플로터 서브: 거의 수평으로 밀어 쳐서 곧게 가다가, 네트 앞에서부터 힘이 빠지며 서서히 더 떨어짐(전엔 네트를 넘는 순간 낙하 세기가 한 번에 바뀌어 꺾여 보였음). b.flat = 다 빠졌을 때의 낙하 세기
+  const FLOAT_TS = -7.6, FLOAT_WOB = 4.5, FL_A = 7, FL_B = 5; // FL_A m 앞에서 시작해 네트를 FL_B m 넘은 곳에서 끝남
+  const floatTs = (over, flat) => { const u = clamp((over + FL_A) / (FL_A + FL_B), 0, 1); return FLOAT_TS + (flat - FLOAT_TS) * u * u * (3 - 2 * u); }; // over: 네트를 넘은 거리(m)
   function floatServe(b, side, V0, depth, margin) {
-    const lo = C.NET_H + C.BR + margin, x0 = b.x, y0 = b.y; let a = 0, vx, vy;
-    const go = () => { vx = -side * dcos(a) * V0; vy = dsin(a) * V0; return crossY(x0, y0, vx, vy, FLOAT_TS); };
-    let cy = go(); while (cy < lo && a < 0.45) { a += 0.01; cy = go(); } while (cy > lo + 0.45 && a > -0.16) { a -= 0.01; cy = go(); if (cy < lo) { a += 0.01; cy = go(); break; } }
-    let x = x0, y = y0, nx = vx, ny = vy; for (let i = 0; i < 1200 && x * side > 0; i++) { const sp = hyp(nx, ny), d = 1 / 240; nx -= C.DRAG * sp * nx * d; ny -= (C.G + FLOAT_TS + C.DRAG * sp * ny) * d; x += nx * d; y += ny * d; }
-    let l = -6, h = 45; for (let i = 0; i < 18; i++) { const m = (l + h) / 2, lx = landX(x, y, nx, ny, m); if (lx == null || lx * -side > depth) l = m; else h = m; }
-    b.vx = vx; b.vy = vy; b.ts = FLOAT_TS; b.flat = (l + h) / 2;
+    const lo = C.NET_H + C.BR + margin, x0 = b.x, y0 = b.y, d = 1 / 120; let a = -0.16, vx, vy, m = 0;
+    const fly = (fl) => { let x = x0, y = y0, nx = vx, ny = vy, cy = null; for (let i = 0; i < 600; i++) { const sp = hyp(nx, ny); nx -= C.DRAG * sp * nx * d; ny -= (C.G + floatTs(-x * side, fl) + C.DRAG * sp * ny) * d; const px = x; x += nx * d; y += ny * d; if (cy == null && px * side > 0 && x * side <= 0) cy = y; if (y <= C.BR) break; } return [-x * side, cy]; };
+    for (; a < 0.6; a += 0.02) { // 네트를 넘는 가장 낮은 각도
+      vx = -side * dcos(a) * V0; vy = dsin(a) * V0; let l = -6, h = 60; for (let i = 0; i < 14; i++) { m = (l + h) / 2; if (fly(m)[0] > depth) l = m; else h = m; }
+      const r = fly(m); if (r[1] != null && r[1] >= lo) break;
+    }
+    b.vx = vx; b.vy = vy; b.fW = b.fV = 0; b.flat = m; b.ts = floatTs(-x0 * side, m);
   }
   const flatIn = (b) => b.float && b.flat != null && b.fromServe; // 플로터 서브로 날아가는 중
   // 공이 높이 h를 내려오며 지나는 때(시간, x) — 공기저항 포함 시뮬레이션
   function predict(b, h) {
     let x = b.x, y = b.y, vx = b.vx, vy = b.vy, t = 0;
     const dt = 1 / 60;
-    let ts = b.ts || 0, fl = flatIn(b) && x * b.lastSide > 0; let bd = b.bend && !b.bend.on && b.bend.read ? b.bend : null; // 블릿츠 스핀: 읽은 공이면 꺾일 것까지 예측
+    let ts = b.ts || 0; const fl = flatIn(b); let bd = b.bend && !b.bend.on && b.bend.read ? b.bend : null; // 블릿츠 스핀: 읽은 공이면 꺾일 것까지 예측
     for (let i = 0; i < 300; i++) {
       if (bd && x * -b.lastSide >= bd.x) { const v = hyp(vx, vy), dy = C.BR - y, dx = -b.lastSide * -dy / bd.k, d = hyp(dx, dy) || 1; vx = dx / d * v; vy = dy / d * v; bd = null; }
-      if (fl && x * b.lastSide <= 0) { fl = false; ts = b.flat; }
+      if (fl) ts = floatTs(-x * b.lastSide, b.flat);
       const sp = hyp(vx, vy);
       vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
       x += vx * dt; y += vy * dt; t += dt;
@@ -2685,8 +2687,10 @@
     const h = dt / C.SUB;
     if (b.float && b.fromServe && Math.sign(b.x) === -b.lastSide) { // 플로터: 회전이 없어 위아래로 흔들림
       b.fT = (b.fT || 0) - dt;
-      if (b.fT <= 0) { b.fT = rnd(0.12, 0.26); b.ts = (b.flat != null ? b.flat : 1.5) + rnd(-FLOAT_WOB, FLOAT_WOB); }
+      if (b.fT <= 0) { b.fT = rnd(0.12, 0.26); b.fW = rnd(-FLOAT_WOB, FLOAT_WOB); if (b.flat == null) b.ts = 1.5 + b.fW; }
+      b.fV = (b.fV || 0) + ((b.fW || 0) - (b.fV || 0)) * Math.min(1, dt * 7); // 흔들림도 부드럽게
     }
+    if (flatIn(b)) b.ts = floatTs(-b.x * b.lastSide, b.flat) + (b.x * b.lastSide < 0 ? b.fV || 0 : 0);
     for (let i = 0; i < C.SUB; i++) {
       const px = b.x, py = b.y; b.px = px; b.py = py; // 블로킹 판정용(지난 위치)
       const sp = hyp(b.vx, b.vy);
@@ -3085,7 +3089,7 @@
     return { names: g.teamNames, lineup: g.lineup, bt: g.bt, svt: g.svt, rot0: g.rot0, human: g.human, ailv: g.ailv, score: g.score, state: g.state, winner: g.winner, time: r2_(g.time), started: g.t0 ? new Date(g.t0).toISOString() : null,
       legend: 'T=터치[시각,T,팀(-1왼/1오),역할(0WS1MB2SE),캐릭터id,상태,팀내 몇번째,공x,공y,6명 x/y/상태] E=이벤트[시각,E,종류,마지막팀,마지막역할,x,y,등급,값,점수] I=사람 입력[시각,I,팀,역할,J점프R리시브S슬라이드,상태,선수x,공x,공y]' };
   }
-  function landOf(b) { if (flatIn(b)) { const q = predict(b.x * b.lastSide > 0 ? b : Object.assign({}, b, { ts: b.flat }), C.BR); return q.t > 0 ? Math.round(q.x * 100) / 100 : null; } const lx = landX(b.x, b.y, b.vx, b.vy, b.float ? 1.5 : b.ts || 0); return lx == null ? null : Math.round(lx * 100) / 100; }
+  function landOf(b) { if (flatIn(b)) { const q = predict(b, C.BR); return q.t > 0 ? Math.round(q.x * 100) / 100 : null; } const lx = landX(b.x, b.y, b.vx, b.vy, b.float ? 1.5 : b.ts || 0); return lx == null ? null : Math.round(lx * 100) / 100; }
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {

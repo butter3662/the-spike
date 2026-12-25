@@ -2518,9 +2518,9 @@
     for (let i = stomps.length - 1; i >= 0; i--) { const q = stomps[i]; q.t += dt; if (q.t > 1.3) { stomps.splice(i, 1); continue; }
       const cx0 = SX(q.x), cy0 = SY(0); ctx.save();
       const f = Math.max(0, 1 - q.t / 0.25); if (f > 0) { ctx.fillStyle = `rgba(255,255,255,${0.5 * f})`; ctx.beginPath(); ctx.ellipse(cx0, cy0, s * 0.55, s * 0.55 * 0.3, 0, 0, TAU); ctx.fill(); }
-      for (let k = 0; k < 3; k++) { const u = (q.t - k * 0.13) / (1.3 - k * 0.13); if (u <= 0) continue; const r = s * (0.25 + (1.75 - k * 0.35) * (1 - Math.pow(1 - u, 2.4))), a = (0.95 - k * 0.2) * Math.pow(1 - u, 1.3);
-        ctx.strokeStyle = `rgba(20,40,90,${a * 0.35})`; ctx.lineWidth = Math.max(2.5, s * 0.085 * (1 - u * 0.6)); ctx.beginPath(); ctx.ellipse(cx0, cy0 + s * 0.012, r, r * 0.3, 0, 0, TAU); ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = Math.max(1.5, s * 0.05 * (1 - u * 0.6)); ctx.beginPath(); ctx.ellipse(cx0, cy0, r, r * 0.3, 0, 0, TAU); ctx.stroke(); }
+      { const u = q.t / 1.3, r = s * (0.25 + 1.75 * (1 - Math.pow(1 - u, 2.4))), a = 0.95 * Math.pow(1 - u, 1.3); // 굵은 고리 하나
+        ctx.strokeStyle = `rgba(20,40,90,${a * 0.35})`; ctx.lineWidth = Math.max(4.5, s * 0.17 * (1 - u * 0.5)); ctx.beginPath(); ctx.ellipse(cx0, cy0 + s * 0.012, r, r * 0.3, 0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = Math.max(3, s * 0.12 * (1 - u * 0.5)); ctx.beginPath(); ctx.ellipse(cx0, cy0, r, r * 0.3, 0, 0, TAU); ctx.stroke(); }
       ctx.restore(); }
   }
   function drawSnipe(v) {
@@ -3297,7 +3297,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
