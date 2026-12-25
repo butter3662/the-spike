@@ -491,7 +491,7 @@
     for (const j of JOINTS) o[j] = [lerp(A[1][j][0], B[1][j][0], u), lerp(A[1][j][1], B[1][j][1], u)];
     return o;
   }
-  // 축구부: 손 대신 발로 — 스파이크·토스는 네트를 등지고 오버헤드킥, 리시브는 발등, 슬라이딩은 발부터(태클)
+  // 축구부: 손 대신 발로 — 스파이크만 네트를 등지고 오버헤드킥, 리시브·토스는 발등으로, 슬라이딩은 발부터(태클)
   const FOOT = new Set(V.CHARS.filter((c) => c.name.startsWith('축구부')).map((c) => c.id));
   const KICK = {
     lean: { hip: [0.02, 1.16], sh: [-0.24, 1.6], hd: [-0.34, 1.78], kF: [0.3, 1.36], fF: [0.42, 0.98], kB: [0.34, 1.5], fB: [0.62, 1.3], eF: [-0.02, 1.52], hF: [0.18, 1.66], eB: [-0.42, 1.42], hB: [-0.62, 1.34] }, // 뒤로 누우며 반대쪽 다리부터 차올림
@@ -500,14 +500,13 @@
     recv: { hip: [-0.06, 0.82], sh: [-0.12, 1.34], hd: [-0.03, 1.54], kF: [0.28, 0.86], fF: [0.46, 0.5], kB: [0.04, 0.43], fB: [-0.06, 0], eF: [0.12, 1.14], hF: [0.32, 1.08], eB: [-0.34, 1.2], hB: [-0.54, 1.06] },
     slide: { hip: [0, 0.18], sh: [-0.44, 0.44], hd: [-0.56, 0.64], kF: [0.42, 0.24], fF: [0.88, 0.2], kB: [0.34, 0.36], fB: [0.12, 0.06], eF: [-0.24, 0.3], hF: [-0.06, 0.4], eB: [-0.6, 0.22], hB: [-0.62, 0.02] },
   };
-  const kickOn = (cid, st, blk, ph) => FOOT.has(cid) && ((st === 'air' && !blk) || (ph != null && ph > -0.2 && ph < 0.3 && st !== 'slide' && st !== 'down')); // 네트를 등지는 동안
-  function footPose(o, name, y, ph, ballD) {
+  const kickOn = (cid, st, blk) => FOOT.has(cid) && st === 'air' && !blk; // 네트를 등지는 동안(스파이크)
+  function footPose(o, name, y, air, ballD) {
     const put = (a, b, k) => { for (const j of JOINTS) o[j] = [lerp(a[j][0], b[j][0], k), lerp(a[j][1], b[j][1], k)]; };
-    if (ph != null && (name === 'set' || name === 'ready' || name === 'land')) { if (ph <= -0.2) put(POSE.land, POSE.land, 0); else if (ph < 0) put(KICK.lean, KICK.hit, clamp((ph + 0.16) / 0.14, 0, 1)); else put(KICK.hit, POSE.land, clamp((ph - 0.08) / 0.22, 0, 1)); }
-    else if (name === 'jump' || name === 'set') put(POSE.land, KICK.lean, clamp(y / 0.45, 0, 1));
+    if (air && (name === 'jump' || name === 'set')) put(POSE.land, KICK.lean, clamp(y / 0.45, 0, 1));
     else if (name === 'swing') put(KICK.hit, KICK.hit, 0);
     else if (name === 'follow') put(POSE.land, KICK.after, clamp(y / 0.6, 0, 1));
-    else if (name === 'recv') put(POSE.ready, KICK.recv, ballD < 1.8 ? 1 : 0); // 공이 가까이 왔을 때만 발을 듦
+    else if (name === 'recv' || name === 'set') put(POSE.ready, KICK.recv, ballD < 1.8 ? 1 : 0); // 공이 가까이 왔을 때만 발을 듦
     else if (name === 'slide' || name === 'down') put(KICK.slide, KICK.slide, 0);
   }
   const pstate = []; // 선수별 부드러운 관절 상태
@@ -563,7 +562,7 @@
     }
     const cidP = charId(v, idx < 3 ? 0 : 1, idx % 3), poseF = cidP === 26 ? saraPose : cidP === 25 ? raulPose : [6, 45, 46].includes(cidP) ? heroPose : isCast(cidP) ? (FEMALE.has(cidP) ? saraPose : heroPose) : null; // 전용 동작
     if (poseF) poseF(out, name, sph != null, holdBall, speed, y, now, idx, (vx || 0) * (x < 0 ? 1 : -1) * (backRun[idx] ? -1 : 1) < 0 ? -1 : 1, cidP, pp[28]);
-    if (FOOT.has(cidP) && !(name === 'swing' && st !== 'air') && name !== 'block') footPose(out, name, y, sph, Math.abs(v.b[0] - x) < 1.6 && (v.b[1] < 2.4 || v.b[4] > 0) ? 0 : 9);
+    if (FOOT.has(cidP) && !(name === 'swing' && st !== 'air') && name !== 'block') footPose(out, name, y, st === 'air', Math.abs(v.b[0] - x) < 1.6 && (v.b[1] < 2.4 || v.b[4] > 0) ? 0 : 9);
     return out;
   }
 
@@ -738,9 +737,10 @@
         if (tHit < 0.42) ph = -tHit;
       }
       if (ph == null && setPh[idx] != null && setPh[idx] < 0.5 && st !== 'air') ph = setPh[idx] + dt; // 동작 끝까지 이어서
+      if (ch && FOOT.has(ch.id)) ph = null; // 축구부 세터: 뛰어오르지 않고 발로 올림
       setPh[idx] = ph != null && ph < 0.5 ? ph : null;
     }
-    const kick = kickOn(charId(v, team, role), st, blk, setPh[idx]); if (kick) f = (x * mir() < 0) ? -1 : 1; // 오버헤드킥: 네트를 등짐
+    const kick = kickOn(charId(v, team, role), st, blk, 0); if (kick) f = (x * mir() < 0) ? -1 : 1; // 오버헤드킥: 네트를 등짐
     const tgt = targetPose(pp, idx, v, now), cid0 = charId(v, team, role), look0 = [6, 25, 26, 45, 46].includes(cid0) || isCast(cid0); // 전용 걸음
     let ps = pstate[idx];
     if (!ps || ps.f !== f) { ps = pstate[idx] = { f, j: JSON.parse(JSON.stringify(tgt)), st }; }
@@ -3226,7 +3226,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.9.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.9.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

@@ -538,7 +538,7 @@
     NPC_LIST.forEach(([key, name, role, grade, col, hs, hc, skin], i) => {
       const gi = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'].indexOf(grade), id = CHARS.length, f = 1 + 0.006 * gi;
       const caps = role === 0 ? [140 + 4.5 * gi, 135 + 1.5 * gi, 140 + 2 * gi, 140 + 2.5 * gi] : role === 1 ? [135 + 3 * gi, 135 + 2 * gi, 125 + 1.5 * gi, 150 + 3 * gi] : [115 + 3 * gi, 150 + 3 * gi, 145 + 3 * gi, 125 + 2 * gi];
-      CHARS.push({ id, name, role, grade, lg: true, hide: STORY_KEYS.has(key), cm: CM[role][i % 3], pers: '', num: (i % 14) + 2, quote: '', story: '', desc: '', traits: [],
+      CHARS.push({ id, name, role, grade, lg: true, hide: STORY_KEYS.has(key), foot: STORY_KEYS.has(key) && key.startsWith('soc_'), cm: CM[role][i % 3], pers: '', num: (i % 14) + 2, quote: '', story: '', desc: '', traits: [],
         mul: { speed: f, jump: f, reach: 1, power: 1 + 0.009 * gi }, def: 98 + gi, caps: caps.map(Math.round), bt: role === 2 ? ['def', 'speed'] : ['power', 'jump'],
         look: { hair: [hs, hc], skin, bw: role === 1 ? 1.05 : role === 2 ? 0.95 : 1, jersey: col, shortsCol: col, trimCol: '#f4f4f8' } });
       NPC[key] = id;
@@ -1198,7 +1198,7 @@
       // 세터(또는 대신 토스할 사람)가 손 높이에서 받을 수 있으면 그쪽에 맡김
       const sr = g.subSetter[k] >= 0 ? g.subSetter[k] : 2, sp = P(g, side, sr);
       if (g.human[k] === sr) return -1;
-      const ps = predict(b, sp.R.reach + SET_UP);
+      const ps = predict(b, setY(sp));
       if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < sp.R.speed * ps.t + 0.5) return -1;
     }
     let best = -1, bd = 1e9; const noSe = t === 0 && [0, 1].some((r) => !justBlk(g, side, r) && runOK(P(g, side, r), pr.x, pr.t)); // 첫 공을 윙·미들(유저 포함)이 받을 수 있으면 세터는 빠짐. 방금 블로킹한 사람은 빼고 셈(그 사람을 믿고 세터가 빠져서 아무도 안 받던 문제)
@@ -1638,6 +1638,7 @@
   }
   const SV_PNC = 0.85; // 서브 도움닫기 속도 비율(보통 선수와 같음). 와일드 파운스는 여기에 가속 배율(0.4 → 1.3)이 곱해짐
   const SV_MISS = 0.2; // B- 이하 봇이 서브를 헛칠 확률
+  const setY = (p) => (CHARS[p.cid].foot ? 0.62 : p.R.reach + SET_UP); // 축구부는 낮게 떨어진 공을 발등으로 올림(오버헤드킥은 스파이크만)
   const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
   const TOSS_FAR = 1.9, farToss = (cid, c) => (cid === 45 ? 2.85 : cid === 25 ? 1.9 + 2 * (c || 0) : 0); // 서브 토스를 앞으로 보내는 배율: 루카스 2.85, 라울 1.9(높이 올릴수록 3.9까지 — 가속하며 달려갈 거리)
@@ -1752,7 +1753,7 @@
     else if (g.state === 'point' || g.state === 'over') tx = p.x;
     else if (p.role === 2) {
       if (b.lastSide === p.side && g.touches[k] === 1 && !b.held && g.subSetter[k] < 0) {
-        let pr = predict(b, R.reach + SET_UP), low = false;
+        let pr = predict(b, setY(p)), low = !!CHARS[p.cid].foot;
         // 손 높이에서 못 받을 것 같으면 낮은 곳(언더)으로 받으러 감
         if (!(pr.t > 0) || Math.abs(pr.x - p.x) > R.speed * pr.t + 0.15) { const pl = predict(b, 0.55); if (pl.t > 0) { pr = pl; low = true; } }
         tx = pr.t > 0 ? pr.x - (low ? front(p) * 0.3 : 0) : b.x;
@@ -2006,8 +2007,8 @@
     if (!touch(g, p)) return;
     placeSet(g, p, under);
   }
-  // 세터 토스 자리: 공격수를 따라가지 않고 확률로 정함 — 20% 네트 바로 앞(엘리오처럼) · 60% 어택 라인(3 m) · 20% 어택 라인과 맨 뒷줄의 가운데(6 m)
-  const SET_NEAR = 0.2, SET_LINE = 0.6, SET_MID = (3 + C.HALF) / 2;
+  // 세터 토스 자리: 토스하는 순간 공격수가 서 있는 곳에서 가장 가까운 자리 하나 — 네트 바로 앞(엘리오처럼 0.3 m) · 어택 라인(3 m) · 어택 라인과 맨 뒷줄의 가운데(6 m)
+  const SET_ZONES = [0.3, 3, (3 + C.HALF) / 2];
   function placeSet(g, p, under) { // 이미 만진 공을 공격수에게 올림
     const b = g.ball, k = ti(p.side);
     b.whirl = false;
@@ -2066,7 +2067,7 @@
     let hx = g.human[k] === atk || p.R0.T.pinpoint ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
     let Tset = H.T, zNear = false;
     if (p.role === 2 && !p.R0.T.pinpoint && (atk === 0 || g.human[k] === atk)) { // 핀포인트(그 자리로 올리는 선수)는 그대로
-      const z = rand(); zNear = z < SET_NEAR; hx = zNear ? 0.3 : z < SET_NEAR + SET_LINE ? 3 : SET_MID; Tset = HIT[0].T;
+      const px = Math.abs(ap.x) - 0.22; hx = SET_ZONES.reduce((a, z) => (Math.abs(z - px) < Math.abs(a - px) ? z : a)); zNear = hx === SET_ZONES[0]; Tset = HIT[0].T;
     }
     if (p.sk === 'farset' && p.skT > 0) { zNear = false; hx = Math.max(hx, Math.min(5.6, hx + 1.2)); } // 천방지축(켜 둔 동안): 네트에서 멀리 떨어진 토스
     if (p.role === 1 && g.human[k] !== 1) hx = clamp((g.human[k] === atk ? Math.abs(ap.x) - 0.22 : H.x) + rnd(-1.8, 1.8), 0.6, 7.5); // CPU 미들의 토스: 공격수 자리에서 좌우로 코트의 20%(1.8 m) 안 무작위
@@ -2464,6 +2465,7 @@
       // 세터 자동 토스
       const setterRole = g.subSetter[k] >= 0 ? g.subSetter[k] : 2;
       if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0 && !((g.tmask[k] >> p.role) & 1)) {
+        if (CHARS[p.cid].foot) { if (g.human[k] !== p.role && p.state !== 'air' && p.state !== 'slide' && p.state !== 'down' && b.y > 0.15 && b.y < 0.9 && Math.abs(b.x - (p.x + f * 0.32)) < 0.6) { p.state = 'recv'; p.t = 0.35; p.bump = true; setBall(g, p); return; } continue; }
         const hx = p.x + f * 0.1, hy = p.y + R.reach + SET_UP; // 점프 토스: 뛰어올라 머리 위 높은 곳에서
         if (hyp(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
         // 손 높이를 놓친 공: 언더(팔)로 토스
@@ -2889,15 +2891,15 @@
     if (mine && t === 1 && p.role === 1 && g.setFor[k] < 0 && g.subSetter[k] < 0 && b.lastT !== g.players.indexOf(p) && !rescueMe && !b.held) {
       if (p.qSeq !== b.seq) { p.qSeq = b.seq; p.qGo = rand() < (p.R0.T.lightstep ? 0.65 : 0.55) && Math.abs(p.x) < 4; }
       if (p.qGo && p.state === 'run') {
-        const st = P(g, side, 2), pr = predict(b, st.R.reach + SET_UP);
+        const st = P(g, side, 2), pr = predict(b, setY(st));
         moveTo(ownClamp(side, st.x + side * 0.0 - f * 0.0 + (Math.abs(st.x) > 1.2 ? -side * 0.4 : side * 0.5)), 0.15);
         if (pr.t > 0 && pr.t <= tUp - 0.12 && pr.t > tUp - 0.4) { inp.jp = 1; p.wantQuick = true; }
         return inp;
       }
     }
     if (mine && t === 1 && g.subSetter[k] === p.role && !rescueMe) {
-      const pr = predict(b, R.reach + SET_UP);
-      if (p.state === 'run') moveTo(ownClamp(side, pr.t > 0 ? pr.x - f * 0.1 : b.x), 0.05);
+      const pr = predict(b, setY(p));
+      if (p.state === 'run') moveTo(ownClamp(side, pr.t > 0 ? pr.x - f * (CHARS[p.cid].foot ? 0.32 : 0.1) : b.x), 0.05);
       return inp;
     }
     const incoming = comingTo(g, side) && !(mine && (t >= 1 || b.fromServe)); // 상대 토스 공을 보고 앞으로 달려 나갔다 돌아오며 떨던 문제
