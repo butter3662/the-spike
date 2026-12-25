@@ -2650,8 +2650,8 @@
       for (const q2 of g.players) { // 방심: 5랠리 이상 공을 안 만지면, 안 만질수록 확률 증가
         if (q2.tchd) { q2.idle = 0; continue; }
         q2.idle = (q2.idle || 0) + 1;
-        const ys = teamHas(g, -q2.side, 'yunseok'), lull = ys && g.rule && g.rule.lull, th = lull ? 1 : ys ? 3 : 5; // 마윤석: 상대 방심 확률 두 배(3랠리부터)
-        if (q2.idle >= th && !(q2.condT > 0) && rand() < 0.1 * (q2.idle - th + 1) * (lull ? 3 : ys ? 2 : 1)) { setCond(g, q2, 3); q2.idle = 0; }
+        const ys = teamHas(g, -q2.side, 'yunseok'), th = ys ? 3 : 5; // 마윤석: 상대 방심 확률 두 배(3랠리부터)
+        if (q2.idle >= th && !(q2.condT > 0) && rand() < 0.1 * (q2.idle - th + 1) * (ys ? 2 : 1)) { setCond(g, q2, 3); q2.idle = 0; }
       }
       for (const q2 of g.players) { q2.lockT = 0; if (q2.condRally) { q2.cond = 0; q2.condT = 0; q2.condRally = false; } } // 록·'그 랠리 동안' 컨디션: 랠리가 끝나면 바로 풀림
     }

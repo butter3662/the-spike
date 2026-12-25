@@ -104,8 +104,8 @@
   // ---------- 재생기 ----------
   let R = null, auto = false, saved = 0; // R: 지금 재생 중인 장면
   const Z = [0.3, -0.1, 0.75, -0.45, 0.1, 0.55, -0.25, 0.9];
-  function run(text, title, end) {
-    R = { L: text.trim().split('\n').map((x) => x.trim()).filter(Boolean), i: 0, end, act: new Map(), n: 0, t: 0, busy: 0, mode: 'run', bg: 'gym', opt: '', cam: 0, zoom: ZOOM, zt: ZOOM, ball: null, bq: [], shake: 0, flash: 0, fade: title ? 1 : 0, ft: 0, last: null, sp: null };
+  function run(text, title, end, uni) {
+    R = { L: text.trim().split('\n').map((x) => x.trim()).filter(Boolean), i: 0, end, act: new Map(), n: 0, t: 0, busy: 0, mode: 'run', bg: 'gym', opt: '', cam: 0, zoom: ZOOM, zt: ZOOM, ball: null, bq: [], shake: 0, flash: 0, fade: title ? 1 : 0, ft: 0, last: null, sp: null, lb: '', uni: !!uni };
     SC.begin(); box.classList.add('on'); hideBox(); $('styCho').classList.remove('on'); $('styAuto').classList.toggle('on', auto); goalEl.classList.remove('on'); $('styLoc').classList.remove('on');
     if (title) { R.mode = 'title'; R.tt = 0; SC.S.title(); $('styTit').children[0].textContent = title[0]; $('styTit').children[1].textContent = title[1]; $('styTit').classList.add('on'); } else { $('styTit').classList.remove('on'); next(); }
   }
@@ -113,7 +113,10 @@
   function stop() { R = null; SC.S.amb(''); box.classList.remove('on'); hideBox(); }
   function finish() { const e = R.end; stop(); e(); }
   const A = (n) => R.act.get(n);
-  function put(n, x, face, pose) { const w = who(n); if (!w) return null; let a = A(n); if (!a) { a = { key: n, cid: w.cid, name: w.name, shade: w.shade, tall: w.tall, idx: 400 + w.cid + (w.shade ? 200 : 0), y: 0, z: R.bg === 'bus' ? 0 : Z[R.n++ % Z.length], f: x > 0 ? -1 : 1, pose: 'stand', pt: 0, spd: 0 }; R.act.set(n, a); } a.x = x; a.mv = null; a.spd = 0; if (face) { a.f = face === 'L' ? -1 : 1; a.lock = true; } if (pose) a.pose = pose; return a; }
+  function put(n, x, face, pose) { const w = who(n); if (!w) return null; let a = A(n); if (!a) { a = { key: n, cid: w.cid, name: w.name, shade: w.shade, tall: w.tall, fit: '', idx: 400 + w.cid + (w.shade ? 200 : 0), y: 0, z: R.bg === 'bus' ? 0 : Z[R.n++ % Z.length], f: x > 0 ? -1 : 1, pose: 'stand', pt: 0, spd: 0 }; R.act.set(n, a); } a.fit = fitOf(a); a.x = x; a.mv = null; a.spd = 0; if (face) { a.f = face === 'L' ? -1 : 1; a.lock = true; } if (pose) a.pose = pose; return a; }
+  // 옷: 유니폼이 온 3-2의 경기부터 대지고 유니폼, 그 전과 어린 시절·회상은 사복(서명고 시절의 시우만 서명고 유니폼)
+  const uniAt = (ep, match) => ep.c > 3 || (ep.c === 3 && (ep.n > 2 || (ep.n === 2 && match)));
+  const fitOf = (a) => SC.wear((/mem/.test(R.opt) ? (R.bg === 'net' && /서명고|결승/.test(R.lb) ? 'seo' : 'cas') : a.tall < 1 ? 'cas' : R.uni ? 'uni' : 'cas'), a.cid);
   const later = (sec) => { R.busy = Math.max(R.busy, R.t + sec); };
   function walk(a, x, v, out) { const d = Math.abs(x - a.x); if (d < 0.02) { if (out) R.act.delete(a.key); return; } a.lock = false; if (/^(sit|bench|kneel|down|fall|slide)$/.test(a.pose)) a.pose = 'stand'; a.mv = { x, v: v || (d > 5 ? 3.4 : 2.1), out }; a.f = x > a.x ? 1 : -1; later(d / a.mv.v); }
   const TM = { jump: 0.75, spike: 0.95, recv: 0.6, set: 0.55, slide: 0.75, swing: 0.5 };
@@ -173,7 +176,7 @@
       if (a) { if (m[2]) pose(a, m[2]); R.k = (R.k || 0) + 1; a.g = a.pose === 'stand' ? ['talk', 'talk2', 'stand', 'talk'][(R.k + a.cid) % 4] : null;
         const O = [...R.act.values()].filter((o) => o !== a && !o.mv), tgt = (R.last && R.last !== a && R.act.get(R.last.key)) || O.sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0];
         if (tgt && !a.lock && !a.mv && Math.abs(tgt.x - a.x) > 0.1) a.f = tgt.x > a.x ? 1 : -1; for (const o of O) if (!o.lock && !/^(down|fall|slide)$/.test(o.pose) && Math.abs(o.x - a.x) > 0.1) o.f = a.x > o.x ? 1 : -1; R.last = a; }
-      const f = $('styFace'); if (w) { const q = w.shade ? 'brightness(.35) saturate(.4) hue-rotate(60deg)' : ''; f.style.filter = q; bx.classList.add('on'); VB.drawPortrait(f, w.cid, { bust: true, team: 0, awk: !!(a && a.awk) }); } }
+      const f = $('styFace'); if (w) { const q = w.shade ? 'brightness(.35) saturate(.4) hue-rotate(60deg)' : ''; f.style.filter = q; bx.classList.add('on'); VB.drawPortrait(f, w.cid, { bust: true, team: 0, awk: !!(a && a.awk), fit: a ? a.fit : SC.wear(R.uni ? 'uni' : 'cas', w.cid) }); } }
     $('styNm').textContent = nm; $('styTx').textContent = ''; bx.classList.add('on'); bx.classList.remove('done'); R.tx = tx; R.tn = 0; R.mode = 'say'; R.sayT = 0;
   }
   function tap() {
@@ -316,13 +319,13 @@
   let cur = null;
   const EP = []; D.chapters.forEach((ch, i) => ch.eps.forEach((e, j) => EP.push(Object.assign(e, { c: i + 1, n: j + 1, id: `${i + 1}-${j + 1}`, last: j === ch.eps.length - 1 }))));
   const byId = (id) => EP.find((e) => e.id === id);
-  function play(id) { cur = byId(id); if (!cur) return; card.classList.remove('on'); run(cur.pre, [`챕터 ${cur.c} · ${D.chapters[cur.c - 1].t}`, `${cur.id}  ${cur.t}`], () => (cur.tut ? tut() : cur.m ? brief() : done())); }
-  function tut() { bgKey = ''; SC.off(); const h = /^hero\.(\d+)$/.exec(cur.tut); VB.startTut(h ? +h[1] : null, { list: h ? '' : cur.tut, // hero.번호: S+ 선수 전용 튜토리얼
+  function play(id) { cur = byId(id); if (!cur) return; card.classList.remove('on'); run(cur.pre, [`챕터 ${cur.c} · ${D.chapters[cur.c - 1].t}`, `${cur.id}  ${cur.t}`], () => (cur.tut ? tut() : cur.m ? brief() : done()), uniAt(cur, false)); }
+  function tut() { bgKey = ''; VB.fit = uniAt(cur, false) ? 'uni' : 'cas'; SC.off(); const h = /^hero\.(\d+)$/.exec(cur.tut); VB.startTut(h ? +h[1] : null, { list: h ? '' : cur.tut, // hero.번호: S+ 선수 전용 튜토리얼
     quit: leave, end: () => { SC.begin(); if (cur.m) brief(); else after(); } }); } // 진짜 튜토리얼 → (있으면) 경기 → 뒷이야기
-  function after() { if (cur.post) run(cur.post, null, done); else { SC.begin(); done(); } }
+  function after() { if (cur.post) run(cur.post, null, done, uniAt(cur, true)); else { SC.begin(); done(); } }
   const btns = (L) => `<div class="tbb">${L.map(([t], i) => `<button data-i="${i}" class="${i === L.length - 1 ? 'ok' : ''}">${t}</button>`).join('')}</div>`;
   function show(h, p, L) { card.innerHTML = `<div class="tb"><h2>${h}</h2>${p}${btns(L)}</div>`; card.classList.add('on'); card.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); card.classList.remove('on'); L[+b.dataset.i][1](); }; }); }
-  function brief() { const o = match(cur), m = cur.m; o.T5 = (m.op || D.power[cur.c - 1][1]); bgKey = ''; const nm = (a) => a.map((c) => V.CHARS[c].name).join(' · ');
+  function brief() { const o = match(cur), m = cur.m; VB.fit = m.mod && m.mod.mem ? (m.us === '서명고' ? 'seo' : 'cas') : uniAt(cur, true) ? 'uni' : 'cas'; o.T5 = (m.op || D.power[cur.c - 1][1]); bgKey = ''; const nm = (a) => a.map((c) => V.CHARS[c].name).join(' · ');
     show(cur.t, `<span class="goal">목표: ${goalTx(o)}</span><div class="vs">조작: <b>${V.CHARS[o.mine.lineup[o.mine.main]].name}</b><br>${nm(o.mine.lineup)} <b>대</b> ${nm(o.opp)}</div>${m.tip ? `<p>${SC.tx(m.tip)}</p>` : ''}`, [['그만하기', leave], ['시작', () => { SC.off(); VB.startCpu(o); }]]); }
   function over(o, won, sc) { goalEl.classList.remove('on'); LOBBY.onMatchEnd(won, false, sc, o); if (won) after(); else show('아쉽게 졌습니다', '<p>몇 번이든 다시 도전할 수 있습니다.</p>', [['그만하기', leave], ['다시 하기', () => { o.fin = 0; VB.startCpu(o); }]]); }
   function leave() { stop(); M = null; SC.end(); setTimeout(() => LOBBY.go('story'), 10); }

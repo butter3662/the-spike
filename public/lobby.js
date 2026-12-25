@@ -737,7 +737,7 @@
     const pl = [B.plus + g, B.plus + g, B.plus + Math.min(80, g * 0.6), B.plus + Math.min(60, g * 0.5)].map(Math.round), P = { up: 1, bt: V.BT_MAX, plus: pl }; // 스피드·점프력은 경기가 깨지지 않을 만큼만
     const st = opp.map((id) => V.autoAlloc(id, V.poolOf(id))), sub = subOf(tm, P); if (sub) sub.plus = twPlus(sub.cid, pl, P.bt, sub.st, twTop(f), twDef(f));
     const mod = bs ? Object.assign({}, bs.mod) : null; if (bs && bs.sy) mod.flat = bs.sy; if (bs && bs.swap) mod.subs = bs.swap.map((n, i) => { const id = idOf(n), s0 = V.autoAlloc(id, V.poolOf(id)); return { r: 0, at: (i + 1) * 3, cid: id, bt: P.bt, st: s0, plus: twPlus(id, pl, P.bt, s0, twTop(f), twDef(f)) }; });
-    return { tower: true, mod, shade: !!(bs && bs.shade), hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: (bs && bs.rule) || null, sub };
+    return { tower: true, mod, shade: !!(bs && bs.shade), hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
   }
   function towerResult(o, won) {
     const t = TW(); if (!won) return `심연의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
