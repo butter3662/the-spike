@@ -1034,7 +1034,7 @@
   const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56, 118, 120, 126]); // 여자 선수(몸통 윤곽을 조금 다르게)
   // 각성한 백시우: 선수 목록에는 없고 백시우(58)의 겉모습만 바뀜(각성 중 · 스토리 마지막 경기)
   const AWK_LOOK = { rig: 'siwooA', hair: ['short', '#f4f7ff'], skin: '#f3dcd2', pal: { white: '#f8f9fd', black: '#17171d', line: '#1b1a24', sock: '#f8f9fd', skin: '#f3dcd2', hair: '#eef3ff', h2: '#17161f', shirt: '#f4f5fa', a1: '#c9a24a', gold: '#c9a24a', gold2: '#8a6a2c', trim: '#c9a24a', bot: '#eceef5', under: '#1f2130', pad: '#1c1d26', shoe: '#f6f7fb', sole: '#c9a24a', mark: '#1f2130' } };
-  const awkOn = (pp, v, team, role) => pp[33] === 1 || (team === 0 && mode === 'cpu' && !!cpuOpts && !!cpuOpts.mod && !!cpuOpts.mod.awk && charId(v, team, role) === 58);
+  const awkOn = (pp, v, team, role) => charId(v, team, role) === 58 && (pp[33] === 1 || (team === 0 && mode === 'cpu' && !!cpuOpts && !!cpuOpts.mod && !!cpuOpts.mod.awk));
   const awkLook = (look) => Object.assign({}, look, { X: AWK_LOOK, hair: AWK_LOOK.hair, skin: AWK_LOOK.skin });
   function lookOf(v, team, role, cidOverride) {
     const T = TEAM[team], ch = V.CHARS[cidOverride != null ? cidOverride : charId(v, team, role)];
@@ -3219,7 +3219,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.9.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.9.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
