@@ -3200,7 +3200,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.8.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.8.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3289,7 +3289,7 @@
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.lg);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
-    game = V.createGame({ ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
+    game = V.createGame({ noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
       anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
     mode = 'cpu'; acc = 0;

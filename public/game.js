@@ -559,8 +559,8 @@
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
     desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [145, 180, 175, 145], bt: ['def', 'speed'],
     traits: [
-      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우와 같은 팀일 때만 경기에 나갈 수 있다. 혼자서는 쓸 수 없다.' },
-      { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '누르면 대기 상태가 되고, 다음 서브 때(서브 준비 중이면 바로) 발동한다. 그 랠리가 끝날 때까지 백시우가 각성해, 능력치가 같은 돌파 단계의 이영섭과 니시카와의 중간까지 오른다. 대기 35초(돌파마다 2초 줄어듦).' },
+      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 백시우와 한결 둘 다 S- 수준의 능력치가 된다.' },
+      { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '누르면 대기 상태가 되고, 다음 서브 때(서브 준비 중이면 바로) 발동한다. 그 랠리가 끝날 때까지 백시우는 이영섭과 니시카와의 중간(S~S+), 한결은 S 수준으로 강해진다. 대기 35초(돌파마다 2초 줄어듦).' },
     ] }); }
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
   // S- 아래 선수 그림(client.js의 castOf): 같은 팀은 같은 유니폼, 팀이 없으면 무작위(번호로 고정)
@@ -651,8 +651,7 @@
   function cleanLineup(lu, k, any) { // any: 리그 상대 팀은 원래 포지션이 아닌 자리에도 설 수 있음
     const d = DEFAULT_LINEUP[k];
     if (!Array.isArray(lu) || lu.length !== 3) return d.slice();
-    const o = lu.map((id, r) => (CHARS[id] && (any || CHARS[id].role === r) ? id : d[r]));
-    return o.map((id, r) => (CHARS[id].need != null && !o.includes(CHARS[id].need) ? DEFAULT_LINEUP[0][r] : id)); // 한결: 백시우가 없으면 못 나감
+    return lu.map((id, r) => (CHARS[id] && (any || CHARS[id].role === r) ? id : d[r]));
   }
   const NAMES = [['정강윤', '윤태오', '송하린'], ['박서진', '최도현', '임유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
@@ -856,6 +855,7 @@
     // cond 컨디션 확률·효과↑ · ys 마윤석 강화 · stat [공,수,스,점] 모두 추가 · rotLoss 연속 실점하면 로테이션 · tall 키(m) / sub: 상대 선수 교체 { r, at, cid, bt, st, plus }
     g.rule = opts.rule || null; g.sub = opts.sub || null; g.lossRun = [0, 0];
     if (g.rule && g.rule.tm) for (const k of [0, 1]) { g.tmax[k] = Math.round(g.tmax[k] * g.rule.tm[k]); g.tstam[k] = g.tmax[k]; }
+    if (!opts.noBond) for (const q of g.players) { const e = bondOf(q.cid, g.players.some((z) => z.side === q.side && z.cid === MATE[q.cid]), q.R0.bt); if (e) { q.plus = e.map((v, i) => v + (q.plus ? q.plus[i] : 0)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } } // 백시우·한결의 호흡(스토리 경기는 세기를 따로 맞추므로 제외)
     for (const q of g.players) if (q.sk === 'awaken' && !g.players.some((z) => z.side === q.side && z.cid === CHARS[q.cid].need)) q.sk = '';
     resetRally(g);
     // 시작 카운트다운(초). 온라인은 서로 화면이 준비될 시간을 줌
@@ -1012,9 +1012,11 @@
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
   const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
     myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 }, awaken: { dur: 0, cd: 35 } };
-  // 각성(한결 → 백시우): 능력치 = 같은 돌파 단계의 니시카와·이영섭 평균(적어도 +10). 연출 동안은 경기가 멈춤
-  const AWK_T = 2.4, AWK_CAST = [6, 11], awkGoal = {};
-  function awkEx(p) { const lv = p.R0.bt, G = awkGoal[lv] || (awkGoal[lv] = [0, 1, 2, 3].map((i) => AWK_CAST.reduce((s, c) => s + charStats(c, lv, autoAlloc(c, poolOf(c))).sv[i], 0) / 2)); return G.map((v, i) => Math.max(10, Math.round(v - p.R0.sv[i]))); }
+  // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준) · duo 둘이 함께(S- 선수 평균) · awk 스킬을 쓴 랠리(백시우 = 이영섭·니시카와 중간, 한결 = S 선수 평균)
+  // 실제 능력치에는 「목표 - 자기 만렙」만큼 더하거나 빼므로, 덜 키웠으면 그만큼 낮고 돌파하면 그만큼 높음(혼자일 때는 돌파해도 C-)
+  const BOND = { 58: { duo: [141, 144, 144, 145], awk: [174, 144, 144, 149] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], duo: [144, 144, 144, 143], awk: [144, 152, 149, 144] } }, AWK_T = 2.4, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
+  const bondOf = (cid, mate, lv) => { const B = BOND[cid], G = B && (mate ? B.duo : B.solo); if (!G) return null; const v = statVals(cid, mate ? 0 : lv, autoAlloc(cid, poolOf(cid))); return G.map((x, i) => x - v[i]); };
+  const awkEx = (p) => BOND[p.cid].awk.map((v, i) => v - BOND[p.cid].duo[i]);
   const PK_DUR = [25, 25, 27, 28, 30, 30], PK_CD = [15, 15, 15, 14, 14, 12], PK_G = 2.6; // 페인 킬러(유리): 돌파별 지속·대기(초), 유리가 받는 중력 배율(160% 증가)
   const IMP_CD = [12, 11, 10, 9, 8, 8], IMP_DUR = [5, 5, 5, 6, 6, 6]; // 임페리얼 오더(아이리스): 돌파별 대기·지속(0돌파 대기는 원작 값을 몰라 1초 간격으로 맞춤)
   const cdOf = (q) => (q.sk === 'awaken' ? 35 - 2 * q.R0.bt : q.sk === 'painkiller' ? PK_CD[q.R0.bt] : q.sk === 'imperial' ? IMP_CD[q.R0.bt] : btx(q.cid, 'cd', q.R0.bt, skillT(q.sk).cd)), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
@@ -1075,7 +1077,7 @@
       if (o >= 8 && o <= 10) add(15, 15, 15, 15);
       if (o >= 11) jp *= 0.05;
     }
-    if (p.aw) add(...awkEx(p)); // 각성(백시우)
+    if (p.aw) add(...awkEx(p)); // 각성(백시우·한결)
     if (g.players.some((q) => q.side === p.side && q.sk === 'highlight' && q.skT > 0)) add(12, 12, 12, 12); // 하이라이트: 팀 전원
     if (R0.T.armor && p.armor > 0) { const v = Math.round(p.armor * 0.2); add(v, 0, v, v); } // 갑옷: 에너지 100이면 +20
     if (R0.T.parry && p.parry > 0) add(Math.max(0, Math.round(1.82 * p.parry - 1)), 0, 0, Math.round(0.44 * p.parry + 1)); // 패링: 스택 50 = 공격력 +90·점프력 +23, 100 = +181·+45
@@ -2513,7 +2515,7 @@
   function awakenStep(g) { // 서브 준비 중에만 발동
     if (g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return false;
     for (const q of g.players) if (q.sk === 'awaken' && q.awA) { const s = g.players.find((z) => z.side === q.side && z.cid === CHARS[q.cid].need); q.awA = false; if (!s) continue;
-      q.skT = 1; s.aw = true; g.awk = { t: 0, a: g.players.indexOf(q), b: g.players.indexOf(s) }; ev(g, 'awaken', s.x, s.y, '', g.awk.b); return true; }
+      q.skT = 1; s.aw = q.aw = true; g.awk = { t: 0, a: g.players.indexOf(q), b: g.players.indexOf(s) }; ev(g, 'awaken', s.x, s.y, '', g.awk.b); return true; }
     return false;
   }
   // ---------- CPU의 액티브 스킬 판단 ----------
@@ -3033,5 +3035,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { AWK_T, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  return { AWK_T, MATE, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });
