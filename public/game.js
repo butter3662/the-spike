@@ -531,7 +531,7 @@
     ['fai_m2', '요정고 부원', 1, 'B', '#5aa552', 'curly', '#6a4a2a', 0], ['fai_s2', '요정고 후배', 2, 'B', '#5aa552', 'bob', '#8a5a3a', 0], ['jag_ws', '자강고 부원', 0, 'B', '#3a4252', 'buzz', '#1a1816', 0],
     ['sun_ws', '선림고 수련생', 0, 'B', '#2f5a56', 'short', '#18161a', 0], ['sun_mb', '선림고 사범', 1, 'B', '#2f5a56', 'swept', '#2a2420', 0],
   ];
-  // 한결(sm_se)은 스토리 마지막 보상으로 받는 정식 선수. id가 저장 기록에 남으므로 새 선수는 반드시 한결 뒤(다른 스토리 인물들 자리)에 넣을 것
+  // 한결(sm_se)과 아래 FUN 선수들은 유저가 가질 수 있어서 id가 저장 기록에 남음 → 이 목록의 순서를 바꾸거나 앞(NPC_LIST 포함)에 끼워 넣지 말고, 새 선수는 반드시 맨 뒤에 넣을 것
   const STORY_KEYS = new Set(STORY_LIST.map((x) => x[0])); NPC_LIST.push(...STORY_LIST);
   const NPC = {};
   { const CM = [[184, 189, 181], [194, 199, 196], [172, 178, 175]];
@@ -562,6 +562,16 @@
       { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 백시우는 S- 수준으로 오르고, 한결은 모두 다 찍은 능력치를 그대로 쓴다.' },
       { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '누르면 대기 상태가 되고, 다음 서브 때(서브 준비 중이면 바로) 발동한다. 그 랠리가 끝날 때까지 백시우는 이영섭과 니시카와의 중간(S~S+), 한결도 조금 더 강해진다. 대기 35초(돌파마다 2초 줄어듦).' },
     ] }); }
+  // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
+  { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '스파이크는 오버헤드킥, 리시브와 토스는 발등으로 한다. 보기에만 다르고 위력은 능력치 그대로다.' }];
+    const FUN = {
+      soc_ws: ['열혈', '"손은 안 씁니다. 원칙이거든요."', '하루에 십 킬로미터를 뛰는 축구부의 주장. 규칙을 읽어 보니 발로 차도 된다기에 배구 대회에 나왔다. 오버헤드킥으로 스파이크한다.', FOOTT],
+      soc_mb: ['투지', '"몸 던지는 건 제가 매일 하는 일이죠."', '축구부의 골문을 지키는 골키퍼. 센 공은 전부 잡겠다고 큰소리치지만, 정작 배구에서도 발부터 나간다.', FOOTT],
+      soc_se: ['성실', '"패스라면 자신 있습니다!"', '축구부의 막내. 발등으로 올리는 토스가 이상할 만큼 정확하다.', FOOTT],
+      lib_ws: ['분석가', '"계산은 끝났습니다."', '도서부의 부장. 상대의 공격을 책 읽듯이 읽어 낸다고 주장한다.'], lib_mb: ['과묵', '"…체육관에서는 정숙."', '도서부의 부원. 책장 정리로 다져진 팔 힘으로 네트 앞을 지킨다.'], lib_se: ['꼼꼼', '"방금 토스, 기록해 뒀어요."', '도서부의 서기. 경기 내용을 한 줄도 빠짐없이 적는다.'],
+      clb_ws: ['수다', '"방금 경기, 점심 방송에 내보내도 됩니까!"', '방송부원. 스파이크를 때리면서도 중계를 멈추지 않는다.'], clb_mb: ['신중', '"다섯 수 앞까지 읽었는데…"', '바둑부원. 공은 언제나 여섯 번째 수로 온다.'], clb_se: ['감성', '"방금 그 포물선, 아름다웠어요."', '미술부원. 토스의 곡선에 집착한다.'],
+      tea_mb: ['근엄', '"자세가 흐트러졌구나."', '류현을 가르친 선림의 스승. 이야기 속에서는 유언만 남겼지만, 여기서는 제자들과 한 판 더 뛴다.'], rep_ws: ['호기심', '"특종입니다!"', '배구 전문 기자. 취재하러 왔다가 선수가 모자라 코트에 섰다.'], tra_ws: ['얼떨떨', '"저 배구 처음인데요…?"', '다시 봄, 대지고에 새로 온 전학생. 굴러온 공을 주웠을 뿐이다.'] };
+    for (const k in FUN) { const c = CHARS[NPC[k]], [pers, quote, story, tr] = FUN[k]; Object.assign(c, { hide: false, fun: true, pers, quote, story, desc: tr ? '발로 하는 배구' : '재미용 선수', traits: tr ? tr.map((x) => Object.assign({}, x)) : [] }); } }
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
   // S- 아래 선수 그림(client.js의 castOf): 같은 팀은 같은 유니폼, 팀이 없으면 무작위(번호로 고정)
   // 팀 유니폼: [바탕, 두 번째 색, 줄, 반바지, 무늬 번호(client.js UNI), 소매, 등번호 색]
@@ -2465,7 +2475,7 @@
       // 세터 자동 토스
       const setterRole = g.subSetter[k] >= 0 ? g.subSetter[k] : 2;
       if (p.role === setterRole && g.touches[k] === 1 && b.lastSide === p.side && b.vy < 0 && !((g.tmask[k] >> p.role) & 1)) {
-        if (CHARS[p.cid].foot) { if (g.human[k] !== p.role && p.state !== 'air' && p.state !== 'slide' && p.state !== 'down' && b.y > 0.15 && b.y < 0.9 && Math.abs(b.x - (p.x + f * 0.32)) < 0.6) { p.state = 'recv'; p.t = 0.35; p.bump = true; setBall(g, p); return; } continue; }
+        if (CHARS[p.cid].foot) { if (p.state !== 'air' && p.state !== 'slide' && p.state !== 'down' && b.y > 0.15 && b.y < 0.9 && Math.abs(b.x - (p.x + f * 0.32)) < 0.6) { p.state = 'recv'; p.t = 0.35; p.bump = true; setBall(g, p); return; } continue; }
         const hx = p.x + f * 0.1, hy = p.y + R.reach + SET_UP; // 점프 토스: 뛰어올라 머리 위 높은 곳에서
         if (hyp(b.x - hx, b.y - hy) < 0.45) { setBall(g, p); return; }
         // 손 높이를 놓친 공: 언더(팔)로 토스
