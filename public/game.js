@@ -1343,7 +1343,7 @@
     p.fwd = !!dir && dir === front(p) && p.bc >= 0.9; p.bwd = !!dir && dir !== front(p) && p.bc >= 0.9; p.runUp = p.bc >= 0.6 && dir === front(p); // 뒤로 채운 게이지(백차징)는 도움닫기가 아니라 보라 구역(블로킹 가능)
   }
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
-  const fcEv = (g, p) => { if (!p.fcS && g.state === 'rally' && ourBall(g, p) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
+  const fcEv = (g, p) => { if (!p.fcS && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
   const FC_SND = 0.3; // 이만큼 이상 앞으로 차징하고 뛰면 소리를 빨아들임
   const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 스파이크 점프 때 '둥' 소리와 바닥 파형(연출만)
   function jump(p, scale, keep) {
@@ -1631,7 +1631,7 @@
       }
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role, fc = pf ? p.fcg || 0 : 0;
-        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; if (p.fwd) ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); p.svAir = Math.max(2.95, dir === front(p) ? R.spd0 * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
+        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; p.fcS = 0; if (dir === front(p) && fc >= FC_SND) fcEv(g, p); p.svAir = Math.max(2.95, dir === front(p) ? R.spd0 * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);
@@ -1642,7 +1642,7 @@
     } else if (p.state === 'air') {
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * (p.R0.T.pounce && dir === front(p) ? p.svAir || 2.95 : 2.95); // 라울: 달리며 붙은 속도로 앞으로 날아듦
-      if (p.R0.T.pounce && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) airCharge(p, dir, dt);
+      if (p.R0.T.pounce && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { airCharge(p, dir, dt); if (p.fwd) fcEv(g, p); }
       if (p.R0.T.dragon && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { // 청룡(류현): 서브도 누르고 있으면 기를 모으고 떼면 스윙
         if (inp.jp && !p.kiOn) { p.kiOn = true; p.ki = p.kiShot || 0; return; }
         if (p.kiOn) { if (inp.jh && p.ki < 1) { p.ki = Math.min(1, p.ki + dt / KI_T); p.vx = dir * p.R.spd0 / 4; if (p.ki < 1) return; } p.kiOn = false; p.kiShot = p.ki; p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; return; }
