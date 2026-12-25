@@ -3174,7 +3174,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.7.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.7.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3621,15 +3621,24 @@
     bow: { ...POSE.stand, hip: [-0.12, 0.84], sh: [0.3, 1.16], hd: [0.49, 1.16], eF: [0.32, 0.9], hF: [0.28, 0.66], eB: [0.28, 0.9], hB: [0.24, 0.66] },
     hold: { ...POSE.stand, eF: [0.2, 1.1], hF: [0.4, 1.06], eB: [0.13, 1.1], hB: [0.36, 0.98] },
     note: { ...POSE.stand, hd: [0.13, 1.55], eF: [0.2, 1.12], hF: [0.4, 1.2], eB: [0.13, 1.1], hB: [0.34, 1.14] },
-    sit: { hip: [-0.1, 0.17], sh: [-0.12, 0.7], hd: [-0.05, 0.9], kF: [0.28, 0.47], fF: [0.44, 0.02], kB: [0.2, 0.44], fB: [0.34, 0.02], eF: [0.08, 0.5], hF: [0.27, 0.44], eB: [0.03, 0.5], hB: [0.23, 0.42] },
+    sit: { hip: [-0.1, 0.05], sh: [-0.12, 0.58], hd: [-0.05, 0.78], kF: [0.25, 0.39], fF: [0.5, 0], kB: [0.17, 0.36], fB: [0.4, 0], eF: [0.08, 0.4], hF: [0.25, 0.36], eB: [0.03, 0.4], hB: [0.21, 0.34] },
     bench: { hip: [-0.1, 0.5], sh: [-0.05, 1.03], hd: [0.02, 1.23], kF: [0.3, 0.5], fF: [0.3, 0.02], kB: [0.27, 0.48], fB: [0.22, 0.02], eF: [0.08, 0.8], hF: [0.26, 0.6], eB: [0.04, 0.8], hB: [0.23, 0.6] },
     kneel: { hip: [-0.1, 0.44], sh: [0.04, 0.95], hd: [0.13, 1.13], kF: [0.26, 0.43], fF: [0.24, 0], kB: [0.0, 0.05], fB: [-0.36, 0.06], eF: [0.2, 0.7], hF: [0.33, 0.5], eB: [0.1, 0.68], hB: [0.24, 0.46] },
   });
+  function sideWall(x) { // 스토리: 체육관 옆벽(공을 던지고 받는 벽)
+    const zB = -5.5, zN = (H - floorY) / ds + 6, d = Math.sign(x), top = 14, far = cx + d * W * 2, B = SX(x, zB), N = SX(x, zN);
+    const g = ctx.createLinearGradient(B, 0, B + d * s * 3, 0); g.addColorStop(0, '#8a5f3d'); g.addColorStop(0.12, '#a87850'); g.addColorStop(1, '#bd8c60');
+    poly([[B, SY(top, zB)], [B, SY(0, zB)], [N, SY(0, zN)], [far, SY(0, zN)], [far, SY(top, zB)]], g);
+    ctx.strokeStyle = 'rgba(60,34,18,.3)'; ctx.lineWidth = Math.max(1, s * 0.02); ctx.beginPath();
+    for (let y = 0.6; y < top; y += 0.6) { ctx.moveTo(B, SY(y, zB)); ctx.lineTo(N, SY(y, zN)); } ctx.stroke();
+    poly([[B, SY(0.16, zB)], [B, SY(0, zB)], [N, SY(0, zN)], [N, SY(0.16, zN)]], '#4a2e1c');
+    ctx.strokeStyle = 'rgba(40,22,12,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.035); ctx.beginPath(); ctx.moveTo(B, SY(top, zB)); ctx.lineTo(B, SY(0, zB)); ctx.lineTo(N, SY(0, zN)); ctx.stroke();
+  }
   window.VB.scene = {
     env: () => ({ ctx, W, H, s, ds, floorY, cx, mode }), SX, SY, setCam: (x) => { camX = x; camYp = 0; mySide = -1; }, setArena, SFX,
     begin() { mode = 'story'; mySide = -1; audio(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('app').classList.add('story'); crowdStop(); },
     end() { $('app').classList.remove('story'); toMenu(); }, off() { $('app').classList.remove('story'); },
-    tx: (t) => (kbUI ? pcTx(t) : t), gym(net) { drawWall(null); drawFloor(); if (net) drawNet2D(); }, netFront() { drawNetPole(); }, vignette: () => drawVignette(),
+    tx: (t) => (kbUI ? pcTx(t) : t), gym(net, wall) { drawWall(null); drawFloor(); if (net) drawNet2D(); if (wall) sideWall(wall); }, netFront() { drawNetPole(); }, vignette: () => drawVignette(),
     actor(a, now, dt) { // a: { cid, x, y, z, f, pose, pt, spd, idx, shade, hold, tall }
       const ch = V.CHARS[a.cid], fem = FEMALE.has(a.cid); if (!ch) return;
       let out;
@@ -3641,7 +3650,7 @@
       if (!a.j || a.jf !== a.f) { a.j = out; a.jf = a.f; } else { const k = 1 - Math.exp(-dt * (a.pose === 'fall' ? 32 : a.y > 0.05 ? 26 : a.spd > 0.4 ? 40 : 11)); for (const j of JOINTS) { a.j[j][0] = lerp(a.j[j][0], out[j][0], k); a.j[j][1] = lerp(a.j[j][1], out[j][1], k); } }
       const m = s * ROLES[ch.role].h / 1.9 * (a.tall || 1), fx = SX(a.x), fy = SY(a.y, a.z); LW = Math.max(0.7, m * 0.0085);
       let look = lookOf(null, 0, ch.role, a.cid); if (a.shade) look = shadeLook(look);
-      const shf = Math.max(0.25, 1 - a.y / 1.5) * (look.hs < 0.6 ? 0.5 : 1), lie = a.pose === 'fall' || a.pose === 'down' || a.pose === 'slide' ? (a.j.hip[0] + a.j.sh[0]) / 2 : 0;
+      const shf = Math.max(0.25, 1 - a.y / 1.5) * (look.hs < 0.6 ? 0.5 : 1), lie = a.pose === 'fall' || a.pose === 'down' || a.pose === 'slide' ? (a.j.hip[0] + a.j.sh[0]) / 2 : a.pose === 'sit' ? 0.16 : 0;
       ctx.fillStyle = `rgba(20,10,10,${0.3 * shf})`; ctx.beginPath(); ctx.ellipse(fx + lie * a.f * m, SY(0, a.z), m * (0.34 + Math.abs(lie) * 0.4) * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
       drawFigure(a.j, fx, fy, m, a.f, look, a.idx, now, null);
       return { hx: fx + a.j.hd[0] * a.f * m * (look.hs || 1), hy: fy - a.j.hd[1] * m * (look.hs || 1), hand: [fx + (a.j.hF[0] + 0.1) * a.f * m, fy - (a.j.hF[1] + 0.02) * m], m };

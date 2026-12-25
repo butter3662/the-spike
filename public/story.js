@@ -10,7 +10,7 @@
   const who = (n) => { let m = { n, shade: false, tall: 1 }; if (n.startsWith('그림자')) { m.shade = true; n = n.slice(3); m.name = '그림자'; } if (n.startsWith('어린')) { m.tall = 0.78; n = n.slice(2); m.name = '어린 ' + n; } if (ID[n] == null) { console.warn('이름 없음', n); return null; } m.cid = ID[n]; if (!m.name) m.name = V.CHARS[m.cid].name; return m; };
   // ---------- 화면 요소 ----------
   const css = document.createElement('style'); css.textContent = `
-  #app.story .ui { visibility: hidden !important; } #sty { position: absolute; inset: 0; z-index: 30; display: none; color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation; } #sty.on { display: block; }
+  #app.story .ui, #app.story .ui * { visibility: hidden !important; } #sty { position: absolute; inset: 0; z-index: 30; display: none; color: #fff; user-select: none; -webkit-user-select: none; touch-action: manipulation; } #sty.on { display: block; }
   #sty .bar { position: absolute; left: 0; right: 0; height: 5.5%; background: #000; pointer-events: none; } #sty .b1 { top: 0; } #sty .b2 { bottom: 0; }
   #styLoc { position: absolute; left: 18px; top: 9%; padding: 6px 16px 6px 12px; border-left: 4px solid #ffd36a; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0)); font-size: 14px; font-weight: 800; opacity: 0; transition: opacity .4s; pointer-events: none; } #styLoc.on { opacity: 1; }
   #styTop { position: absolute; right: 12px; top: 8%; display: flex; gap: 8px; } #styTop button { border: 1px solid rgba(255,255,255,.3); background: rgba(10,12,26,.6); color: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; } #styTop button.on { background: #f2b632; color: #2b190d; border-color: #f2b632; }
@@ -123,15 +123,15 @@
     let m = s.match(/^(\S+) hold$/); if (m) { R.ball = { hold: m[1], rot: 0 }; R.bq = []; const a = A(m[1]); if (a && a.pose === 'stand') a.pose = 'hold'; return; }
     m = s.match(/^roll (-?[\d.]+)>(-?[\d.]+)$/); if (m) { R.bq.push({ roll: 1, a: +m[1], b: +m[2], T: Math.abs(m[2] - m[1]) / 2.6 }); later(qLen()); return; }
     m = s.match(/^(\S+?)>(\S+?)(?::(\w+))?$/); if (!m) { console.warn('공 명령', s); return; }
-    const [, a, b, k] = m, sp = k === 'spike'; R.bq.push({ a, b, k: k || (b[0] === '#' ? 'floor' : 'hold'), T: sp ? 0.26 : 0.72, wind: sp ? 0.42 : 0.12 }); later(qLen());
+    const [, a, b, k] = m, sp = k === 'spike'; R.bq.push({ a, b, k: k || (b[0] === '#' ? 'floor' : b[0] === '|' ? 'wall' : 'hold'), T: sp ? 0.26 : b[0] === '|' ? 0.42 : a[0] === '|' ? 0.6 : 0.72, wind: sp ? 0.42 : 0.12 }); later(qLen());
   }
   const qLen = () => R.bq.reduce((q, x) => q + (x.roll ? x.T : x.T + (x.t ? 0 : x.wind || 0)) + 0.05, 0);
-  const pt = (n, hand) => { if (n[0] === '#') return [parseFloat(n.slice(1)), V.C.BR * 1.6]; const v = parseFloat(n); if (!isNaN(v) && ID[n] == null) return [v, 2.2]; const a = A(n); return a ? [a.x + a.f * 0.3, (V.CHARS[a.cid].cm < 100 ? 0.35 : hand || 1.05) * a.tall] : [0, 1]; };
+  const pt = (n, hand) => { if (n[0] === '|') return [(R.wall || 0) - Math.sign(R.wall || 0) * V.C.BR * 1.6, parseFloat(n.slice(1)) || 1.7]; if (n[0] === '#') return [parseFloat(n.slice(1)), V.C.BR * 1.6]; const v = parseFloat(n); if (!isNaN(v) && ID[n] == null) return [v, 2.2]; const a = A(n); return a ? [a.x + a.f * 0.3, (V.CHARS[a.cid].cm < 100 ? 0.35 : hand || 1.05) * a.tall] : [0, 1]; };
   function emote(n, k) { const a = A(n); if (a) { a.em = { k, t: 0 }; if (k === '!' || k === '!!') SC.SFX.set(); } }
   const FX = { shake: () => { R.shake = 1; }, flash: () => { R.flash = 1; }, zoom: () => { R.zt = 3.1; }, wide: () => { R.zt = 1.8; }, normal: () => { R.zt = ZOOM; }, whistle: () => SC.SFX.whistle(true), cheer: () => {}, hit: () => { SC.SFX.spike(1); R.shake = 0.8; }, bell: () => SC.SFX.fx('light', 0.8), thunder: () => { R.flash = 1; SC.SFX.fx('impact', 0.8); }, fall: () => SC.SFX.floor() };
   function setBg(s) { // 「gym 대지고 체육관 | mem」
     const [l, o] = s.split('|').map((x) => x.trim()), i = l.indexOf(' '), k = i < 0 ? l : l.slice(0, i), lb = i < 0 ? '' : l.slice(i + 1);
-    R.bg = k; R.opt = o || ''; R.act.clear(); R.n = 0; R.ball = null; R.bq = []; R.sp = R.last = null; R.cam = 0; R.zoom = R.zt = ZOOM; R.lb = lb; R.fade = 1; later(0.25);
+    R.bg = k; R.opt = o || ''; R.act.clear(); R.n = 0; R.ball = null; R.bq = []; R.sp = R.last = null; R.cam = 0; R.zoom = R.zt = ZOOM; R.lb = lb; R.wall = +((R.opt.match(/wall(-?[\d.]+)/) || [])[1] || 0); R.fade = 1; later(0.25);
     if (ARENA[k]) SC.setArena(k === 'tower' ? 'tower:' + ((lb.match(/(\d+)층/) || [0, 1])[1]) : 'gym'); else bgKey = '';
     const L = $('styLoc'); L.textContent = lb; L.classList.toggle('on', !!lb); R.locT = 2.6;
   }
@@ -202,16 +202,16 @@
     const q = R.bq[0]; if (q) { const B = R.ball || (R.ball = { rot: 0 }); if (q.t == null) { q.t = -(q.wind || 0); if (!q.roll) { const a = A(q.a); if (a) { const bp = A(q.b); if (!a.lock) { const tx = pt(q.b)[0]; if (Math.abs(tx - a.x) > 0.1) a.f = tx > a.x ? 1 : -1; } if (q.k === 'spike') { pose(a, 'spike'); } else if (a.pose === 'hold') a.pose = 'stand'; q.p = [a.x + a.f * 0.3, q.k === 'spike' ? 2.75 : (B.hold ? 1.15 : B.y != null ? B.y : 1.1)]; } else q.p = pt(q.a); B.hold = null; B.x = q.p[0]; B.y = q.p[1]; } else B.hold = null; }
       const t0 = q.t; q.t += dt; if (t0 < 0 && q.t >= 0) { if (q.k === 'spike') { SC.SFX.spike(0.9); R.shake = 0.6; } else if (!q.roll) SC.SFX.set(); }
       const u = clamp(q.t / q.T, 0, 1); if (q.roll) { B.x = lerp(q.a, q.b, 1 - (1 - u) * (1 - u)); B.y = V.C.BR * 1.6; B.rot += dt * 5 * Math.sign(q.b - q.a) * (1 - u); }
-      else { const e = pt(q.b, q.k === 'set' ? 1.95 : q.k === 'recv' ? 0.75 : 1.05), hh = q.k === 'spike' ? 0 : 1.1; B.x = lerp(q.p[0], e[0], u); B.y = lerp(q.p[1], e[1], u) + hh * 4 * u * (1 - u); if (q.t >= 0) B.rot += dt * 9; const r = A(q.b); if (r && !q.pr && u > 0.55 && (q.k === 'recv' || q.k === 'set')) { q.pr = 1; pose(r, q.k); } if (r && !r.lock && !r.mv && Math.abs(B.x - r.x) > 0.4) r.f = B.x > r.x ? 1 : -1; }
-      if (u >= 1) { R.bq.shift(); land(q); if (q.k === 'floor' || q.k === 'spike') { SC.SFX.floor(); if (R.ball) R.ball.bn = { t: 0, d: Math.sign((q.p ? pt(q.b)[0] - q.p[0] : 1)) }; } else if (q.k === 'recv') SC.SFX.bump(); } }
+      else { const e = pt(q.b, q.k === 'set' ? 1.95 : q.k === 'recv' ? 0.75 : 1.05), hh = q.k === 'spike' ? 0 : q.k === 'wall' ? 0.15 : q.a[0] === '|' ? 0.35 : 1.1; B.x = lerp(q.p[0], e[0], u); B.y = lerp(q.p[1], e[1], u) + hh * 4 * u * (1 - u); if (q.t >= 0) B.rot += dt * 9; const r = A(q.b); if (r && !q.pr && u > 0.55 && (q.k === 'recv' || q.k === 'set')) { q.pr = 1; pose(r, q.k); } if (r && !r.lock && !r.mv && Math.abs(B.x - r.x) > 0.4) r.f = B.x > r.x ? 1 : -1; }
+      if (u >= 1) { R.bq.shift(); land(q); if (q.k === 'floor' || q.k === 'spike' || q.k === 'wall') { SC.SFX.floor(); if (R.ball && q.b[0] !== '|') R.ball.bn = { t: 0, d: Math.sign((q.p ? pt(q.b)[0] - q.p[0] : 1)) }; } else if (q.k === 'recv') SC.SFX.bump(); } }
     else if (R.ball && R.ball.bn) { const B = R.ball, n = B.bn; n.t += dt; if (n.t > 1.1) { B.bn = null; B.y = V.C.BR * 1.6; } else { B.x += n.d * dt * 0.9; B.rot += dt * 6 * n.d; B.y = V.C.BR * 1.6 + 0.75 * Math.abs(Math.sin(n.t * 5.2)) * Math.pow(1 - n.t / 1.1, 1.4); } }
     // 카메라: 말하는 사람과 모두의 가운데 사이
-    const L = [...R.act.values()].filter((a) => Math.abs(a.x) < 5.5), mean = L.length ? L.reduce((z, a) => z + a.x, 0) / L.length : 0, foc = R.sp ? R.sp.x * 0.45 + mean * 0.55 : mean, cl = ARENA[R.bg] ? 5 : CAMX - 0.1;
-    R.cam += (clamp(foc, -cl, cl) - R.cam) * (1 - Math.exp(-dt * 2.6)); const far = L.length ? Math.max(...L.map((a) => Math.abs(a.x - R.cam))) : 0, fit = E.W / 2 / E.s / Math.max(1, far + 0.9); R.zoom += (Math.min(R.zt, Math.max(1.25, fit)) - R.zoom) * (1 - Math.exp(-dt * 3));
+    const L = [...R.act.values()].filter((a) => Math.abs(a.x) < 5.5), xs = L.map((a) => a.x).concat(R.wall || []), mean = !L.length ? 0 : R.wall ? (Math.min(...xs) + Math.max(...xs)) / 2 : L.reduce((z, a) => z + a.x, 0) / L.length, foc = R.wall ? mean : R.sp ? R.sp.x * 0.45 + mean * 0.55 : mean, cl = ARENA[R.bg] ? 5 : CAMX - 0.1;
+    R.cam += (clamp(foc, -cl, cl) - R.cam) * (1 - Math.exp(-dt * 2.6)); const far = L.length ? Math.max(...xs.map((x) => Math.abs(x - R.cam))) : 0, fit = E.W / 2 / E.s / Math.max(1, far + 0.9); R.zoom += (Math.min(R.zt, Math.max(1.25, fit)) - R.zoom) * (1 - Math.exp(-dt * 3));
     R.shake = Math.max(0, R.shake - dt * 2.5); R.flash = Math.max(0, R.flash - dt * 2.2); R.fade = Math.max(0, R.fade - dt * 2.4);
     c.save(); c.fillStyle = '#05060f'; c.fillRect(0, 0, E.W, E.H); if (R.shake) c.translate((Math.random() - 0.5) * R.shake * 9, (Math.random() - 0.5) * R.shake * 9);
     const fy = E.H * (E.H < 560 ? 0.69 : 0.72), pre = () => { c.translate(E.cx, fy); c.scale(R.zoom, R.zoom); c.translate(-E.cx, -E.floorY); }; SC.setCam(R.cam);
-    if (ARENA[R.bg]) { c.save(); pre(); SC.gym(R.bg === 'net'); c.restore(); }
+    if (ARENA[R.bg]) { c.save(); pre(); SC.gym(R.bg === 'net', R.wall); c.restore(); }
     else { paint(R.bg, R.lb); const k = R.zoom / ZOOM; c.save(); c.translate(E.cx, fy); c.scale(k, k); c.translate(-E.cx, -E.floorY); const bx = E.cx - bgCv.w / 2 - R.cam * E.s * ZOOM; c.drawImage(bgCv, bx, -bgCv.t, bgCv.w, bgCv.h); if (R.bg === 'bus') lights(c, E); c.restore(); }
     c.save(); pre(); const H2 = new Map(); for (const a of [...R.act.values()].sort((p, q2) => p.z - q2.z)) { a.nod = R.sp === a && R.mode === 'say' && R.tn < R.tx.length; const keep = a.pose; if (R.sp === a && a.g && a.pose === 'stand') a.pose = a.g; H2.set(a, SC.actor(a, now, dt)); a.pose = keep; }
     const B = R.ball; if (B) { let x, y; if (B.hold && A(B.hold) && H2.get(A(B.hold))) { [x, y] = H2.get(A(B.hold)).hand; } else if (B.x != null) { x = SC.SX(B.x); y = SC.SY(B.y, 0.3); } if (x != null) SC.ball(x, y, V.C.BR * 1.55 * E.s, B.rot, B.hold && /mem/.test(R.opt) ? 'rgba(255,240,180,.8)' : ''); }
