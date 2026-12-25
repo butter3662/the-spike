@@ -868,6 +868,7 @@
     g.rule = opts.rule || null; g.sub = opts.sub || null; g.lossRun = [0, 0];
     if (g.rule && g.rule.tm) for (const k of [0, 1]) { g.tmax[k] = Math.round(g.tmax[k] * g.rule.tm[k]); g.tstam[k] = g.tmax[k]; }
     if (!opts.noBond) for (const q of g.players) { const e = bondOf(q.cid, g.players.some((z) => z.side === q.side && z.cid === MATE[q.cid]), q.R0.bt); if (e) { q.plus = e.map((v, i) => v + (q.plus ? q.plus[i] : 0)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } } // 백시우·한결의 호흡(스토리 경기는 세기를 따로 맞추므로 제외)
+    for (const q of g.players) { const sn = g.sens && g.sens[ti(q.side)] && g.sens[ti(q.side)][q.role] ? Math.round(sensCut(q.R0) / 2) : 0; if (sn) { q.plus = [0, 0, 0, 0].map((v, i) => (q.plus ? q.plus[i] : 0) + (i ? 0 : sn)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } } // 센시티브 블로킹: 깎인 점프력의 절반 → 공격력
     for (const q of g.players) if (q.sk === 'awaken' && !awkPair(g, q.side)) q.sk = ''; // 백시우가 없으면 스킬 없음
     resetRally(g);
     // 시작 카운트다운(초). 온라인은 서로 화면이 준비될 시간을 줌
@@ -1371,7 +1372,12 @@
 
   const TICK = C.SPEED / 60, apexOf = (v, G) => v * v / (2 * G) - v * TICK / 2; // 한 틱씩 계산할 때 실제로 올라가는 최고 높이
   // 블로킹을 끝까지 모아 뛰었을 때 발끝 높이(m, 경기 중 효과 제외)
-  const blkFoot = (cid, bt, st) => { const R = charStats(cid, bt, st); const h = Math.max(0.3, R.jump - (R.helJ || 0)) * (R.reach < 1 ? 1 - 0.18 * 1.75 / Math.max(1.75, R.jump) : 0.82) + (R.T.gust ? 0.4 : 0); return apexOf(Math.sqrt(2 * C.G * h), C.G); };
+  const blkFootR = (R) => { const h = Math.max(0.3, R.jump - (R.helJ || 0)) * (R.reach < 1 ? 1 - 0.18 * 1.75 / Math.max(1.75, R.jump) : 0.82) + (R.T.gust ? 0.4 : 0); return apexOf(Math.sqrt(2 * C.G * h), C.G); };
+  const blkFoot = (cid, bt, st) => blkFootR(charStats(cid, bt, st));
+  // 센시티브 블로킹을 켜면: 네트에 맞추느라 깎인 점프 높이를 점프력 수치로 바꿔서, 그 절반을 공격력에 더함(발이 네트보다 높이 안 올라가는 선수는 0)
+  const topInv = (m) => { let lo = -400, hi = 700; for (let i = 0; i < 40; i++) { const c = (lo + hi) / 2; if (TOP_OF(c) < m) lo = c; else hi = c; } return (lo + hi) / 2; };
+  const sensCut = (R) => { const over = blkFootR(R) - C.NET_H; if (!(over > 0)) return 0; const top = R.reach + R.jump, d = over / (R.reach < 1 ? 1 : 0.82); return Math.round(topInv(top) - topInv(top - d)); };
+  const sensAtk = (cid, bt, st) => { const n = sensCut(charStats(cid, bt, st)); return [n, Math.round(n / 2)]; };
   // 지금 공이 우리 팀 것인지(우리가 한 번 이상 만졌고 아직 상대에게 안 넘김)
   const ourBall = (g, p) => g.ball.lastSide === p.side && g.touches[ti(p.side)] >= 1 && !g.ball.fromServe;
   function zoneCatchCheck(g, p, inp) {
@@ -3051,5 +3057,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { AWK_T, MATE, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  return { AWK_T, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });

@@ -270,7 +270,7 @@
   window.LOBBY.sens = (lu) => (lu || S.lineup).map((id) => !!(S.chars[id] && S.chars[id].sb));
   function sensRow() {
     const cs = CS(chId), ft = V.blkFoot(chId, cs.bt, cs.st), hi = ft > V.C.NET_H, on = !!cs.sb;
-    return `<div class="sens"><div><b>센시티브 블로킹</b><small>${hi ? `블로킹할 때 발끝을 네트 끝에 맞춥니다. 발 높이 최대 ${ft.toFixed(2)} m → ${V.C.NET_H.toFixed(2)} m` : `이 선수는 발이 네트(${V.C.NET_H.toFixed(2)} m)보다 높이 올라가지 않아 켜도 그대로입니다. 발 높이 최대 ${ft.toFixed(2)} m`}</small></div><button id="sensBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
+    return `<div class="sens"><div><b>센시티브 블로킹</b><small>${hi ? `블로킹할 때 발끝을 네트 끝에 맞춥니다. 발 높이 최대 ${ft.toFixed(2)} m → ${V.C.NET_H.toFixed(2)} m · 켜면 깎인 점프력(${V.sensAtk(chId, cs.bt, cs.st)[0]})의 절반만큼 공격력 +${V.sensAtk(chId, cs.bt, cs.st)[1]}` : `이 선수는 발이 네트(${V.C.NET_H.toFixed(2)} m)보다 높이 올라가지 않아 켜도 그대로입니다. 발 높이 최대 ${ft.toFixed(2)} m`}</small></div><button id="sensBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
   }
   $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#sensBtn')) return; const cs = CS(chId); cs.sb = !cs.sb; save(); renderChar(); });
   function openChar(id) { chId = id; chTab = 'grow'; go('char'); }
