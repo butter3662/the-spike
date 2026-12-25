@@ -3259,7 +3259,7 @@
   // 일시정지: 버튼을 누르면 경기가 멈추고 재개 / 메뉴로 돌아가기 (온라인은 상대가 있어 멈출 수 없음)
   let paused = false;
   function setPause(on) {
-    paused = on && mode !== 'menu';
+    paused = on && mode !== 'menu' && !MV;
     $('pauseOv').classList.toggle('on', paused);
     $('pvNote').textContent = paused && mode === 'online' ? '경기는 계속 진행 중 — 일시정지는 상대가 수락하면 랠리가 끝난 뒤(또는 서브 전) 멈춥니다' : '';
     $('pvRestart').style.display = mode === 'cpu' ? '' : 'none'; // 혼자 하는 경기만 재시작
@@ -3353,6 +3353,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) sendLog('hidden'); });
   addEventListener('pagehide', () => sendLog('pagehide'));
   // ===== 훈련(튜토리얼): 상황·판정은 tutorial.js, 여기는 화면과 입력 =====
+  let MV = null, mvNow = 0, cpuGame = null; // MV: 스토리의 '지는 장면' 영상(story.js movie)
   let TT = null, ttSeen = '';
   function startTut(hero, st) { // hero: S+ 튜토리얼 선수 번호 · st: 스토리 튜토리얼 { list, end, quit }
     sendLog('restart'); mySide = -1; audio(); setPause(false); cpuOpts = null;
@@ -3427,7 +3428,7 @@
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.lg);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
-    game = V.createGame({ noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
+    MV = null; game = V.createGame(cpuGame = { noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
       anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
     mode = 'cpu'; acc = 0;
@@ -3819,6 +3820,7 @@
     rumble() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.5, 0.4, 72, 38, 'sine', 0.5); nz(t, 0.45, 0.25, 'lowpass', 180, 0.7, 0.5); },
     flash() { const a = bus(); if (!a) return; const t = a.currentTime; nz(t, 0.5, 0.1, 'highpass', 5000, 0.7, 0.6); tone(t, 0.6, 0.08, 1760, 1720, 'sine', 0.8); },
     cheer() { const a = bus(); if (a) cheer0(a, true); },
+    heart() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.16, 0.55, 62, 38, 'sine', 0.2); tone(t + 0.2, 0.2, 0.42, 56, 34, 'sine', 0.2); }, // 두근
     title() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 1.1, 0.35, 98, 65, 'sine', 0.8); tone(t + 0.02, 1.4, 0.07, 392, 390, 'triangle', 0.9); tone(t + 0.3, 1.3, 0.06, 587, 585, 'triangle', 0.9); },
     pick() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.06, 0.15, 660, 660, 'triangle', 0.2); tone(t + 0.06, 0.12, 0.15, 990, 990, 'triangle', 0.2); },
     // 장소 소리: 잔잔하게 깔림. k = '' 이면 끔
@@ -3842,7 +3844,11 @@
     },
   };
   window.VB.scene = {
-    S: STS, wear: wearOf,
+    S: STS, wear: wearOf, shake: (k) => { shake = Math.max(shake, k); },
+    // 지는 장면 영상: 같은 설정으로 봇끼리 하는 경기 만들기 · 영상 시작 · 끝(결과는 원래 이긴 것으로 처리)
+    simGame: (seed) => V.createGame(Object.assign({}, cpuGame, { seed, human: [-1, -1], ready: 0, ailv: [0.85, cpuGame.ailv[1]] })),
+    movie(q) { sendLog('over'); if (cpuOpts) cpuOpts.fin = 1; MV = q; mvNow = lastFrameAt || performance.now(); clearBallFx(); $('app').classList.add('story'); },
+    movieEnd(o, sc) { MV = null; $('app').classList.remove('story'); clearBallFx(); Story.over(o, true, sc); },
     env: () => ({ ctx, W, H, s, ds, floorY, cx, mode }), SX, SY, setCam: (x) => { camX = x; camYp = 0; mySide = -1; }, setArena, SFX,
     begin() { mode = 'story'; mySide = -1; audio(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('app').classList.add('story'); crowdStop(); },
     end() { STS.amb(''); VB.fit = null; $('app').classList.remove('story'); toMenu(); }, off() { STS.amb(''); $('app').classList.remove('story'); },
@@ -4365,13 +4371,15 @@
     if (camX !== camQ) camF = camX; // 다른 곳에서 카메라를 옮겼으면 거기서부터
     camF += (tgt - camF) * (1 - Math.exp(-dt * camR));
     { const st = s * Math.max(2, dpr); camX = camQ = Math.round(camF * st) / st; } // 화면 픽셀 단위로 맞춤(눈에 안 보이는 미세 이동 때문에 배경을 매번 다시 그리지 않게)
+    const mc = MV && MV.camera; if (mc) { const hv = halfView / mc[2]; camX = camQ = camF = clamp(mc[0] * mir(), -Math.max(0, 14 - hv), Math.max(0, 14 - hv)); }
     // 공이 높이 뜨면(토스·스파이크 서브·높은 공) 카메라가 위로 따라감(원작처럼 관중석이 보임). 바닥은 화면 안에 남게
     camYp = 0; // 위아래 카메라 이동 없음(원작처럼 고정)
     shake = Math.max(0, shake - dt * 2.2);
     zoomK += (1 - zoomK) * (1 - Math.exp(-dt * 3)); tilt += (0 - tilt) * (1 - Math.exp(-dt * 3)); if (Math.abs(zoomK - 1) < 4e-4) zoomK = 1; if (Math.abs(tilt) < 2e-4) tilt = 0;
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * s * 0.18, (Math.random() - 0.5) * shake * s * 0.18);
-    ctx.translate(cx, floorY - s * 1.5); ctx.rotate(tilt); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -(floorY - s * 1.5));
+    if (mc) { zoomK = mc[2]; tilt = 0; const py = SY(mc[1]), ty = clamp(lerp(py, H * 0.46, clamp((zoomK - 1) / 0.5, 0, 1)), H - zoomK * (H - py), zoomK * py); ctx.translate(cx, ty); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -py); }
+    else { ctx.translate(cx, floorY - s * 1.5); ctx.rotate(tilt); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -(floorY - s * 1.5)); }
     drawBack(v);
     window.__v = v;
     if (v.st === 'serve' && condPrevSt !== 'serve') condServeT0 = now; condPrevSt = v.st;
@@ -4387,14 +4395,14 @@
     }
     // 공 떨어질 곳: 엔진이 회전까지 계산해 준 자리(전엔 회전을 빼고 어림해서 왔다갔다했음). 크기는 화면의 공과 같게
     if (v.st !== 'rally' && (v.st === 'ready' || (v.st === 'serve' && v.sst === 0))) clearBallFx(); // 서브 준비 중: 지난 랠리의 공 이펙트를 남기지 않음
-    if (v.st === 'rally' && v.ld != null && Math.abs(v.ld) < 14) {
+    if (!MV && v.st === 'rally' && v.ld != null && Math.abs(v.ld) < 14) {
       if (landS == null || Math.abs(v.ld - landS) > 0.6) landS = v.ld; else landS += (v.ld - landS) * (1 - Math.exp(-dt * 14)); // 아주 작은 흔들림은 부드럽게
       const lx = SX(landS), ly = SY(0), rb = Math.max(5, C.BR * 1.7 * s);
       ctx.fillStyle = 'rgba(255,60,60,.55)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, s * 0.03);
       ctx.beginPath(); ctx.ellipse(lx, ly, rb, rb * 0.36, 0, 0, TAU); ctx.fill(); ctx.stroke();
     } else landS = null;
     drawStomps(dt);
-    if (blockFx && blockFx.t < 0.6) { // 킬블록: 잠깐 화면이 어두워지고 공·네트·섬광만
+    if (blockFx && blockFx.t < 0.6 && !MV) { // 킬블록: 잠깐 화면이 어두워지고 공·네트·섬광만
       ctx.fillStyle = `rgba(0,0,0,${0.88 * Math.min(1, (0.6 - blockFx.t) / 0.25)})`; ctx.fillRect(-40, -40, W + 80, H + 80);
       const bx3 = SX(blockFx.x), by3 = SY(blockFx.y), a3 = 1 - blockFx.t / 0.6;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -4447,10 +4455,10 @@
     if (blockFx) { blockFx.t += dt; if (blockFx.t > 0.6) blockFx = null; }
     if (cpuOpts && cpuOpts.mod && mode === 'cpu' && window.Story) Story.veil(ctx, W, H, now, v);
     drawVignette();
-    drawHud(v); drawSkills(v); drawAwaken(v, dt); // 선수 대사 카드는 없앰
+    if (MV) { ctx.save(); ctx.translate(0, H * 0.07); drawHud(v); ctx.restore(); } else drawHud(v); drawSkills(v); drawAwaken(v, dt); // 선수 대사 카드는 없앰
     // 공 속도·높이(원작처럼 상단)
     if (v.st === 'rally' || v.st === 'serve') {
-      if (lastKmh) {
+      if (lastKmh && !MV) {
         ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.9)';
 const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(n, x, 70 + hudTop); ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(u, x + 2, 72 + hudTop); };
         const fr = (z) => '.' + String(Math.floor((z % 1) * 100)).padStart(2, '0');
@@ -4466,7 +4474,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       centerText(n > 0 ? String(n) : '시작!', Math.max(48, s * 1.2), '#ffd36a', H * 0.42);
       centerText('곧 경기가 시작됩니다', Math.max(14, s * 0.26), '#fff', H * 0.55);
     }
-    if (v.st === 'point' && mode !== 'menu') {
+    if (v.st === 'point' && mode !== 'menu' && !MV) {
       const pk = v.sc.join(',');
       if (pk !== lastPointKey) {
         lastPointKey = pk;
@@ -4474,7 +4482,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
         if (window.LOBBY && !TT) LOBBY.onPoint(mine, v.msg, mine && v.hu && v.scr === v.hu[k0]);
       }
     }
-    if (v.st === 'point' && !TT) {
+    if (v.st === 'point' && !TT && !MV) {
       // 원작처럼 득점 띠: "팀 (선수) 득점" + 방식 태그
       const win = v.ss, wk = win < 0 ? 0 : 1;
       const who = v.scr >= 0 ? ` (${charName(v, wk, v.scr)})` : '';
@@ -4550,7 +4558,8 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     if (paused && mode === 'cpu') { if (now < pauseF) { last = now; requestAnimationFrame(frame); return; } pauseF = now + 200; } else pauseF = 0;
     const el = Math.min(0.1, (now - last) / 1000); last = now;
     if (mode === 'story') { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); $('quit').style.display = 'none'; if (window.Story) Story.frame(now, el); lastFrameAt = now; requestAnimationFrame(frame); return; } // 스토리 컷신
-    if (mode === 'cpu' && game && paused) { acc = 0; }
+    if (MV) { const r = MV.tick(el); if (mode !== 'cpu') { requestAnimationFrame(frame); return; } if (MV && r && r.b) { prevView = r.a; view = r.b; acc = r.u * DT; handleEvents(r.ev); MV.camera = r.cam; mvNow += el * 1000 * Math.max(0.08, r.rate); } else mvNow += el * 1000; }
+    else if (mode === 'cpu' && game && paused) { acc = 0; }
     else if (mode === 'cpu' && game) {
       acc += el;
       while (acc >= DT) {
@@ -4563,7 +4572,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     if (TT) tutUI();
     crowdTick(view);
     if (view && view.st !== lastSt && mode !== 'menu') { if (view.st === 'serve' && lastSt === 'point') setTimeout(() => SFX.whistle(false), 500); if (view.st === 'over') SFX.whistle(true); lastSt = view.st; }
-    const t0 = performance.now(); if (mode !== 'menu') render(now); lastFrameAt = now; const rt = performance.now() - t0; // 메뉴는 불투명이라 경기 화면을 그리지 않음
+    const t0 = performance.now(); if (mode !== 'menu') render(MV ? mvNow : now); lastFrameAt = now; const rt = performance.now() - t0; // 메뉴는 불투명이라 경기 화면을 그리지 않음
     window.__perf = (window.__perf || rt) * 0.95 + rt * 0.05;
     requestAnimationFrame(frame);
   }

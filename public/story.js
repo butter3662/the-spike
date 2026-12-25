@@ -258,7 +258,7 @@
   function match(ep) {
     const m = ep.m, C = D.power[ep.c - 1], mine = ids(m.u || '시우 태오 하린'), opp = ids(m.o), T = m.my || C[0], O = (m.op || C[1]) + (m.add || 0), G = m.goal || ['win'];
     const ot = opp.map((_, r) => O + (m.ace && r === (m.aceAt || 0) ? m.ace : 0));
-    return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : 'gym', mod: Object.assign({ goal: G }, m.mod),
+    return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : 'gym', mod: Object.assign({ goal: G }, m.mod), loss: m.loss || null,
       mine: { any: true, name: m.us || '대지고', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0))) } };
   }
   const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹 ${n}번`, spike: (n) => `스파이크로 ${n}점`, feint: (n) => `페인트로 ${n}점`, hit: (n) => `스파이크 ${n}번`, quick: (n) => `속공 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번` };
@@ -285,7 +285,7 @@
   const sub = (o, S, i) => (S && S[i] ? { r: 0, at: (i + 1) * 3, cid: ID[S[i]], bt: 0, st: full(ID[S[i]]), plus: plusTo(ID[S[i]], o.T5 || 0) } : null);
   function goalUI() { const m = M.o.mod, [k, n] = m.goal || ['win']; goalEl.classList.toggle('on', !!M.o.story); if (M.o.story) goalEl.textContent = k === 'win' || k === 'pts' ? '목표: ' + goalTx(M.o) : `목표: ${GOAL[k](n)} (${Math.min(n, M.n)}/${n})`; }
   const hit = (n) => { if (M.done) return; M.n = n == null ? M.n + 1 : Math.max(M.n, n); goalUI(); if (M.n >= M.o.mod.goal[1]) ok(); };
-  function ok() { M.done = true; SC.SFX.fx('light', 1); SC.banner('성공!'); const g = M.g; setTimeout(() => { if (M && M.g === g) SC.finish(true); }, 900); }
+  function ok() { M.done = true; SC.SFX.fx('light', 1); SC.banner('성공!'); const g = M.g; setTimeout(() => { if (!M || M.g !== g) return; if (M.o.loss) movie(M.o, g); else SC.finish(true); }, 900); }
   function tick(g, o) {
     if (!M || M.g !== g) return; const m = o.mod, b = g.ball, [gk] = m.goal || ['win'], me = b.lastSide === -1 && b.lastRole === g.human[0];
     for (const e of g.events) { const [t, x, , q] = e;
@@ -312,7 +312,80 @@
       if (m.quake && t === 'fail') SC.banner('버텨!', '#ff9a8a');
     }
   }
-  function veil(c, W, H, now, v) { const m = M && M.o.mod; if (!m) return; if (m.dark) { const d = 0.5 + 0.5 * Math.sin(now / 1500); c.fillStyle = `rgba(6,4,20,${m.dark * d})`; c.fillRect(0, 0, W, H); } if (m.mem) { c.fillStyle = 'rgba(255,205,130,.16)'; c.fillRect(0, 0, W, H); } if (m.rain) { c.fillStyle = 'rgba(30,40,70,.25)'; c.fillRect(0, 0, W, H); } }
+  // ---------- 지는 장면 영상: 목표를 이룬 뒤 나머지 경기를 플레이 영상처럼 보여 줌 ----------
+  // 진짜 엔진으로 봇끼리 몇 랠리를 미리 돌려 '지는 랠리' 두 개를 고르고(find), 그것을 느린 화면·확대·속마음과 함께 다시 틂. 대사와 고르는 기준은 대본의 loss
+  const mvEl = document.createElement('div'); mvEl.id = 'styMv'; mvEl.innerHTML = '<div class="k"></div><div class="bar t"></div><div class="bar b"></div><div class="th"><canvas></canvas><p></p></div><button>건너뛰기</button>'; $('app').appendChild(mvEl);
+  { const st = document.createElement('style'); st.textContent = `#styMv { position: absolute; inset: 0; z-index: 31; display: none; color: #fff; user-select: none; -webkit-user-select: none; } #styMv.on { display: block; } #styMv .k { position: absolute; inset: 0; background: #000; opacity: 0; } #styMv .bar { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .5s; } #styMv .t { top: 0; } #styMv .b { bottom: 0; } #styMv.play .bar { height: 7%; }
+    #styMv .th { position: absolute; left: 0; right: 0; bottom: 7%; display: flex; align-items: flex-end; gap: 14px; padding: 26px 8% 10px 5%; background: linear-gradient(0deg, rgba(0,0,0,.82), rgba(0,0,0,0)); opacity: 0; transform: translateX(-24px); transition: opacity .22s, transform .3s; } #styMv .th.on { opacity: 1; transform: none; } #styMv .th canvas { position: static; inset: auto; flex: none; width: 92px; height: 92px; border-radius: 12px; background: linear-gradient(160deg, #33407a, #161b38); } #styMv .th p { margin: 0 0 22px; font-size: 21px; font-weight: 800; line-height: 1.4; word-break: keep-all; text-shadow: 0 2px 8px #000; }
+    #styMv button { position: absolute; right: 12px; top: 11%; border: 1px solid rgba(255,255,255,.3); background: rgba(10,12,26,.6); color: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; } #app.short #styMv .th canvas { width: 72px; height: 72px; } #app.short #styMv .th p { font-size: 18px; margin-bottom: 14px; }`; document.head.appendChild(st); }
+  let mv = null;
+  function movie(o, g0) {
+    const L = o.loss, S0 = g0.score.slice(), black = mvEl.children[0], th = mvEl.children[3], tx = th.children[1];
+    const q = mv = { gray: 0, grayT: 0, line: 0, cam: null, rate: 0, black: 0, blackT: 1, say: '', n: 0, ph: 'find', wait: 0.5, recs: [], best: [null, null], tries: 0, sd: (g0.rs | 0) ^ 0x5bd1e995, job: null };
+    const nMax = 45, isLoss = (g) => g.serveSide === 1 && (g.state === 'point' || g.state === 'over');
+    const make = (sd, sc) => { const g = SC.simGame(sd); g.score = sc.slice(); g.win = 7; return g; };
+    const run1 = (g, J) => { V.step(g, [null, null], 1 / 60); J.i++; for (const e of g.events) { const t = e[0], us = g.ball.lastSide === -1; if (t === 'toss') J.toss = J.i; if (t === 'spike' || t === 'feint' || t === 'quick') { if (t !== 'quick') { J.sp = J.i; J.us = us; J.who = (us ? 0 : 3) + g.ball.lastRole; J.ft = t === 'feint'; } } if (t === 'block') J.bl = J.i; if ((t === 'fail' || t === 'dig') && us && g.ball.lastRole === 0) J.me = J.i; if (t === 'point') J.pt = J.i; } };
+    // 지는 랠리에 점수 매기기: 원하는 방식(스파이크/블로킹)으로 졌는지, 시우가 관련됐는지
+    const rate = (g, J) => { if (!isLoss(g) || !J.sp || J.ft || J.pt - J.sp > 110 || J.sp < 60) return 0; const bk = g.msg === '블로킹' && J.us && J.who === 0; if (L.by === 'block') return bk ? 10 : 0; if (J.us || g.msg === '블로킹' || g.msg === '아웃') return 0; return 5 + (J.who === 3 ? 3 : 0) + (J.me && J.me > J.sp ? 4 : 0) + (g.msg === '스파이크 득점' ? 2 : 0); };
+    const sc0 = [[S0[0], S0[1]], [S0[0], 6]];
+    // 1단계: 후보 랠리를 조금씩 계산(한 프레임에 몇 ms만)
+    function find() {
+      const end = performance.now() + 7;
+      while (performance.now() < end) {
+        if (!q.job) { if (q.tries >= nMax || (q.best[0] && q.best[1] && q.tries >= 14)) { q.ph = 'rec'; q.job = null; return; } q.tries++; const sd = (q.sd + q.tries * 7919) | 0; q.job = { sd, g: make(sd, sc0[0]), J: { i: 0 } }; }
+        const { g, J, sd } = q.job; run1(g, J);
+        if (g.state === 'point' || g.state === 'over' || J.i > 1500) { const p = J.i > 1500 ? 0 : rate(g, J), w = { sd, p, J }; if (p) { const [a, b] = q.best; if (!a || p > a.p) { q.best = [w, a || b]; } else if (!b || p > b.p) q.best[1] = w; } q.job = null; }
+      }
+    }
+    // 2단계: 고른 랠리를 장면으로 저장
+    function rec() {
+      const end = performance.now() + 8, k = q.recs.length; if (k >= 2 || !q.best[k]) { q.ph = 'play'; startClip(0); return; }
+      if (!q.job) q.job = { g: make(q.best[k].sd, q.best.length > 1 && k === 1 ? sc0[1] : sc0[0]), F: [], J: { i: 0 } };
+      const { g, F, J } = q.job, pt = q.best[k].J.pt; while (performance.now() < end) { run1(g, J); const s = V.snapshot(g); if (s.st === 'over') s.st = 'point'; s.win = 7; F[J.i] = s; if (J.i >= pt + 70 || g.state === 'serve' && J.i > pt) { F[0] = F[1]; q.recs.push({ F, J: q.best[k].J, last: J.i }); q.job = null; return; } }
+    }
+    // 3단계: 장면 연출. to: 이 틱까지 · rate: 빠르기 · hold: 이 시간(초) 동안 거의 멈춤 · on: 따라갈 것 · z: 확대 · say: 속마음
+    function shots(R, k) {
+      const J = R.J, key = J.bl && J.us ? J.bl : J.sp, who = 'p' + J.who, st = Math.max(1, (J.toss || 1) - 8), L2 = k ? L.b : L.a;
+      if (!k) return [Math.max(st, J.sp - 190), [{ to: J.sp - 30, rate: 1, z: 1.25, on: 'ball' }, { to: J.sp - 1, rate: 0.27, z: 1.95, on: who, say: L2[0] }, { to: key + 3, rate: 0.5, z: 1.9, on: 'ball', fx: 1 },
+        { hold: 2.5, rate: 0.03, z: 2.5, on: 'p0', gray: 1, say: L2[1], beat: 1 }, { hold: 1.9, rate: 0.03, z: 2.9, on: 'p0', gray: 1, say: L2[2] }, { to: J.pt, rate: 0.55, z: 1.8, on: 'ball' }, { to: J.pt + 50, rate: 0.8, z: 1.3, on: 'ball', hit: 1 }]];
+      return [Math.max(st, J.sp - 460), [{ to: J.sp - 110, rate: 2.4, z: 1.15, on: 'ball' }, { to: J.sp - 24, rate: 1, z: 1.4, on: 'ball' }, { to: J.sp - 1, rate: 0.2, z: 2, on: who, say: L2[0] }, { to: key + 2, rate: 0.5, z: 1.9, on: 'ball', fx: 1 },
+        { to: J.pt - 1, rate: Math.min(0.5, Math.max(0.05, (J.pt - key) / (2.7 * 60))), z: 2.3, on: 'mid', gray: 1, say: L2[1], beat: 1 }, { to: J.pt + 1, rate: 1, z: 2.3, on: 'ball', hit: 2 }]];
+    }
+    function startClip(k) { const R = q.recs[k]; if (!R) { stopMv(); return; } const [t, S] = shots(R, k); Object.assign(q, { k, R, T: t, S, si: -1, cam: null, prevI: Math.floor(t) }); q.blackT = 0; mvEl.classList.add('play'); nextShot(); }
+    function nextShot() { q.si++; q.st = 0; const s = q.S[q.si]; if (!s) { clipEnd(); return; } q.grayT = s.gray ? 1 : 0; q.rate = s.rate; if (s.say) say2(s.say); else if (!s.gray) say2(''); if (s.fx) { q.line = 1; R1flash(); } if (s.beat) q.hb = 0; if (s.hit) { SC.shake(s.hit === 2 ? 1.2 : 0.9); SC.S.rumble(); if (s.hit === 2) { q.black = 1; q.blackT = 1; } } }
+    const R1flash = () => { q.fl = 1; };
+    function clipEnd() { say2(''); q.blackT = 1; q.black = Math.max(q.black, q.k ? 1 : 0); q.ph = 'gap'; q.gt = 0; q.gn = 0; }
+    function say2(t) { q.say = t; q.n = 0; th.classList.toggle('on', !!t); if (t) tx.textContent = ''; }
+    // 두 랠리 사이: 어두운 화면에서 점수판만 넘어감 / 마지막 랠리 뒤: 정적 → 호루라기
+    function gap(el) { q.gt += el; if (!q.k && q.recs[1]) { const a = q.recs[0].F[q.recs[0].last].sc[1], n = Math.max(0, 6 - a), i = Math.floor((q.gt - 0.55) / 0.42); if (i >= q.gn && q.gn < n) { q.gn++; SC.S.bounce(1.1); q.sc = [S0[0], a + q.gn]; q.black = 0.72; } if (q.gt > 0.55 + n * 0.42 + 0.35) { q.sc = null; q.ph = 'play'; startClip(1); } }
+      else { if (q.gt > 1.1 && !q.wh) { q.wh = 1; SC.SFX.whistle(true); } if (q.gt > 2.3) stopMv(); } }
+    function stopMv() { if (mv !== q) return; mv = null; mvEl.classList.remove('on', 'play'); th.classList.remove('on'); SC.movieEnd(o, S0); }
+    q.stop = stopMv;
+    // 매 프레임: 화면에 보일 두 장면(a, b)과 그 사이(u), 지나간 효과(ev)를 돌려줌
+    q.tick = (el) => {
+      if (q.ph === 'find' || q.ph === 'rec') { q.wait -= el; if (q.wait < 0) (q.ph === 'find' ? find : rec)(); }
+      if (mv !== q) return null; const ev = [];
+      if (q.ph === 'play') { const s = q.S[q.si]; q.st += el; q.T += el * 60 * s.rate; if (s.hold ? q.st >= s.hold : q.T >= s.to) { if (!s.hold) q.T = Math.max(q.T, s.to); nextShot(); } if (mv !== q) return null; }
+      if (q.ph === 'gap') { q.T = Math.min(q.R.last, q.T + (q.k || !q.recs[1] ? 0 : el * 20)); gap(el); if (mv !== q) return null; }
+      q.black += clamp(q.blackT * (q.ph === 'gap' && !q.k ? 0.72 : 1) - q.black, -el * 3, el * 3.4); black.style.opacity = q.black.toFixed(3); q.gray += (q.grayT - q.gray) * (1 - Math.exp(-el * 7)); q.line = Math.max(0, q.line - el * 2.4); q.fl = Math.max(0, (q.fl || 0) - el * 5);
+      if (q.say && q.n < q.say.length) { const n0 = Math.floor(q.n); q.n = Math.min(q.say.length, q.n + el * 17); const n1 = Math.floor(q.n); if (n1 > n0) { tx.textContent = q.say.slice(0, n1); if (!/[\s.,…?!]/.test(q.say[n1 - 1])) SC.S.voice(58, { low: true }); } }
+      if (q.gray > 0.3 && q.hb != null) { q.hb -= el; if (q.hb <= 0) { q.hb = 0.85; SC.S.heart(); } }
+      if (!q.R) return { idle: 1 };
+      const F = q.R.F, i = Math.min(q.R.last - 1, Math.floor(q.T)), u = clamp(q.T - i, 0, 1); for (let j = q.prevI + 1; j <= i; j++) if (F[j] && F[j].ev) ev.push(...F[j].ev); q.prevI = Math.max(q.prevI, i);
+      let a = F[i] || F[1], b = F[i + 1] || a; if (q.sc) { a = Object.assign({}, a, { sc: q.sc }); b = Object.assign({}, b, { sc: q.sc }); }
+      const s = q.S[Math.min(q.si, q.S.length - 1)], me = b.p[0], on = s.on, tgt = on === 'ball' ? [b.b[0], clamp(b.b[1], 1.1, 2.5)] : on === 'mid' ? [(b.b[0] + me[0]) / 2, Math.max(0.9, (b.b[1] + me[1] + 1) / 2)] : [b.p[+on[1]][0], b.p[+on[1]][1] + 1.15], z = on === 'mid' ? Math.min(s.z, 7.5 / Math.max(2.4, Math.abs(b.b[0] - me[0]))) : s.z;
+      if (!q.cam) q.cam = [tgt[0], tgt[1], s.z]; else { const k = 1 - Math.exp(-el * (s.gray ? 4.5 : 6.5)); q.cam[0] += (tgt[0] - q.cam[0]) * k; q.cam[1] += (tgt[1] - q.cam[1]) * k; q.cam[2] += (Math.max(1, z) - q.cam[2]) * k; }
+      return { a, b, u, ev, cam: q.cam, rate: q.ph === 'gap' ? 0.3 : q.rate };
+    };
+    goalEl.classList.remove('on'); black.style.opacity = 0; th.classList.remove('on'); tx.textContent = ''; mvEl.classList.add('on');
+    const f = th.children[0]; VB.drawPortrait(f, 58, { bust: true, team: 0, fit: SC.wear(VB.fit || 'uni', 58) });
+    SC.movie(q);
+  }
+  mvEl.addEventListener('click', (e) => { if (!mv) return; if (e.target.tagName === 'BUTTON') { mv.stop(); return; } const s = mv.ph === 'play' && mv.S[mv.si]; if (s && s.hold && mv.st > 0.5) mv.st = s.hold; });
+  function mvVeil(c, W, H) { const q = mv; if (q.gray > 0.01) { c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${0.9 * q.gray})`; c.fillRect(0, 0, W, H); c.restore(); const g = c.createRadialGradient(W / 2, H * 0.45, H * 0.16, W / 2, H * 0.45, H * 0.8); g.addColorStop(0, 'rgba(4,6,20,0)'); g.addColorStop(1, `rgba(4,6,20,${0.62 * q.gray})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    if (q.line > 0) { c.save(); c.translate(W / 2, H * 0.45); c.fillStyle = `rgba(255,255,255,${0.75 * q.line})`; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU + Math.sin(i * 12.9) * 0.1, r0 = H * (0.42 + 0.22 * Math.abs(Math.sin(i * 7.3))) * (1.25 - 0.25 * q.line), r1 = W, w = 0.006 + 0.012 * Math.abs(Math.sin(i * 3.1)); c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a - w) * r1, Math.sin(a - w) * r1); c.lineTo(Math.cos(a + w) * r1, Math.sin(a + w) * r1); c.fill(); } c.restore(); } // 집중선
+    if (q.fl > 0) { c.fillStyle = `rgba(255,255,255,${0.7 * q.fl})`; c.fillRect(0, 0, W, H); } }
+  function veil(c, W, H, now, v) { if (mv) mvVeil(c, W, H); const m = M && M.o.mod; if (!m) return; if (m.dark) { const d = 0.5 + 0.5 * Math.sin(now / 1500); c.fillStyle = `rgba(6,4,20,${m.dark * d})`; c.fillRect(0, 0, W, H); } if (m.mem) { c.fillStyle = 'rgba(255,205,130,.16)'; c.fillRect(0, 0, W, H); } if (m.rain) { c.fillStyle = 'rgba(30,40,70,.25)'; c.fillRect(0, 0, W, H); } }
   function ready(o) { if (!(o && o.mod)) { M = null; } goalEl.classList.remove('on'); }
 
   // ---------- 진행: 컷신 → 경기 → 컷신 → 보상 ----------
