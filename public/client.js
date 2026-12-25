@@ -788,7 +788,7 @@
       if (ks.w > 0.02) ik = { x: (ks.tx - fx) / (f * mm), y: (fy - ks.ty) / mm, w: ks.w };
     }
     const skId = (() => { const lu = v.lu, ch = lu && V.CHARS[lu[team][role]]; return ch && ch.active ? ch.active.id : null; })();
-    const noFx = skId === 'typhoon' || skId === 'farset'; // 서사라·비올라: 스킬 이펙트 없음
+    const noFx = skId === 'typhoon' || skId === 'farset' || skId === 'awaken'; // 서사라·비올라: 스킬 이펙트 없음
     if (skId && !noFx) skillHalo(skId, fx, fy, m, now, idx, pp[15]);
     { const gf = ghostFx[idx]; if (gf) { const u = (performance.now() - gf.t0) / gf.dur; if (u > 1) delete ghostFx[idx]; else {
       const wl = ghostLook(look); ctx.save();
@@ -2959,6 +2959,7 @@
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
       else if (type === 'start') { SFX.whistle(true); }
+      else if (type === 'arm') { skillFx[e[4]] = performance.now(); SFX.set(); }
       else if (type === 'awaken') { skillFx[e[4]] = performance.now(); awkS = 0; SFX.fx('light', 0.9); }
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill(q); }
       else if (type === 'impact') { glint(x, y, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.fx('impact', 1); }
@@ -3225,7 +3226,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '4.0.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3847,19 +3848,19 @@
     if (cs) { const q = ctPlace(sp, skR() * 2, skR() * 2); cxs = q[0]; y = q[1]; if (y > H * 0.55) yd = -1; }
     for (let r = 0; r < 3; r++) {
       const idx = k * 3 + r, pp = v.p[idx]; if (!pp || pp[14] == null) continue;
-      { const c0 = V.CHARS[v.lu[k][r]]; const ps0 = c0 && ['will', 'tire', 'pushup', 'awaken'].find((id) => c0.traits.some((t) => t.id === id) && (id !== 'awaken' || pp[33])); if (ps0) { // 저절로 켜지는 특성(누르는 버튼 아님): 고리가 다 차면 금색. 의지(남재현) 팀 체력 30%까지 · 타이어(마이크) 받은 공 속도 합 · 몸풀기(데이브) 푸시업 100개
-        const x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0, q0 = v.tst[k] / (v.tmx[k] || 100), pu = Math.max(0, pp[26] || 0) % 1000, aH = Math.ceil((v.win || 12) / 2), on = ps0 === 'awaken' ? pp[33] === 1 : ps0 === 'will' ? q0 < 0.3 : ps0 === 'tire' ? pp[27] >= 2 : pu >= 100, gv = on ? 1 : clamp(ps0 === 'awaken' ? v.sc[1 - k] / aH : ps0 === 'will' ? (1 - q0) / 0.7 : ps0 === 'tire' ? pp[27] - 1 : pu / 100, 0, 1), col = on ? '#ffcf4a' : 'rgba(235,238,245,.85)';
+      { const c0 = V.CHARS[v.lu[k][r]]; const ps0 = c0 && ['will', 'tire', 'pushup'].find((id) => c0.traits.some((t) => t.id === id)); if (ps0) { // 저절로 켜지는 특성(누르는 버튼 아님): 고리가 다 차면 금색. 의지(남재현) 팀 체력 30%까지 · 타이어(마이크) 받은 공 속도 합 · 몸풀기(데이브) 푸시업 100개
+        const x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0, q0 = v.tst[k] / (v.tmx[k] || 100), pu = Math.max(0, pp[26] || 0) % 1000, on = ps0 === 'will' ? q0 < 0.3 : ps0 === 'tire' ? pp[27] >= 2 : pu >= 100, gv = on ? 1 : clamp(ps0 === 'will' ? (1 - q0) / 0.7 : ps0 === 'tire' ? pp[27] - 1 : pu / 100, 0, 1), col = on ? '#ffcf4a' : 'rgba(235,238,245,.85)';
         ctx.save(); ctx.fillStyle = on ? 'rgba(70,46,10,.85)' : 'rgba(18,20,30,.62)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
         ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
         ctx.strokeStyle = on ? `rgba(255,200,70,${0.7 + 0.3 * Math.sin(now / 140)})` : 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
         skillIcon(ctx, ps0, x, y, R0 * 0.92, col);
         const fz = Math.max(10, Math.round(R0 * 0.3)); ctx.font = `700 ${fz}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-        ctx.fillText((mine ? '' : c0.name + ' · ') + (ps0 === 'awaken' ? (on ? '각성 중' : `각성 ${Math.min(aH, v.sc[1 - k])}/${aH} 실점`) : { will: '의지', tire: '타이어', pushup: '몸풀기' }[ps0] + (on ? ' ON' : '')), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
+        ctx.fillText((mine ? '' : c0.name + ' · ') + { will: '의지', tire: '타이어', pushup: '몸풀기' }[ps0] + (on ? ' ON' : ''), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
       } }
       if (pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
-      const on = pp[15] > 0, ready = !tog && !on && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
@@ -3873,13 +3874,14 @@
       ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
       if (pulse) { ctx.strokeStyle = `rgba(255,220,120,${pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 + (1 - pulse) * R0 * 0.8, 0, TAU); ctx.stroke(); }
       // 스킬마다 다른 문양(글자 없음)
-      const col = on || ready ? '#ffcf4a' : 'rgba(235,238,245,.85)';
+      const col = on || ready || armed ? '#ffcf4a' : 'rgba(235,238,245,.85)';
+      if (armed) { ctx.save(); ctx.setLineDash([R0 * 0.35, R0 * 0.25]); ctx.lineDashOffset = -now / 40; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = Math.max(2, R0 * 0.07); ctx.beginPath(); ctx.arc(x, y, R0 * 1.12, 0, TAU); ctx.stroke(); ctx.restore(); } // 대기 중: 도는 점선 고리
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, R0 * 0.07);
       skillIcon(ctx, ch.active.id, x, y, R0 * 0.92, col);
       ctx.textAlign = 'center';
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-      const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
+      const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : ch.active.id === 'awaken' && (armed || on) ? `${mine ? '' : ch.name + ' · '}${on ? '각성 중' : '다음 서브 때 발동'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
       { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (Math.min(x, W - x) - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
       ctx.fillText(lb, x, y + R0 + 4);
       ctx.restore();
