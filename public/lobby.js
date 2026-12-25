@@ -203,8 +203,8 @@
     return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr"><span class="gt ${gk(ch.grade)}">${ch.grade}</span> · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
       `<div class="stats">${st('power', '공격')}${st('reach', '수비')}${st('speed', '속도')}${st('jump', '점프')}</div><div class="pn">${ch.name}</div></div>`;
   }
-  // 내 팀 카드에 보이는 실제 수준: 한결은 백시우가 없으면 C-, 둘이 함께면 둘 다 S-
-  const bondG = (id, lu) => { const m = V.MATE[id]; return m == null ? null : lu.includes(m) ? 'S-' : id === 58 ? null : 'C-'; };
+  // 내 팀 카드에 보이는 실제 수준: 한결은 백시우가 없으면 C-, 둘이 함께면 백시우 S-·한결 S
+  const bondG = (id, lu) => { const m = V.MATE[id]; return m == null ? null : lu.includes(m) ? (id === 58 ? 'S-' : null) : id === 58 ? null : 'C-'; };
   function renderTeam() {
     $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + (r === pick ? ' pick' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">').replace(/<span class="gt [^"]*">[^<]*<\/span>/, (z) => { const g = bondG(id, S.lineup); return g ? `<span class="gt ${gk(g)}">${g}</span>` : z; })).join('');
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
@@ -304,7 +304,7 @@
         return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i] + btv}</small><div class="sb"><u style="width:${Math.min(1, (cap[i] + btv) / full) * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
           `<div class="sv">${sv[i]}</div><button class="st-up st-dn" data-dn="${i}" ${owns(chId) && al[i] > b0[i] ? '' : 'disabled'}>−</button><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button></div>`; };
       const R = V.charStats(chId, lv, cs.st);
-      h += `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>` +
+      h += (ch.maxed ? `<div class="st-head"><b>능력치 모두 최대</b><span>능력치 합 ${sum}</span></div>` : `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>`) +
         [0, 1, 2, 3].map(row).join('') +
         (used > 0 && owns(chId) ? `<div class="st-reset"><button id="stReset">성장 전부 되돌리기 (+${tester ? 0 : refundAll(chId, used).toLocaleString()} 코인)</button></div>` : '') +
         sensRow() +

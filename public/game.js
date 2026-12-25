@@ -555,12 +555,12 @@
         { id: 'cemetery', name: '세메트리 게이트', desc: '우리 팀 체력이 15% 이하면 팀 전원의 스피드와 수비력이 12 오른다.' },
       ], bt: ['power', 'jump'] });
   }
-  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, grade: 'S', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
+  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, maxed: true, grade: 'S', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
     desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [145, 180, 175, 145], bt: ['def', 'speed'],
     traits: [
-      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 백시우와 한결 둘 다 S- 수준의 능력치가 된다.' },
-      { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '누르면 대기 상태가 되고, 다음 서브 때(서브 준비 중이면 바로) 발동한다. 그 랠리가 끝날 때까지 백시우는 이영섭과 니시카와의 중간(S~S+), 한결은 S 수준으로 강해진다. 대기 35초(돌파마다 2초 줄어듦).' },
+      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 백시우는 S- 수준으로 오르고, 한결은 모두 다 찍은 능력치를 그대로 쓴다.' },
+      { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '누르면 대기 상태가 되고, 다음 서브 때(서브 준비 중이면 바로) 발동한다. 그 랠리가 끝날 때까지 백시우는 이영섭과 니시카와의 중간(S~S+), 한결도 조금 더 강해진다. 대기 35초(돌파마다 2초 줄어듦).' },
     ] }); }
   for (const ch of CHARS) if (LOOKS[ch.id]) ch.look = Object.assign({}, ch.look, LOOKS[ch.id]);
   // S- 아래 선수 그림(client.js의 castOf): 같은 팀은 같은 유니폼, 팀이 없으면 무작위(번호로 고정)
@@ -721,6 +721,7 @@
   function baseAlloc(cid) {
     if (_base[cid]) return _base[cid].slice();
     if (BASE_OVR[cid]) { _base[cid] = BASE_OVR[cid].slice(); return _base[cid].slice(); }
+    if (CHARS[cid] && CHARS[cid].maxed) return (_base[cid] = capsOf(cid).slice()).slice(); // 한결: 등급 합 한도 없이 네 능력치를 모두 다 찍은 상태로 줌(코인으로 올릴 것 없음)
     const cap = capsOf(cid), ch = CHARS[cid], G = gradeSum(ch ? ch.grade : 'C'), sc = cap.reduce((a, b) => a + b, 0);
     const top2 = cap.slice().sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
     const r = Math.min(0.85, (G - top2) / Math.max(1, sc - top2));
@@ -1013,11 +1014,11 @@
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
   const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
     myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 }, awaken: { dur: 0, cd: 35 } };
-  // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준) · duo 둘이 함께(S- 선수 평균) · awk 스킬을 쓴 랠리(백시우 = 이영섭·니시카와 중간, 한결 = S 선수 평균)
+  // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준) · duo 둘이 함께(백시우 S- 선수 평균, 한결은 다 찍은 능력치 그대로) · awk 스킬을 쓴 랠리(백시우 = 이영섭·니시카와 중간, 한결은 up만큼 더)
   // 실제 능력치에는 「목표 - 자기 만렙」만큼 더하거나 빼므로, 덜 키웠으면 그만큼 낮고 돌파하면 그만큼 높음(혼자일 때는 돌파해도 C-)
-  const BOND = { 58: { duo: [141, 144, 144, 145], awk: [174, 144, 144, 149] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], duo: [144, 144, 144, 143], awk: [144, 152, 149, 144] } }, AWK_T = 2.4, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
+  const BOND = { 58: { duo: [141, 144, 144, 145], awk: [174, 144, 144, 149] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], up: [0, 8, 5, 1] } }, AWK_T = 2.4, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
   const bondOf = (cid, mate, lv) => { const B = BOND[cid], G = B && (mate ? B.duo : B.solo); if (!G) return null; const v = statVals(cid, mate ? 0 : lv, autoAlloc(cid, poolOf(cid))); return G.map((x, i) => x - v[i]); };
-  const awkEx = (p) => BOND[p.cid].awk.map((v, i) => v - BOND[p.cid].duo[i]);
+  const awkEx = (p) => BOND[p.cid].up || BOND[p.cid].awk.map((v, i) => v - BOND[p.cid].duo[i]);
   const PK_DUR = [25, 25, 27, 28, 30, 30], PK_CD = [15, 15, 15, 14, 14, 12], PK_G = 2.6; // 페인 킬러(유리): 돌파별 지속·대기(초), 유리가 받는 중력 배율(160% 증가)
   const IMP_CD = [12, 11, 10, 9, 8, 8], IMP_DUR = [5, 5, 5, 6, 6, 6]; // 임페리얼 오더(아이리스): 돌파별 대기·지속(0돌파 대기는 원작 값을 몰라 1초 간격으로 맞춤)
   const cdOf = (q) => (q.sk === 'awaken' ? 35 - 2 * q.R0.bt : q.sk === 'painkiller' ? PK_CD[q.R0.bt] : q.sk === 'imperial' ? IMP_CD[q.R0.bt] : btx(q.cid, 'cd', q.R0.bt, skillT(q.sk).cd)), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
