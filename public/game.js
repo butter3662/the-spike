@@ -904,7 +904,7 @@
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, fell: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null });
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
-    Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
+    Object.assign(b, { ovr: null, lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
     g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null;
     Object.assign(b, { pierce: false, slideP: false, thP: false, fiP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
     for (const side of [-1, 1]) {
@@ -1840,11 +1840,12 @@
   }
 
   // ---------- 공 접촉 ----------
+  const ovrOf = (b) => (b.ovr && b.ovr[2] === (b.seq || 0) ? b.ovr : null); // 넘기기 전 터치 수 기록 [수, 만진 사람, 공 번호]: 그 뒤 새 공이 됐으면 무시
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; }
     const pi = g.players.indexOf(p);
-    if (b.ovr && b.lastSide === p.side) { g.touches[k] = b.ovr[0]; g.tmask[k] = b.ovr[1]; } b.ovr = null;
+    if (ovrOf(b) && b.lastSide === p.side) { g.touches[k] = b.ovr[0]; g.tmask[k] = b.ovr[1]; } b.ovr = null;
     if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi; b.tchT = g.time; p.tchd = true;
@@ -2371,7 +2372,7 @@
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
  // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
       // 같은 사람이 연속으로 공을 건드리지 않음(사람도 마찬가지: 내가 받은 공에 스윙하면 헛스윙이 되고 세터가 그대로 토스. 전엔 더블 컨택으로 실점)
-      if (b.ovr && b.lastSide === p.side && b.ovr[0] >= 3) continue; // 우리가 세 번 치고 넘긴 공은 네트 위에 있어도 다시 못 건드림
+      if (ovrOf(b) && b.lastSide === p.side && b.ovr[0] >= 3) continue; // 우리가 세 번 치고 넘긴 공은 네트 위에 있어도 다시 못 건드림
       if (b.fromBlock && b.lastSide === p.side && g.time - (b.blkT || 0) < 0.25) continue; // 우리 블로킹에 맞은 공을 동료가 같은 순간에 또 치지 않게(두 번 닿은 것처럼 보였음)
       if (b.lastSide === p.side && b.lastT === g.players.indexOf(p)) continue; // 공이 네트를 넘으며 터치 수가 0이 된 뒤에도(전엔 네트 위에서 자기가 넘긴 공을 또 때릴 수 있었음)
       // 동료가 막 만진 공은 바로 건드리지 못함(붙어 서 있으면 거의 동시에 두 번 닿아 더블 컨택처럼 보였음). 속공은 짧게
@@ -2670,8 +2671,8 @@
       if (scoring && (px < 0) !== (b.x < 0)) {
         if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
         // 터치 수는 상대가 만질 때까지 이어짐: 넘어간 공이 네트 테이프에 맞고 우리 쪽으로 되돌아오면 넘기기 전 터치 수로(전엔 네트 위를 스치기만 해도 0부터 다시 세어서 같은 팀이 네 번째·다섯 번째로 칠 수 있었음)
-        if (b.lastSide && sgn(b.x) === -b.lastSide) { if (!b.ovr) b.ovr = [g.touches[ti(b.lastSide)], (g.tmask || [0, 0])[ti(b.lastSide)]]; g.touches = [0, 0]; g.tmask = [0, 0]; }
-        else { const o = b.ovr; g.touches = [0, 0]; g.tmask = [0, 0]; if (o) { g.touches[ti(b.lastSide)] = o[0]; g.tmask[ti(b.lastSide)] = o[1]; b.ovr = null; } }
+        if (b.lastSide && sgn(b.x) === -b.lastSide) { if (!ovrOf(b)) b.ovr = [g.touches[ti(b.lastSide)], (g.tmask || [0, 0])[ti(b.lastSide)], b.seq || 0]; g.touches = [0, 0]; g.tmask = [0, 0]; }
+        else { const o = ovrOf(b); g.touches = [0, 0]; g.tmask = [0, 0]; if (o) { g.touches[ti(b.lastSide)] = o[0]; g.tmask[ti(b.lastSide)] = o[1]; b.ovr = null; } }
         g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
         for (const q of g.players) q.quickReq = false;
         g.slid = [false, false]; // 공이 넘어올 때마다 슬라이딩 기록 초기화
