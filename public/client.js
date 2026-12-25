@@ -2991,7 +2991,6 @@
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
       else if (type === 'start') { SFX.whistle(true); }
-      else if (type === 'arm') { skillFx[e[4]] = performance.now(); SFX.set(); }
       else if (type === 'awaken') { skillFx[e[4]] = performance.now(); awkS = 0; SFX.fx('light', 0.9); }
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill(q); }
       else if (type === 'impact') { glint(x, y, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.fx('impact', 1); }
@@ -3260,7 +3259,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3894,7 +3893,7 @@
       if (pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
-      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && ch.active.id !== 'awaken' && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
@@ -3915,7 +3914,7 @@
       ctx.textAlign = 'center';
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-      const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : ch.active.id === 'awaken' && (armed || on) ? `${mine ? '' : ch.name + ' · '}${on ? '각성 중' : '다음 서브 때 발동'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
+      const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : ch.active.id === 'awaken' && (armed || on) ? `${mine ? '' : ch.name + ' · '}${on ? '각성 중' : '다음 서브 때 각성'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
       { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (Math.min(x, W - x) - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
       ctx.fillText(lb, x, y + R0 + 4);
       ctx.restore();
