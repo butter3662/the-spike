@@ -77,13 +77,14 @@
   // 세계 좌표(x, 높이 y, 깊이 z: +가 화면 앞쪽) → 화면
   const kz = () => 1; // 선수·공은 2D
   const SX = (x, z = 0) => cx + (x * mir() - camX) * s * kz(z);
+  let camF = 0, camQ = 0; // 카메라의 정밀한 위치 · 화면 픽셀에 맞춘 위치
   let camYp = 0; // 카메라 위아래(공이 높이 뜨면 위로): 화면 px
   const SY = (y, z = 0) => floorY + camYp + z * ds - y * s * kz(z);
 
   // ---------- 배경(벽) ----------
   // 체육관 벽(원작 구도): 위에서부터 빨간 좌석 관중석 → 노란 난간·회색 발코니 → 나무 벽(문·현수막·전광판) → 흰·파란 광고판
   // 카메라가 공을 따라 위로 올라가도 보이게 위쪽(EXT)을 더 그려 둠
-  let WALL_EXT = 0, wallBoards = [];
+  let WALL_EXT = 0, wallBoards = [], wallId = 0;
   // 경기장 종류: 'gym'(체육관) · 'tower:층'(심연의 탑)
   let arena = 'gym', wallTorch = [];
   const inTower = () => arena !== 'gym';
@@ -178,6 +179,7 @@
   // 벽 그림의 배율: 화면과 같게(1:1이라 선명). 너무 크면 기기가 못 그리므로 제한
   const wallRes = (w, h) => Math.min(dpr, 8192 / w, Math.sqrt(16e6 / (w * h)));
   function buildWall() {
+    wallId++;
     if (inTower()) { buildTower(); return; }
     const span = 26; // 벽 폭(m)
     const base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2);
@@ -287,6 +289,28 @@
     b.fillStyle = fog; b.fillRect(0, 0, w, h);
   }
   let vigCv = null, vigKey = '';
+  // 발열 줄이기: 안 바뀌는 그림은 한 번 그려 두고(화면 픽셀과 1:1) 다음부터는 붙이기만 함. 열쇠(key)가 바뀔 때만 다시 그림
+  const bakes = {};
+  function bakeL(slot, key, x, y, w, h, fn) {
+    const px = Math.floor(x * dpr), py = Math.floor(y * dpr), pw = Math.ceil((x + w) * dpr) - px, ph = Math.ceil((y + h) * dpr) - py, k = `${key}|${px},${py},${pw},${ph}@${dpr}`;
+    let L = bakes[slot] || (bakes[slot] = { cv: document.createElement('canvas'), key: null });
+    if (L.key !== k) {
+      if (L.cv.width !== pw || L.cv.height !== ph) { L.cv.width = pw; L.cv.height = ph; }
+      const c = L.cv.getContext('2d'), keep = ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pw, ph); c.setTransform(dpr, 0, 0, dpr, -px, -py);
+      c.save(); ctx = c; try { fn(); } finally { ctx = keep; c.restore(); } L.key = k;
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.cv, px, py); ctx.restore();
+  }
+  // 벽 + 바닥 + 뒤쪽 네트: 카메라가 멈춰 있는 동안은 한 장으로
+  let bgKey = '', bgSame = 0;
+  function drawBack(v) {
+    const all = () => { ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40); drawWall(v); drawFloor(); drawNet2D(); };
+    const calm = shake <= 0 && tilt === 0 && zoomK === 1 && !inTower() && !(window.__v && window.__v.zn); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
+    if (!calm) { bgKey = ''; all(); return; }
+    const key = `${camX}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}`;
+    if (key !== bgKey) { bgKey = key; bgSame = 0; } else bgSame++;
+    if (bgSame < 2) all(); else { bakeL('bg', key, 0, 0, W, H, all); ctx.lineCap = 'round'; ctx.lineJoin = 'miter'; ctx.miterLimit = 10; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; } // 뒤따르는 그림이 쓰는 선·글자 설정은 직접 그렸을 때와 같게
+  }
   function drawVignette() {
     const key = W + 'x' + H + '@' + dpr;
     if (vigKey !== key) {
@@ -3259,7 +3283,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3871,6 +3895,10 @@
     if (show) { el.style.display = 'block'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; }
   }
   // 액티브 스킬(원작처럼 왼쪽 가운데 원형 버튼): 게이지가 고리로 차고, 가득 차면 금색으로 빛남. 누르면 발동(PC: U·I·O)
+  function skLabel(idx, text, x, y) { // 그림자 번짐이 무거워서 글자가 바뀔 때만 그림
+    const font = ctx.font, w = ctx.measureText(text).width / 2 + 10, h = parseFloat(font.match(/(\d+(\.\d+)?)px/)[1]) * 1.5 + 12;
+    bakeL('sk' + idx, `${text}|${font}|${x}|${y}`, x - w, y - 6, w * 2, h, () => { ctx.font = font; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3; ctx.fillText(text, x, y); });
+  }
   function drawSkills(v) {
     for (let r = 0; r < 3; r++) skShown[r] = false;
     if (!v.lu || !v.p) { skBtns.forEach((b) => (b.style.display = 'none')); return; }
@@ -3887,8 +3915,8 @@
         ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
         ctx.strokeStyle = on ? `rgba(255,200,70,${0.7 + 0.3 * Math.sin(now / 140)})` : 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
         skillIcon(ctx, ps0, x, y, R0 * 0.92, col);
-        const fz = Math.max(10, Math.round(R0 * 0.3)); ctx.font = `700 ${fz}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-        ctx.fillText((mine ? '' : c0.name + ' · ') + { will: '의지', tire: '타이어', pushup: '몸풀기' }[ps0] + (on ? ' ON' : ''), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
+        const fz = Math.max(10, Math.round(R0 * 0.3)); ctx.font = `700 ${fz}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; 
+        skLabel(idx, (mine ? '' : c0.name + ' · ') + { will: '의지', tire: '타이어', pushup: '몸풀기' }[ps0] + (on ? ' ON' : ''), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
       } }
       if (pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
@@ -3913,10 +3941,9 @@
       skillIcon(ctx, ch.active.id, x, y, R0 * 0.92, col);
       ctx.textAlign = 'center';
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
-      ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
       const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : ch.active.id === 'awaken' && (armed || on) ? `${mine ? '' : ch.name + ' · '}${on ? '각성 중' : '다음 서브 때 각성'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
       { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (Math.min(x, W - x) - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
-      ctx.fillText(lb, x, y + R0 + 4);
+      skLabel(idx, lb, x, y + R0 + 4);
       ctx.restore();
       y += yd * (R0 * 2 + 30);
     }
@@ -3993,7 +4020,7 @@
     ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.strokeRect(-fw / 2, -fw / 2, fw, fw);
     ctx.restore(); ctx.restore();
   }
-  function drawHud(v) {
+  function drawHudBase(v) {
     // 원작처럼 얇은 점수 띠: 가운데 노란 육각 VS, 양쪽 팀 이름, 아래 작은 점수 칸, 띠 아래 스태미나 선
     const L = mySide === 1 ? 1 : 0, Rt = 1 - L;
     const half = Math.min(W * 0.27, 300), bh = 22, y0 = 8 + hudTop, sl = 14; // 상태바 아래로
@@ -4008,13 +4035,6 @@
       // 팀 이름
       ctx.font = '700 11px sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = dir < 0 ? 'right' : 'left';
       ctx.fillText(v.tn[k], cx + dir * 40, y0 + bh / 2 + 0.5);
-      // 스태미나 선(띠 아래)
-      if (v.tst) {
-        const stv = Math.min(1, v.tst[k] / ((v.tmx && v.tmx[k]) || 100)), w = half - 30, x = dir < 0 ? cx - 26 - w : cx + 26;
-        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x, y0 + bh + 1, w, 3);
-        ctx.fillStyle = stv > 0.3 ? (dir < 0 ? '#ffd84a' : '#e8405e') : '#ff4f4f';
-        if (dir < 0) ctx.fillRect(x + w * (1 - stv), y0 + bh + 1, w * stv, 3); else ctx.fillRect(x, y0 + bh + 1, w * stv, 3);
-      }
       // 점수 칸
       const bx = cx + dir * 30 - (dir < 0 ? 26 : 0);
       ctx.fillStyle = 'rgba(10,10,14,.9)'; ctx.fillRect(bx, y0 + bh + 5, 26, 16);
@@ -4037,6 +4057,19 @@
     const bxS = servLeft ? cx - half + 6 : cx + half - 6;
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(bxS, y0 + bh / 2, 5, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#2a63d6'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(bxS, y0 + bh / 2, 5, 0.3, 2.2); ctx.stroke();
+  }
+  function drawHud(v) {
+    const L = mySide === 1 ? 1 : 0, Rt = 1 - L, half = Math.min(W * 0.27, 300), bh = 22, y0 = 8 + hudTop;
+    bakeL('hud', `${v.tn}|${v.sc}|${v.tc}|${v.ss}|${v.win}|${L}|${W}`, cx - half - 18, y0 - 6, half * 2 + 36, bh + 32, () => drawHudBase(v)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; // 이름·점수: 바뀔 때만 다시 그림
+    for (const [k, dir] of [[L, -1], [Rt, 1]]) {
+      // 스태미나 선(띠 아래)
+      if (v.tst) {
+        const stv = Math.min(1, v.tst[k] / ((v.tmx && v.tmx[k]) || 100)), w = half - 30, x = dir < 0 ? cx - 26 - w : cx + 26;
+        ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x, y0 + bh + 1, w, 3);
+        ctx.fillStyle = stv > 0.3 ? (dir < 0 ? '#ffd84a' : '#e8405e') : '#ff4f4f';
+        if (dir < 0) ctx.fillRect(x + w * (1 - stv), y0 + bh + 1, w * stv, 3); else ctx.fillRect(x, y0 + bh + 1, w * stv, 3);
+      }
+    }
   }
   function centerText(text, size, col, yy) {
     ctx.font = `italic 900 ${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -4230,18 +4263,17 @@
       if (Math.abs(need) > Math.abs(tgt) && Math.sign(need) === Math.sign(sx)) tgt = clamp(need, -lim, lim);
     }
     if (TT && TT.hero && v.st !== 'serve' && v.p[0]) { const need = v.p[0][0] * mir() + (halfView - 1.6); if (need < tgt) tgt = Math.max(need, -Math.max(lim, 14.5 - halfView)); } // S+ 튜토리얼: 뒤에서 달려오는 내 선수도 화면 안에
-    camX += (tgt - camX) * (1 - Math.exp(-dt * camR));
+    if (camX !== camQ) camF = camX; // 다른 곳에서 카메라를 옮겼으면 거기서부터
+    camF += (tgt - camF) * (1 - Math.exp(-dt * camR));
+    { const st = s * Math.max(2, dpr); camX = camQ = Math.round(camF * st) / st; } // 화면 픽셀 단위로 맞춤(눈에 안 보이는 미세 이동 때문에 배경을 매번 다시 그리지 않게)
     // 공이 높이 뜨면(토스·스파이크 서브·높은 공) 카메라가 위로 따라감(원작처럼 관중석이 보임). 바닥은 화면 안에 남게
     camYp = 0; // 위아래 카메라 이동 없음(원작처럼 고정)
     shake = Math.max(0, shake - dt * 2.2);
-    zoomK += (1 - zoomK) * (1 - Math.exp(-dt * 3)); tilt += (0 - tilt) * (1 - Math.exp(-dt * 3));
+    zoomK += (1 - zoomK) * (1 - Math.exp(-dt * 3)); tilt += (0 - tilt) * (1 - Math.exp(-dt * 3)); if (Math.abs(zoomK - 1) < 4e-4) zoomK = 1; if (Math.abs(tilt) < 2e-4) tilt = 0;
     ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * s * 0.18, (Math.random() - 0.5) * shake * s * 0.18);
     ctx.translate(cx, floorY - s * 1.5); ctx.rotate(tilt); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -(floorY - s * 1.5));
-    ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40);
-    drawWall(v);
-    drawFloor();
-    drawNet2D();
+    drawBack(v);
     window.__v = v;
     if (v.st === 'serve' && condPrevSt !== 'serve') condServeT0 = now; condPrevSt = v.st;
     if (v.cat) for (const c of v.cat) if (c) drawCat(c, now);
