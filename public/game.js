@@ -1343,7 +1343,9 @@
     p.fwd = !!dir && dir === front(p) && p.bc >= 0.9; p.bwd = !!dir && dir !== front(p) && p.bc >= 0.9; p.runUp = p.bc >= 0.6 && dir === front(p); // 뒤로 채운 게이지(백차징)는 도움닫기가 아니라 보라 구역(블로킹 가능)
   }
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
+  const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 스파이크 점프 때 '둥' 소리와 바닥 파형(연출만)
   function jump(p, scale, keep) {
+    if (RS && RS.state === 'rally' && p.state !== 'blockCharge' && p.R.sv && p.R.sv[3] >= STOMP_J && !(p.lockT > 0) && ourBall(RS, p) && RS.ball.lastT !== RS.players.indexOf(p)) ev(RS, 'stomp', p.x, 0, '', RS.players.indexOf(p));
     p.zLock = null; p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
     p.thunderFull = false;
     p.jTop = null;

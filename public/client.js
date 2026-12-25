@@ -2488,6 +2488,17 @@
   const trail = [];
   let ballKind = 'hit'; // 'set'이면 흰 점 궤적
   // 저격(NN) 표식: 세터가 NN인 팀 코트에 빨간 조준점
+  // 점프력 160 이상의 스파이크 점프: 발 구른 자리에서 바닥을 따라 퍼지는 동그란 파형(연출만)
+  const stomps = [];
+  function drawStomps(dt) {
+    for (let i = stomps.length - 1; i >= 0; i--) { const q = stomps[i]; q.t += dt; if (q.t > 1.3) { stomps.splice(i, 1); continue; }
+      const cx0 = SX(q.x), cy0 = SY(0); ctx.save();
+      const f = Math.max(0, 1 - q.t / 0.25); if (f > 0) { ctx.fillStyle = `rgba(255,255,255,${0.5 * f})`; ctx.beginPath(); ctx.ellipse(cx0, cy0, s * 0.55, s * 0.55 * 0.3, 0, 0, TAU); ctx.fill(); }
+      for (let k = 0; k < 3; k++) { const u = (q.t - k * 0.13) / (1.3 - k * 0.13); if (u <= 0) continue; const r = s * (0.25 + (1.75 - k * 0.35) * (1 - Math.pow(1 - u, 2.4))), a = (0.95 - k * 0.2) * Math.pow(1 - u, 1.3);
+        ctx.strokeStyle = `rgba(20,40,90,${a * 0.35})`; ctx.lineWidth = Math.max(2.5, s * 0.085 * (1 - u * 0.6)); ctx.beginPath(); ctx.ellipse(cx0, cy0 + s * 0.012, r, r * 0.3, 0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = Math.max(1.5, s * 0.05 * (1 - u * 0.6)); ctx.beginPath(); ctx.ellipse(cx0, cy0, r, r * 0.3, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore(); }
+  }
   function drawSnipe(v) {
     if (!v.lu) return;
     for (const team of [0, 1]) {
@@ -2820,6 +2831,7 @@
   const SFX = {
     spike: SFX0.spike, serve: SFX0.serve, bump: SFX0.bump, set: SFX0.set, toss: SFX0.toss, block: SFX0.block, floor: SFX0.floor, net: SFX0.net, body: SFX0.body, fail: SFX0.body, squeak: SFX0.squeak, // 공 때리는 소리·신발 소리는 원래 것
     skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', stable: 'water', spot: 'light', sunflower: 'light', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
+    stomp() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.34, 0.6, 165, 58, 'sine', 0.12); tone(t, 0.16, 0.22, 330, 120, 'triangle', 0.1); nz(t, 0.05, 0.35, 'lowpass', 420, 0.7, 0.1); }, // 둥: 발 구르는 낮은 울림
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 0.9, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
     whistle(long) { SFX0.whistle(long); },
@@ -2996,6 +3008,7 @@
         SFX.parry(n);
       }
       else if (type === 'lock') { burst(x, y + 1.2, '#9a7cff', 10, 2); }
+      else if (type === 'stomp') { stomps.push({ x, t: 0 }); if (stomps.length > 6) stomps.shift(); SFX.stomp(); }
       else if (type === 'thunder') {
         bolts.push({ x, y, t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) });
         burst(x, y + 0.3, '#ffe75a', 30, 6); shake = Math.max(shake, 0.7); SFX.thunder();
@@ -3226,7 +3239,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4229,6 +4242,7 @@
       ctx.fillStyle = 'rgba(255,60,60,.55)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, s * 0.03);
       ctx.beginPath(); ctx.ellipse(lx, ly, rb, rb * 0.36, 0, 0, TAU); ctx.fill(); ctx.stroke();
     } else landS = null;
+    drawStomps(dt);
     if (blockFx && blockFx.t < 0.6) { // 킬블록: 잠깐 화면이 어두워지고 공·네트·섬광만
       ctx.fillStyle = `rgba(0,0,0,${0.88 * Math.min(1, (0.6 - blockFx.t) / 0.25)})`; ctx.fillRect(-40, -40, W + 80, H + 80);
       const bx3 = SX(blockFx.x), by3 = SY(blockFx.y), a3 = 1 - blockFx.t / 0.6;
