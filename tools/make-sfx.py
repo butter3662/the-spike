@@ -96,11 +96,14 @@ def blade(d, sc=1, k=10, scr=.5):
     return nm(x)
 put('parry', hp(add(1.5, (0, 1, blade(.6)), *[(.78 + q / 18 * .38, .1 + .12 * q / 18, blade(.05, R.uniform(.95, 1.35), 70, 0)) for q in range(18)], (1.18, .6, blade(.27, 1.12, 15, .35))), 1800), .64, .03, 1.45)
 R = R0
-# 태풍 칼바람 목표 점: 유리 깨지는 소리(짧게) = 깨지는 '챙' + 흩어지는 조각들
+# 태풍 칼바람 목표 점: 유리가 날카롭게 터지는 소리 = 아주 짧은 고음 '쨍' 세 겹(저음 없음) + 얇은 유리의 높은 울림 + 사방으로 튀는 조각들(처음에 몰리고 점점 드물게)
+R = np.random.default_rng(33)
 for i in (1, 2, 3):
-    fs = R.uniform(2600, 8200, 9)
-    put(f'glass{i}', add(.2, (0, 1, nm(click(.022, 3200, 170))), (0, .7, nm(modal(.12, fs, R.uniform(38, 75, 9), R.uniform(.4, 1, 9)))),
-        *[(R.uniform(.018, .12), R.uniform(.12, .38), nm(modal(.05, [R.uniform(3800, 9500), R.uniform(5000, 11000)], [95, 130], [1, .6]))) for _ in range(9)]), .42, .04, .19)
+    fs = np.sort(R.uniform(3600, 13500, 14)); d = .3
+    crack = add(d, (0, 1.6, nm(click(.004, 7000, 1100))), (.004, 1.1, nm(click(.004, 8500, 1200))), (.0095, .8, nm(click(.005, 6500, 900))), (0, .8, nm(click(.03, 5000, 150))))
+    ring = nm(modal(d, fs, R.uniform(22, 60, 14), R.uniform(.5, 1, 14)))
+    sh = [(.012 + .22 * R.random() ** 1.7, R.uniform(.15, .55), nm(modal(.045, R.uniform(5200, 15000, 3), [85, 120, 160], [1, .7, .5]) + .5 * np.pad(click(.003, 8000, 1400), (0, int(.045 * SR) - int(.003 * SR))))) for _ in range(22)]
+    put(f'glass{i}', hp(add(d, (0, 1, crack), (0, .75, ring), *sh), 2800), .6, .03, .3)
 if __name__ == '__main__':
     # 맨 앞에 '딱' 표시(0.05초): mp3를 풀 때 기기마다 앞에 붙는 빈 시간이 달라서, 게임이 이 표시를 찾아 시각을 맞춤
     pos = 0.3; m = {}; h = np.zeros((2, int(.3 * SR))); h[:, int(.05 * SR):int(.05 * SR) + 40] = .9; parts = [h]
