@@ -1486,7 +1486,7 @@
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
         p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1) * (g.rule && g.rule.blkFast ? 1.7 : 1)); // 재빠른 준비
-        if (!inp.rh) { jump(p, (p.R.reach < 1 ? 1 - (0.45 - 0.6 * p.charge) * 1.75 / Math.max(1.75, p.R.jump) /* 박소인: 덜 모았을 때 낮아지는 높이(m)를 보통 선수와 같게 */ : 0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.vx = 0; { const bt = g.blkTop && g.blkTop[k], hJ = bt ? bt - p.R.reach : 0; if (hJ > 0 && !(p.lockT > 0)) { p.vy = Math.max(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG ? p.R.grav : 1) * hJ)); p.jTop = Math.max(p.jTop, bt); } } if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } // 블로킹은 보통 중력
+        if (!inp.rh) { jump(p, (p.R.reach < 1 ? 1 - (0.45 - 0.6 * p.charge) * 1.75 / Math.max(1.75, p.R.jump) /* 박소인: 덜 모았을 때 낮아지는 높이(m)를 보통 선수와 같게 */ : 0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.blkJ = g.time; p.vx = 0; { const bt = g.blkTop && g.blkTop[k], hJ = bt ? bt - p.R.reach : 0; if (hJ > 0 && !(p.lockT > 0)) { p.vy = Math.max(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG ? p.R.grav : 1) * hJ)); p.jTop = Math.max(p.jTop, bt); } } if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } // 블로킹은 보통 중력
           if (g.sens && g.sens[k] && g.sens[k][p.role]) { const G1 = C.G * (p.R.hvG || 1); if (apexOf(p.vy, G1) > C.NET_H) { const c = G1 * TICK / 2; p.vy = c + Math.sqrt(c * c + 2 * G1 * C.NET_H); p.jTop = p.R.reach + C.NET_H; } } } // 센시티브 블로킹: 발끝이 네트 위로 올라갈 만큼 뛰면, 발끝이 네트 끝에 딱 맞는 높이까지만
         break;
       case 'air':
@@ -1841,7 +1841,8 @@
 
   // ---------- 공 접촉 ----------
   const ovrOf = (b) => (b.ovr && b.ovr[2] === (b.seq || 0) ? b.ovr : null); // 넘기기 전 터치 수 기록 [수, 만진 사람, 공 번호]: 그 뒤 새 공이 됐으면 무시
-  const SOFT_TIP = 0.85, SOFT_PALM = 0.65; // 스파이크가 블로커 손에 맞았을 때 원터치(랠리 계속)가 될 확률: 손끝 · 손바닥·팔. 나머지는 킬블록
+  // 블로킹 타이밍: 버튼을 떼고(뛰고) 공이 손에 닿기까지 걸린 시간으로 판정. 유저의 실제 블로킹 665번 기록에서 가운데 값이 0.45초(선수 상관없이 0.42~0.46)
+  const BLK_C = 0.45, BLK_W = 0.035, BLK_FAR = 0.15, BOT_BLK0 = 0.25;
   const BLK_COST = 0.5; // 블로커에 맞은 공을 받을 때: 원래 스파이크의 이 비율만큼 체력을 잃고, 지쳤을 때의 수비 실패도 이 비율로 생김
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
@@ -2446,7 +2447,6 @@
             b.graze = dm > 0 && b.spiked ? b.kmh || 0 : 0; b.grazeP = b.pow || 0; b.blkK = b.spiked ? b.kmh || 0 : 0; }
           b.x = hitQ[0]; b.y = hitQ[1]; // 닿은 자리로
           const atkQ = b.lastSide && b.lastRole >= 0 ? P(g, b.lastSide, b.lastRole) : null; // 막힌 공격수
-          const part = segT < 0.35 ? 'tip' : 'palm';
           g.touches = [0, 0]; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.float = false; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
           b.fromBlock = true; b.blkT = g.time; b.ovr = null; b.feint = false;
@@ -2457,13 +2457,16 @@
           for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.skT <= 0) q.cdT = Math.max(0, q.cdT - 2); // 우리 블로킹에 닿으면 절대방어 대기 -2초
           const absdef = skillOn(g, p.side, 'absdef'); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
           const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null;
-          const soft = !absdef && (ambushBall || rand() < (wasSpike ? (part === 'tip' ? SOFT_TIP : SOFT_PALM) : 0.92)); // 기습 공은 킬블록되지 않음(원터치까지만)
+          // 킬블록인지 원터치인지는 운이 아니라 타이밍과 맞은 자리: 딱 맞춰 뛰어서 손바닥·팔에 맞으면 킬블록, 빠르거나 늦으면 원터치, 손끝에 스치면 튕겨 나감
+          const ux = b.vx / (sp || 1), uy = b.vy / (sp || 1), wx = -uy * Math.sign(ux || 1), wy = Math.abs(ux); // 진행 방향 · 그에 수직인 위쪽
+          const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손끝을 스친 정도(손가락 아래쪽, 손끝 중심에서 약 0.15 m 아래부터)
+          const el = g.time - (p.blkJ == null ? -9 : p.blkJ) - (p.R.reach < 1 ? BLK_FAR : 0), blkG = gz > 0.15 ? 'TIP' : el > BLK_C + BLK_W ? 'EARLY' : el < BLK_C - BLK_W ? 'LATE' : 'PERFECT';
+          const soft = !absdef && (ambushBall || !wasSpike || blkG !== 'PERFECT'); // 기습 공은 킬블록되지 않음(원터치까지만) · 페인트처럼 약한 공은 원터치
+          if (wasSpike) ev(g, 'blk', b.x, b.y, soft ? blkG : 'PERFECT', g.players.indexOf(p));
           if (p.R0.T.armor) p.armor = Math.min(100, (p.armor || 0) + (soft ? 15 : 30)); // 갑옷: 블로킹에 닿을 때마다 에너지
           if (soft) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
             // 궤적은 어디에 맞았는지로 정해짐: 공이 손끝 위쪽을 스칠수록(gz 0→1) 원래 가던 길로 빠르게 튕겨 나가고(깊숙이·코트 밖으로도), 손바닥이면 네트 앞에 제각각으로 뜸
-            const ux = b.vx / (sp || 1), uy = b.vy / (sp || 1), wx = -uy * Math.sign(ux || 1), wy = Math.abs(ux); // 진행 방향 · 그에 수직인 위쪽
-            const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손가락 아래쪽(손끝 중심에서 약 0.15 m 아래)부터 스친 것으로
             if (gz > 0.15 && b.vx * f < 0) {
               const c1 = Math.sqrt(1 - gz * gz), kp = sp * 0.8 * gz * gz;
               b.x = ax1 - ux * c1 * (rr + 0.01) + wx * gz * (rr + 0.01); b.y = ay1 - uy * c1 * (rr + 0.01) + wy * gz * (rr + 0.01);
@@ -3049,6 +3052,7 @@
         if (p.state === 'run') {
           moveTo(side * 0.5, 0.15);
           const late = (((dsin(((b.seq || 0) + 7) * 91.17) * 43758.5) % 1 + 1) % 1) * (p.R0.T.solid ? 0.4 : 1); // 공마다 타이밍 편차(솔리드 블로킹: 작게)
+          const onT = (((dsin(((b.seq || 0) + 5) * 37.719) * 15731.7) % 1 + 1) % 1) < clamp(BOT_BLK0 + 0.45 * (level - 0.7), 0.15, 0.7); // 봇은 실력만큼의 확률로만 킬블록 타이밍에 맞춰 뜀(나머지는 조금 늦음)
           // 돌풍(서사라, 사람): 순간이동 점프라 보고 반응할 수 없음 — 공마다 가끔(실력 비례) 미리 예측해서 뜀
           const gustOpp = opp.R0.T.gust && g.human[ok] === opp.role;
           if (gustOpp) {
@@ -3057,7 +3061,7 @@
             const guess = (((dsin(((b.seq || 0) + 3) * 57.31) * 24634.6) % 1 + 1) % 1) < 0.02 + 0.03 * level;
             if (guess && Math.abs(p.x) < C.NEAR_NET && b.vy < 0 && b.y < opp.R.reach + opp.R.jump + 0.9 && b.y > opp.R.reach + opp.R.jump * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
           } else
-          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 + (R.reach < 1 ? 2.6 : 0) /* 박소인: 멀리 뛰어올라야 해서 일찍 */ - late * 3.5 * Math.max(0, 1.2 - level)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 + (R.reach < 1 ? 2.6 : 0) /* 박소인: 멀리 뛰어올라야 해서 일찍 */ + (onT ? 0.75 : 0) - late * 3.5 * Math.max(0, 1.2 - level) * (onT ? 0 : 1)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }
         return inp;
       }

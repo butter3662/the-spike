@@ -115,7 +115,7 @@
         setup(T) { openToss(T); }, filter(T, inp) { inp.sp = 0; if (me(T).state === 'run') inp.rp = inp.rh = 0; }, cue: (T) => spikeCue(T, { need: 'rp', hi: B.r, msg: '지금 페인트!' }), judge: (T, e) => spikeJudge(T, e, 'feint') },
     ] },
     { id: 'block', name: '블로킹', sub: '상대 스파이크 막기', role: 0, steps: [
-      { name: '블로킹', text: '네트 앞에서는 {r} 버튼이 블로킹으로 바뀝니다.\n누르고 있으면 힘을 모으고, 떼는 순간 뜁니다. 오래 모을수록 높이 뜹니다.\n상대가 점프한 뒤에 떼세요.', tip: '누르고 있다가, 상대가 뛰면 떼기', need: 3, guide: true,
+      { name: '블로킹', text: '네트 앞에서는 {r} 버튼이 블로킹으로 바뀝니다.\n누르고 있으면 힘을 모으고, 떼는 순간 뜁니다. 오래 모을수록 높이 뜹니다.\n상대가 막 뛰어오를 때 떼세요. <b>타이밍이 딱 맞으면 킬블록</b>, 빠르거나 늦으면 원터치입니다.', tip: '누르고 있다가, 상대가 뛰면 떼기', need: 3, guide: true,
         setup(T) { clear(T, [3]); const g = T.g; g.noFeint = true; /* 블로킹 연습: 상대는 스파이크만 */ me(T).x = -0.8; g.players[3].x = 4.6; fly(T, { side: 1, role: 2, n: 2, x: 1.2, y: 2.4, tx: 3, ty: 2.95, T: 1.7, to: 0 }); },
         filter(T, inp) { inp.sp = inp.jp = 0; if (me(T).state === 'run') inp.l = inp.r = 0; },
         cue(T) {
@@ -126,7 +126,7 @@
           return null;
         },
         judge(T, evs) {
-          const p = me(T); if (has(evs, 'block', 'soft')) return ['ok', has(evs, 'block') ? '블로킹 성공!' : '손에 맞았습니다!'];
+          const p = me(T); if (has(evs, 'block', 'soft')) { const q = evs.find((e) => e[0] === 'blk'), k = q && q[3]; return ['ok', has(evs, 'block') ? '완벽한 타이밍! 킬블록!' : k === 'EARLY' ? '손에 맞았습니다! 조금만 더 늦게 떼면 킬블록' : k === 'LATE' ? '손에 맞았습니다! 조금만 더 일찍 떼면 킬블록' : '손끝에 맞았습니다!']; }
           if (lost(T) || (T.g.ball.lastSide === 1 && T.g.ball.x < -1.2)) return ['no', !T.jumped ? '상대가 뛴 뒤에 버튼을 떼야 블로킹이 됩니다' : p.state === 'air' && p.vy > 0 ? '조금 늦었습니다. 더 일찍 떼세요' : '공이 손을 지나갔습니다. 오래 모았다가 상대가 뜬 직후 떼세요'];
           return null;
         } },
@@ -347,7 +347,7 @@
     T.g = V.createGame({ teamNames: ['훈련', '연습 상대'], human: [0, -1], lineup: [LH, LO], any: true, ailv: [0.9, 0.85], st: [LH.map((id) => V.autoAlloc(id, V.poolOf(id))), h.opp ? LO.map((id) => V.autoAlloc(id, V.poolOf(id))) : null] });
     T.g.solo = true; T.g.log = null; setup(T); return T;
   }
-  const BLK_VY = 1.6; // 상대 공격수가 이만큼 느려졌을 때(정점 직전) 손을 떼면 맞음
+  const BLK_VY = 3.2; // 상대 공격수가 이만큼 느려졌을 때(때리기 약 0.33초 전) 손을 떼면 킬블록 타이밍
 
   // 스토리 속 튜토리얼: '레슨.단계' 목록(예: 'recv.0 recv.1')을 이어서 함
   function startSteps(list) {

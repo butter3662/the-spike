@@ -2771,13 +2771,13 @@
     return a;
   }
   // 라울 프론트 차징: 뛰는 순간 '두웅' 하고 소리를 빨아들임 → 나머지 소리(음악·관중·효과음)는 높은 음부터 차례로 사라져 0 → 공을 때리는 순간 한꺼번에 돌아옴
-  let duckOn = null; const DUCK_D = 0.42;
+  let duckOn = null; const DUCK_D = 0.42, DUCK_OFF = 0.16; // DUCK_OFF: 음악·관중·효과음이 완전히 0이 되는 시간(때리기 전에 확실히 다 빨려 들어가게)
   function duckStart(pi) {
     const a = bus(); if (!a || !duckF) return; const t = a.currentTime; clearTimeout(duckOn && duckOn.tm);
-    duckF.frequency.cancelScheduledValues(t); duckF.frequency.setValueAtTime(16000, t); duckF.frequency.exponentialRampToValueAtTime(45, t + DUCK_D);
-    duckG.gain.cancelScheduledValues(t); duckG.gain.setValueAtTime(1, t); duckG.gain.setValueAtTime(1, t + DUCK_D * 0.45); duckG.gain.linearRampToValueAtTime(0, t + DUCK_D);
-    if (window.LOBBY && LOBBY.bgmDuck) LOBBY.bgmDuck(true, DUCK_D);
-    const o = a.createGain(); o.connect(voidBus); const osc = (type, f0, f1, pk, at, end, lp) => { const s = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + end); f.type = 'lowpass'; f.frequency.value = lp; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + end); s.connect(f); f.connect(g); g.connect(o); s.start(t); s.stop(t + end + 0.02); };
+    duckF.frequency.cancelScheduledValues(t); duckF.frequency.setValueAtTime(16000, t); duckF.frequency.exponentialRampToValueAtTime(45, t + DUCK_OFF);
+    duckG.gain.cancelScheduledValues(t); duckG.gain.setValueAtTime(1, t); duckG.gain.linearRampToValueAtTime(0, t + DUCK_OFF);
+    if (window.LOBBY && LOBBY.bgmDuck) LOBBY.bgmDuck(true, DUCK_OFF);
+    const o = a.createGain(); o.connect(voidBus); const dm = a.createGain(); dm.gain.value = 1.5; dm.connect(o); /* '둥'만 1.5배 */ const osc = (type, f0, f1, pk, at, end, lp) => { const s = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + end); f.type = 'lowpass'; f.frequency.value = lp; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + end); s.connect(f); f.connect(g); g.connect(dm); s.start(t); s.stop(t + end + 0.02); };
     osc('sine', 118, 40, 0.85, 0.2, 0.95, 400); osc('sine', 119.5, 41.5, 0.5, 0.26, 0.95, 400); osc('triangle', 236, 80, 0.34, 0.2, 0.8, 420); osc('sine', 520, 70, 0.16, 0.3, 0.46, 900); // 부드럽게 부풀었다 가라앉는 '두웅'(때리는 느낌 없음)
     { const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(3800, t); f.frequency.exponentialRampToValueAtTime(110, t + DUCK_D + 0.06); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + DUCK_D * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + DUCK_D + 0.06); s.connect(f); f.connect(g); g.connect(o); s.start(t, Math.random()); s.stop(t + 0.6); } // 빨려 들어가는 바람(점점 커지다 뚝)
     duckOn = { pi, o, t0: performance.now(), tm: setTimeout(() => duckEnd(0.25), 2200) }; // 어떤 경우에도 2.2초 뒤엔 복구
@@ -3010,6 +3010,7 @@
       } else if (type === 'toss') { SFX.toss(); serveOoo(); }
       else if (type === 'gust') { const to = Array.isArray(extra) ? extra : [x, y + 1]; dashFx = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now() }; if (to[2] != null) ghostFx[to[2]] = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now(), dur: 380 }; burst(x, 0.15, '#f4f8ff', 22, 3.5); burst(to[0], to[1] + 1.2, q === 'PERFECT' ? '#d9a8ff' : '#e8f6ff', q === 'PERFECT' ? 26 : 14, 3); SFX.serve && SFX.serve(0.6); } // 돌풍: 타점 높이로 순간이동
       else if (type === 'block') { burst(x, y, '#ffb040', 26, 5); blockFx = { x, y, t: 0 }; shake = 0.8; SFX.block(true); oooh(); } // 원작처럼 화면이 잠깐 어두워지고 주황 섬광
+      else if (type === 'blk') { if (extra === myRole + (mySide === 1 ? 3 : 0) && mode !== 'menu') pops.push({ text: { PERFECT: 'PERFECT', EARLY: '빨랐음', LATE: '늦었음', TIP: '손끝' }[q], wx: x, wy: y + 1.1, t: 0, color: { PERFECT: '#ffd84a', EARLY: '#8fd0ff', LATE: '#ffb27a', TIP: '#e6e6ee' }[q] }); } // 내 블로킹 타이밍
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 16, 3); glint(x, y, '#bfe8ff', true); SFX.block(false); shake = Math.max(shake, 0.35); }
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); glint(x, y, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
       else if (type === 'net') { SFX.net(); }
@@ -3283,7 +3284,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
