@@ -2347,6 +2347,7 @@
     }
     ev(g, 'spike', b.x, R.T.icarus ? Math.min(b.y, icTop(p)) : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED)); // 제니: 타점은 지금 뛸 수 있는 최고 높이까지만(한 번에 크게 오르지 않게)
     if (R.T.gust) ev(g, 'saraHit', b.x, b.y, gq); // 서사라: 보라색 빛줄기 연출
+    if (R.T.thunder && p.thFull && gq !== 'BAD') ev(g, 'thHit', b.x, b.y, gq); // 니시카와: 번개 점프 스파이크는 궤적을 따라 번개(연출만)
   }
 
   // 원(손·팔)과 공 충돌 — 반발계수 e, 물체 속도(ovx, ovy)

@@ -2579,7 +2579,7 @@
       const a = i / trail.length, t0 = trail[i];
       if (t0[3]) { if (i % 3 === 0) { ctx.fillStyle = `rgba(255,255,255,${a * 0.9})`; ctx.beginPath(); ctx.arc(t0[0], t0[1], Math.max(1.5, r * 0.22), 0, TAU); ctx.fill(); } continue; }
       if (t0[4]) { ctx.strokeStyle = `rgba(170,70,255,${a * 0.35})`; ctx.lineWidth = r * 2.4 * (0.3 + a * 0.7); ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke(); } // 서사라: 보라색 빛줄기(바깥 번짐)
-      ctx.strokeStyle = t0[5] ? `rgba(255,30,20,${a})` : t0[4] ? `rgba(225,170,255,${a * 0.95})` : t0[2] ? `rgba(240,40,150,${a * 0.9})` : `rgba(236,70,160,${a * 0.6})`;
+      ctx.strokeStyle = thS && t0[2] ? `rgba(255,222,80,${a * 0.55})` : t0[5] ? `rgba(255,30,20,${a})` : t0[4] ? `rgba(225,170,255,${a * 0.95})` : t0[2] ? `rgba(240,40,150,${a * 0.9})` : `rgba(236,70,160,${a * 0.6})`;
       ctx.lineWidth = r * (t0[5] ? 1.25 : t0[4] ? 1.1 : t0[2] ? 0.9 : 0.55) * (0.3 + a * 0.7);
       ctx.beginPath(); ctx.moveTo(trail[i - 1][0], trail[i - 1][1]); ctx.lineTo(t0[0], t0[1]); ctx.stroke();
     }
@@ -2664,6 +2664,25 @@
       if (B.t < 0.12) { ctx.fillStyle = `rgba(255,248,200,${0.35 * (1 - B.t / 0.12)})`; ctx.fillRect(-20, -20, W + 40, H + 40); }
     }
   }
+  // 번개 점프 스파이크(니시카와): 공이 지나간 길을 따라 번개가 침. 누가 만지거나 떨어지면 사라짐
+  let thS = null;
+  function drawThTrail(v) {
+    if (!thS || !v.b) return; const now = performance.now(), Q = thS.p, l = Q[Q.length - 1], bx = v.b[0], by = v.b[1];
+    if (!thS.end) { const d = Math.hypot(bx - l[0], by - l[1]); if (d > 6) { thS = null; return; } if (d > 0.04) Q.push([bx, by]); }
+    const a = thS.end ? 1 - (now - thS.end) / 380 : 1; if (a <= 0) { thS = null; return; } if (Q.length < 2) return;
+    const sd = Math.floor(now / 42), h = (n) => { const q = Math.sin(sd * 91.7 + n * 47.31) * 43758.5453; return q - Math.floor(q); };
+    // 길을 약 0.4 m마다 나눠 옆으로 꺾음
+    const P = [], st = s * 0.4; let left = 0, n = 0;
+    for (let i = 1; i < Q.length; i++) { const x0 = SX(Q[i - 1][0]), y0 = SY(Q[i - 1][1]), x1 = SX(Q[i][0]), y1 = SY(Q[i][1]), L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+      for (; left < L; left += st) { const o = P.length ? (n % 2 ? 1 : -1) * (0.06 + h(n) * 0.2) * s : 0; P.push([x0 + (x1 - x0) * left / L + nx * o, y0 + (y1 - y0) * left / L + ny * o, nx, ny]); n++; } left -= L; }
+    P.push([SX(l[0]), SY(l[1]), 0, 0]); const e = thS.end ? P[P.length - 1] : [SX(bx), SY(by)];
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'miter'; ctx.lineCap = 'round'; ctx.globalAlpha = a * (0.75 + 0.25 * h(99));
+    ctx.beginPath(); P.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.lineTo(e[0], e[1]);
+    for (let i = 2; i < P.length - 1; i++) if (h(i + 200) < 0.34) { const q = P[i], g = h(i + 300) < 0.5 ? -1 : 1, k = s * (0.3 + h(i + 400) * 0.45), tx = q[3], ty = -q[2]; ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + (q[2] * g * 0.55 + tx * 0.25) * k, q[1] + (q[3] * g * 0.55 + ty * 0.25) * k); ctx.lineTo(q[0] + (q[2] * g + tx * 0.05) * k, q[1] + (q[3] * g + ty * 0.05) * k); } // 곁가지
+    for (const [w, col] of [[0.2, 'rgba(255,225,80,.25)'], [0.08, 'rgba(255,238,140,.75)'], [0.03, '#ffffff']]) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, s * w); ctx.stroke(); }
+    if (!thS.end) { const rg = ctx.createRadialGradient(e[0], e[1], 0, e[0], e[1], s * 0.75); rg.addColorStop(0, 'rgba(255,245,180,.9)'); rg.addColorStop(0.4, 'rgba(255,220,70,.4)'); rg.addColorStop(1, 'rgba(255,200,40,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(e[0], e[1], s * 0.75, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  }
   // 서사라: 칼바람 공중 정지(바람 소용돌이) + 태풍 중 목표 지점(상대 코트 바닥의 빨간 과녁)
   function drawAim(v) {
     const now = performance.now();
@@ -2716,13 +2735,6 @@
     }
     for (let i = pops.length - 1; i >= 0; i--) {
       const p = pops[i]; p.t += dt;
-      if (p.text) { // 선수 교체 문구(예전 글씨 그대로)
-        if (p.t > 0.9) { pops.splice(i, 1); continue; }
-        const fs = Math.max(14, s * 0.62) * (p.t < 0.1 ? 0.6 + p.t * 4 : 1), yy = SY(p.wy) - p.t * s * 0.8;
-        ctx.globalAlpha = p.t < 0.6 ? 1 : 1 - (p.t - 0.6) / 0.3; ctx.font = `italic 900 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = fs * 0.16; ctx.strokeStyle = 'rgba(0,0,0,.65)'; const hw = ctx.measureText(p.text).width / 2 + 12, px = Math.max(hw, Math.min(W - hw, SX(p.wx))); // 카메라를 따라가고 화면 밖으로 안 잘림
-        ctx.strokeText(p.text, px, yy); ctx.fillStyle = p.color; ctx.fillText(p.text, px, yy); ctx.globalAlpha = 1; continue;
-      }
       if (p.num) { // 심연의 토스(엘리오): 공이 몇 % 세졌는지
         if (p.t > 1.1) { pops.splice(i, 1); continue; }
         const fs = Math.max(18, s * 0.46) * (p.t < 0.1 ? 0.7 + p.t * 3 : 1), yy = Math.max(hudTop + 92, p.y) - p.t * s * 0.35;
@@ -2972,7 +2984,7 @@
 
   let lastKmh = 0, lastKmhAt = 0, lastHitH = 0, lastRpm = 0, lastPow = 0;
   const QCOL = { PERFECT: '#ffd84a', GREAT: '#7fd3ff', GOOD: '#7ef0a0', BAD: '#c8c8d0' };
-  function clearBallFx() { chemBall = false; chemSide = 0; abyBall = false; abySide = 0; chemFl.length = 0; trailSara = false; saraBall = false; saraLand = null; saraRings.length = 0; trail.length = 0; landS = null; }
+  function clearBallFx() { chemBall = false; chemSide = 0; abyBall = false; abySide = 0; chemFl.length = 0; trailSara = false; thS = null; saraBall = false; saraLand = null; saraRings.length = 0; trail.length = 0; landS = null; }
   function handleEvents(evs) {
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
@@ -2981,6 +2993,8 @@
       if (type === 'pow') { lastRpm = x; lastPow = y; }
       const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'roar', saraHit: 'gust', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
       if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, gust: 0.7, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
+      if (thS && !thS.end && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint', 'floor', 'point'].includes(type)) thS.end = performance.now();
+      if (type === 'thHit') { thS = { p: [[x, y]], end: 0 }; burst(x, y, '#ffe14d', 26, 6); burst(x, y, '#ffffff', 10, 4); }
       if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
       if (type === 'point' || type === 'feint' || type === 'block' || type === 'soft') { chemBall = false; abyBall = false; }
       if (type === 'toss') clearBallFx(); // 새 랠리: 공에 남아 있던 연출을 모두 지움
@@ -3010,7 +3024,6 @@
       } else if (type === 'toss') { SFX.toss(); serveOoo(); }
       else if (type === 'gust') { const to = Array.isArray(extra) ? extra : [x, y + 1]; dashFx = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now() }; if (to[2] != null) ghostFx[to[2]] = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now(), dur: 380 }; burst(x, 0.15, '#f4f8ff', 22, 3.5); burst(to[0], to[1] + 1.2, q === 'PERFECT' ? '#d9a8ff' : '#e8f6ff', q === 'PERFECT' ? 26 : 14, 3); SFX.serve && SFX.serve(0.6); } // 돌풍: 타점 높이로 순간이동
       else if (type === 'block') { burst(x, y, '#ffb040', 26, 5); blockFx = { x, y, t: 0 }; shake = 0.8; SFX.block(true); oooh(); } // 원작처럼 화면이 잠깐 어두워지고 주황 섬광
-      else if (type === 'blk') { if (extra === myRole + (mySide === 1 ? 3 : 0) && mode !== 'menu') pops.push({ text: { PERFECT: 'PERFECT', EARLY: '빨랐음', LATE: '늦었음', TIP: '손끝' }[q], wx: x, wy: y + 1.1, t: 0, color: { PERFECT: '#ffd84a', EARLY: '#8fd0ff', LATE: '#ffb27a', TIP: '#e6e6ee' }[q] }); } // 내 블로킹 타이밍
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 16, 3); glint(x, y, '#bfe8ff', true); SFX.block(false); shake = Math.max(shake, 0.35); }
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); glint(x, y, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
       else if (type === 'net') { SFX.net(); }
@@ -3035,7 +3048,7 @@
       else if (type === 'lock') { burst(x, y + 1.5, '#a58bff', 14, 2.5); }
       else if (type === 'mark') { burst(x, y + 1.0, '#ff4a4a', 12, 2.5); }
       else if (type === 'ctr') glint(x, y, q === 'PERFECT' ? '#ffe14d' : q === 'GOOD' ? '#7dffb0' : q === 'BAD' ? '#ff9a5a' : '#ff5a5a', q === 'PERFECT'); // 카운터 리시브 판정
-      else if (type === 'sub') { const c = V.CHARS[q]; if (c) pops.push({ text: '선수 교체 · ' + c.name, wx: x, wy: y + 1.6, t: 0, color: '#ffd36a' }); SFX.whistle && SFX.whistle(false); }
+      else if (type === 'sub') SFX.whistle && SFX.whistle(false);
       else if (type === 'bend') burst(x, y, '#ff2a1a', 16, 4); // 블릿츠 스핀: 꺾이는 순간
       else if (type === 'cmpHit') { if (q === 'PERFECT') { burst(x, y, '#ffd24a', 30, 6); glint(x, y, '#ffe69a', true); } else if (q === 'GOOD') burst(x, y, '#7fe0d0', 18, 4); else if (q === 'BAD') burst(x, y, '#8a8a96', 8, 1.5); }
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
@@ -3284,7 +3297,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3772,7 +3785,7 @@
       const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(0.6, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.3)'); ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
       ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = Math.max(0.6, r * 0.07); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
     },
-    banner(t, col) { pops.push({ text: t, wx: 0, wy: 3.6, t: 0, color: col || '#ffd36a' }); }, crowd: { cheer: (b) => bigCheer(b), oooh },
+    banner() {}, /* 화면에 글씨를 띄우지 않음(엘리오 강화 % 만 예외) */ crowd: { cheer: (b) => bigCheer(b), oooh },
     finish(win) { if (game && mode === 'cpu') { game.state = 'over'; game.winner = win ? -1 : 1; } }, // 목표 달성으로 경기 끝내기
   };
   $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(cpuOpts); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };
@@ -4341,7 +4354,7 @@
       ctx.restore(); } }
     drawAim(v); drawTutMark(now);
     ballFx = v.b[5] || 0;
-    drawBall(v.b[0], v.b[1], v.b[2], dt);
+    drawThTrail(v); drawBall(v.b[0], v.b[1], v.b[2], dt);
     drawNetPole();
     drawEffects(dt);
     flushTop();
