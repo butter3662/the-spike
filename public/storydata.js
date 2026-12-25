@@ -2,6 +2,7 @@
 //  @배경 장소이름 | mem(회상) night(밤) rain(비)     배경: gym net tower gate room street rain bus camp forest stage dojo hill hosp tgate void
 //    옆벽 세우기: 「gym 이름 | wall-3.6」(x=-3.6) → 공을 |높이 로 던지면 벽에 맞음(o 유나>|1.8, o |1.8>유나:recv)
 //  =이름 x [L|R] [자세], …  세워 두기    >이름 [x0] x1  걸어오기(>>는 달리기)    <이름 x  나가기    *이름 동작(jump spike recv set slide fall bow cheer …)
+//    :fast = 갑자기 빠르게 날아온 공을 자세 잡고 리시브
 //  !이름 표시(! !! ? … ♪ 땀 화 빛)    o 이름>이름[:recv|set|spike] 공 던지기(#x는 바닥)    o 이름 hold · o roll a>b · o off    ~초 쉬기    ^효과
 //  이름(자세): 대사    # 해설    ?고르기=>대사//대사 | 고르기=>대사
 (function () {
@@ -11,10 +12,9 @@
 # 봄. 대지고등학교에 전학생이 왔다.
 >시우 -7 -1.5
 시우(think): …여기인가.
-o roll 6>-0.6
 !시우 !
-o -0.6>시우:recv
-o 시우>1.6
+o 7>시우:fast
+o 시우>6.5
 ^zoom
 # 생각보다 몸이 먼저 움직였다.
 >>유나 7 1.6
@@ -739,7 +739,7 @@ o 벤치프레스>#-4.4:spike
 태오: …이번엔, 버틴다.
 ^whistle
 # 근육고의 공은 여전히 무거웠다. 하지만 이번에는 셋이 함께 받았다.
-o 벤치프레스>태오:recv
+o 벤치프레스>태오:fast
 o 태오>하린:set
 o 하린>시우:spike
 벤치프레스: 이럴 수가! 힘이 안 밀린다!
@@ -2009,7 +2009,7 @@ o 류현>시우:recv
 시우: 응…!
 !시우 땀
 # 시우의 무릎은 두 세트 전부터 아팠다. 아무에게도 말하지 않았다.
-o 3>야마데라:recv
+o 3>야마데라:fast
 o 야마데라>#-7
 ^zoom
 한결: 뒤로 갔어! 시우야!

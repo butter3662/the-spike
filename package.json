@@ -1,6 +1,10 @@
 {
   "name": "the-spike",
+<<<<<<< Updated upstream
   "version": "3.9.0",
+=======
+  "version": "3.8.2",
+>>>>>>> Stashed changes
   "private": true,
   "description": "라즈베리파이에서 돌리는 3:3 온라인 배구 게임",
   "main": "server.js",
