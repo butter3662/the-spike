@@ -253,7 +253,7 @@
     return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : 'gym', mod: Object.assign({ goal: G }, m.mod),
       mine: { any: true, name: m.us || '대지고', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0))) } };
   }
-  const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹 ${n}번`, spike: (n) => `스파이크로 ${n}점`, feint: (n) => `페인트로 ${n}점`, hit: (n) => `스파이크 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번` };
+  const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹 ${n}번`, spike: (n) => `스파이크로 ${n}점`, feint: (n) => `페인트로 ${n}점`, hit: (n) => `스파이크 ${n}번`, quick: (n) => `속공 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번` };
   const goalTx = (o) => { const [k, n] = o.mod.goal; return GOAL[k](k === 'win' ? o.win : n) + (k === 'pts' ? ` (상대가 ${o.win}점을 내기 전에)` : ''); };
 
   // ---------- 경기 중 특별 규칙 ----------
@@ -287,6 +287,7 @@
       if (t === 'dig' && me && gk === 'slide') hit();
       if (t === 'block' && x > -0.6 && b.lastSide === -1 && gk === 'block') hit();
       if ((t === 'spike' || t === 'feint') && me && gk === 'hit') hit();
+      if (t === 'spike' && me && b.quickAtk && gk === 'quick') hit();
       if (t === 'spike' && me && q === 'PERFECT' && gk === 'topspin') hit();
       if (t === 'spike' || t === 'serve' || t === 'toss' || t === 'feint') M.sp = t === 'spike' && me; // 내가 때린 공으로 난 점수인지
       if (t === 'feint' && b.lastSide === -1) M.fe = 1; else if (t === 'spike' || t === 'serve' || t === 'toss') M.fe = 0;
@@ -311,7 +312,8 @@
   const EP = []; D.chapters.forEach((ch, i) => ch.eps.forEach((e, j) => EP.push(Object.assign(e, { c: i + 1, n: j + 1, id: `${i + 1}-${j + 1}`, last: j === ch.eps.length - 1 }))));
   const byId = (id) => EP.find((e) => e.id === id);
   function play(id) { cur = byId(id); if (!cur) return; card.classList.remove('on'); run(cur.pre, [`챕터 ${cur.c} · ${D.chapters[cur.c - 1].t}`, `${cur.id}  ${cur.t}`], () => (cur.tut ? tut() : cur.m ? brief() : done())); }
-  function tut() { bgKey = ''; SC.off(); VB.startTut(null, { list: cur.tut, quit: leave, end: () => { SC.begin(); if (cur.m) brief(); else after(); } }); } // 진짜 튜토리얼 → (있으면) 경기 → 뒷이야기
+  function tut() { bgKey = ''; SC.off(); const h = /^hero\.(\d+)$/.exec(cur.tut); VB.startTut(h ? +h[1] : null, { list: h ? '' : cur.tut, // hero.번호: S+ 선수 전용 튜토리얼
+    quit: leave, end: () => { SC.begin(); if (cur.m) brief(); else after(); } }); } // 진짜 튜토리얼 → (있으면) 경기 → 뒷이야기
   function after() { if (cur.post) run(cur.post, null, done); else { SC.begin(); done(); } }
   const btns = (L) => `<div class="tbb">${L.map(([t], i) => `<button data-i="${i}" class="${i === L.length - 1 ? 'ok' : ''}">${t}</button>`).join('')}</div>`;
   function show(h, p, L) { card.innerHTML = `<div class="tb"><h2>${h}</h2>${p}${btns(L)}</div>`; card.classList.add('on'); card.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); card.classList.remove('on'); L[+b.dataset.i][1](); }; }); }

@@ -1841,7 +1841,7 @@
 
   // ---------- 공 접촉 ----------
   const ovrOf = (b) => (b.ovr && b.ovr[2] === (b.seq || 0) ? b.ovr : null); // 넘기기 전 터치 수 기록 [수, 만진 사람, 공 번호]: 그 뒤 새 공이 됐으면 무시
-  const SOFT_TIP = 0.75, SOFT_PALM = 0.5; // 스파이크가 블로커 손에 맞았을 때 원터치(랠리 계속)가 될 확률: 손끝 · 손바닥·팔. 나머지는 킬블록
+  const SOFT_TIP = 0.85, SOFT_PALM = 0.65; // 스파이크가 블로커 손에 맞았을 때 원터치(랠리 계속)가 될 확률: 손끝 · 손바닥·팔. 나머지는 킬블록
   const BLK_COST = 0.5; // 블로커에 맞은 공을 받을 때: 원래 스파이크의 이 비율만큼 체력을 잃고, 지쳤을 때의 수비 실패도 이 비율로 생김
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
@@ -2144,6 +2144,34 @@
     return t;
   }
   const BLZ_X = 0.2; // 블릿츠 스핀이 꺾일 수 있는 가장 앞(네트를 지나 m)
+  // CPU 공격수: 앞에 블로커가 떠 있으면 늘 정면으로 때리지 않고 가끔 손끝을 노려 쳐내거나(맞고 튕겨 나가게), 블로커 위로 넘김.
+  // 전엔 봇이 블로커를 안 보고 때려서 상대 스파이크가 전부 블로킹에 걸렸음. 자기 전용 공격이 있는 선수는 그대로
+  const BOT_TOOL = 0.22, BOT_OVER = 0.3;
+  function botShot(g, p, gq) {
+    const T = p.R0.T, b = g.ball;
+    if (T.thunder || T.beast || T.helios || T.dragon || T.zone || T.coldwind || T.lineshot || T.firstimpact || T.blitz || T.icarus || b.whirl || b.chemArm || b.cmp || b.x * p.side < 0.3) return false;
+    let q = null; for (const o of g.players) if (o.side === -p.side && o.state === 'air' && o.blocking && Math.abs(o.x) < 1.2 && (!q || o.y > q.y)) q = o;
+    if (!q) return false;
+    const r = rand(), lv = clamp(aiLv(g, p), 0.6, 1.4) - 1, tool = r < BOT_TOOL + 0.1 * lv, over = !tool && r < BOT_TOOL + BOT_OVER + 0.2 * lv;
+    if (!tool && !over) return false;
+    const hx = b.x, hy = b.y, nx = q.x + front(q) * 0.3, dist = Math.abs(nx - hx);
+    const v = Math.min(p.R.maxKmh * (gq === 'PERFECT' ? 0.95 : 0.85), 170) / 3.6 / C.SPEED;
+    const topAt = (t) => q.y + q.vy * t - 0.5 * C.G * t * t + q.R.reach - 0.03;
+    b.ts = 6;
+    if (tool) { // 손끝을 스치게: 공 중심이 손끝보다 조금 위를 지나감
+      const t = dist / v, ty = topAt(t) + rnd(0.02, 0.24);
+      if (ty < C.NET_H + 0.3 || (ty - hy) / Math.max(0.3, dist) > 0.35) return false; // 손이 너무 높으면 못 노림
+      aim(b, nx, ty, t);
+    } else { // 블로커 위로 넘겨서 뒤쪽에 떨어뜨림
+      const tx = -p.side * rnd(5, 8.4); let T1 = 0.62;
+      for (let i = 0; i < 14; i++) { b.x = hx; b.y = hy; aim(b, tx, 0, T1); const t = dist / Math.max(1, Math.abs(b.vx)); if (crossY(hx, hy, b.vx, b.vy, b.ts) > Math.max(C.NET_H, topAt(t)) + C.BR + 0.16) break; T1 *= 1.07; }
+    }
+    b.spiked = true; b.quickAtk = false; b.pierce = false; b.hp = false; b.fiP = false; b.thP = false; b.knock = false; b.slideP = false; b.whirlAtk = false; b.pbFail = false; b.chemHit = false; b.zone = null; g.zone = null; p.fwd = false; p.bwd = false; p.ctrC = false;
+    const kmh = hyp(b.vx, b.vy) * 3.6 * C.SPEED; setPower(b, kmh, b.ts); b.kmh = kmh;
+    ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
+    ev(g, 'spike', hx, hy, gq, Math.round(kmh));
+    return true;
+  }
   function spike(g, p, d, dy) {
     const R = p.R;
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
@@ -2172,6 +2200,7 @@
       return;
     }
     const fwd = (p.spikeDir || 0) * front(p), isH = g.human[ti(p.side)] === p.role;
+    if (!isH && gq !== 'BAD' && !burn && botShot(g, p, gq)) return;
     // 사람: 맞는 순간 공이 손보다 앞(네트 쪽)이면 짧게, 뒤면 깊게(조이스틱과 상관없음). 손 바로 위 = 약 5.4 m. CPU는 스스로 고른 방향
     let depth = isH ? clamp(5.4 - 3.3 * clamp((p.hitR || 0) / 0.62, -1, 1) + rnd(-0.35, 0.35), 1.9, 8.7) : fwd > 0 ? rnd(2.0, 3.6) : fwd < 0 ? rnd(7.2, 8.7) : rnd(4.5, 6.5);
     const whirl = !!b.whirl; b.whirl = false;

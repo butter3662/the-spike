@@ -3283,7 +3283,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3301,7 +3301,7 @@
   let TT = null, ttSeen = '';
   function startTut(hero, st) { // hero: S+ 튜토리얼 선수 번호 · st: 스토리 튜토리얼 { list, end, quit }
     sendLog('restart'); mySide = -1; audio(); setPause(false); cpuOpts = null;
-    setArena('gym'); TT = st ? VolleyTut.startSteps(st.list) : VolleyTut.startHero(hero); TT.st = st || null; game = TT.g; myRole = TT.L.role || 0; mode = 'cpu'; acc = 0; ttSeen = ''; clearBallFx();
+    setArena('gym'); TT = st && !hero ? VolleyTut.startSteps(st.list) : VolleyTut.startHero(hero); TT.st = st || null; game = TT.g; myRole = TT.L.role || 0; mode = 'cpu'; acc = 0; ttSeen = ''; clearBallFx();
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none'; tutUI();
   }
@@ -3326,7 +3326,7 @@
     for (const id of ['bSlide', 'bRecv', 'bJump']) $(id).classList.toggle('tut-hi', !!c && c.hi === id);
     skBtns[0].classList.toggle('tut-hi', !!c && c.hi === 'sk0');
     if (!on) return;
-    if (TT.done && TT.st) { const q = TT.st; TT = null; tutUI(); q.end(); return; }
+    if (TT.done && TT.st) { const q = TT.st; if (TT.hero && !TT.skipped && window.LOBBY) LOBBY.tutDone('sp' + TT.hero); TT = null; tutUI(); q.end(); return; }
     const st = VolleyTut.step(TT), key = [TT.li, TT.si, TT.ok, TT.card, TT.done, TT.res ? TT.res[1] : '', c ? c.msg || '' : '', TT.frozen, paused].join('|');
     if (key === ttSeen) return; ttSeen = key;
     const L = TT.L;
