@@ -508,8 +508,8 @@
   let focused = true;
   function updateBgm() {
     const ac = bgmCtx(); if (!ac) return;
-    const inMenu = ($('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none') || !!(VB.inStory && VB.inStory()); // 스토리 대화 장면에서도 메뉴 음악
-    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), gm = !inMenu && !tw, want = snd;
+    const inMenu = ($('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none'), inSt = !!(VB.inStory && VB.inStory()); // 스토리 대화 장면: 음악 없음(장소 소리·효과음만)
+    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), gm = !inMenu && !tw && !inSt, want = snd;
     for (const [m, me] of [[twMusic, tw], [gmMusic, gm]]) m.tick(snd ? me : me && m.on()); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
     if (!inMenu && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; bgmFade = true; } // 경기 중에는 메뉴 음악을 끔(돌아오면 서서히 다시 시작)
     if (want) { if (inMenu) bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }

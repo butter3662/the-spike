@@ -3297,7 +3297,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3757,10 +3757,54 @@
     poly([[B, SY(0.16, zB)], [B, SY(0, zB)], [N, SY(0, zN)], [N, SY(0.16, zN)]], '#4a2e1c');
     ctx.strokeStyle = 'rgba(40,22,12,.55)'; ctx.lineWidth = Math.max(1.5, s * 0.035); ctx.beginPath(); ctx.moveTo(B, SY(top, zB)); ctx.lineTo(B, SY(0, zB)); ctx.lineTo(N, SY(0, zN)); ctx.stroke();
   }
+  // ===== 스토리 장면 소리: 말소리(글자마다 짧은 '삡', 사람마다 높이가 다름) · 장소 소리(비, 벌레, 버스…) · 발소리와 감정 표시. 모두 즉석 합성 =====
+  let amb = null, ambWant = '';
+  const STS = {
+    voice(cid, o) { const a = bus(); if (!a) return; const t = a.currentTime, fem = FEMALE.has(cid), h = ((cid * 47) % 17) / 17, r = V.CHARS[cid] ? V.CHARS[cid].role : 0;
+      const f = (fem ? 330 + h * 130 : 150 + h * 85 - (r === 1 ? 22 : 0)) * (o.kid ? 1.35 : 1) * (o.shade ? 0.6 : 1) * (o.low ? 0.9 : 1) * (0.94 + Math.random() * 0.12), ty = o.shade ? 'sawtooth' : ['square', 'triangle', 'square'][cid % 3];
+      const s = a.createOscillator(), lp = a.createBiquadFilter(), g = a.createGain(), v = (ty === 'triangle' ? 0.2 : 0.075) * (o.low ? 0.8 : 1); s.type = ty; s.frequency.setValueAtTime(f, t); s.frequency.linearRampToValueAtTime(f * 0.93, t + 0.05); lp.type = 'lowpass'; lp.frequency.value = o.shade ? 900 : fem ? 2600 : 1700;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.006); g.gain.setValueAtTime(v, t + 0.03); g.gain.linearRampToValueAtTime(0.0001, t + 0.055); s.connect(lp); lp.connect(g); g.connect(outD); if (o.shade) { const w = a.createGain(); w.gain.value = 0.8; g.connect(w); w.connect(outW); } s.start(t); s.stop(t + 0.07); },
+    type() { const a = bus(); if (a) nz(a.currentTime, 0.014, 0.05, 'bandpass', 2400, 2, 0); }, // 지문: 작은 타자 소리
+    step(bg, run) { const a = bus(); if (!a) return; const t = a.currentTime, soft = /camp|forest|hill/.test(bg), v = run ? 0.2 : 0.12; if (soft) nz(t, 0.07, v, 'bandpass', 900, 0.8, 0.05); else { nz(t, 0.03, v, 'lowpass', 700, 0.7, 0.25); tone(t, 0.05, v * 0.7, 120, 70, 'sine', 0.2); } if (bg === 'rain') nz(t, 0.09, v * 0.8, 'highpass', 2600, 0.7, 0.1); },
+    emote(k) { const a = bus(); if (!a) return; const t = a.currentTime, n = (d, f, l, v, ty) => tone(t + d, l, v, f, f, ty || 'triangle', 0.3);
+      if (k === '!') { n(0, 880, 0.07, 0.2); n(0.05, 1320, 0.16, 0.2); } else if (k === '!!') { for (const d of [0, 0.1]) { n(d, 990, 0.06, 0.22); n(d + 0.04, 1480, 0.13, 0.22); } }
+      else if (k === '?') tone(t, 0.2, 0.18, 420, 760, 'triangle', 0.3); else if (k === '…') { n(0, 220, 0.09, 0.12); n(0.2, 208, 0.09, 0.1); n(0.4, 196, 0.14, 0.09); }
+      else if (k === '♪') { n(0, 784, 0.12, 0.15); n(0.12, 988, 0.12, 0.15); n(0.24, 1175, 0.24, 0.15); } else if (k === '땀') tone(t, 0.26, 0.15, 1150, 480, 'sine', 0.3);
+      else if (k === '화') { tone(t, 0.12, 0.16, 150, 110, 'sawtooth', 0.2); tone(t + 0.13, 0.2, 0.18, 140, 90, 'sawtooth', 0.2); } else if (k === '빛') { n(0, 1320, 0.3, 0.1, 'sine'); n(0.08, 1760, 0.3, 0.1, 'sine'); n(0.16, 2640, 0.45, 0.08, 'sine'); } },
+    jump() { const a = bus(); if (a) nz(a.currentTime, 0.12, 0.16, 'bandpass', 700, 0.9, 0.1); },
+    grab() { const a = bus(); if (a) nz(a.currentTime, 0.04, 0.28, 'lowpass', 1100, 0.7, 0.15); },
+    bounce(v) { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.12, 0.4 * v, 130, 65, 'sine', 0.5); nz(t, 0.05, 0.3 * v, 'lowpass', 600, 0.7, 0.4); },
+    roll() { const a = bus(); if (a) nz(a.currentTime, 0.6, 0.1, 'lowpass', 260, 0.8, 0.2); },
+    rumble() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.5, 0.4, 72, 38, 'sine', 0.5); nz(t, 0.45, 0.25, 'lowpass', 180, 0.7, 0.5); },
+    flash() { const a = bus(); if (!a) return; const t = a.currentTime; nz(t, 0.5, 0.1, 'highpass', 5000, 0.7, 0.6); tone(t, 0.6, 0.08, 1760, 1720, 'sine', 0.8); },
+    cheer() { const a = bus(); if (a) cheer0(a, true); },
+    title() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 1.1, 0.35, 98, 65, 'sine', 0.8); tone(t + 0.02, 1.4, 0.07, 392, 390, 'triangle', 0.9); tone(t + 0.3, 1.3, 0.06, 587, 585, 'triangle', 0.9); },
+    pick() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.06, 0.15, 660, 660, 'triangle', 0.2); tone(t + 0.06, 0.12, 0.15, 990, 990, 'triangle', 0.2); },
+    // 장소 소리: 잔잔하게 깔림. k = '' 이면 끔
+    amb(k) { ambWant = k;
+      if (amb && amb.k === k) return; if (amb) { const q = amb; amb = null; try { q.g.gain.setTargetAtTime(0.0001, actx.currentTime, 0.15); for (const s of q.S) s.stop(actx.currentTime + 0.8); } catch (e) {} }
+      const a = k && bus(); if (!a) return; const g = a.createGain(), S = []; g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.setTargetAtTime(1, a.currentTime, 0.4); g.connect(outD); amb = { k, g, S, next: a.currentTime + 0.6 + Math.random() };
+      const wind = (type, f, q, v, sw) => { const s = a.createBufferSource(), fl = a.createBiquadFilter(), vg = a.createGain(); s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; vg.gain.value = v; if (sw) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = sw; lg.gain.value = v * 0.5; l.connect(lg); lg.connect(vg.gain); l.start(); S.push(l); } s.connect(fl); fl.connect(vg); vg.connect(g); s.start(0, Math.random()); S.push(s); };
+      const hum = (f, v, ty) => { const o = a.createOscillator(), vg = a.createGain(); o.type = ty || 'sine'; o.frequency.value = f; vg.gain.value = v; o.connect(vg); vg.connect(g); o.start(); S.push(o); };
+      if (k === 'rain') { wind('highpass', 2200, 0.6, 0.045); wind('bandpass', 650, 0.6, 0.04, 0.2); } else if (k === 'bus') { hum(52, 0.12); hum(104, 0.05, 'triangle'); wind('lowpass', 240, 0.7, 0.16, 0.35); }
+      else if (k === 'crowd') { wind('bandpass', 620, 0.6, 0.085, 0.25); wind('bandpass', 1300, 0.9, 0.03, 0.4); } else if (k === 'dark') { hum(55, 0.075); hum(58.3, 0.05); wind('bandpass', 300, 3, 0.09, 0.1); } else if (k === 'wind' || k === 'night') wind('bandpass', 420, 0.9, k === 'wind' ? 0.07 : 0.03, 0.13);
+      else if (k === 'birds') wind('bandpass', 700, 0.6, 0.022, 0.15); else if (k === 'city') wind('lowpass', 330, 0.7, 0.09, 0.12); else if (k === 'inside') wind('lowpass', 280, 0.7, 0.045); else if (k === 'hosp') wind('lowpass', 260, 0.7, 0.035);
+    },
+    tick() { // 장소마다 가끔 들리는 소리(새, 벌레, 심전도…)
+      if (ambWant && !amb) STS.amb(ambWant); // 소리가 아직 안 깨어 있었으면 깨어난 뒤에 시작
+      if (!amb || !actx || actx.state !== 'running' || muted) return; const t = actx.currentTime; if (t < amb.next) return; const k = amb.k, R = Math.random;
+      if (k === 'birds') { const f = 2300 + R() * 1500, n = 2 + Math.floor(R() * 3); for (let i = 0; i < n; i++) tone(t + i * 0.13, 0.08, 0.035, f * (1 + R() * 0.12), f * (1.2 + R() * 0.15), 'sine', 0.6); amb.next = t + 1.4 + R() * 3; }
+      else if (k === 'night') { for (let i = 0; i < 5; i++) tone(t + i * 0.055, 0.035, 0.022, 4300, 4250, 'sine', 0.3); amb.next = t + 0.75 + R() * 0.9; }
+      else if (k === 'hosp') { tone(t, 0.09, 0.035, 940, 940, 'sine', 0.3); amb.next = t + 1.15; } else if (k === 'rain') { tone(t, 0.04, 0.05, 900 + R() * 700, 500, 'sine', 0.4); amb.next = t + 0.2 + R() * 0.6; }
+      else if (k === 'dark') { tone(t, 1.6, 0.05, 180 + R() * 120, 90, 'sine', 1); amb.next = t + 5 + R() * 5; } else if (k === 'bus') { nz(t, 0.12, 0.14, 'lowpass', 150, 0.8, 0.1); amb.next = t + 1.6 + R() * 2.6; }
+      else if (k === 'city') { nz(t, 1.6, 0.05, 'lowpass', 420, 0.8, 0.3); amb.next = t + 5 + R() * 6; } else amb.next = t + 9;
+    },
+  };
   window.VB.scene = {
+    S: STS,
     env: () => ({ ctx, W, H, s, ds, floorY, cx, mode }), SX, SY, setCam: (x) => { camX = x; camYp = 0; mySide = -1; }, setArena, SFX,
     begin() { mode = 'story'; mySide = -1; audio(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('app').classList.add('story'); crowdStop(); },
-    end() { $('app').classList.remove('story'); toMenu(); }, off() { $('app').classList.remove('story'); },
+    end() { STS.amb(''); $('app').classList.remove('story'); toMenu(); }, off() { STS.amb(''); $('app').classList.remove('story'); },
     tx: (t) => (kbUI ? pcTx(t) : t), gym(net, wall) { drawWall(null); drawFloor(); if (net) drawNet2D(); if (wall) sideWall(wall); }, netFront() { drawNetPole(); }, vignette: () => drawVignette(),
     actor(a, now, dt) { // a: { cid, x, y, z, f, pose, pt, spd, idx, shade, hold, tall }
       const ch = V.CHARS[a.cid], fem = FEMALE.has(a.cid); if (!ch) return;
