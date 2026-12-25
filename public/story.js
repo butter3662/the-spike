@@ -287,7 +287,7 @@
       if (t === 'point') { const w = g.serveSide, s = g.score;
         if (w === -1 && gk === 'spike' && M.sp) hit();
         if (w === -1 && gk === 'feint' && M.fe) hit(); if (gk === 'pts' && s[0] >= m.goal[1] && !M.done) ok();
-        if (m.serious && s[0] >= m.serious[0] && !M.ser) { M.ser = 1; each(g, 1, (p) => { if (p.role === 0) addSy(p, m.serious[1]); }); SC.banner(m.serious[2] || '진심 모드!', '#ff8a5a'); SC.SFX.fx('roar', 0.8); }
+        if (m.serious && s[0] >= m.serious[0] && !M.ser) { M.ser = 1; each(g, 1, (p) => { if (p.role === 0) addSy(p, m.serious[1]); }); if (m.serious[2]) { SC.banner(m.serious[2], '#ff8a5a'); SC.SFX.fx('roar', 0.8); } } // 문구가 없으면 조용히 강해짐
         if (m.grow) each(g, 1, (p) => { if (p.role === 0) addSy(p, Math.min(m.grow * 6, m.grow * s[1])); });
         if (m.fade) each(g, -1, (p) => { if (p.role !== g.human[0]) { const v = -m.fade * (s[0] + s[1]); p.sy = [v, v, v * 2, v].map((z) => Math.max(-95, z)); } });
         if (m.fadeOpp) each(g, 1, (p) => { if (p.role !== 0) { const v = Math.max(-70, -m.fadeOpp * s[1]); p.sy = [v, v, v, v]; } });
