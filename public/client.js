@@ -291,13 +291,13 @@
     const key = W + 'x' + H + '@' + dpr;
     if (vigKey !== key) {
       vigKey = key; vigCv = document.createElement('canvas');
-      vigCv.width = Math.round(W * dpr / 2); vigCv.height = Math.round(H * dpr / 2);
+      vigCv.width = cv.width; vigCv.height = cv.height; // 화면과 1:1(늘려 그리지 않아서 훨씬 가벼움)
       const v2 = vigCv.getContext('2d'), w = vigCv.width, h = vigCv.height;
       const g = v2.createRadialGradient(w / 2, h * 0.62, Math.min(w, h) * 0.35, w / 2, h * 0.6, Math.max(w, h) * 0.75);
       g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(8,6,16,.55)');
       v2.fillStyle = g; v2.fillRect(0, 0, w, h);
     }
-    ctx.drawImage(vigCv, 0, 0, W, H);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(vigCv, 0, 0); ctx.restore();
   }
   function drawWall(v) {
     const par = 1 - 5.5 * 0.045; // 벽은 바닥 맨 뒤(z = -5.5 m)에 서 있으므로 그 자리의 원근과 똑같이 움직임(전엔 0.55라 카메라가 움직이면 코트와 미끄러졌음)
@@ -3259,7 +3259,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4405,7 +4405,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
   const DT = 1 / 60;
   const demo = V.createGame({ teamNames: ['', ''], human: [-1, -1] });
   // 한 프레임에서 예외가 나도 다음 프레임은 계속(예전엔 예외 한 번에 게임 화면이 통째로 멈췄음)
-  let frameErr = 0;
+  let frameErr = 0, nextF = 0, pauseF = 0; const touchDev = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   function frame(now) {
     try { frameBody(now); }
     catch (e) {
@@ -4415,6 +4415,9 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     }
   }
   function frameBody(now) {
+    // 발열 줄이기: 휴대폰·태블릿은 1초 60번까지만 그림(엔진도 1초 60번), 혼자 하는 경기의 일시정지 화면은 멈춰 있으니 1초 5번만
+    if (touchDev) { if (now < nextF - 2) { requestAnimationFrame(frame); return; } nextF = Math.max(nextF + 1000 / 60, now); }
+    if (paused && mode === 'cpu') { if (now < pauseF) { last = now; requestAnimationFrame(frame); return; } pauseF = now + 200; } else pauseF = 0;
     const el = Math.min(0.1, (now - last) / 1000); last = now;
     if (mode === 'story') { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); $('quit').style.display = 'none'; if (window.Story) Story.frame(now, el); lastFrameAt = now; requestAnimationFrame(frame); return; } // 스토리 컷신
     if (mode === 'cpu' && game && paused) { acc = 0; }
@@ -4425,9 +4428,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
         else { V.step(game, [takeLocalInput(), null], DT); if (cpuOpts && cpuOpts.mod && window.Story) Story.tick(game, cpuOpts); handleEvents(game.events); }
         acc -= DT; prevView = view; view = V.snapshot(game); if (TT) view.sc = [0, 0]; /* 튜토리얼: 점수판은 0:0 고정 */ }
     } else if (mode === 'menu') {
-      acc += el;
-      while (acc >= DT) { V.step(demo, [null, null], DT); acc -= DT; prevView = view; view = V.snapshot(demo); }
-      if (demo.state === 'over') Object.assign(demo, V.createGame({ teamNames: ['', ''], human: [-1, -1] }));
+      acc = 0; if (!view) view = prevView = V.snapshot(demo); // 메뉴에선 경기 화면이 안 보이므로 시범 경기를 계산하지 않음(발열)
     }
     if (TT) tutUI();
     crowdTick(view);
