@@ -555,11 +555,11 @@
         { id: 'cemetery', name: '세메트리 게이트', desc: '우리 팀 체력이 15% 이하면 팀 전원의 스피드와 수비력이 12 오른다.' },
       ], bt: ['power', 'jump'] });
   }
-  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, maxed: true, grade: 'S', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
+  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, maxed: true, grade: 'B', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
-    desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [145, 180, 175, 145], bt: ['def', 'speed'],
+    desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [118, 147, 142, 118] /* 합 525 = B등급에서 찍을 수 있는 최대 */, bt: ['def', 'speed'],
     traits: [
-      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 백시우는 S- 수준으로 오르고, 한결은 모두 다 찍은 능력치를 그대로 쓴다.' },
+      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 백시우는 S- 수준으로 오르고, 한결은 자기 능력치를 그대로 쓴다.' },
       { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '백시우와 같은 팀일 때, 실점할 때마다 게이지가 찬다. 상대가 이기는 데 필요한 점수의 절반(홀수면 1을 더해서 절반)을 따면 가득 차고, 다음 서브 때 저절로 발동한다. 백시우가 각성해 경기가 끝날 때까지 니시카와만큼 강해지고(가끔 블로킹도 뚫는다), 한결도 조금 더 강해진다. 한 경기에 한 번.' },
     ] }); }
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
@@ -731,7 +731,7 @@
   function baseAlloc(cid) {
     if (_base[cid]) return _base[cid].slice();
     if (BASE_OVR[cid]) { _base[cid] = BASE_OVR[cid].slice(); return _base[cid].slice(); }
-    if (CHARS[cid] && CHARS[cid].maxed) return (_base[cid] = capsOf(cid).slice()).slice(); // 한결: 등급 합 한도 없이 네 능력치를 모두 다 찍은 상태로 줌(코인으로 올릴 것 없음)
+    if (CHARS[cid] && CHARS[cid].maxed) return (_base[cid] = capsOf(cid).slice()).slice(); // 한결: B등급 합 한도(525)까지 다 찍은 상태로 줌(코인으로 올릴 것 없음)
     const cap = capsOf(cid), ch = CHARS[cid], G = gradeSum(ch ? ch.grade : 'C'), sc = cap.reduce((a, b) => a + b, 0);
     const top2 = cap.slice().sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
     const r = Math.min(0.85, (G - top2) / Math.max(1, sc - top2));
@@ -2422,8 +2422,17 @@
           if (p.R0.T.armor) p.armor = Math.min(100, (p.armor || 0) + (soft ? 15 : 30)); // 갑옷: 블로킹에 닿을 때마다 에너지
           if (soft) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
-            b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
-            b.vx = -f * rnd(0.6, 2.2); b.vy = rnd(3.5, 5.5);
+            // 궤적은 어디에 맞았는지로 정해짐: 공이 손끝 위쪽을 스칠수록(gz 0→1) 원래 가던 길로 빠르게 튕겨 나가고(깊숙이·코트 밖으로도), 손바닥이면 네트 앞에 제각각으로 뜸
+            const ux = b.vx / (sp || 1), uy = b.vy / (sp || 1), wx = -uy * Math.sign(ux || 1), wy = Math.abs(ux); // 진행 방향 · 그에 수직인 위쪽
+            const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손가락 아래쪽(손끝 중심에서 약 0.15 m 아래)부터 스친 것으로
+            if (gz > 0.15 && b.vx * f < 0) {
+              const c1 = Math.sqrt(1 - gz * gz), kp = sp * 0.8 * gz * gz;
+              b.x = ax1 - ux * c1 * (rr + 0.01) + wx * gz * (rr + 0.01); b.y = ay1 - uy * c1 * (rr + 0.01) + wy * gz * (rr + 0.01);
+              b.vx = (ux * gz + wx * c1) * kp - f * rnd(0.2, 1); b.vy = (uy * gz + wy * c1) * kp + rnd(3, 4.5) * (1 - gz * 0.6);
+            } else {
+              b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
+              b.vx = -f * rnd(-0.6, 3.2); b.vy = rnd(2.8, 6.4);
+            }
             ev(g, 'soft', b.x, b.y);
           } else {
             // 킬 블록: 상대 코트로 떨어뜨림
