@@ -1,6 +1,6 @@
 {
   "name": "the-spike",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "private": true,
   "description": "라즈베리파이에서 돌리는 3:3 온라인 배구 게임",
   "main": "server.js",

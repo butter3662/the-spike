@@ -3283,7 +3283,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.1.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3291,7 +3291,7 @@
   // 경기 기록 올리기(CPU 경기: 끝날 때·나갈 때·다시 시작할 때·앱을 내릴 때). 길어진 만큼만 다시 보냄
   function sendLog(why) {
     const g = game;
-    if (!g || TT || mode !== 'cpu' || !g.log || g.log.length <= (g.logSentN || 0) || !window.LOBBY || !LOBBY.sendLog) return;
+    if (!g || TT || g.testSk || mode !== 'cpu' || !g.log || g.log.length <= (g.logSentN || 0) || !window.LOBBY || !LOBBY.sendLog) return;
     g.logSentN = g.log.length;
     LOBBY.sendLog({ ver: VER, mode: cpuOpts && !cpuOpts.mine ? 'league' : 'cpu', info: Object.assign(V.logInfo(g), { why, league: cpuOpts ? { L: cpuOpts.L, m: cpuOpts.m, name: cpuOpts.name } : null, ua: navigator.userAgent.slice(0, 160) }), log: g.log });
   }
@@ -3374,6 +3374,7 @@
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     game = V.createGame({ noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
       anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
+    game.testSk = !!sv.allChars; // 임시 시험 모드(시험 계정만, 혼자 하는 경기): 내 팀 액티브 스킬을 아무 때나
     game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
@@ -3921,7 +3922,7 @@
       if (pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
-      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && ch.active.id !== 'awaken' && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && (ch.active.id === 'awaken' ? mine && mode === 'cpu' && game && game.testSk && !game.noAwk : true) && (ch.active.id === 'awaken' || pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100)), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();

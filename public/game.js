@@ -2525,7 +2525,7 @@
       q.odC = c; q.skT = 3 + 7 * c; ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q)); return;
     }
     if (q.skT > 0 || q.cdT > 0) return;
-    if (q.sk === 'awaken') return; // 저절로 발동(awakenStep)
+    if (q.sk === 'awaken') { if (g.testSk) q.awTest = true; return; } // 저절로 발동(awakenStep). 시험 모드에선 누르면 다음 서브 때
     if (q.sk === 'myeol' && !g.players.some((z) => z.side === -q.side && z.fm > 0)) return; // 표식이 있어야 발동
     if (q.sk === 'flare') q.flareN = (q.flareN || 0) + 1; // 플레어: 쓸 때마다 평소 능력치 감소
     if (q.sk === 'myeol') for (const z of g.players) if (z.side === -q.side && z.fm > 0) { z.fmT = 8; if (z.fm >= 2) z.stunT = 1.2; z.fm = 0; ev(g, 'mark', z.x, z.y); }
@@ -2536,7 +2536,7 @@
   }
   // 각성(백시우+한결): 상대가 목표 점수의 절반(홀수면 +1의 절반)을 따면 게이지가 가득 차고, 다음 서브 준비 때 저절로 발동해서 경기가 끝날 때까지 유지
   const awkAt = (g) => Math.ceil((g.win || C.WIN) / 2);
-  const awkG = (g, q) => clamp(g.score[ti(-q.side)] / awkAt(g), 0, 1);
+  const awkG = (g, q) => q.awTest ? 1 : clamp(g.score[ti(-q.side)] / awkAt(g), 0, 1);
   const awkPair = (g, side) => { if (g.noAwk) return null; const q = g.players.find((z) => z.side === side && z.R0.T.awaken), s = q && g.players.find((z) => z.side === side && z.cid === MATE[q.cid]); return s ? [q, s] : null; };
   function awakenStep(g) {
     if (g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return false;
@@ -2781,6 +2781,7 @@
     for (const side of [-1, 1]) {
       const k = ti(side);
       const ik = inputs[k];
+      if (g.testSk && g.human[k] >= 0) for (let r = 0; r < 3; r++) { const q = P(g, side, r); if (q.sk && q.skT <= 0) q.cdT = 0; } // 시험 모드: 내 팀 스킬 대기 시간 없음
       if (ik && g.human[k] >= 0) for (let r = 0; r < 3; r++) if (ik['k' + r]) activateSkill(g, P(g, side, r)); // 액티브 스킬 발동
       updateRoles(g, side);
       g.rescueR = g.rescueR || [-1, -1];
