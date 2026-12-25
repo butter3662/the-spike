@@ -1841,6 +1841,8 @@
 
   // ---------- 공 접촉 ----------
   const ovrOf = (b) => (b.ovr && b.ovr[2] === (b.seq || 0) ? b.ovr : null); // 넘기기 전 터치 수 기록 [수, 만진 사람, 공 번호]: 그 뒤 새 공이 됐으면 무시
+  const SOFT_TIP = 0.75, SOFT_PALM = 0.5; // 스파이크가 블로커 손에 맞았을 때 원터치(랠리 계속)가 될 확률: 손끝 · 손바닥·팔. 나머지는 킬블록
+  const BLK_COST = 0.5; // 블로커에 맞은 공을 받을 때: 원래 스파이크의 이 비율만큼 체력을 잃고, 지쳤을 때의 수비 실패도 이 비율로 생김
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; }
@@ -1882,7 +1884,7 @@
     const b0 = g.ball, k0 = ti(p.side);
     const st = g.tstam[k0];
     const killNoSave = b0.blockKill && !b0.saveOK;
-    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, grazeK = b0.lastSide === p.side ? b0.graze || 0 : 0, grazeP = b0.grazeP || 0, kmhIn = b0.lastSide === -p.side ? b0.kmh || 0 : 0, incomingBlock = !!b0.fromBlock && b0.lastSide === p.side && !grazeK; // 우리 블로커에 맞고 우리 코트로 온 공만 무료(상대 블로킹 공은 소모)
+    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, grazeK = b0.lastSide === p.side ? b0.graze || 0 : 0, grazeP = b0.grazeP || 0, blkK = b0.fromBlock && !b0.blockKill && b0.lastSide === p.side && !grazeK ? b0.blkK || 0 : 0, kmhIn = b0.lastSide === -p.side ? b0.kmh || 0 : 0, incomingBlock = !!b0.fromBlock && b0.lastSide === p.side && !grazeK; // 우리 블로커에 맞고 우리 코트로 온 공만 무료(상대 블로킹 공은 소모)
     const slid = p.state === 'slide' || p.state === 'down' || (p.slideAt != null && g.time - p.slideAt < 0.9); // 슬라이딩 직후(일어나는 중)에 받은 공도 슬라이딩으로 침
     // 상대 공격을 직접 받는 첫 터치인지(블로킹에 안 막힌 공격)
     const atkSide = b0.lastSide, atkRole = b0.lastRole, oppAtk = incomingSpike && atkSide === -p.side && !b0.fromBlock;
@@ -1914,7 +1916,7 @@
       if ((incomingSpike || incomingServe) && powIn) pf = 1 - (1 - pf) * (1 - powFail(powIn)); // 위력에 의한 실패 확률(아래에서 받는 선수의 수비력만큼 줄어듦)
       const dk = defK(p); pf *= failMul(p); // 수비력: 수비 실패 확률에 감소 배율을 곱함. 아래의 무조건 실패(회오리·킬블록 등)는 그대로
       if (incomingQuick || (!incomingSpike && !incomingServe && !incomingFeint)) pf = 0; // 그냥 넘긴 공·속공은 수비 실패 없음
-      if (incomingBlock) pf = 0; // 블로커에 맞은 공: 체력 소모·수비 실패 없음
+      if (incomingBlock) pf = blkK ? BLK_COST * 0.75 * pfb * pfb * failMul(p) : 0; // 블로커에 맞은 공: 지쳤을 때만, 보통의 절반 확률로 실패(전엔 실패가 없어 랠리가 안 끝났음)
       if (forceFail) pf = 1;     // 회오리 볼·파워 백어택·맹호 자국
       if (skyBall && !slid) pf = Math.max(pf, 0.3); // 하늘 서브: 슬라이딩 없이 받으면 30% 실패
       if (bubbled) { pf = 0; g.bubble[k] = false; ev(g, 'bubble', p.x, p.y); } // 물방울: 수비 실패 없음(한 번 쓰면 사라짐)
@@ -1943,6 +1945,10 @@
         const fullSv = incomingServe && !slid && st >= tmaxOf(g, k) - 0.1;
         const cost = (chemHit ? 25 : 0) + (b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? Math.max(60 * Math.min(1, tmaxOf(g, k) / 100), powCost) : incomingSpike || grazeK ? powCost : incomingServe ? Math.max(20, powCost) : 10); // 화학 반응 공은 +25
         g.tstam[k] = Math.max(0, st - (solo(g, p) ? HL_COST : 1) * (b0.whirlAtk && oppAtk ? cost : fullSv ? Math.max(60, cost * p.R.recvCost * (1 - dk)) : cost * ctrM * p.R.recvCost * (1 - dk))); // 가득 찬 상태의 서브 리시브는 수비력·특성과 상관없이 최소 60 // 특성: 수비 달인 · 수비력: 체력 감소량(118 = 그대로 … 240 = 0)
+      }
+      if (blkK && incomingBlock && !slid && !killNoSave) { // 블로커에 맞은 공도 체력을 잃음(원래 스파이크의 절반)
+        const c = Math.max(33 * (grazeP || P_REF) / P_REF, blkK <= 110 ? 33 * blkK / 110 : 33 + 67 * (blkK - 110) / 100);
+        g.tstam[k] = Math.max(0, st - (solo(g, p) ? HL_COST : 1) * BLK_COST * c * p.R.recvCost * (1 - dk));
       }
       // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
       // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
@@ -2408,7 +2414,7 @@
           { let dm = 9; const v0 = hyp(b.vx, b.vy) || 1, ux = b.vx / v0, uy = b.vy / v0;
             for (let q = 0; q <= 12; q++) { const qx = hitQ[0] + ux * q * 0.05, qy = hitQ[1] + uy * q * 0.05, t = clamp(((qx - ax1) * avx + (qy - ay1) * avy) / aL, 0, 1), cy2 = clamp(qy, by2, by1);
               dm = Math.min(dm, hyp(qx - ax1 - avx * t, qy - ay1 - avy * t) - 0.17 * p.R.wallMul, hyp(qx - p.x, qy - cy2) - 0.16); }
-            b.graze = dm > 0 && b.spiked ? b.kmh || 0 : 0; b.grazeP = b.pow || 0; }
+            b.graze = dm > 0 && b.spiked ? b.kmh || 0 : 0; b.grazeP = b.pow || 0; b.blkK = b.spiked ? b.kmh || 0 : 0; }
           b.x = hitQ[0]; b.y = hitQ[1]; // 닿은 자리로
           const atkQ = b.lastSide && b.lastRole >= 0 ? P(g, b.lastSide, b.lastRole) : null; // 막힌 공격수
           const part = segT < 0.35 ? 'tip' : 'palm';
@@ -2422,7 +2428,7 @@
           for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.skT <= 0) q.cdT = Math.max(0, q.cdT - 2); // 우리 블로킹에 닿으면 절대방어 대기 -2초
           const absdef = skillOn(g, p.side, 'absdef'); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
           const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null;
-          const soft = !absdef && (ambushBall || rand() < (wasSpike ? (part === 'tip' ? 0.92 : 0.82) : 0.92)); // 기습 공은 킬블록되지 않음(원터치까지만)
+          const soft = !absdef && (ambushBall || rand() < (wasSpike ? (part === 'tip' ? SOFT_TIP : SOFT_PALM) : 0.92)); // 기습 공은 킬블록되지 않음(원터치까지만)
           if (p.R0.T.armor) p.armor = Math.min(100, (p.armor || 0) + (soft ? 15 : 30)); // 갑옷: 블로킹에 닿을 때마다 에너지
           if (soft) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
@@ -2435,7 +2441,7 @@
               b.vx = (ux * gz + wx * c1) * kp - f * rnd(0.2, 1); b.vy = (uy * gz + wy * c1) * kp + rnd(3, 4.5) * (1 - gz * 0.6);
             } else {
               b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
-              b.vx = -f * rnd(-0.6, 3.2); b.vy = rnd(2.8, 6.4);
+              b.vx = -f * rnd(rand() < 0.06 ? -0.8 : 0.5, 3.4); b.vy = rnd(2.8, 6.4); // 때린 쪽으로 도로 떨어지는 건 드물게(같은 쪽이 끝없이 다시 때리던 것)
             }
             ev(g, 'soft', b.x, b.y);
           } else {
