@@ -3353,7 +3353,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) sendLog('hidden'); });
   addEventListener('pagehide', () => sendLog('pagehide'));
   // ===== 훈련(튜토리얼): 상황·판정은 tutorial.js, 여기는 화면과 입력 =====
-  let MV = null, mvNow = 0, cpuGame = null; // MV: 스토리의 '지는 장면' 영상(story.js movie)
+  let MV = null, mvNow = 0, cpuGame = null, slowT = 0; // MV: 스토리의 '지는 장면' 영상(story.js movie)
   let TT = null, ttSeen = '';
   function startTut(hero, st) { // hero: S+ 튜토리얼 선수 번호 · st: 스토리 튜토리얼 { list, end, quit }
     sendLog('restart'); mySide = -1; audio(); setPause(false); cpuOpts = null;
@@ -3821,6 +3821,9 @@
     flash() { const a = bus(); if (!a) return; const t = a.currentTime; nz(t, 0.5, 0.1, 'highpass', 5000, 0.7, 0.6); tone(t, 0.6, 0.08, 1760, 1720, 'sine', 0.8); },
     cheer() { const a = bus(); if (a) cheer0(a, true); },
     heart() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.16, 0.55, 62, 38, 'sine', 0.2); tone(t + 0.2, 0.2, 0.42, 56, 34, 'sine', 0.2); }, // 두근
+    drag() { const a = bus(); if (a) nz(a.currentTime, 0.18, 0.1, 'bandpass', 420, 1.2, 0.05); }, // 타이어 끌리는 소리
+    shutter() { const a = bus(); if (!a) return; const t = a.currentTime; nz(t, 0.02, 0.3, 'highpass', 3000, 0.8, 0.1); nz(t + 0.05, 0.03, 0.2, 'highpass', 2200, 0.8, 0.1); },
+    shout(cid) { for (let i = 0; i < 2; i++) setTimeout(() => { STS.voice(cid, {}); }, i * 95); const a = bus(); if (a) { const t = a.currentTime; tone(t, 0.12, 0.2, 190, 240, 'sawtooth', 0.4); tone(t + 0.12, 0.16, 0.24, 240, 210, 'sawtooth', 0.4); } }, // 짧은 외침
     title() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 1.1, 0.35, 98, 65, 'sine', 0.8); tone(t + 0.02, 1.4, 0.07, 392, 390, 'triangle', 0.9); tone(t + 0.3, 1.3, 0.06, 587, 585, 'triangle', 0.9); },
     pick() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.06, 0.15, 660, 660, 'triangle', 0.2); tone(t + 0.06, 0.12, 0.15, 990, 990, 'triangle', 0.2); },
     // 장소 소리: 잔잔하게 깔림. k = '' 이면 끔
@@ -3844,7 +3847,7 @@
     },
   };
   window.VB.scene = {
-    S: STS, wear: wearOf, shake: (k) => { shake = Math.max(shake, k); },
+    S: STS, wear: wearOf, shake: (k) => { shake = Math.max(shake, k); }, slow: (t) => { slowT = t; },
     // 지는 장면 영상: 같은 설정으로 봇끼리 하는 경기 만들기 · 영상 시작 · 끝(결과는 원래 이긴 것으로 처리)
     simGame: (seed) => V.createGame(Object.assign({}, cpuGame, { seed, human: [-1, -1], ready: 0, ailv: [0.85, cpuGame.ailv[1]] })),
     movie(q) { sendLog('over'); if (cpuOpts) cpuOpts.fin = 1; MV = q; mvNow = lastFrameAt || performance.now(); clearBallFx(); $('app').classList.add('story'); },
@@ -4383,6 +4386,7 @@
     drawBack(v);
     window.__v = v;
     if (v.st === 'serve' && condPrevSt !== 'serve') condServeT0 = now; condPrevSt = v.st;
+    const stw = window.Story && cpuOpts && cpuOpts.mod && mode === 'cpu' && !MV; if (stw) Story.world(ctx, v, now, 'b'); // 스토리 장치(타이어·빈자리·읽힌 코스)
     if (v.cat) for (const c of v.cat) if (c) drawCat(c, now);
     // 공보다 뒤에 있는 선수 먼저(동일 평면이라 순서만)
     const order = [0, 1, 2, 3, 4, 5];
@@ -4448,6 +4452,7 @@
     drawAim(v); drawTutMark(now);
     ballFx = v.b[5] || 0;
     drawThTrail(v); drawBall(v.b[0], v.b[1], v.b[2], dt);
+    if (stw) Story.world(ctx, v, now, 'f');
     drawNetPole();
     drawEffects(dt);
     flushTop();
@@ -4561,7 +4566,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     if (MV) { const r = MV.tick(el); if (mode !== 'cpu') { requestAnimationFrame(frame); return; } if (MV && r && r.b) { prevView = r.a; view = r.b; acc = r.u * DT; handleEvents(r.ev); MV.camera = r.cam; mvNow += el * 1000 * Math.max(0.08, r.rate); } else mvNow += el * 1000; }
     else if (mode === 'cpu' && game && paused) { acc = 0; }
     else if (mode === 'cpu' && game) {
-      acc += el;
+      if (window.Story && cpuOpts && cpuOpts.mod) Story.playFrame(el); if (slowT > 0) slowT -= el; acc += slowT > 0 ? el * 0.3 : el; // slowT: 스토리의 결정적 순간만 잠깐 느리게
       while (acc >= DT) {
         if (TT) { const r0 = TT.res; handleEvents(VolleyTut.tick(TT, takeLocalInput(), DT)); if (TT.res && TT.res !== r0 && TT.res[0] === 'ok') SFX.fx('light', 1); }
         else { V.step(game, [takeLocalInput(), null], DT); if (cpuOpts && cpuOpts.mod && window.Story) Story.tick(game, cpuOpts); handleEvents(game.events); }

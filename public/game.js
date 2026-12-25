@@ -1070,6 +1070,7 @@
   function refreshR0(g, p) {
     const k = ti(p.side), R0 = p.R0;
     let sp = 1, jp = 1, pw = 1;
+    if (p.wt) { sp *= 1 - 0.6 * p.wt; jp *= 1 - 0.55 * p.wt; } // 스토리: 무거운 몸(타이어 등) 0~1
     if (p.lockT > 0) { sp *= 0.45; jp *= 0.2; } // 록: 걸린 동안은 사실상 못 쓰는 수준(점프 거의 못 함, 매우 느림)
     if (g.mark && g.mark[k] === p.role) jp *= 0.95; // 발톱 자국: 점프력 -5%
     if (R0.T.tiger) { // 맹호: 수비력이 가장 낮은 상대에게 자국이 있으면 +5%
