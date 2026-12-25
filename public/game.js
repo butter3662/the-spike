@@ -559,8 +559,8 @@
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
     desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [145, 180, 175, 145], bt: ['def', 'speed'],
     traits: [
-      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 백시우는 S- 수준으로 오르고, 한결은 모두 다 찍은 능력치를 그대로 쓴다.' },
-      { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '누르면 대기 상태가 되고, 다음 서브 때(서브 준비 중이면 바로) 발동한다. 그 랠리가 끝날 때까지 백시우는 이영섭과 니시카와의 중간(S~S+), 한결도 조금 더 강해진다. 대기 35초(돌파마다 2초 줄어듦).' },
+      { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어진다. 함께 있으면 백시우는 S- 수준으로 오르고, 한결은 모두 다 찍은 능력치를 그대로 쓴다.' },
+      { id: 'awaken', name: '끝나지 않은 랠리', desc: '백시우와 같은 팀일 때, 상대가 이기는 데 필요한 점수의 절반을 따면(홀수면 1을 더해서 절반) 다음 서브 때 백시우가 각성한다. 각성은 경기가 끝날 때까지 이어지고, 백시우는 이영섭과 니시카와의 중간(S~S+), 한결도 조금 더 강해진다.' },
     ] }); }
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '스파이크는 오버헤드킥, 리시브와 토스는 발등으로 한다. 보기에만 다르고 위력은 능력치 그대로다.' }];
@@ -817,7 +817,7 @@
     const act = CHARS[cid] && CHARS[cid].active;
     return {
       side, role, cid, alloc: alloc0, plus: plus || null, R: RR, R0: RR, sk: act ? act.id : '', skT: act && act.id === 'farset' ? 1 : 0, // 천방지축은 처음부터 켜져 있음
-      cdT: act ? act.id === 'awaken' ? 35 - 2 * RR.bt : btx(cid, 'cd', RR.bt, skillT(act.id).cd) : 0, lockT: 0, x: side * base.home, y: 0, vx: 0, vy: 0,
+      cdT: act ? btx(cid, 'cd', RR.bt, skillT(act.id).cd) : 0, lockT: 0, x: side * base.home, y: 0, vx: 0, vy: 0,
       state: 'run', t: 0, charge: 0, spikeT: 0, spiked: false, blocking: false,
       slideDir: -side, moveDir: 0, hitCd: 0, act: 0, stam: 100,
     };
@@ -868,7 +868,6 @@
     g.rule = opts.rule || null; g.sub = opts.sub || null; g.lossRun = [0, 0];
     if (g.rule && g.rule.tm) for (const k of [0, 1]) { g.tmax[k] = Math.round(g.tmax[k] * g.rule.tm[k]); g.tstam[k] = g.tmax[k]; }
     if (!opts.noBond) for (const q of g.players) { const e = bondOf(q.cid, g.players.some((z) => z.side === q.side && z.cid === MATE[q.cid]), q.R0.bt); if (e) { q.plus = e.map((v, i) => v + (q.plus ? q.plus[i] : 0)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } } // 백시우·한결의 호흡(스토리 경기는 세기를 따로 맞추므로 제외)
-    for (const q of g.players) if (q.sk === 'awaken' && !g.players.some((z) => z.side === q.side && z.cid === CHARS[q.cid].need)) q.sk = '';
     resetRally(g);
     // 시작 카운트다운(초). 온라인은 서로 화면이 준비될 시간을 줌
     g.readyT = opts.ready == null ? 0 : opts.ready;
@@ -902,7 +901,6 @@
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, fell: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null });
     }
-    for (const p of g.players) p.aw = false;
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
     g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null;
@@ -1023,15 +1021,15 @@
   const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
   const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
-    myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 }, awaken: { dur: 0, cd: 35 } };
-  // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준) · duo 둘이 함께(백시우 S- 선수 평균, 한결은 다 찍은 능력치 그대로) · awk 스킬을 쓴 랠리(백시우 = 이영섭·니시카와 중간, 한결은 up만큼 더)
+    myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 } };
+  // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준) · duo 둘이 함께(백시우 S- 선수 평균, 한결은 다 찍은 능력치 그대로) · awk 각성한 뒤(백시우 = 이영섭·니시카와 중간, 한결은 up만큼 더)
   // 실제 능력치에는 「목표 - 자기 만렙」만큼 더하거나 빼므로, 덜 키웠으면 그만큼 낮고 돌파하면 그만큼 높음(혼자일 때는 돌파해도 C-)
   const BOND = { 58: { duo: [141, 144, 144, 145], awk: [174, 144, 144, 149] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], up: [0, 8, 5, 1] } }, AWK_T = 2.4, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
   const bondOf = (cid, mate, lv) => { const B = BOND[cid], G = B && (mate ? B.duo : B.solo); if (!G) return null; const v = statVals(cid, mate ? 0 : lv, autoAlloc(cid, poolOf(cid))); return G.map((x, i) => x - v[i]); };
   const awkEx = (p) => BOND[p.cid].up || BOND[p.cid].awk.map((v, i) => v - BOND[p.cid].duo[i]);
   const PK_DUR = [25, 25, 27, 28, 30, 30], PK_CD = [15, 15, 15, 14, 14, 12], PK_G = 2.6; // 페인 킬러(유리): 돌파별 지속·대기(초), 유리가 받는 중력 배율(160% 증가)
   const IMP_CD = [12, 11, 10, 9, 8, 8], IMP_DUR = [5, 5, 5, 6, 6, 6]; // 임페리얼 오더(아이리스): 돌파별 대기·지속(0돌파 대기는 원작 값을 몰라 1초 간격으로 맞춤)
-  const cdOf = (q) => (q.sk === 'awaken' ? 35 - 2 * q.R0.bt : q.sk === 'painkiller' ? PK_CD[q.R0.bt] : q.sk === 'imperial' ? IMP_CD[q.R0.bt] : btx(q.cid, 'cd', q.R0.bt, skillT(q.sk).cd)), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
+  const cdOf = (q) => (q.sk === 'painkiller' ? PK_CD[q.R0.bt] : q.sk === 'imperial' ? IMP_CD[q.R0.bt] : btx(q.cid, 'cd', q.R0.bt, skillT(q.sk).cd)), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
   const parryMax = (p) => btx(33, 'par', p.R0.bt); // 패링 스택 한도(돌파할수록 늘어남)
   const skillT = (id) => SKILL_T[id] || { dur: 12, cd: 25 };
   const skillOn = (g, side, id) => g.players.some((q) => q.side === side && q.sk === id && q.skT > 0);
@@ -2517,7 +2515,6 @@
       q.odC = c; q.skT = 3 + 7 * c; ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q)); return;
     }
     if (q.skT > 0 || q.cdT > 0) return;
-    if (q.sk === 'awaken') { if (!q.awA) { q.awA = true; ev(g, 'arm', q.x, q.y, q.sk, g.players.indexOf(q)); } return; } // 대기: 서브 준비 때 발동(awakenStep)
     if (q.sk === 'myeol' && !g.players.some((z) => z.side === -q.side && z.fm > 0)) return; // 표식이 있어야 발동
     if (q.sk === 'flare') q.flareN = (q.flareN || 0) + 1; // 플레어: 쓸 때마다 평소 능력치 감소
     if (q.sk === 'myeol') for (const z of g.players) if (z.side === -q.side && z.fm > 0) { z.fmT = 8; if (z.fm >= 2) z.stunT = 1.2; z.fm = 0; ev(g, 'mark', z.x, z.y); }
@@ -2526,17 +2523,19 @@
     if (st.dur > 0) q.skT = q.sk === 'painkiller' ? PK_DUR[q.R0.bt] : q.sk === 'imperial' ? IMP_DUR[q.R0.bt] : btx(q.cid, 'dur', q.R0.bt, st.dur); else q.cdT = st.cd; // 돌파할수록 오래
     ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
   }
-  function awakenStep(g) { // 서브 준비 중에만 발동
+  // 각성(백시우+한결): 상대가 목표 점수의 절반(홀수면 +1의 절반)을 따면 다음 서브 준비 때 한 번 일어나고, 경기가 끝날 때까지 유지
+  const awkAt = (g) => Math.ceil((g.win || C.WIN) / 2);
+  const awkPair = (g, side) => { if (g.noAwk) return null; const q = g.players.find((z) => z.side === side && z.R0.T.awaken), s = q && g.players.find((z) => z.side === side && z.cid === MATE[q.cid]); return s ? [q, s] : null; };
+  function awakenStep(g) {
     if (g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return false;
-    for (const q of g.players) if (q.sk === 'awaken' && q.awA) { const s = g.players.find((z) => z.side === q.side && z.cid === CHARS[q.cid].need); q.awA = false; if (!s) continue;
-      q.skT = 1; s.aw = q.aw = true; g.awk = { t: 0, a: g.players.indexOf(q), b: g.players.indexOf(s) }; ev(g, 'awaken', s.x, s.y, '', g.awk.b); return true; }
+    for (const side of [-1, 1]) { const A = g.score[ti(-side)] >= awkAt(g) ? awkPair(g, side) : null; if (!A || A[1].aw) continue;
+      A[0].aw = A[1].aw = true; g.awk = { t: 0, a: g.players.indexOf(A[0]), b: g.players.indexOf(A[1]) }; ev(g, 'awaken', A[1].x, A[1].y, '', g.awk.b); return true; }
     return false;
   }
   // ---------- CPU의 액티브 스킬 판단 ----------
   // 「지금 필요한가」가 아니라 「곧 필요해지겠다」 싶은 때에 켬. 사람처럼 상황을 보고 잠깐 뒤(0.2~0.7초)에 누르고, 가끔은 그냥 넘어감
   // 돌려주는 값: 0 아직 아님, 1 켤 때, 2 급함(체력 바닥 등: 넘어가지 않음)
   function botSkillWant(g, p) {
-    if (p.sk === 'awaken') return p.awA ? 0 : 2;
     if (g.state !== 'rally') return 0;
     const k = ti(p.side), ok = 1 - k, b = g.ball, st = g.tstam[k], mx = tmaxOf(g, k), miss = mx - st;
     const mine = b.lastSide === p.side, good = !b.noSave && !b.pbFail;
@@ -2592,7 +2591,6 @@
     { const loser = g.players.filter((q) => q.side === -winner), hp = loser.find((q) => q.R0.T.hope); // 희망의 빛(소담): 실점하면 가끔 팀 전원 몰입
       if (hp && rand() < 0.05 + 0.01 * hp.R0.bt) { for (const q of loser) if (!(q.condT > 0)) setCond(g, q, 1); ev(g, 'hope', hp.x, hp.y); } }
     for (const q of g.players) if (q.sk && q.sk !== 'overdrive' && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - (q.side === winner ? 2 : 1)); // 점수 날 때도 충전(이긴 팀 2초, 진 팀 1초)
-    for (const q of g.players) if (q.sk === 'awaken' && q.skT > 0) { q.skT = 0; q.cdT = cdOf(q); }
     const kw = ti(winner), kl = ti(-winner);
     for (const q of g.players) if (q.sk === 'overdrive' && q.skT <= 0) q.cdT = Math.max(0, q.cdT - 0.1 * skillT(q.sk).cd); // 오버드라이브: 랠리마다 10%
     g.lossRun = g.lossRun || [0, 0]; g.lossRun[kw] = 0; g.lossRun[kl]++;
@@ -2784,7 +2782,6 @@
         if (p.sk) { // 액티브 스킬 시간(실제 초): 지속 → 대기 → 사용 가능. CPU는 상황을 보고 발동(botSkill)
           const rdt = live ? dt / C.SPEED : 0;
           if (skillT(p.sk).toggle) { if (g.human[k] < 0 && p.skT <= 0) activateSkill(g, p); } // 켜고 끄는 스킬: 시간이 흐르지 않음(CPU는 켜 둠)
-          else if (p.sk === 'awaken' && p.skT > 0) { /* 그 랠리가 끝날 때까지 */ }
           else if (p.skT > 0) { p.skT -= rdt; if (p.skT <= 0) { p.skT = 0; p.cdT = cdOf(p); } }
           else if (p.cdT > 0 && p.sk !== 'overdrive') p.cdT = Math.max(0, p.cdT - rdt);
           else if (g.human[k] < 0) botSkill(g, p, rdt);
@@ -3032,7 +3029,7 @@
       p: g.players.map((p) => [r2(p.x), r2(p.y), p.state, p.blocking ? 1 : 0, p.spikeT > 0 ? 1 : 0,
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
         p.jChg ? Math.round(p.jz * 100) : -1, p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.max(0, Math.round(1000 * (1 - p.cdT / cdOf(p))) / 10)) : -1, p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0) | (p.bwd ? 8 : 0) | (p.fm > 0 ? 32 : 0) | (p.stunT > 0 ? 64 : 0) | (p.R0.T.pounce && (p.y > 0 ? p.airD : p.fcd) === p.side ? 16 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked && !p.blocking && (p.bChg || p.bc > 0) ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
-        -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1 + Math.min(0.99, Math.round((p.tireDmg || 0) / TIRE_MAX * 100) / 100)) : 0, p.dive ? 1 : 0, p.lowG || p.frontJ ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0, p.aw ? 1 : p.awA ? 2 : 0]), // 33: 각성 1 · 각성 대기 2, 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
+        -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1 + Math.min(0.99, Math.round((p.tireDmg || 0) / TIRE_MAX * 100) / 100)) : 0, p.dive ? 1 : 0, p.lowG || p.frontJ ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0, p.aw ? 1 : p.R0.T.awaken && awkPair(g, p.side) ? 2 : 0]), // 33: 각성 1 · (한결) 아직 각성 전 2, 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
       awk: g.awk ? [r2(g.awk.t), g.awk.a, g.awk.b] : null,
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
