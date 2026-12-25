@@ -264,6 +264,7 @@
     if (m.tire) each(g, 1, (p) => { if (p.R0.T.tire) M.tire = p; });
     for (const p of g.players) if (p.sy0) p.sy = p.sy0.slice();
     if (m.flat) each(g, 1, (p) => { p.sy0 = [m.flat, m.flat, m.flat, 0]; p.sy = p.sy0.slice(); });
+    if (m.mem) for (const p of g.players) if (p.sk === 'awaken') p.sk = ''; // 회상: 각성 없음
     if (m.subs) g.sub = m.subs[0]; if (m.swap) g.sub = sub(o, m.swap, 0);
     goalUI();
   }

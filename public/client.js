@@ -788,14 +788,16 @@
       if (ks.w > 0.02) ik = { x: (ks.tx - fx) / (f * mm), y: (fy - ks.ty) / mm, w: ks.w };
     }
     const skId = (() => { const lu = v.lu, ch = lu && V.CHARS[lu[team][role]]; return ch && ch.active ? ch.active.id : null; })();
-    const noFx = skId === 'typhoon' || skId === 'farset'; // 서사라·비올라: 스킬 이펙트 없음
+    const noFx = skId === 'typhoon' || skId === 'farset' || skId === 'awaken'; // 서사라·비올라: 스킬 이펙트 없음
     if (skId && !noFx) skillHalo(skId, fx, fy, m, now, idx, pp[15]);
     { const gf = ghostFx[idx]; if (gf) { const u = (performance.now() - gf.t0) / gf.dur; if (u > 1) delete ghostFx[idx]; else {
       const wl = ghostLook(look); ctx.save();
       for (let i = 0; i < 7; i++) { const k2 = i / 7, gx = gf.x0 + (gf.x1 - gf.x0) * k2, gy = gf.y0 + (gf.y1 - gf.y0) * k2;
         ctx.globalAlpha = (1 - u) * (0.15 + 0.5 * k2); drawFigure(J, SX(gx), SY(gy), m, f, wl, idx, now); }
       ctx.restore(); ctx.globalAlpha = 1; } } }
+    if (pp[33] === 1) awakenAura(fx, fy, m, now, idx, false);
     drawFigure(J, fx, fy, m, f, look, idx, now, ik);
+    if (pp[33] === 1) awakenAura(fx, fy, m, now, idx, true);
     if (pp[16] & 2) { // 맹호 발톱 자국: 몸통에 크게 세 줄
       const mm = m * (look.hs || 1), sx = fx + J.sh[0] * f * mm, sy = fy - J.sh[1] * mm, hx = fx + J.hip[0] * f * mm, hy = fy - J.hip[1] * mm;
       const cx = (sx + hx) / 2, cy = (sy + hy) / 2, L = Math.hypot(sx - hx, sy - hy) * 0.62, ang = Math.atan2(hy - sy, hx - sx) + f * 0.55, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
@@ -2931,6 +2933,8 @@
       else if (type === 'net') { SFX.net(); }
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
       else if (type === 'start') { SFX.whistle(true); }
+      else if (type === 'arm') { skillFx[e[4]] = performance.now(); SFX.set(); }
+      else if (type === 'awaken') { skillFx[e[4]] = performance.now(); awkS = 0; SFX.fx('light', 0.9); }
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill(q); }
       else if (type === 'impact') { glint(x, y, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.fx('impact', 1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
@@ -3196,7 +3200,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.7.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '3.8.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3703,7 +3707,7 @@
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
-  const SKFX = { painkiller: ['#ff7a4a', '#b8231c'], farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
+  const SKFX = { awaken: ['#fff0b8', '#e8a020'], painkiller: ['#ff7a4a', '#b8231c'], farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
   // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
   const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   // 액티브 스킬: 몸 뒤에서 비치는 부드러운 후광(선·고리·글씨 없음). 빛살 그림은 색마다 한 번만 만들어 두고 두 장을 천천히 엇갈려 돌림
@@ -3743,6 +3747,9 @@
     if (id === 'absdef') { // 절대 방어: 방패 + 가운데 벽돌
       c.beginPath(); c.moveTo(0, -0.62 * r); c.quadraticCurveTo(0.32 * r, -0.48 * r, 0.52 * r, -0.5 * r); c.quadraticCurveTo(0.56 * r, 0.25 * r, 0, 0.66 * r); c.quadraticCurveTo(-0.56 * r, 0.25 * r, -0.52 * r, -0.5 * r); c.quadraticCurveTo(-0.32 * r, -0.48 * r, 0, -0.62 * r); c.closePath(); c.stroke();
       c.lineWidth *= 0.8; P([[-0.34, -0.12], [0.34, -0.12]]); c.stroke(); P([[-0.26, 0.16], [0.26, 0.16]]); c.stroke(); P([[0, -0.12], [0, 0.16]]); c.stroke(); P([[-0.14, 0.16], [-0.14, 0.38]]); c.stroke(); P([[0.14, 0.16], [0.14, 0.38]]); c.stroke(); P([[-0.18, -0.38], [-0.18, -0.12]]); c.stroke(); P([[0.18, -0.38], [0.18, -0.12]]); c.stroke();
+    } else if (id === 'awaken') { // 끝나지 않은 랠리: 두 손 사이로 떠오르는 공
+      c.beginPath(); c.arc(0, -0.26 * r, 0.24 * r, 0, TAU); c.stroke(); P([[-0.5, 0.1], [-0.3, 0.42], [-0.08, 0.5]]); c.stroke(); P([[0.5, 0.1], [0.3, 0.42], [0.08, 0.5]]); c.stroke();
+      c.globalAlpha = 0.6; for (const a of [-2.3, -1.57, -0.84]) { c.beginPath(); c.moveTo(Math.cos(a) * 0.36 * r, -0.26 * r + Math.sin(a) * 0.36 * r); c.lineTo(Math.cos(a) * 0.5 * r, -0.26 * r + Math.sin(a) * 0.5 * r); c.stroke(); }
     } else if (id === 'typhoon') { // 태풍: 소용돌이
       c.beginPath(); for (let i = 0; i <= 60; i++) { const t = i / 60, a = t * Math.PI * 3.4, rr = r * (0.08 + 0.55 * t); const px = Math.cos(a) * rr, py = Math.sin(a) * rr * 0.92; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
       c.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40, a = Math.PI + t * Math.PI * 2.2, rr = r * (0.1 + 0.4 * t); const px = Math.cos(a) * rr, py = Math.sin(a) * rr * 0.92; i ? c.lineTo(px, py) : c.moveTo(px, py); } c.globalAlpha = 0.6; c.stroke();
@@ -3827,7 +3834,7 @@
       if (pp[14] < 0) continue;
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
-      const on = pp[15] > 0, ready = !tog && !on && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
@@ -3841,13 +3848,14 @@
       ctx.beginPath(); ctx.arc(x, y, R0, -Math.PI / 2, -Math.PI / 2 + TAU * gv); ctx.stroke();
       if (pulse) { ctx.strokeStyle = `rgba(255,220,120,${pulse})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, R0 + (1 - pulse) * R0 * 0.8, 0, TAU); ctx.stroke(); }
       // 스킬마다 다른 문양(글자 없음)
-      const col = on || ready ? '#ffcf4a' : 'rgba(235,238,245,.85)';
+      const col = on || ready || armed ? '#ffcf4a' : 'rgba(235,238,245,.85)';
+      if (armed) { ctx.save(); ctx.setLineDash([R0 * 0.35, R0 * 0.25]); ctx.lineDashOffset = -now / 40; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = Math.max(2, R0 * 0.07); ctx.beginPath(); ctx.arc(x, y, R0 * 1.12, 0, TAU); ctx.stroke(); ctx.restore(); } // 대기 중: 도는 점선 고리
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, R0 * 0.07);
       skillIcon(ctx, ch.active.id, x, y, R0 * 0.92, col);
       ctx.textAlign = 'center';
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
       ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = 3;
-      const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
+      const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : armed ? `${mine ? '' : ch.name + ' · '}다음 서브 때 발동` : on && ch.active.id === 'awaken' ? `${mine ? '' : ch.name + ' · '}각성 중` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
       { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (Math.min(x, W - x) - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
       ctx.fillText(lb, x, y + R0 + 4);
       ctx.restore();
@@ -3855,6 +3863,38 @@
     }
     }
     for (let r = 0; r < 3; r++) if (!skShown[r]) skBtns[r].style.display = 'none';
+  }
+  // ===== 각성(한결 → 백시우) =====
+  function awakenAura(fx, fy, m, now, idx, front) { // 랠리 동안 몸을 감싸는 금빛 불꽃
+    const t = now / 1000; ctx.save(); if (front) ctx.globalCompositeOperation = 'lighter';
+    if (!front) {
+      const g = ctx.createRadialGradient(fx, fy - m * 0.95, m * 0.1, fx, fy - m * 0.95, m * 1.25), k = 0.8 + 0.12 * Math.sin(t * 9); g.addColorStop(0, `rgba(255,236,170,${k})`); g.addColorStop(0.5, `rgba(240,160,40,${k * 0.45})`); g.addColorStop(1, 'rgba(230,120,20,0)'); ctx.fillStyle = g; ctx.fillRect(fx - m * 1.3, fy - m * 2.3, m * 2.6, m * 2.6);
+      for (let i = 0; i < 9; i++) { const u = (t * (0.9 + (i % 3) * 0.25) + i * 0.37) % 1, x = fx + (i / 8 - 0.5) * m * 0.95 * (1 - u * 0.45) + Math.sin(t * 7 + i * 2) * m * 0.05, y = fy - m * (0.1 + u * 1.9), h = m * 0.6 * (1 - u * 0.7), w = m * 0.17 * (1 - u * 0.7); ctx.fillStyle = `rgba(255,${214 - Math.round(u * 100)},${90 - Math.round(u * 60)},${0.8 * (1 - u)})`; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w * 0.4, y - h * 0.6, x, y - h); ctx.quadraticCurveTo(x + w * 0.6, y - h * 0.4, x + w, y); ctx.quadraticCurveTo(x, y + w, x - w, y); ctx.fill(); }
+    } else {
+      for (let i = 0; i < 7; i++) { const u = (t * 0.8 + i * 0.31) % 1, x = fx + Math.sin(i * 4.1 + t * 2) * m * 0.55, y = fy - m * u * 2.1; ctx.fillStyle = `rgba(255,240,180,${0.9 * (1 - u)})`; ctx.beginPath(); ctx.arc(x, y, m * 0.022 * (1.4 - u), 0, TAU); ctx.fill(); }
+    }
+    ctx.restore();
+  }
+  // 각성 컷신(경기는 멈춤): 한결이 부르고 → 백시우가 눈을 뜨고 → 빛이 터짐. 그림을 바꾸려면 awkFace()와 이 함수만 고치면 됨
+  const awkCv = {}; let awkS = 0, awkEnd = 0;
+  function awkFace(cid) { if (!awkCv[cid]) { const c = awkCv[cid] = document.createElement('canvas'); c.width = 420; c.height = 420; VB.drawPortrait(c, cid, { bust: true, team: 0 }); } return awkCv[cid]; }
+  function drawAwaken(v, dt) {
+    if (awkEnd > 0) { awkEnd -= dt; ctx.fillStyle = `rgba(255,248,220,${clamp(awkEnd / 0.45, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+    const A = v.awk; if (!A) return; const t = A[0], T = V.AWK_T, ez = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3), t2 = 1.0;
+    if (awkS === 0) awkS = 1; if (awkS === 1 && t >= t2) { awkS = 2; SFX.fx('roar', 0.9); } if (awkS === 2 && t >= T - 0.12) { awkS = 3; awkEnd = 0.45; SFX.fx('impact', 1); shake = Math.max(shake, 1); }
+    ctx.save(); ctx.fillStyle = `rgba(6,5,12,${0.72 * ez(t / 0.25)})`; ctx.fillRect(0, 0, W, H);
+    const h = H * 0.56 * ez(t / 0.22), cyb = H * 0.5, sl = H * 0.07, gold = t >= t2, fs = Math.min(W * 0.05, H * 0.1);
+    ctx.beginPath(); ctx.moveTo(0, cyb - h / 2 + sl); ctx.lineTo(W, cyb - h / 2 - sl); ctx.lineTo(W, cyb + h / 2 - sl); ctx.lineTo(0, cyb + h / 2 + sl); ctx.closePath(); ctx.save(); ctx.clip();
+    const bg = ctx.createLinearGradient(0, 0, W, 0); if (gold) { bg.addColorStop(0, '#2a1604'); bg.addColorStop(0.55, '#b86a10'); bg.addColorStop(1, '#ffd870'); } else { bg.addColorStop(0, '#4a78c0'); bg.addColorStop(0.5, '#1c2f58'); bg.addColorStop(1, '#0c1226'); } ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 34; i++) { const sp = 2.2 + (i % 5) * 0.7, u = (t * sp + i * 0.173) % 1, len = W * (0.12 + (i % 4) * 0.07), y = cyb - H * 0.32 + (i * 61 % 100) / 100 * H * 0.64, x = gold ? W * 1.2 - u * W * 1.5 : u * W * 1.5 - W * 0.3; ctx.fillStyle = `rgba(255,255,255,${0.1 + (i % 3) * 0.08})`; ctx.fillRect(x, y, len, 1 + (i % 3)); }
+    const sz = H * 0.74, tx = (s1, x, y, size, col, al) => { ctx.font = `900 ${size}px sans-serif`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(10,8,20,.85)'; ctx.strokeText(s1, x, y); ctx.fillStyle = col; ctx.fillText(s1, x, y); };
+    if (!gold) { const k = ez((t - 0.1) / 0.3), out = clamp((t - t2 + 0.12) / 0.12, 0, 1); ctx.globalAlpha = k * (1 - out); ctx.drawImage(awkFace(v.lu[A[1] < 3 ? 0 : 1][A[1] % 3]), W * 0.06 - (1 - k) * W * 0.3 + t * W * 0.02, cyb + h / 2 - sz + H * 0.03, sz, sz); if (t > 0.3) tx('“시우! 아직 안 떨어졌어!”', W * 0.92, cyb + H * 0.02, fs, '#fff', 'right'); }
+    else { const u = t - t2, k = ez(u / 0.28), z = sz * (1.12 + u * 0.1), x = W * 0.58 + (1 - k) * W * 0.4 - (z - sz) / 2, y = cyb + h / 2 - z + H * 0.1;
+      ctx.globalCompositeOperation = 'lighter'; const gx = x + z * 0.5, gy = y + z * 0.5, rg = ctx.createRadialGradient(gx, gy, z * 0.05, gx, gy, z * 0.75); rg.addColorStop(0, 'rgba(255,240,180,.85)'); rg.addColorStop(1, 'rgba(255,160,30,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + u * 0.5, r0 = z * 0.36, r1 = z * (0.7 + 0.25 * Math.sin(i * 7 + t * 20)); ctx.strokeStyle = `rgba(255,236,170,${0.35 * k})`; ctx.lineWidth = 2 + (i % 3) * 2; ctx.beginPath(); ctx.moveTo(gx + Math.cos(a) * r0, gy + Math.sin(a) * r0); ctx.lineTo(gx + Math.cos(a) * r1, gy + Math.sin(a) * r1); ctx.stroke(); }
+      ctx.globalCompositeOperation = 'source-over'; const f = awkFace(v.lu[A[2] < 3 ? 0 : 1][A[2] % 3]); if (u < 0.32) { ctx.save(); ctx.filter = 'brightness(0)'; ctx.drawImage(f, x, y, z, z); ctx.restore(); } else { ctx.drawImage(f, x, y, z, z); if (u < 0.55) { ctx.save(); ctx.filter = 'brightness(3)'; ctx.globalAlpha = 1 - (u - 0.32) / 0.23; ctx.drawImage(f, x, y, z, z); ctx.restore(); } } // 그림자 → 번쩍 → 모습이 드러남
+      const q = ez((u - 0.3) / 0.25); if (q > 0) { ctx.globalAlpha = q; tx('각성', W * 0.08 + (1 - q) * W * 0.08, cyb - H * 0.02, fs * 2.3 * (1.35 - 0.35 * q), '#fff3c0', 'left'); tx('백시우', W * 0.085, cyb + H * 0.16, fs * 0.8, '#fff', 'left'); } }
+    ctx.restore(); ctx.strokeStyle = gold ? '#ffe9a8' : '#a8c8ff'; ctx.lineWidth = Math.max(2, H * 0.008); ctx.beginPath(); ctx.moveTo(0, cyb - h / 2 + sl); ctx.lineTo(W, cyb - h / 2 - sl); ctx.moveTo(0, cyb + h / 2 + sl); ctx.lineTo(W, cyb + h / 2 - sl); ctx.stroke(); ctx.restore();
   }
   // 스킬 발동 대사(원작처럼 왼쪽 위에 얼굴 + 한마디)
   const LINES = { absdef: ['여긴 한 개도 못 지나가.', '벽을 넘어 보시든가.'], fury: ['이제부터 진짜다!', '끝까지 때려 줄게.'], cheer: ['다들 힘내! 아직 안 끝났어!', '숨 고르고, 다시 가자!'], second: ['집중해. 한 공도 놓치지 마.', '흐름은 우리 거야.'] };
@@ -4205,7 +4245,7 @@
     if (blockFx) { blockFx.t += dt; if (blockFx.t > 0.6) blockFx = null; }
     if (cpuOpts && cpuOpts.mod && mode === 'cpu' && window.Story) Story.veil(ctx, W, H, now, v);
     drawVignette();
-    drawHud(v); drawSkills(v); // 선수 대사 카드는 없앰
+    drawHud(v); drawSkills(v); drawAwaken(v, dt); // 선수 대사 카드는 없앰
     // 공 속도·높이(원작처럼 상단)
     if (v.st === 'rally' || v.st === 'serve') {
       if (lastKmh) {

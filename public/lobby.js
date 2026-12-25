@@ -153,11 +153,11 @@
     const b = e.target.closest('button'), d = PRC(); if (!b) return;
     if (b.id === 'prGo') { const o = pracMatch(); VB.startCpu(o); return; }
     if (b.dataset.m) { d.main = Number(b.dataset.m); save(); }
-    else if (b.dataset.rand) { d.cpu = [0, 1, 2].map((r) => { const l = V.CHARS.filter((c) => c.role === r && !c.hide); return l[Math.floor(Math.random() * l.length)].id; }); save(); }
+    else if (b.dataset.rand) { d.cpu = [0, 1, 2].map((r) => { const l = V.CHARS.filter((c) => c.role === r && !c.hide && c.need == null); return l[Math.floor(Math.random() * l.length)].id; }); save(); }
     else { prT = Number(b.dataset.t); prR = Number(b.dataset.r); }
     renderPrac();
   });
-  $('prG').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const y = $('prG').scrollTop, d = PRC(); (prT ? d.cpu : d.me)[prR] = Number(b.dataset.id); save(); renderPrac(); $('prG').scrollTop = y; });
+  $('prG').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (!b) return; const y = $('prG').scrollTop, d = PRC(), lu = prT ? d.cpu : d.me, pid = Number(b.dataset.id); if (!needOK(lu, pid)) { tip(`${V.CHARS[pid].name}은 ${V.CHARS[V.CHARS[pid].need].name}와 같은 팀일 때만 쓸 수 있습니다`); return; } lu[prR] = pid; lu.forEach((q, r) => { if (!needOK(lu, q)) lu[r] = V.DEFAULT_LINEUP[0][r]; }); save(); renderPrac(); $('prG').scrollTop = y; });
   $('trBody').addEventListener('click', (e) => { const to = e.target.closest('[data-go]'); if (to) { go(to.dataset.go); return; } });
   let mTab = 'd';
   function renderMission() {
@@ -203,6 +203,15 @@
     return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr"><span class="gt ${gk(ch.grade)}">${ch.grade}</span> · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
       `<div class="stats">${st('power', '공격')}${st('reach', '수비')}${st('speed', '속도')}${st('jump', '점프')}</div><div class="pn">${ch.name}</div></div>`;
   }
+  // 자리 바꾸기. 한결은 백시우와 함께일 때만: 백시우가 없으면 못 넣고, 백시우를 빼면 한결도 같이 빠짐
+  let tipEl = null, tipT = 0;
+  function tip(t) { if (!tipEl) { tipEl = document.createElement('div'); tipEl.style.cssText = 'position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:60;background:rgba(14,14,24,.92);color:#fff;font-weight:800;font-size:14px;padding:10px 18px;border-radius:12px;pointer-events:none;transition:opacity .25s;white-space:nowrap'; $('app').appendChild(tipEl); } tipEl.textContent = t; tipEl.style.opacity = 1; clearTimeout(tipT); tipT = setTimeout(() => { tipEl.style.opacity = 0; }, 2200); }
+  const needOK = (lu, id) => V.CHARS[id].need == null || lu.includes(V.CHARS[id].need);
+  function setSlot(id) {
+    const c = V.CHARS[id]; if (!needOK(S.lineup, id)) { tip(`${c.name}은 ${V.CHARS[c.need].name}와 같은 팀일 때만 쓸 수 있습니다`); return; }
+    S.lineup[c.role] = id;
+    S.lineup.forEach((q, r) => { if (needOK(S.lineup, q)) return; const n = V.CHARS.filter((z) => z.role === r && z.need == null && !z.hide && owns(z.id)).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade))[0]; S.lineup[r] = n ? n.id : V.DEFAULT_LINEUP[0][r]; tip(`${V.CHARS[q].name}도 함께 빠졌습니다 → ${V.CHARS[S.lineup[r]].name}`); });
+  }
   function renderTeam() {
     $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + (r === pick ? ' pick' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">')).join('');
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
@@ -227,7 +236,7 @@
     const id = Number(el.dataset.id);
     if (pick >= 0) {
       if (V.CHARS[id].role !== pick || !owns(id)) return; // 어두운 선수(다른 포지션·미보유)는 못 고름
-      S.lineup[pick] = id; pick = -1; save(); renderTeam(); renderTop && renderTop(); return;
+      setSlot(id); pick = -1; save(); renderTeam(); renderTop && renderTop(); return;
     }
     openChar(id);
   });
@@ -391,7 +400,7 @@
   $('preMain').addEventListener('click', (e) => { const el = e.target.closest('.pre-mb'); if (!el) return; S.main = Number(el.dataset.r); save(); renderPre(); renderTop && renderTop(); });
   $('preGo').addEventListener('click', () => { $('preOv').classList.remove('on'); const f = preCb; preCb = null; if (f) f(); });
   $('preNo').addEventListener('click', () => { $('preOv').classList.remove('on'); preCb = null; });
-  $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; if (!owns(chId)) return; S.lineup[ch.role] = chId; save(); renderChar(); });
+  $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; if (!owns(chId)) return; setSlot(chId); save(); renderChar(); });
   $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2 || S.lineup[ch.role] !== chId) return; S.main = ch.role; save(); renderChar(); });
   $('chBack').addEventListener('click', () => go('team'));
 
@@ -531,7 +540,8 @@
     S.pity = S.pity || {}; if (S.pityG) return; S.pityG = 1;
     const cl = { 'S-': 60, S: 100, 'S+': 150 }; for (const g in cl) { let n = S.pity['g:' + g] || 0; for (const c of V.CHARS) if (c.grade === g) n += S.pity[c.id] || 0; S.pity['g:' + g] = Math.min(cl[g] - 1, n); }
   };
-  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.hide && !S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {}; };
+  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.hide && !S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
+    for (const c of V.CHARS) if (c.gift && stOf()[c.gift] && !S.owned.includes(c.id)) S.owned.push(c.id); }; // 스토리 보상 선수: 이미 깬 계정에도
   const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
@@ -695,6 +705,7 @@
     if (stOf()[ep.id]) return { lines: [] };
     S.story = Object.assign({}, S.story, { [ep.id]: 1 }); const bs = ep.t.startsWith('[보스]'), nb = bs ? ST_BOSS : ST_BALL, nc = bs ? ST_COIN * 2 : ST_COIN; S.coins += nc; S.balls = (S.balls || 0) + nb; const lines = [`배구공 +${nb}`, `코인 +${nc}`]; let after = null;
     if (ep.last) { if (ep.c === 1) { if (!S.tutGift) { lines.push('이영섭이 찾아왔습니다'); after = tutGive; } } else { const b = [...Story.EP].reverse().find((e) => e.c === ep.c && e.boss != null); if (b) { CS(b.boss).sh = (CS(b.boss).sh || 0) + 1; lines.push(`${V.CHARS[b.boss].name} 노력의 조각 +1`); } } }
+    for (const c of V.CHARS) if (c.gift === ep.id) lines.push(`${c.name}이 돌아왔습니다 (${c.grade} ${['윙스파이커', '미들블로커', '세터'][c.role]})`);
     if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.id === '9-9' && lgAll()) lines.push('심연의 탑이 열렸습니다');
     save(); renderTop(); return { lines, after };
   }
@@ -757,7 +768,7 @@
   // 배너: S- 이상 선수 중 하나를 골라서 뽑음. 모든 뽑기에서 S- 이상 3%(그 안에서 S- 60% · S 30% · S+ 10%).
   // 뜬 등급이 픽업 선수 등급이면 50% 확률로 픽업 선수. 확률이 오르는 구간 없이 천장(S- 60 · S 100 · S+ 150회)에서 확정
   const CEIL = { 'S-': 60, S: 100, 'S+': 150 };
-  const BANNERS = V.CHARS.filter((c) => CEIL[c.grade]).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
+  const BANNERS = V.CHARS.filter((c) => CEIL[c.grade] && !c.gift).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
   // 배너는 등급별 3개(S+·S·S-). 배너마다 원하는 선수를 고르고, 천장 스택은 등급별로 쌓여서 선수를 바꿔도 그대로
   const GTAB = ['S+', 'S', 'S-'], pk = (g) => 'g:' + g, pityOf = (g) => S.pity[pk(g)] || 0;
   let gaG = 'S+', gaSel = 0, gaBusy = false;
@@ -767,7 +778,7 @@
     ensureOwn();
     const ch = V.CHARS[tid], ceil = CEIL[ch.grade];
     const key = pk(ch.grade), n = (S.pity[key] || 0) + 1;
-    const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.hide && c.id !== not);
+    const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.hide && c.id !== not && (!c.gift || S.owned.includes(c.id))); // 스토리 보상 선수(한결)는 얻은 뒤부터 노력의 조각용으로만 나옴
     const hitTarget = () => { S.pity[key] = 0; const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
     if (n >= ceil) return hitTarget(); // 천장: 확정
     S.pity[key] = n;
