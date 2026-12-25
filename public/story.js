@@ -128,7 +128,7 @@
   const qLen = () => R.bq.reduce((q, x) => q + (x.roll ? x.T : x.T + (x.t ? 0 : x.wind || 0)) + 0.05, 0);
   const pt = (n, hand) => { if (n[0] === '|') return [(R.wall || 0) - Math.sign(R.wall || 0) * V.C.BR * 1.6, parseFloat(n.slice(1)) || 1.7]; if (n[0] === '#') return [parseFloat(n.slice(1)), V.C.BR * 1.6]; const v = parseFloat(n); if (!isNaN(v) && ID[n] == null) return [v, 2.2]; const a = A(n); return a ? [a.x + a.f * 0.3, (V.CHARS[a.cid].cm < 100 ? 0.35 : hand || 1.05) * a.tall] : [0, 1]; };
   function emote(n, k) { const a = A(n); if (a) { a.em = { k, t: 0 }; if (k === '!' || k === '!!') SC.SFX.set(); } }
-  const FX = { shake: () => { R.shake = 1; }, flash: () => { R.flash = 1; }, zoom: () => { R.zt = 3.1; }, wide: () => { R.zt = 1.8; }, normal: () => { R.zt = ZOOM; }, whistle: () => SC.SFX.whistle(true), cheer: () => {}, hit: () => { SC.SFX.spike(1); R.shake = 0.8; }, bell: () => SC.SFX.fx('light', 0.8), thunder: () => { R.flash = 1; SC.SFX.fx('impact', 0.8); }, fall: () => SC.SFX.floor() };
+  const FX = { shake: () => { R.shake = 1; }, flash: () => { R.flash = 1; }, zoom: () => { R.zt = 3.1; }, wide: () => { R.zt = 1.8; }, normal: () => { R.zt = ZOOM; }, whistle: () => SC.SFX.whistle(true), cheer: () => {}, hit: () => { SC.SFX.spike(1); R.shake = 0.8; }, bell: () => SC.SFX.fx('light', 0.8), awaken: () => { const a = A('시우'); if (a) a.awk = true; FX.thunder(); }, thunder: () => { R.flash = 1; SC.SFX.fx('impact', 0.8); }, fall: () => SC.SFX.floor() };
   function setBg(s) { // 「gym 대지고 체육관 | mem」
     const [l, o] = s.split('|').map((x) => x.trim()), i = l.indexOf(' '), k = i < 0 ? l : l.slice(0, i), lb = i < 0 ? '' : l.slice(i + 1);
     R.bg = k; R.opt = o || ''; R.act.clear(); R.n = 0; R.ball = null; R.bq = []; R.sp = R.last = null; R.cam = 0; R.zoom = R.zt = ZOOM; R.lb = lb; R.wall = +((R.opt.match(/wall(-?[\d.]+)/) || [])[1] || 0); R.fade = 1; later(0.25);
@@ -165,7 +165,7 @@
       if (a) { if (m[2]) pose(a, m[2]); R.k = (R.k || 0) + 1; a.g = a.pose === 'stand' ? ['talk', 'talk2', 'stand', 'talk'][(R.k + a.cid) % 4] : null;
         const O = [...R.act.values()].filter((o) => o !== a && !o.mv), tgt = (R.last && R.last !== a && R.act.get(R.last.key)) || O.sort((p, q) => Math.abs(p.x - a.x) - Math.abs(q.x - a.x))[0];
         if (tgt && !a.lock && !a.mv && Math.abs(tgt.x - a.x) > 0.1) a.f = tgt.x > a.x ? 1 : -1; for (const o of O) if (!o.lock && !/^(down|fall|slide)$/.test(o.pose) && Math.abs(o.x - a.x) > 0.1) o.f = a.x > o.x ? 1 : -1; R.last = a; }
-      const f = $('styFace'); if (w) { const q = w.shade ? 'brightness(.35) saturate(.4) hue-rotate(60deg)' : ''; f.style.filter = q; bx.classList.add('on'); VB.drawPortrait(f, w.cid, { bust: true, team: 0 }); } }
+      const f = $('styFace'); if (w) { const q = w.shade ? 'brightness(.35) saturate(.4) hue-rotate(60deg)' : ''; f.style.filter = q; bx.classList.add('on'); VB.drawPortrait(f, w.cid, { bust: true, team: 0, awk: !!(a && a.awk) }); } }
     $('styNm').textContent = nm; $('styTx').textContent = ''; bx.classList.add('on'); bx.classList.remove('done'); R.tx = tx; R.tn = 0; R.mode = 'say'; R.sayT = 0;
   }
   function tap() {
