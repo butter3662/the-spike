@@ -1390,7 +1390,7 @@
         // 우리 팀이 이미 공을 만졌으면(첫 터치 뒤 ~ 상대에게 넘기기 전) 네트 앞이라도 블로킹 대신 리시브(못 받은 토스를 넘길 수 있게)
         const near = Math.abs(p.x) < C.NEAR_NET && !ownLow(g, p) && !ourBall(g, p);
         // 돌풍(사람): 공격 때 점프 버튼을 누르고 있으면 시간이 멈추고 게이지가 움직임 → 떼면 공을 때릴 지점으로 날아올라 정점에서 만남
-        if (inp.jp && p.R0.T.gust && g.human[k] === p.role && g.state === 'rally' && ourBall(g, p) && !(p.lockT > 0) && !g.freeze) { gustStart(g, p); break; }
+        if (inp.jp && p.R0.T.gust && g.human[k] === p.role && g.state === 'rally' && ourBall(g, p) && g.ball.lastT !== g.players.indexOf(p) && !(p.lockT > 0) && !g.freeze) { gustStart(g, p); break; }
         // 우리 리시브 공이 세터에게 가는 중(토스 전)에 점프 → 속공 대기
         if (inp.jp && p.role === 1 && (g.human[k] === p.role || p.wantQuick) && g.ball.lastSide === p.side && g.touches[k] === 1 && g.setFor[k] < 0 && !g.ball.held) {
           p.wantQuick = false;
@@ -1403,7 +1403,7 @@
           p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
           break;
         }
-        if (inp.jp && g.human[k] !== p.role && g.setFor[k] === p.role && g.ball.lastSide === p.side && !(p.lockT > 0) && botGust(g, p)) { // 봇 서사라: 돌풍으로 뜀(실력이 높을수록 빨간 구간을 잘 맞힘)
+        if (inp.jp && g.human[k] !== p.role && g.setFor[k] === p.role && g.ball.lastSide === p.side && g.ball.lastT !== g.players.indexOf(p) && !(p.lockT > 0) && botGust(g, p)) { // 봇 서사라: 돌풍으로 뜀(실력이 높을수록 빨간 구간을 잘 맞힘)
           const gz = rand() < clamp(BOT_GUST + 0.25 * (aiLv(g, p) - 1), 0.2, 0.95) ? 0.81 : 0.5; if (g.freeze) { p.gustX0 = null; p.gz = gz; gustLeap(g, p); } else { gustStart(g, p); g.freeze.bot = gz; } break;
         }
         if (inp.jp) {
@@ -1808,7 +1808,7 @@
     const pi = g.players.indexOf(p);
     if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
-    b.lastT = pi; p.tchd = true;
+    b.lastT = pi; b.tchT = g.time; p.tchd = true;
     if (g.spot && !g.inSpike) spotFail(g); // 스포트라이트 토스를 스파이크 말고 다른 걸로 만짐
     b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
@@ -1987,6 +1987,8 @@
     if (!touch(g, p)) return;
     placeSet(g, p, under);
   }
+  // 세터 토스 자리: 공격수를 따라가지 않고 확률로 정함 — 20% 네트 바로 앞(엘리오처럼) · 60% 어택 라인(3 m) · 20% 어택 라인과 맨 뒷줄의 가운데(6 m)
+  const SET_NEAR = 0.2, SET_LINE = 0.6, SET_MID = (3 + C.HALF) / 2;
   function placeSet(g, p, under) { // 이미 만진 공을 공격수에게 올림
     const b = g.ball, k = ti(p.side);
     b.whirl = false;
@@ -2043,24 +2045,27 @@
     const ap = P(g, p.side, atk), ar = ap.R;
     // 사람이 공격수면 지금 서 있는 자리로(블로킹 직후 네트 앞에 있어도 빈 자리로 올리지 않게)
     let hx = g.human[k] === atk || p.R0.T.pinpoint ? clamp(Math.abs(ap.x) - 0.22, 1.0, 4.2) : H.x;
-    let Tset = H.T;
-    if (p.sk === 'farset' && p.skT > 0) hx = Math.min(5.6, hx + 1.2); // 천방지축(켜 둔 동안): 네트에서 멀리 떨어진 토스
+    let Tset = H.T, zNear = false;
+    if (p.role === 2 && !p.R0.T.pinpoint && (atk === 0 || g.human[k] === atk)) { // 핀포인트(그 자리로 올리는 선수)는 그대로
+      const z = rand(); zNear = z < SET_NEAR; hx = zNear ? 0.3 : z < SET_NEAR + SET_LINE ? 3 : SET_MID; Tset = HIT[0].T;
+    }
+    if (p.sk === 'farset' && p.skT > 0) { zNear = false; hx = Math.max(hx, Math.min(5.6, hx + 1.2)); } // 천방지축(켜 둔 동안): 네트에서 멀리 떨어진 토스
     if (p.role === 1 && g.human[k] !== 1) hx = clamp((g.human[k] === atk ? Math.abs(ap.x) - 0.22 : H.x) + rnd(-1.8, 1.8), 0.6, 7.5); // CPU 미들의 토스: 공격수 자리에서 좌우로 코트의 20%(1.8 m) 안 무작위
     { const far = Math.abs(Math.abs(b.x) - hx); if (under) Tset = Math.max(Tset, 1.35, 0.9 + 0.12 * far); } // 언더로 멀리서 올리면 높고 길게
-    if (p.R0.T.snipe && Math.abs(Math.abs(ap.x) - SNIPE_X) < 0.7 && ap.state === 'run') { hx = SNIPE_X - 0.22; Tset = 0.75; ev(g, 'snipe', b.x, b.y); } // 저격: 표식 아래 공격수에게 아주 빠른 토스
+    if (p.R0.T.snipe && Math.abs(Math.abs(ap.x) - SNIPE_X) < 0.7 && ap.state === 'run') { zNear = false; hx = SNIPE_X - 0.22; Tset = 0.75; ev(g, 'snipe', b.x, b.y); } // 저격: 표식 아래 공격수에게 아주 빠른 토스
     let tsSet = 0;
     if (p.sk === 'sunflower' && p.skT > 0) { // 해바라기(소담): 공격수가 서 있는 자리로 — 가까우면 낮고 빠르게, 멀면 높고 길게
       const dist = Math.abs(Math.abs(ap.x) - Math.abs(b.x));
-      hx = clamp(Math.abs(ap.x) - 0.22, 0.8, 8.0); Tset = clamp(0.7 + 0.24 * dist, 0.7, 1.9);
+      zNear = false; hx = clamp(Math.abs(ap.x) - 0.22, 0.8, 8.0); Tset = clamp(0.7 + 0.24 * dist, 0.7, 1.9);
     }
     if (p.R0.T.speedtoss) { tsSet = rnd(5, 14); Tset *= 0.92; b.speedT = true; } // 스피드 토스(타니아): 무겁게 떨어짐(토스마다 다름)
     if (p.sk === 'spot' && p.skT > 0) { tsSet = -C.G * 0.5; Tset = Math.max(Tset, 1.2); g.spot = { side: p.side, role: atk }; b.speedT = false; ev(g, 'spotSet', b.x, b.y); } // 스포트라이트(제로): 낮고 느리게
     if (p.R0.T.abyss) { b.abyss = btx(p.cid, 'ab', p.R0.bt, 24) / 100; ev(g, 'abyss', b.x, b.y); } // 심연의 토스(엘리오)
-    let nearSet = false;
+    let nearSet = false; if (zNear && g.spot) hx = 1; // 스포트라이트 토스는 네트에서 1 m
     if (p.R0.T.nettoss && p.role !== 2) hx = 0.75 + (err * 0); // 완벽한 이단 토스(클레르): 네트 가까이
     if (p.R0.T.dictator && atk !== 1) { tsSet = 7; Tset *= 0.95; } // 친절한 독재자(아이리스): 빨리 떨어지다가 타점 근처에서 잠깐 느려짐
     if (p.sk === 'stable' && p.skT > 0) { tsSet = -C.G * 0.45; Tset = Math.max(Tset, 1.7); } // 스테이블 토스(정소희): 천천히 떨어짐
-    if ((p.R0.T.abyss || p.R0.T.spot) && !g.spot) { hx = 0.3; nearSet = true; } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 제외)
+    if ((p.R0.T.abyss || p.R0.T.spot || zNear) && !g.spot) { hx = 0.3; nearSet = true; } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 제외)
     const hb = helBot(g, ap) && !(p.R0.T.snipe && Tset < 1); let ty = Math.min(H.y, ar.reach + ar.jump - 0.06);
     if (hb) { nearSet = false; ap.hOut = !!ap.R0.T.sp_lucas && rand() < BOT_OUT && Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) < 1.95; // 토스가 너무 높아지지 않을 거리일 때만
       hx = ap.hOut ? 4.8 : 2.4; ty = ar.reach + ar.jump - (2 * hx - 0.44) / HELIOS_C / 2 * HELIOS_S; // 노란 선 가운데 높이
@@ -2327,7 +2332,9 @@
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
  // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
       // 같은 사람이 연속으로 공을 건드리지 않음(사람도 마찬가지: 내가 받은 공에 스윙하면 헛스윙이 되고 세터가 그대로 토스. 전엔 더블 컨택으로 실점)
-      if (b.lastSide === p.side && b.lastT === g.players.indexOf(p) && g.touches[k] >= 1) continue;
+      if (b.lastSide === p.side && b.lastT === g.players.indexOf(p)) continue; // 공이 네트를 넘으며 터치 수가 0이 된 뒤에도(전엔 네트 위에서 자기가 넘긴 공을 또 때릴 수 있었음)
+      // 동료가 막 만진 공은 바로 건드리지 못함(붙어 서 있으면 거의 동시에 두 번 닿아 더블 컨택처럼 보였음). 속공은 짧게
+      if (b.lastSide === p.side && g.touches[k] >= 1 && g.time - (b.tchT || 0) < (b.qset ? 0.1 : 0.2)) continue;
       // CPU는 이번 차례에 이미 만진 공을 다시 받지 않음(공격수가 때리는 것만 예외)
       if (b.lastSide === p.side && g.tmask && (g.tmask[ti(p.side)] >> p.role) & 1 && g.human[k] !== p.role && !(g.setFor[k] === p.role && p.state === 'air') && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)) continue; // 공격이 안 된 공을 받으러 간 봇은 앞서 만졌어도 세 번째 터치로 넘김(전엔 자세만 잡고 안 받았음)
       if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
@@ -2831,7 +2838,7 @@
     if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
       if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
       const ax = attackX(g, p);
-      if (p.state === 'run' && ax.t > 0 && ax.t <= (botGust(g, p) ? (p.sk === 'typhoon' && p.skT > 0 ? 0.2 : 0.45) : tUp + 0.03) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
+      if (p.state === 'run' && b.lastT !== g.players.indexOf(p) && ax.t > 0 && ax.t <= (botGust(g, p) ? (p.sk === 'typhoon' && p.skT > 0 ? 0.2 : 0.45) : tUp + 0.03) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0 && helBot(g, p) && !p.blocking && (p.lowG || p.frontJ)) { // 헬리오스: 공이 노란 선까지 내려오면 날아듦
         const gd = heliosGuide(p.cid, p.x, p.y, side), a = (b.x - gd.hx) * f / gd.cs, h = b.y + b.vy * Math.max(0, a) / HELIOS_V - (gd.hy - gd.sn * a);
         if (h < 0.12 && h > -0.6 && a > 0.1 && a < gd.L + 0.2) { inp.jp = 1; inp.hel = 1; return inp; }
