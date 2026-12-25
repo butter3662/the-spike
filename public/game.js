@@ -1343,6 +1343,7 @@
     p.fwd = !!dir && dir === front(p) && p.bc >= 0.9; p.bwd = !!dir && dir !== front(p) && p.bc >= 0.9; p.runUp = p.bc >= 0.6 && dir === front(p); // 뒤로 채운 게이지(백차징)는 도움닫기가 아니라 보라 구역(블로킹 가능)
   }
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
+  const fcEv = (g, p) => { if (g.state === 'rally' && ourBall(g, p) && g.ball.lastT !== g.players.indexOf(p)) ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용)
   const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 스파이크 점프 때 '둥' 소리와 바닥 파형(연출만)
   function jump(p, scale, keep) {
     if (RS && RS.state === 'rally' && p.state !== 'blockCharge' && p.R.sv && p.R.sv[3] >= STOMP_J && !(p.lockT > 0) && ourBall(RS, p) && RS.ball.lastT !== RS.players.indexOf(p)) ev(RS, 'stomp', p.x, 0, '', RS.players.indexOf(p));
@@ -1436,7 +1437,7 @@
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
           const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0; jump(p, 1, 0); p.vx = dir * R.spd0 * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
-          p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
+          p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; if (p.fwd) fcEv(g, p); p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
           break;
         }
         if (inp.jp && g.human[k] !== p.role && g.setFor[k] === p.role && g.ball.lastSide === p.side && g.ball.lastT !== g.players.indexOf(p) && !(p.lockT > 0) && botGust(g, p)) { // 봇 서사라: 돌풍으로 뜀(실력이 높을수록 빨간 구간을 잘 맞힘)
@@ -1444,7 +1445,7 @@
         }
         if (inp.jp) {
           jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
-          p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && rand() < BOT_FRONT; p.bc = 0; p.bChg = false;
+          p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && rand() < BOT_FRONT; if (p.fwd) fcEv(g, p); p.bc = 0; p.bChg = false;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
             const ax = attackX(g, p), tUp = upT(p, R.jump);
@@ -1629,7 +1630,7 @@
       }
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role, fc = pf ? p.fcg || 0 : 0;
-        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; p.svAir = Math.max(2.95, dir === front(p) ? R.spd0 * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
+        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; if (p.fwd) ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); p.svAir = Math.max(2.95, dir === front(p) ? R.spd0 * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);

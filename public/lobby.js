@@ -473,10 +473,16 @@
   function bgmCtx() {
     if (bgmAC) return bgmAC;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-    bgmAC = new AC(); bgmGain = bgmAC.createGain(); bgmGain.connect(bgmAC.destination); bgmVol();
+    bgmAC = new AC(); bgmGain = bgmAC.createGain(); bgmDF = bgmAC.createBiquadFilter(); bgmDF.type = 'lowpass'; bgmDF.frequency.value = 20000; bgmDF.Q.value = 0.5; bgmDG = bgmAC.createGain(); bgmGain.connect(bgmDF); bgmDF.connect(bgmDG); bgmDG.connect(bgmAC.destination); bgmVol();
     getProg('bgm.mp3', (f) => ldSet('bgm', f * 0.92)).then((ab) => new Promise((ok, no) => bgmAC.decodeAudioData(ab, ok, no))).then((buf) => { bgmBuf = buf; ldSet('bgm', 1); updateBgm(); }).catch(() => ldSet('bgm', 1));
     return bgmAC;
   }
+  let bgmDF = null, bgmDG = null;
+  window.LOBBY.bgmDuck = (on, d) => { // 라울 프론트 차징: 음악도 높은 음부터 사라졌다가, 때리는 순간 돌아옴
+    if (!bgmDF) return; const t = bgmAC.currentTime, f = bgmDF.frequency, g = bgmDG.gain; f.cancelScheduledValues(t); g.cancelScheduledValues(t);
+    if (on) { f.setValueAtTime(16000, t); f.exponentialRampToValueAtTime(45, t + d); g.setValueAtTime(1, t); g.setValueAtTime(1, t + d * 0.45); g.linearRampToValueAtTime(0, t + d); }
+    else { f.setValueAtTime(d > 0.05 ? 400 : 20000, t); f.exponentialRampToValueAtTime(20000, t + d); g.setValueAtTime(d > 0.05 ? 0 : 0.6, t); g.linearRampToValueAtTime(1, t + d); }
+  };
   // 경기 음악: 심연의 탑 tower.mp3 · 그 밖의 모든 경기 match.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
   function track(url, vol) {
     let buf = null, src = null, load = false, off = 0;

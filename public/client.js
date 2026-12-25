@@ -2723,13 +2723,14 @@
   }
   addEventListener('pointerdown', audio, { once: false, passive: true });
   // ===== 소리: 실제 체육관처럼(울림 + 공 타격 질감) + 경기 중 관중 응원·북소리 =====
-  let master = null, dryBus = null, wetBus = null, noiseBuf = null, sfxIn = null, sfxWet = null, crowdIn = null, crowdWet = null, outD = null, outW = null;
+  let master = null, dryBus = null, wetBus = null, noiseBuf = null, sfxIn = null, sfxWet = null, crowdIn = null, crowdWet = null, outD = null, outW = null, duckF = null, duckG = null, voidBus = null;
   let VOL = { all: 1, bgm: 0.6, sfx: 1, crowd: 1 }; // 설정의 음량(0~1)
   function bus() {
     const a = actx; if (!a || a.state !== 'running' || muted) return null;
     if (!master) {
       master = a.createGain(); master.gain.value = 0.9 * VOL.all; master.connect(a.destination);
-      const comp = a.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(master);
+      const comp = a.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; duckF = a.createBiquadFilter(); duckF.type = 'lowpass'; duckF.frequency.value = 20000; duckF.Q.value = 0.5; duckG = a.createGain(); comp.connect(duckF); duckF.connect(duckG); duckG.connect(master);
+      voidBus = a.createGain(); voidBus.gain.value = VOL.sfx; voidBus.connect(master); // 빨아들이는 소리: 잦아드는 길을 거치지 않음
       dryBus = a.createGain(); dryBus.connect(comp);
       // 체육관 울림: 짧게 감쇠하는 잡음으로 만든 잔향
       const len = Math.floor(a.sampleRate * 1.6), ir = a.createBuffer(2, len, a.sampleRate);
@@ -2744,6 +2745,24 @@
       const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     }
     return a;
+  }
+  // 라울 프론트 차징: 뛰는 순간 '두웅' 하고 소리를 빨아들임 → 나머지 소리(음악·관중·효과음)는 높은 음부터 차례로 사라져 0 → 공을 때리는 순간 한꺼번에 돌아옴
+  let duckOn = null; const DUCK_D = 0.42;
+  function duckStart(pi) {
+    const a = bus(); if (!a || !duckF) return; const t = a.currentTime; clearTimeout(duckOn && duckOn.tm);
+    duckF.frequency.cancelScheduledValues(t); duckF.frequency.setValueAtTime(16000, t); duckF.frequency.exponentialRampToValueAtTime(45, t + DUCK_D);
+    duckG.gain.cancelScheduledValues(t); duckG.gain.setValueAtTime(1, t); duckG.gain.setValueAtTime(1, t + DUCK_D * 0.45); duckG.gain.linearRampToValueAtTime(0, t + DUCK_D);
+    if (window.LOBBY && LOBBY.bgmDuck) LOBBY.bgmDuck(true, DUCK_D);
+    const o = a.createGain(); o.connect(voidBus); const osc = (type, f0, f1, pk, at, end, lp) => { const s = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(f1, t + end); f.type = 'lowpass'; f.frequency.value = lp; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(pk, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + end); s.connect(f); f.connect(g); g.connect(o); s.start(t); s.stop(t + end + 0.02); };
+    osc('sine', 118, 40, 0.85, 0.2, 0.95, 400); osc('sine', 119.5, 41.5, 0.5, 0.26, 0.95, 400); osc('triangle', 236, 80, 0.34, 0.2, 0.8, 420); osc('sine', 520, 70, 0.16, 0.3, 0.46, 900); // 부드럽게 부풀었다 가라앉는 '두웅'(때리는 느낌 없음)
+    { const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = noiseBuf; f.type = 'bandpass'; f.Q.value = 1.6; f.frequency.setValueAtTime(3800, t); f.frequency.exponentialRampToValueAtTime(110, t + DUCK_D + 0.06); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + DUCK_D * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + DUCK_D + 0.06); s.connect(f); f.connect(g); g.connect(o); s.start(t, Math.random()); s.stop(t + 0.6); } // 빨려 들어가는 바람(점점 커지다 뚝)
+    duckOn = { pi, o, t0: performance.now(), tm: setTimeout(() => duckEnd(0.25), 2200) }; // 어떤 경우에도 2.2초 뒤엔 복구
+  }
+  function duckEnd(d) { // d: 돌아오는 데 걸리는 시간(때리는 순간은 바로)
+    if (!duckOn) return; const D = duckOn; duckOn = null; clearTimeout(D.tm); if (!actx || !duckF) return; const t = actx.currentTime, r = Math.max(0.004, d || 0);
+    duckF.frequency.cancelScheduledValues(t); duckF.frequency.setValueAtTime(d ? 400 : 20000, t); duckF.frequency.exponentialRampToValueAtTime(20000, t + r);
+    duckG.gain.cancelScheduledValues(t); duckG.gain.setValueAtTime(d ? 0 : 0.6, t); duckG.gain.linearRampToValueAtTime(1, t + r); D.o.gain.setTargetAtTime(0, t, d ? 0.08 : 0.012);
+    if (window.LOBBY && LOBBY.bgmDuck) LOBBY.bgmDuck(false, r);
   }
   // 부품: 잡음 한 번(필터·길이·크기), 내려가는 사인파 한 번
   function nz(t, dur, vol, type, freq, q, wet) {
@@ -2933,6 +2952,7 @@
   function handleEvents(evs) {
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
+      if (duckOn && (type === 'spike' || type === 'serve' || type === 'feint' || type === 'point')) duckEnd(type === 'point' ? 0.25 : 0); // 때리는 순간 소리가 돌아옴
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
       const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'roar', saraHit: 'gust', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
@@ -3008,7 +3028,8 @@
         SFX.parry(n);
       }
       else if (type === 'lock') { burst(x, y + 1.2, '#9a7cff', 10, 2); }
-      else if (type === 'stomp') { stomps.push({ x, t: 0 }); if (stomps.length > 6) stomps.shift(); SFX.stomp(); }
+      else if (type === 'stomp') { stomps.push({ x, t: 0 }); if (stomps.length > 6) stomps.shift(); setTimeout(() => { if (!duckOn) SFX.stomp(); }, 0); } // 라울 프론트 차징 땐 '둥' 대신 '두웅'
+      else if (type === 'fcJump') duckStart(e[4]);
       else if (type === 'thunder') {
         bolts.push({ x, y, t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) });
         burst(x, y + 0.3, '#ffe75a', 30, 6); shake = Math.max(shake, 0.7); SFX.thunder();
@@ -3239,7 +3260,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.0.5';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3669,7 +3690,7 @@
       const sv = window.LOBBY ? LOBBY.save : {};
       muted = sv.sound === false; showDiag = sv.diag !== false; hq = sv.hq !== false; resize();
       const vv = sv.vol || {}; VOL = { all: (vv.all ?? 100) / 100, bgm: (vv.bgm ?? 60) / 100, sfx: (vv.sfx ?? 100) / 100, crowd: (vv.crowd ?? 100) / 100 };
-      if (master) { const t = actx.currentTime; master.gain.setTargetAtTime(0.9 * VOL.all, t, 0.05); for (const [n, v] of [[sfxIn, VOL.sfx], [sfxWet, VOL.sfx], [crowdIn, VOL.crowd], [crowdWet, VOL.crowd]]) n.gain.setTargetAtTime(v, t, 0.05); }
+      if (master) { const t = actx.currentTime; master.gain.setTargetAtTime(0.9 * VOL.all, t, 0.05); for (const [n, v] of [[voidBus, VOL.sfx], [sfxIn, VOL.sfx], [sfxWet, VOL.sfx], [crowdIn, VOL.crowd], [crowdWet, VOL.crowd]]) n.gain.setTargetAtTime(v, t, 0.05); }
     },
   };
   // ---------- 스토리 컷신이 쓰는 그리기 도구(public/story.js) ----------
@@ -4251,6 +4272,7 @@
       const rg3 = ctx.createRadialGradient(bx3, by3, 0, bx3, by3, s * 1.2); rg3.addColorStop(0, `rgba(255,230,150,${a3})`); rg3.addColorStop(1, 'rgba(255,120,20,0)');
       ctx.fillStyle = rg3; ctx.fillRect(bx3 - s * 1.2, by3 - s * 1.2, s * 2.4, s * 2.4); ctx.restore();
     }
+    if (duckOn && performance.now() - duckOn.t0 > 250 && !(v.p[duckOn.pi] && v.p[duckOn.pi][2] === 'air')) duckEnd(0.25); // 못 때리고 내려왔으면 부드럽게 복구
     drawSnipe(v); drawParryFx(v);
     if (dashFx) { // 돌풍 잔상: 출발점→도착점 사이에 연기 같은 흰 몸 그림자 + 바닥 연기
       const u = (performance.now() - dashFx.t0) / 800; if (u > 1) dashFx = null; else {
