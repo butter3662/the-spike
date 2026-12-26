@@ -262,8 +262,9 @@
     return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : 'gym', mod: Object.assign({ goal: G }, m.mod), loss: m.loss || null,
       mine: { any: true, name: m.us || '대지고', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0))) } };
   }
-  const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹 ${n}번`, spike: (n) => `스파이크로 ${n}점`, feint: (n) => `페인트로 ${n}점`, hit: (n) => `스파이크 ${n}번`, quick: (n) => `속공 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번`, wait: (n) => `떨어질 자리에 먼저 가서 받기 ${n}번`, ways: (n) => `서로 다른 방법 ${n}가지로 득점` };
-  const goalTx = (o) => { const [k, n] = o.mod.goal; return GOAL[k](k === 'win' ? o.win : n) + (k === 'pts' || k === 'ways' ? ` (상대가 ${o.win}점을 내기 전에)` : ''); };
+  const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹으로 공 건드리기 ${n}번`, spike: (n) => n < 2 ? `스파이크로 ${n}점` : `스파이크 득점 ${n}번`, feint: (n) => `페인트 득점 ${n}번`, hit: (n) => `스파이크 ${n}번`, quick: (n) => `속공 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번`, wait: (n) => `떨어질 자리에 먼저 가서 받기 ${n}번`, ways: (n) => `서로 다른 방법 ${n}가지로 득점` };
+  const PTOK = ['recv', 'slide', 'block', 'spike', 'feint', 'quick', 'wait'];
+  const goalTx = (o) => { const [k, n] = o.mod.goal; return GOAL[k](k === 'win' ? o.win : n) + (k === 'pts' || k === 'ways' ? ` (상대가 ${o.win}점을 내기 전에)` : PTOK.includes(k) && n > 1 ? ' (득점해도 1번)' : ''); };
 
   // ---------- 경기 중 특별 규칙 ----------
   let M = null;
@@ -285,6 +286,7 @@
   function act2(d, g) { const K = M.pl; let m2;
     if ((m2 = d.match(/^(me|team|mate|opp|ace|@\S+?)(\+?)=?(-?[\d.]+(?:,-?[\d.]+){3})$/))) { const [, who2, add, v] = m2, v4 = v.split(',').map(Number), me = g.human[0], id = who2[0] === '@' ? ID[who2.slice(1)] : null; for (const p of g.players) if (who2 === 'me' ? p.side < 0 && p.role === me : who2 === 'team' ? p.side < 0 : who2 === 'mate' ? p.side < 0 && p.role !== me : who2 === 'opp' ? p.side > 0 : who2 === 'ace' ? p.side > 0 && p.role === ((M.o.aceAt) || 0) : p.cid === id) setOff(p, add ? off4(p).map((x, i) => x + v4[i]) : v4); return; }
     const [c, a] = d.split(/\s+/), me = g.players[g.human[0]];
+    if (c === 'fly') { for (const p of g.players) if (p.R0.T.icarus) p.icCap = +a; return; }
     if (c === 'wt') { me.wt = +a; return; } if (c === 'free') { me.wt = 0; if (K.rope && M.o.mod.tire) { K.rope = 0; K.free = 1; K.tv = me.vx * 0.4 - 2.2; } return; }
     if (c === 'dark') { K.darkT = +a; return; } if (c === 'gray') { K.grayT = +a; return; } if (c === 'spot') { K.spotT = +a; return; }
     if (c === 'stam') { g.tmax[0] = 100 * a; g.tstam[0] = Math.min(g.tmax[0], a >= 1 ? 100 : g.tstam[0]); return; }
@@ -313,7 +315,7 @@
   // 틱마다
   function playTick(g, m) { const K = M.pl; if (!K) return; const me = g.players[g.human[0]], b = g.ball, air = me.state === 'air' && me.y > 0.12, dt = 1 / 60;
     if (M.n !== K.ln) { for (let i = (K.ln || 0) + 1; i <= M.n; i++) fire('n' + i, g); K.ln = M.n; }
-    if (air && !K.pj) { K.jumps++; if (m.call && me.blocking) { K.call = 1; SC.S.shout(me.cid); fire('call1', g); for (const p of g.players) if (p.side < 0 && p !== me && !p.cl) { p.cl = 1; setOff(p, off4(p).map((v, i) => v + CALL[i])); } } if (m.reach && off4(me)[3] < 26) { setOff(me, off4(me).map((v, i) => (i === 3 ? Math.min(26, v + 8) : v))); if (K.jumps % 3 === 0 && off4(me)[3] < 20) K.q.push(['소인', ['조금만 더…!', '아직 안 닿은 거예요!', '방금 손끝이 스쳤어요!'][(K.jumps / 3 - 1) % 3]]); } } K.pj = air;
+    if (air && !K.pj) { K.jumps++; if (m.call && me.blocking) { K.call = 1; SC.S.shout(me.cid); fire('call1', g); for (const p of g.players) if (p.side < 0 && p !== me && !p.cl) { p.cl = 1; setOff(p, off4(p).map((v, i) => v + CALL[i])); } } if (m.reach && off4(me)[3] < 26) { setOff(me, off4(me).map((v, i) => (i === 3 ? Math.min(26, v + 18) : v))); if (off4(me)[3] < 26) K.q.push(['소인', ['아직 안 닿은 거예요!', '조금만 더…!', '방금 손끝이 스쳤어요!'][(K.jumps - 1) % 3]]); } } K.pj = air;
     if (m.tire) { const L = 1.15; if (K.tx == null) K.tx = me.x - 1.1; if (K.rope) { const d = K.tx - me.x; if (Math.abs(d) > L) { const nx = me.x + Math.sign(d) * L; K.drag = Math.min(1, (K.drag || 0) + dt * 6); if ((K.dt = (K.dt || 0) - dt) <= 0) { K.dt = 0.16; SC.S.drag(); } K.tx = nx; K.rot = (K.rot || 0); } else K.drag = Math.max(0, (K.drag || 0) - dt * 5); } else { K.tx += K.tv * dt; K.rot = (K.rot || 0) + K.tv * dt * 3; K.tv *= 1 - 0.5 * dt; } }
     if (m.goal && m.goal[0] === 'wait') { const ld = g.state === 'rally' ? V.snapshot(g).ld : null, coming = ld != null && ld < 0 && g.touches[0] === 0 && Math.abs(ld - me.x) < 1.15; K.rdy = coming && Math.abs(me.vx) < 0.7 && me.y < 0.05 ? K.rdy + dt : coming && Math.abs(me.vx) < 0.7 ? K.rdy : 0; if (K.rdy >= 0.22) K.okT = 0.5; else K.okT = Math.max(0, (K.okT || 0) - dt); }
     if (m.press && g.state === 'rally') { K.cam -= dt; if (K.cam <= 0) { K.cam = 0.5 + Math.random() * 1.7; K.fl.push({ x: Math.random(), y: 0.22 + Math.random() * 0.2, t: 0 }); SC.S.shutter(); } } }
@@ -374,7 +376,7 @@
       playEv(g, m, e);
       if ((t === 'receive' || t === 'dig') && me && gk === 'recv') hit();
       if (t === 'dig' && me && gk === 'slide') hit();
-      if (t === 'block' && x > -0.6 && b.lastSide === -1 && gk === 'block') hit();
+      if (t === 'blk' && e[4] < 3 && gk === 'block') hit(); // 킬블록이 아니어도 우리 손에 닿으면 인정
       if ((t === 'spike' || t === 'feint') && me && gk === 'hit') hit();
       if (t === 'spike' && me && b.quickAtk && gk === 'quick') hit();
       if (t === 'spike' && me && q === 'PERFECT' && gk === 'topspin') hit();
@@ -383,7 +385,7 @@
       if (t === 'spike' && b.lastSide === -1 && m.read) { const ld = V.snapshot(g).ld, z = ld != null && Math.abs(ld) > 5 ? 1 : 0; M.same = M.last === z ? M.same + 1 : 0; M.last = z; if (M.same >= 1) SC.banner(M.same === 1 ? '같은 코스를 읽혔다!' : '계속 같은 코스!', '#ff9a8a'); each(g, 1, (p) => { if (p.role === 1) addSy(p, M.same ? m.read : 0); }); }
       if (t === 'point') { const w = g.serveSide, s = g.score;
         if (w === -1 && gk === 'spike' && M.sp) hit();
-        if (w === -1 && gk === 'feint' && M.fe) hit(); if (gk === 'pts' && s[0] >= m.goal[1] && !M.done) ok();
+        if (w === -1 && (gk === 'feint' && M.fe || PTOK.includes(gk) && !(gk === 'spike' && M.sp) && !(m.goal[1] < 2))) hit(); // 득점도 목표로 쳐서 경기가 늘어지지 않게 if (gk === 'pts' && s[0] >= m.goal[1] && !M.done) ok();
         if (m.serious && s[0] >= m.serious[0] && !M.ser) { M.ser = 1; each(g, 1, (p) => { if (p.role === 0) addSy(p, m.serious[1]); }); if (m.serious[2]) { SC.banner(m.serious[2], '#ff8a5a'); SC.SFX.fx('roar', 0.8); } } // 문구가 없으면 조용히 강해짐
         if (m.grow) each(g, 1, (p) => { if (p.role === 0) addSy(p, Math.min(m.grow * 6, m.grow * s[1])); });
         if (m.fade) each(g, -1, (p) => { if (p.role !== g.human[0]) { const v = -m.fade * (s[0] + s[1]); addSyV(p, [v, v, v * 2, v].map((z) => Math.max(-95, z))); } });

@@ -200,16 +200,16 @@
     const ch = V.CHARS[id];
     const sn = statNums(id, CS(id).bt), KM = { speed: 'spd', jump: 'jmp', power: 'atk', reach: 'def' };
     const st = (k, lab) => `<span>${lab}</span><i><b style="width:${Math.round(Math.max(0.04, Math.min(1, (sn[KM[k]] - 90) / 120)) * 100)}%"></b></i>`;
-    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr"><span class="gt ${gk(ch.grade)}">${ch.grade}</span> · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
+    return `<div class="pc r${ch.role} ${extra || ''}" data-id="${id}"><canvas></canvas><div class="pr"><span class="gt ${gk(grOf(id))}">${grOf(id)}</span> · ${RK[ch.role]}${CS(id).bt ? ' +' + CS(id).bt : ''}</div>${extra && extra.includes('nown') ? '<div class="pno">미보유</div>' : ''}` +
       `<div class="stats">${st('power', '공격')}${st('reach', '수비')}${st('speed', '속도')}${st('jump', '점프')}</div><div class="pn">${ch.name}</div></div>`;
   }
-  // 내 팀 카드에 보이는 실제 수준: 한결은 백시우가 없으면 C-, 둘이 함께면 백시우 S-·한결 S
-  const bondG = (id, lu) => { const m = V.MATE[id]; return m == null ? null : lu.includes(m) ? (id === 58 ? 'S-' : null) : id === 58 ? null : 'C-'; };
+  // 내 팀 카드에 보이는 실제 수준: 한결은 백시우가 없으면 C-
+  const bondG = (id, lu) => { const m = V.MATE[id]; return m == null || id === 58 || lu.includes(m) ? null : 'C-'; };
   function renderTeam() {
     $('tmSlots').innerHTML = S.lineup.map((id, r) => pcard(id, (r === S.main ? 'main' : '') + (r === pick ? ' pick' : '') + '" data-slot="' + r).replace('<div class="pn">', r === S.main ? '<div class="pm">주전</div><div class="pn">' : '<div class="pn">').replace(/<span class="gt [^"]*">[^<]*<\/span>/, (z) => { const g = bondG(id, S.lineup); return g ? `<span class="gt ${gk(g)}">${g}</span>` : z; })).join('');
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
-    const gi = (c) => V.GRADES.indexOf(c.grade);
+    const gi = (c) => V.GRADES.indexOf(grOf(c.id));
     $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.hide && (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id), slot = el.dataset.slot;
@@ -246,7 +246,11 @@
   };
   // 화면에 보이는 능력치 숫자(경기에서 쓰는 실제 값에서 계산)
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
-  const statNums = (id, lv) => { const v = V.statVals(id, lv, CS(id).st); return { atk: v[0], def: v[1], spd: v[2], jmp: v[3] }; }; // 능력치(코인 성장 + 돌파 보너스)
+  // 백시우의 등급: 스토리에서 이 편들을 끝낼 때마다 한 단계씩(C- → … → 서명고를 마치면 A+ → 마지막에 S+)
+  const SIU_AT = ['1-7', '2-8', '3-8', '4-8', '5-8', '7-9', '8-8', '9-9', '10-3', '10-6', '10-8'];
+  const siuG = () => SIU_AT.filter((x) => (S.story || {})[x]).length;
+  const grOf = (id) => (id === 58 ? V.GRADES[siuG()] : V.CHARS[id].grade), exOf = (id) => (id === 58 ? V.siuPlus(siuG()) : [0, 0, 0, 0]);
+  const statNums = (id, lv) => { const x = exOf(id), v = V.statVals(id, lv, CS(id).st).map((y, i) => y + x[i]); return { atk: v[0], def: v[1], spd: v[2], jmp: v[3] }; }; // 능력치(코인 성장 + 돌파 보너스)
   const TRAIT_NOW = {
     smash: (R) => `현재: PERFECT 스파이크 공 속도 +${Math.round((R.smash - 1) * 100)}%`,
     dash: (R) => `현재: 슬라이딩 거리 +${Math.round((R.slideMul - 1) * 100)}%`,
@@ -257,7 +261,7 @@
     thunder: (R) => `현재: 번개 점프면 최고 타점 ${(R.top + 0.28).toFixed(2)} m, 공 속도 ${R.maxKmh + 20} km/h`,
   };
   function btText(id, lv) {
-    const own = V.btLines(id, lv, V.charStats(id, lv, CS(id).st).sv[0]).map(([n, ...x]) => `<br><br>[${n}]<br>${x.map((y) => '&nbsp;' + y).join('<br>')}`).join(''); // 선수별 돌파 특성
+    const own = V.btLines(id, lv, V.charStats(id, lv, CS(id).st, exOf(id)).sv[0]).map(([n, ...x]) => `<br><br>[${n}]<br>${x.map((y) => '&nbsp;' + y).join('<br>')}`).join(''); // 선수별 돌파 특성
     if (lv <= 0) return '<div style="opacity:.6">돌파 전 기본 능력치</div>' + own.replace('<br><br>', '<br>');
     const ch = V.CHARS[id], a = statNums(id, 0), b = statNums(id, lv), R = V.charStats(id, lv);
     const NM = { atk: '공격력', def: '수비력', spd: '스피드', jmp: '점프력' };
@@ -278,8 +282,8 @@
     trimSt(chId); const ch = V.CHARS[chId], cs = CS(chId), lv = cs.bt;
     $('chArtBox').className = 'ch-art r' + ch.role;
     $('chNum').textContent = ch.num;
-    $('chGrade').textContent = ch.grade;
-    $('chRing').className = 'ch-ring ' + gk(ch.grade);
+    $('chGrade').textContent = grOf(chId);
+    $('chRing').className = 'ch-ring ' + gk(grOf(chId));
     $('chRingArc').style.strokeDasharray = `${127 * lv / V.BT_MAX} 170`; // 돌파 진행(270도 고리)
     $('chBtTag').textContent = lv >= V.BT_MAX ? 'MAX' : `돌파 ${lv}`;
     $('chName').textContent = ch.name;
@@ -295,16 +299,16 @@
     let h = '';
     if (chTab === 'grow') {
       // 능력치 성장: 코인으로 1씩(능력치별 최대치·등급 합 안에서). 돌파 보너스는 따로 더해짐
-      const al = V.cleanAlloc(chId, cs.st), b0 = V.baseAlloc(chId), cap = V.capsOf(chId), sv = V.statVals(chId, lv, cs.st);
+      const al = V.cleanAlloc(chId, cs.st), b0 = V.baseAlloc(chId), cap = V.capsOf(chId), xs = exOf(chId), xsum = xs.reduce((x, y) => x + y, 0), sv = V.statVals(chId, lv, cs.st).map((y, i) => y + xs[i]);
       const used = V.allocUsed(chId, cs.st), gsum = V.gradeSum(ch.grade), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
       const pool = V.poolOf(chId);
       const canUp = (i) => owns(chId) && used < pool && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
-      const row = (i) => { const full = 230, btv = sv[i] - al[i];
-        return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i] + btv}</small><div class="sb"><u style="width:${Math.min(1, (cap[i] + btv) / full) * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
+      const row = (i) => { const full = 230, btv = sv[i] - al[i] - xs[i];
+        return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i] + xs[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''} · 최대 ${cap[i] + btv + xs[i]}</small><div class="sb"><u style="width:${Math.min(1, (cap[i] + btv + xs[i]) / full) * 100}%"></u><i style="width:${sv[i] / full * 100}%"></i></div></div>` +
           `<div class="sv">${sv[i]}</div><button class="st-up st-dn" data-dn="${i}" ${owns(chId) && al[i] > b0[i] ? '' : 'disabled'}>−</button><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button></div>`; };
-      const R = V.charStats(chId, lv, cs.st);
-      h += (ch.maxed ? `<div class="st-head"><b>능력치 모두 최대</b><span>능력치 합 ${sum}</span></div>` : `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum} / ${gsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>`) +
+      const R = V.charStats(chId, lv, cs.st, xs);
+      h += (ch.maxed ? `<div class="st-head"><b>능력치 모두 최대</b><span>능력치 합 ${sum}</span></div>` : `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum + xsum} / ${gsum + xsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>`) +
         [0, 1, 2, 3].map(row).join('') +
         (used > 0 && owns(chId) ? `<div class="st-reset"><button id="stReset">성장 전부 되돌리기 (+${tester ? 0 : refundAll(chId, used).toLocaleString()} 코인)</button></div>` : '') +
         sensRow() +
@@ -378,7 +382,7 @@
   function renderPre() {
     S.rot = V.cleanRot(S.rot);
     $('preRot').innerHTML = S.rot.map((r, i) => { const id = S.lineup[r], ch = V.CHARS[id];
-      return `<div class="pre-sw"><button class="pre-slot r${r} ${i === preSel ? 'pick' : ''}" data-i="${i}"><div class="ps-t">${SVN[i]}번 서브 · ${SLOTN[i]}</div><canvas data-c="${id}"></canvas><div class="ps-n"><b>${ch.name}</b><span>${ch.grade} · ${RK[r]}</span></div></button></div>`; }).join('');
+      return `<div class="pre-sw"><button class="pre-slot r${r} ${i === preSel ? 'pick' : ''}" data-i="${i}"><div class="ps-t">${SVN[i]}번 서브 · ${SLOTN[i]}</div><canvas data-c="${id}"></canvas><div class="ps-n"><b>${ch.name}</b><span>${grOf(id)} · ${RK[r]}</span></div></button></div>`; }).join('');
     $('preMain').innerHTML = [0, 1].map((r) => { const ch = V.CHARS[S.lineup[r]];
       return `<button class="pre-mb ${S.main === r ? 'on' : ''}" data-r="${r}"><canvas data-c="${ch.id}"></canvas><div><b>${ch.name}</b><span>${RFULL[r]}</span></div></button>`; }).join('');
     $('preHint').textContent = preSel < 0 ? '자리를 하나 누르고 바꿀 자리를 누르면 서로 바뀝니다. 서브권을 가져오면 네트 앞 선수가 맨 뒤로 가서 서브합니다.' : `${SLOTN[preSel]} 자리와 바꿀 자리를 누르세요`;
@@ -702,7 +706,7 @@
   const ST_COIN = 100, ST_BALL = 250, ST_BOSS = 500; // 한 편 / 보스 편 배구공. 코인은 100 / 200
   function storyDone(ep) {
     if (stOf()[ep.id]) return { lines: [] };
-    S.story = Object.assign({}, S.story, { [ep.id]: 1 }); const bs = ep.t.startsWith('[보스]'), nb = bs ? ST_BOSS : ST_BALL, nc = bs ? ST_COIN * 2 : ST_COIN; S.coins += nc; S.balls = (S.balls || 0) + nb; const lines = [`배구공 +${nb}`, `코인 +${nc}`]; let after = null;
+    S.story = Object.assign({}, S.story, { [ep.id]: 1 }); const bs = ep.t.startsWith('[보스]'), nb = bs ? ST_BOSS : ST_BALL, nc = bs ? ST_COIN * 2 : ST_COIN; S.coins += nc; S.balls = (S.balls || 0) + nb; const lines = [...(SIU_AT.includes(ep.id) ? ['백시우가 한층 강해졌습니다'] : []), `배구공 +${nb}`, `코인 +${nc}`]; let after = null;
     if (ep.last) { if (ep.c === 1) { if (!S.tutGift) { lines.push('이영섭이 찾아왔습니다'); after = tutGive; } } else { const b = [...Story.EP].reverse().find((e) => e.c === ep.c && e.boss != null); if (b) { CS(b.boss).sh = (CS(b.boss).sh || 0) + 1; lines.push(`${V.CHARS[b.boss].name} 노력의 조각 +1`); } } }
     for (const c of V.CHARS) if (c.gift === ep.id) lines.push(`${c.name}이 돌아왔습니다 (${c.grade} ${['윙스파이커', '미들블로커', '세터'][c.role]} · 풀돌파)`);
     if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.id === '9-9' && lgAll()) lines.push('심연의 탑이 열렸습니다');
@@ -718,7 +722,7 @@
   }
   $('syList').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; syCh = Number(b.dataset.c); renderStory(); });
   $('syBody').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b && !b.disabled) { syCh = 0; Story.play(b.dataset.id); } });
-  Object.assign(window.LOBBY, { storyDone, storyOpen, storyWhy });
+  Object.assign(window.LOBBY, { siuG, storyDone, storyOpen, storyWhy });
   const TW = () => { if (!S.tower || !(S.tower.tf >= 1)) S.tower = { tf: 1, sd: 1 + Math.floor(Math.random() * 1e6) }; return S.tower; };
   const twHash = (n) => { let t = (n * 0x6D2B79F5 + TW().sd * 7919) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (t ^ (t >>> 14)) >>> 0; };
   const twTeam = (f) => { const n = TW_TEAMS.length, a = twHash(f) % n; return f > 1 && twHash(f - 1) % n === a ? TW_TEAMS[(a + 1) % n] : TW_TEAMS[a]; }; // 같은 팀이 바로 이어지지 않게
