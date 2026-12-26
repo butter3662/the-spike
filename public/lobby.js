@@ -552,7 +552,7 @@
     can: { name: '카놀리 타이거', lu: [N.can_mb, N.can_se, N.can_ws] },
     tir: { name: '블랙 티라미수', lu: [N.tir_mb, N.tir_se, N.tir_ws] },
     bis: { name: '비스코티 블로커', lu: [N.bis_mb, N.bis_se, N.bis_ws] },
-    jag: { name: '자강고', lu: [N.jag_mb, N.jag_se, 47] },
+    jag: { name: '자강대', lu: [N.jag_mb, N.jag_se, 47] },
     win: { name: '고져스 와인', lu: [N.win_mb, N.win_se, N.win_ws] },
     her: { name: '프레시 허브', lu: [N.her_mb, N.her_se, N.her_ws] },
     fru: { name: '블루 프루스타', lu: [N.fru_mb, N.fru_se, N.fru_ws] },
@@ -566,20 +566,20 @@
     val: { name: '발렌티아 스파이크스', lu: [8, 50, 6], weak: [false, false, true], boss: [null, null, { top: 3.9, kmh: 160, th: 0 }] }, // 니시카와: 3.9 m, 160 km/h(번개 없음)
     roc: { name: '록웰 배구단', lu: [48, N.roc_se, N.roc_ws] },
     inf: { name: '인페르노 네로', lu: [N.inf_mb, 43, 25], weak: [false, false, true] }, // 약한 라울
-    sun1: { name: '선림고', lu: [38, 39, 12] },
-    sun2: { name: '선림고', lu: [38, 37, 46] },
+    sun1: { name: '선림대', lu: [38, 39, 12] },
+    sun2: { name: '선림대', lu: [38, 37, 46] },
     md: { name: '마이크&데이브', lu: [48, 41, 49] },
-    sm: { name: '서명고', lu: [8, 50, 6], boss: [{ kmh: 180 }, null, { top: 4.3, kmh: 260, th: 1 }] }, // 리그 10 보스: 니시카와 4.3 m·260 km/h·번개 점프 100%, 야마데라 180 km/h
+    sm: { name: '서명대', lu: [8, 50, 6], boss: [{ kmh: 180 }, null, { top: 4.3, kmh: 260, th: 1 }] }, // 리그 10 보스: 니시카와 4.3 m·260 km/h·번개 점프 100%, 야마데라 180 km/h
     // ----- 리그 11~17 (순서: 미들블로커, 세터, 윙스파이커) -----
     red: { name: '레드 렘파트', lu: [N.red_mb, N.red_se, N.red_ws] }, blu: { name: '블루 채리엇', lu: [N.blu_mb, N.blu_se, N.blu_ws] },
     min: { name: '마이너스 트리오', lu: [55, 41, 57] }, ylb: { name: '옐로 베러지', lu: [N.ylb_mb, N.ylb_se, N.ylb_ws] }, dop: { name: '도파민', lu: [32, 44, 45] },
-    fai: { name: '요정고', lu: [N.fai_mb, N.fai_se, N.fai_ws] }, msc: { name: '근육고', lu: [N.msc_mb, N.msc_se, N.msc_ws] }, iro: { name: '철벽고', lu: [N.iro_mb, N.iro_se, N.iro_ws] },
-    art: { name: '예술고 OB', lu: [32, N.art_se, N.art_ws] }, cot: { name: '코톤 플라워', lu: [28, 56, 6] },
-    und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, 26, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림고', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
+    fai: { name: '요정대', lu: [N.fai_mb, N.fai_se, N.fai_ws] }, msc: { name: '근육대', lu: [N.msc_mb, N.msc_se, N.msc_ws] }, iro: { name: '철벽대', lu: [N.iro_mb, N.iro_se, N.iro_ws] },
+    art: { name: '예술대 OB', lu: [32, N.art_se, N.art_ws] }, cot: { name: '코톤 플라워', lu: [28, 56, 6] },
+    und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, 26, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림대', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
     pjr: { name: '팬텀 주니어', lu: [51, 44, 42] }, ele: { name: '팀 엘레강스', lu: [52, 43, N.ari_ws] }, pro: { name: '팀 프로테치오네', lu: [37, 53, 33] }, bdf: { name: '블루드래곤 페스티벌', lu: [38, 9, 46] }, cac: { name: '타이니 캑터스', lu: [40, 31, 11] },
     exp: { name: '특별 실험', lu: [N.blu_mb, 9, N.ari_ws] }, lob: { name: 'Lock & Bloom', lu: [8, 56, N.bes_ws] }, pha: { name: '팬텀즈', lu: [52, 43, 42] }, wof: { name: '의지의 불', lu: [51, 54, 27] },
     sna: { name: '태양과 암야', lu: [38, 53, 25], sub: { at: 4, id: 45 } }, // 라울이 뛰다가 4점을 잃으면 루카스로 교체
-    dae: { name: '대지고', lu: [N.dae_mb, N.dae_se, 47], sub: { at: 3, id: 58 } }, // 마윤석이 뛰다가 3점을 잃으면 백시우로 교체
+    dae: { name: '대지대', lu: [N.dae_mb, N.dae_se, 47], sub: { at: 3, id: 58 } }, // 마윤석이 뛰다가 3점을 잃으면 백시우로 교체
     lio: { name: '블랙 라이온즈 2군', lu: [N.lio_mb, N.lio_se, N.lio_ws] }, luk: { name: '언럭키-럭키', lu: [8, 39, 57] }, neh: { name: '뉴 하은', lu: [55, N.new_se, N.new_ws] }, wes: { name: '웨스턴', lu: [52, 53, 46] },
     wha: { name: '블루 웨일', lu: [N.wha_mb, N.wha_se, N.wha_ws] }, bea: { name: '블랙 베어', lu: [N.bea_mb, N.bea_se, N.bea_ws] }, raf: { name: '라플레시아', lu: [N.lio_mb, 56, 30] }, oce: { name: '오션 파티', lu: [7, 32, 29] }, qui: { name: '퀵 아레나', lu: [8, 43, 26] },
   };
@@ -600,7 +600,7 @@
     { t: ['ama', 'can', 'tir', 'bis', 'val'], lv: 1.06, pulls: 10, tip: '마지막은 발렌티아 스파이크스(니시카와)' },
     { t: ['win', 'her', 'fru', 'mus', 'roc'], lv: 1.12, pulls: 15, tip: '마지막은 록웰 배구단(마이크)' },
     { t: ['lan', 'yel', 'ama', 'can', 'inf'], lv: 1.18, pulls: 15, tip: '마지막은 인페르노 네로(라울)' },
-    { t: ['tir', 'bis', 'mus', 'win', 'sun1'], lv: 1.25, pulls: 15, tip: '마지막은 선림고(홍시)' },
+    { t: ['tir', 'bis', 'mus', 'win', 'sun1'], lv: 1.25, pulls: 15, tip: '마지막은 선림대(홍시)' },
     { t: ['sun2', 'sun1', 'col', 'md', 'sm'], lv: 1.35, pulls: 30, tip: '모두 S- 이상 · 엔드 콘텐츠' },
     { t: ['red', 'blu', 'min', 'ylb', 'dop'], lv: 1.4, tip: '마지막은 도파민(루카스)' },
     { t: ['fai', 'msc', 'iro', 'art', 'cot'], lv: 1.45, tip: '마지막은 코톤 플라워(니시카와)' },
