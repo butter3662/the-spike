@@ -5,7 +5,7 @@
   // ---------- 이름 → 선수 번호 ----------
   const ID = {}; for (const c of V.CHARS) { ID[c.name] = c.id; const f = c.name.split(' ')[0]; if (f !== c.name && ID[f] == null) ID[f] = c.id; }
   for (const n of ['백시우', '정강윤', '박서진', '윤태오', '최도현', '송하린', '임유나', '서사라', '남재현', '마윤석', '이영섭', '권두팔', '김우석', '이석기', '자근형', '박소인', '김희성']) ID[n.slice(1)] = ID[n];
-  Object.assign(ID, { 후배: ID['서명대 후배'], 축구주장: ID['축구부 주장'], 골키퍼: ID['축구부 골키퍼'], 막내: ID['축구부 막내'], 서기: ID['도서부 서기'] });
+  Object.assign(ID, { 후배: ID['서명고 후배'], 축구주장: ID['축구부 주장'], 골키퍼: ID['축구부 골키퍼'], 막내: ID['축구부 막내'], 서기: ID['도서부 서기'] });
   for (const c of V.CHARS) if (c.name.includes(' ')) ID[c.name.replace(/ /g, '')] = c.id; // 대본에서는 띄어쓰기 없이 적음
   const who = (n) => { let m = { n, shade: false, tall: 1 }; if (n.startsWith('그림자')) { m.shade = true; n = n.slice(3); m.name = '그림자'; } if (n.startsWith('어린')) { m.tall = 0.78; n = n.slice(2); m.name = '어린 ' + n; } if (ID[n] == null) { console.warn('이름 없음', n); return null; } m.cid = ID[n]; if (!m.name) m.name = V.CHARS[m.cid].name; return m; };
   // ---------- 화면 요소 ----------
@@ -49,17 +49,17 @@
     const pine = (x, z, c) => { box2(x - 0.06 * z, 0, 0.12 * z, 0.5 * z, '#4a3426'); for (let i = 0; i < 3; i++) poly([[x - (0.7 - i * 0.17) * z, (0.4 + i * 0.6) * z], [x + (0.7 - i * 0.17) * z, (0.4 + i * 0.6) * z], [x, (1.4 + i * 0.6) * z]], c[i % c.length]); };
     const hills = (y, a, c, f) => { b.fillStyle = c; b.beginPath(); b.moveTo(0, g); for (let x = 0; x <= w; x += 6) b.lineTo(x, Y(y + a * Math.sin(x / u * f) + a * 0.5 * Math.sin(x / u * f * 2.3 + 1))); b.lineTo(w, g); b.fill(); };
     if (kind === 'gate') { // 학교 정문. 학교마다 건물 색이 다름
-      const P = { 근육대: ['#d8a070', '#8a4a2a'], 철벽대: ['#9aa2ae', '#4c545f'], 예술대: ['#cdb2e4', '#6a4a92'], 자강대: ['#8f97a3', '#2f3644'], 서명대: ['#c3cde2', '#2b4478'] }[label] || ['#efe2c8', '#a2683c'], cold = label === '자강대' || label === '철벽대';
+      const P = { 근육고: ['#d8a070', '#8a4a2a'], 철벽고: ['#9aa2ae', '#4c545f'], 예술고: ['#cdb2e4', '#6a4a92'], 자강고: ['#8f97a3', '#2f3644'], 서명고: ['#c3cde2', '#2b4478'] }[label] || ['#efe2c8', '#a2683c'], cold = label === '자강고' || label === '철벽고';
       sky(...(cold ? ['#7f93a8', '#c8d2da'] : ['#5fb0ee', '#cfeaff'])); for (const [x, y, z] of [[-4, 3.6, 0.5], [2.6, 4, 0.6], [6, 3.4, 0.45]]) for (const [dx, q] of [[-0.7, 0.6], [0, 1], [0.8, 0.7]]) circ(x + dx * z, y, q * z, 'rgba(255,255,255,.75)');
       box2(-4.6, 0, 9.2, 3.5, P[0]); box2(-4.6, 3.4, 9.2, 0.18, P[1]); box2(-0.9, 0, 1.8, 4.1, P[0]); box2(-0.9, 4, 1.8, 0.18, P[1]); circ(0, 3.6, 0.28, '#fbfbf6'); b.strokeStyle = '#333'; b.lineWidth = u * 0.03; b.beginPath(); b.moveTo(X(0), Y(3.78)); b.lineTo(X(0), Y(3.6)); b.lineTo(X(0.14), Y(3.55)); b.stroke();
       for (let f = 0; f < 3; f++) for (let i = -6; i <= 6; i++) if (Math.abs(i) > 1) { box2(i * 0.68 - 0.22, 0.75 + f * 0.9, 0.44, 0.5, '#5d8fb8'); box2(i * 0.68 - 0.01, 0.75 + f * 0.9, 0.02, 0.5, 'rgba(255,255,255,.7)'); }
-      if (!cold) for (const x of [-6.3, -5.1, 5.2, 6.6]) tree(x, 1.25, label === '대지대' ? '#ffd3e2' : '#8ccf7a', label === '대지대' ? '#f7a8c4' : '#5aa552');
+      if (!cold) for (const x of [-6.3, -5.1, 5.2, 6.6]) tree(x, 1.25, label === '대지고' ? '#ffd3e2' : '#8ccf7a', label === '대지고' ? '#f7a8c4' : '#5aa552');
       ground('#c9c1b4', '#9d9486'); box2(-N, -0.02, N - 2.1, 0.85, P[1]); box2(2.1, -0.02, N, 0.85, P[1]); for (const x of [-2.35, 2.05]) { box2(x, -0.05, 0.42, 1.5, '#e9e3d6'); box2(x - 0.05, 1.42, 0.52, 0.12, P[1]); }
       b.save(); b.translate(X(-2.14), Y(0.75)); b.fillStyle = '#2a2622'; b.fillRect(-u * 0.13, -u * 0.52, u * 0.26, u * 1.04); b.fillStyle = '#f4e6c0'; b.font = `900 ${u * 0.2}px serif`; b.textAlign = 'center'; b.textBaseline = 'middle'; [...(label || '학교')].slice(0, 4).forEach((c, i, a) => b.fillText(c, 0, (i - (a.length - 1) / 2) * u * 0.29)); b.restore();
     } else if (kind === 'room') { // 부실
       sky('#e8dcc4', '#d8c8a8'); box2(-N, 0, N * 2, 0.75, '#b98f62'); box2(-N, 0.74, N * 2, 0.05, '#8a6440'); box2(-1.7, 1.15, 2.7, 1.55, '#fdfaf0'); box2(-1.6, 1.25, 2.5, 1.35, '#8fc8ee'); circ(-0.7, 1.9, 0.18, 'rgba(255,255,255,.8)'); circ(-0.45, 1.9, 0.24, 'rgba(255,255,255,.8)'); box2(-0.38, 1.2, 0.05, 1.45, '#fdfaf0');
       for (let i = 0; i < 4; i++) { box2(-4.6 + i * 0.62, 0, 0.58, 2.05, i % 2 ? '#6d8aa8' : '#7c99b7'); box2(-4.5 + i * 0.62, 1.65, 0.38, 0.05, 'rgba(0,0,0,.3)'); box2(-4.5 + i * 0.62, 1.52, 0.38, 0.05, 'rgba(0,0,0,.3)'); }
-      box2(1.7, 1.15, 2.1, 1.25, '#2f5a46'); box2(1.7, 1.1, 2.1, 0.07, '#a87a4a'); text('대지대 배구부', 2.75, 2.05, 0.2, '#e8f4ec'); b.strokeStyle = 'rgba(255,255,255,.6)'; b.lineWidth = u * 0.02; b.strokeRect(X(2.0), Y(1.78), u * 1.5, u * 0.45); b.beginPath(); b.moveTo(X(2.75), Y(1.78)); b.lineTo(X(2.75), Y(1.33)); b.stroke();
+      box2(1.7, 1.15, 2.1, 1.25, '#2f5a46'); box2(1.7, 1.1, 2.1, 0.07, '#a87a4a'); text('대지고 배구부', 2.75, 2.05, 0.2, '#e8f4ec'); b.strokeStyle = 'rgba(255,255,255,.6)'; b.lineWidth = u * 0.02; b.strokeRect(X(2.0), Y(1.78), u * 1.5, u * 0.45); b.beginPath(); b.moveTo(X(2.75), Y(1.78)); b.lineTo(X(2.75), Y(1.33)); b.stroke();
       ground('#b98a58', '#8f653c'); b.fillStyle = 'rgba(0,0,0,.12)'; for (let x = -N; x < N; x += 0.8) b.fillRect(X(x), g, 1.5, h - g); box2(4.2, 0, 0.9, 0.5, '#8a6a4a'); for (const [x, y] of [[4.4, 0.62], [4.7, 0.62], [4.55, 0.85]]) circ(x, y, 0.15, '#fbfbf6');
     } else if (kind === 'street' || kind === 'rain') {
       const rn = kind === 'rain'; sky(...(rn ? ['#39434f', '#77838f'] : ['#4a4a86', '#e07a5a', '#ffc27a']));
@@ -73,12 +73,12 @@
       sky('#7cc0ea', '#e6f4fb'); poly([[-N, 0], [-4.5, 3.6], [-2, 1.2], [0.6, 4.2], [3.4, 1.3], [5.4, 3.2], [N, 0]], '#8fa3b8'); poly([[-4.9, 3.15], [-4.5, 3.6], [-4.05, 3.15], [-4.5, 3.0]], '#fff'); poly([[0.1, 3.6], [0.6, 4.2], [1.15, 3.6], [0.6, 3.45]], '#fff'); hills(0.9, 0.25, '#5f8f5e', 0.9);
       for (const x of [-6, -5.1, 2.9, 5.2, 6.1]) pine(x, 1.15, ['#2f5f42', '#3a7450']); ground('#8fae62', '#6b8a48');
       for (let i = 0; i < 6; i++) box2(-4, i * 0.34, 3.4, 0.32, i % 2 ? '#8a5a34' : '#7a4c2a'); poly([[-4.4, 2.0], [-2.3, 3.2], [-0.2, 2.0]], '#5a3622'); box2(-1.6, 0, 0.75, 1.45, '#4a2e1c'); box2(-3.5, 0.8, 0.9, 0.7, '#ffe2a0'); text('록웰 산장', -2.3, 2.32, 0.24, '#f7e4bc');
-    } else if (kind === 'forest') { // 요정대: 숲속 학교
+    } else if (kind === 'forest') { // 요정고: 숲속 학교
       sky('#bfe9c4', '#f2fbe0'); for (let i = 0; i < 18; i++) { const x = -N + R() * N * 2; box2(x, 0, 0.14, 4.5, 'rgba(110,140,110,.35)'); } hills(1.3, 0.2, 'rgba(110,170,110,.5)', 1.1);
-      box2(-1.9, 0, 3.8, 1.7, '#f7ecd2'); poly([[-2.3, 1.7], [0, 3.1], [2.3, 1.7]], '#5aa46a'); box2(-0.4, 0, 0.8, 1.2, '#a06a40'); for (const x of [-1.4, 0.95]) box2(x, 0.65, 0.5, 0.6, '#8fd0e8'); text('요정대학교', 0, 2.0, 0.26, '#ffffff');
+      box2(-1.9, 0, 3.8, 1.7, '#f7ecd2'); poly([[-2.3, 1.7], [0, 3.1], [2.3, 1.7]], '#5aa46a'); box2(-0.4, 0, 0.8, 1.2, '#a06a40'); for (const x of [-1.4, 0.95]) box2(x, 0.65, 0.5, 0.6, '#8fd0e8'); text('요정고등학교', 0, 2.0, 0.26, '#ffffff');
       for (const x of [-6.4, -4.8, -3.3, 3.4, 4.9, 6.3]) tree(x, 1.5 + (Math.abs(x) % 1) * 0.3, '#9fdc7c', '#5fae5a', '#6a4a34'); ground('#8fca6e', '#5f9a4a'); for (let i = 0; i < 9; i++) { const x = -N + R() * N * 2; box2(x, -0.12, 0.09, 0.16, '#fff3e0'); circ(x + 0.045, 0.06, 0.12, i % 2 ? '#e8655a' : '#f2b23a'); }
       for (let i = 0; i < 5; i++) poly([[-5 + i * 2.4, 6], [-4.5 + i * 2.4, 6], [-3.2 + i * 2.4, 0], [-4.4 + i * 2.4, 0]], 'rgba(255,255,220,.13)');
-    } else if (kind === 'stage') { // 예술대 공연장
+    } else if (kind === 'stage') { // 예술고 공연장
       sky('#1a0f22', '#2a1632'); ground('#8a5a34', '#5a371e'); b.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 1; i < 6; i++) b.fillRect(0, g + (h - g) * i / 6, w, 1.5);
       for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const x = sd * (2.6 + i * 0.5) - 0.25; b.fillStyle = i % 2 ? '#8e1f34' : '#b32a44'; b.fillRect(X(x), -T, u * 0.51, T + g + u * 0.1); }
       for (let i = -9; i <= 9; i++) { b.fillStyle = i % 2 ? '#a0263e' : '#7e1a2e'; b.beginPath(); b.arc(X(i * 0.95), 0, u * 0.62, 0, Math.PI); b.fill(); } for (let i = -5; i <= 5; i++) circ(i * 1.1, -0.06, 0.05, '#ffe9a8');
@@ -114,9 +114,9 @@
   function finish() { const e = R.end; stop(); e(); }
   const A = (n) => R.act.get(n);
   function put(n, x, face, pose) { const w = who(n); if (!w) return null; let a = A(n); if (!a) { a = { key: n, cid: w.cid, name: w.name, shade: w.shade, tall: w.tall, fit: '', idx: 400 + w.cid + (w.shade ? 200 : 0), y: 0, z: R.bg === 'bus' ? 0 : Z[R.n++ % Z.length], f: x > 0 ? -1 : 1, pose: 'stand', pt: 0, spd: 0 }; R.act.set(n, a); } a.fit = fitOf(a); a.x = x; a.mv = null; a.spd = 0; if (face) { a.f = face === 'L' ? -1 : 1; a.lock = true; } if (pose) a.pose = pose; return a; }
-  // 옷: 유니폼이 온 3-2의 경기부터 대지대 유니폼, 그 전과 어린 시절·회상은 사복(서명대 시절의 시우만 서명대 유니폼)
+  // 옷: 유니폼이 온 3-2의 경기부터 대지고 유니폼, 그 전과 어린 시절·회상은 사복(서명고 시절의 시우만 서명고 유니폼)
   const uniAt = (ep, match) => ep.c > 3 || (ep.c === 3 && (ep.n > 2 || (ep.n === 2 && match)));
-  const fitOf = (a) => SC.wear((/mem/.test(R.opt) ? (R.bg === 'net' && /서명대|결승/.test(R.lb) ? 'seo' : 'cas') : a.tall < 1 ? 'cas' : R.uni ? 'uni' : 'cas'), a.cid);
+  const fitOf = (a) => SC.wear((/mem/.test(R.opt) ? (R.bg === 'net' && /서명고|결승/.test(R.lb) ? 'seo' : 'cas') : a.tall < 1 ? 'cas' : R.uni ? 'uni' : 'cas'), a.cid);
   const later = (sec) => { R.busy = Math.max(R.busy, R.t + sec); };
   function walk(a, x, v, out) { const d = Math.abs(x - a.x); if (d < 0.02) { if (out) R.act.delete(a.key); return; } a.lock = false; if (/^(sit|bench|kneel|down|fall|slide)$/.test(a.pose)) a.pose = 'stand'; a.mv = { x, v: v || (d > 5 ? 3.4 : 2.1), out }; a.f = x > a.x ? 1 : -1; later(d / a.mv.v); }
   const TM = { jump: 0.75, spike: 0.95, recv: 0.6, set: 0.55, slide: 0.75, swing: 0.5 };
@@ -139,7 +139,7 @@
   const ambOf = (k, lb, o) => /rain/.test(k + o) ? 'rain' : k === 'net' && /리그|결승/.test(lb) ? 'crowd' : /night/.test(o) && /street|gate|hill|camp|net/.test(k) && !/체육관/.test(lb) ? 'night' : { bus: 'bus', camp: 'birds', forest: 'birds', gate: 'birds', street: 'city', hill: 'wind', dojo: 'wind', hosp: 'hosp', tgate: 'dark', void: 'dark', tower: 'dark', stage: 'inside', room: 'inside', gym: 'inside', net: /탑/.test(lb) ? 'dark' : 'inside' }[k] || '';
   // 글자가 나올 때마다 말소리: 두 글자에 한 번, 띄어쓰기·문장부호는 조용히
   function blip(n0, n1) { if (n1 <= n0 || !R) return; const c = R.tx[n1 - 1]; if (!c || /[\s.,…?!~'"“”‘’·\-—()]/.test(c)) return; if (R.t - (R.vt == null ? -9 : R.vt) < 0.058) return; R.vt = R.t; const a = R.sp; if (R.cap) SC.S.type(); else if (a) SC.S.voice(a.cid, { kid: a.tall < 1, shade: a.shade, low: /sad|down|kneel/.test(a.pose) }); else if (R.vc != null) SC.S.voice(R.vc, {}); }
-  function setBg(s) { // 「gym 대지대 체육관 | mem」
+  function setBg(s) { // 「gym 대지고 체육관 | mem」
     const [l, o] = s.split('|').map((x) => x.trim()), i = l.indexOf(' '), k = i < 0 ? l : l.slice(0, i), lb = i < 0 ? '' : l.slice(i + 1);
     R.bg = k; R.opt = o || ''; R.act.clear(); R.n = 0; R.ball = null; R.hit = null; R.bq = []; R.sp = R.last = null; R.cam = 0; R.zoom = R.zt = ZOOM; R.lb = lb; R.wall = +((R.opt.match(/wall(-?[\d.]+)/) || [])[1] || 0); R.fade = 1; later(0.25);
     if (ARENA[k]) SC.setArena(k === 'tower' ? 'tower:' + ((lb.match(/(\d+)층/) || [0, 1])[1]) : 'gym'); else bgKey = '';
@@ -239,7 +239,7 @@
   function lights(c, E) { const u = E.s * ZOOM; for (let i = 0; i < 7; i++) { const p = ((R.t * 0.5 + i / 7) % 1), x = E.W * (1.15 - p * 1.3); c.fillStyle = `rgba(${i % 2 ? '255,205,120' : '140,180,255'},.55)`; c.beginPath(); c.ellipse(x, E.floorY - u * (1.75 + (i % 3) * 0.18), u * 0.13, u * 0.05, 0, 0, TAU); c.fill(); } }
   function weather(c, E, now) {
     const t = now / 1000; if (R.bg === 'rain' || /rain/.test(R.opt)) { c.strokeStyle = 'rgba(200,220,245,.38)'; c.lineWidth = 1.3; c.beginPath(); for (let i = 0; i < 90; i++) { const x = ((i * 97.3 + t * 90) % (E.W + 60)) - 30, y = ((i * 53.7 + t * (680 + (i % 5) * 60)) % (E.H + 40)) - 20; c.moveTo(x, y); c.lineTo(x - 3, y + 15); } c.stroke(); }
-    if (R.bg === 'gate' && R.lb === '대지대') for (let i = 0; i < 16; i++) { const x = ((i * 131 - t * 34 * (1 + (i % 3) * 0.3)) % (E.W + 40) + E.W + 40) % (E.W + 40), y = (i * 71 + t * 26 * (1 + (i % 4) * 0.2)) % E.H; c.fillStyle = 'rgba(255,190,212,.85)'; c.beginPath(); c.ellipse(x, y + Math.sin(t + i) * 8, 4.2, 2.4, t + i, 0, TAU); c.fill(); }
+    if (R.bg === 'gate' && R.lb === '대지고') for (let i = 0; i < 16; i++) { const x = ((i * 131 - t * 34 * (1 + (i % 3) * 0.3)) % (E.W + 40) + E.W + 40) % (E.W + 40), y = (i * 71 + t * 26 * (1 + (i % 4) * 0.2)) % E.H; c.fillStyle = 'rgba(255,190,212,.85)'; c.beginPath(); c.ellipse(x, y + Math.sin(t + i) * 8, 4.2, 2.4, t + i, 0, TAU); c.fill(); }
     if (R.bg === 'void' || R.bg === 'tgate') for (let i = 0; i < 20; i++) { const x = (i * 119 + Math.sin(t * 0.5 + i) * 26) % E.W, y = ((i * 67 - t * 15) % E.H + E.H) % E.H; c.fillStyle = `rgba(170,160,255,${0.25 + 0.25 * Math.sin(t * 1.6 + i)})`; c.beginPath(); c.arc(x, y, 2.3, 0, TAU); c.fill(); }
   }
   function bubble(c, a, p) { // 머리 위 감정 표시
@@ -260,7 +260,7 @@
     const m = ep.m, C = D.power[ep.c - 1], mine = ids(m.u || '시우 태오 하린'), opp = ids(m.o), T = m.my || C[0], O = (m.op || C[1]) + (m.add || 0), G = m.goal || ['win'];
     const ot = opp.map((_, r) => O + (m.ace && r === (m.aceAt || 0) ? m.ace : 0));
     return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : 'gym', mod: Object.assign({ goal: G }, m.mod), loss: m.loss || null,
-      mine: { any: true, name: m.us || '대지대', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0))) } };
+      mine: { any: true, name: m.us || '대지고', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0))) } };
   }
   const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹 ${n}번`, spike: (n) => `스파이크로 ${n}점`, feint: (n) => `페인트로 ${n}점`, hit: (n) => `스파이크 ${n}번`, quick: (n) => `속공 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번`, wait: (n) => `떨어질 자리에 먼저 가서 받기 ${n}번`, ways: (n) => `서로 다른 방법 ${n}가지로 득점` };
   const goalTx = (o) => { const [k, n] = o.mod.goal; return GOAL[k](k === 'win' ? o.win : n) + (k === 'pts' || k === 'ways' ? ` (상대가 ${o.win}점을 내기 전에)` : ''); };
@@ -480,7 +480,7 @@
   function after() { if (cur.post) run(cur.post, null, done, uniAt(cur, true)); else { SC.begin(); done(); } }
   const btns = (L) => `<div class="tbb">${L.map(([t], i) => `<button data-i="${i}" class="${i === L.length - 1 ? 'ok' : ''}">${t}</button>`).join('')}</div>`;
   function show(h, p, L) { card.innerHTML = `<div class="tb"><h2>${h}</h2>${p}${btns(L)}</div>`; card.classList.add('on'); card.querySelectorAll('button').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); card.classList.remove('on'); L[+b.dataset.i][1](); }; }); }
-  function brief() { const o = match(cur), m = cur.m; VB.fit = m.mod && m.mod.mem ? (m.us === '서명대' ? 'seo' : 'cas') : uniAt(cur, true) ? 'uni' : 'cas'; o.T5 = (m.op || D.power[cur.c - 1][1]); bgKey = ''; const nm = (a) => a.map((c) => V.CHARS[c].name).join(' · ');
+  function brief() { const o = match(cur), m = cur.m; VB.fit = m.mod && m.mod.mem ? (m.us === '서명고' ? 'seo' : 'cas') : uniAt(cur, true) ? 'uni' : 'cas'; o.T5 = (m.op || D.power[cur.c - 1][1]); bgKey = ''; const nm = (a) => a.map((c) => V.CHARS[c].name).join(' · ');
     show(cur.t, `<span class="goal">목표: ${goalTx(o)}</span><div class="vs">조작: <b>${V.CHARS[o.mine.lineup[o.mine.main]].name}</b><br>${nm(o.mine.lineup)} <b>대</b> ${nm(o.opp)}</div>${m.tip ? `<p>${SC.tx(m.tip)}</p>` : ''}`, [['그만하기', leave], ['시작', () => { SC.off(); VB.startCpu(o); }]]); }
   function over(o, won, sc) { goalEl.classList.remove('on'); sayEl.classList.remove('on'); LOBBY.onMatchEnd(won, false, sc, o); if (won) after(); else show('아쉽게 졌습니다', '<p>몇 번이든 다시 도전할 수 있습니다.</p>', [['그만하기', leave], ['다시 하기', () => { o.fin = 0; VB.startCpu(o); }]]); }
   function leave() { stop(); M = null; SC.end(); setTimeout(() => LOBBY.go('story'), 10); }
@@ -490,5 +490,5 @@
     show(`${cur.id} ${cur.t} 완료`, `${r.lines.length ? `<span class="goal">${r.lines.join('<br>')}</span>` : ''}${nx && !open ? `<p>${LOBBY.storyWhy(nx.id)}</p>` : ''}${cur.last && !nx ? '<p>스토리를 모두 끝냈습니다. 심연의 탑은 계속 이어집니다.</p>' : ''}`, r.after ? [['받기', go[0][1]]] : go);
   }
   window.Story = { world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
-    towerBoss: (f) => { const n = f / 10; if (!D.tower.length || n !== Math.floor(n) || n < 1) return null; return D.tower[(n - 1) % D.tower.length]; } };
+    towerBoss: (f) => { const n = f / 10; if (n !== Math.floor(n) || n < 1) return null; return D.tower[(n - 1) % D.tower.length]; } };
 })();

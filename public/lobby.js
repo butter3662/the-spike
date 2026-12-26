@@ -1,6 +1,5 @@
 // 메뉴(로비): 홈 · 경기 · 선수 픽업 · 미션 · 선수 관리 · 설정. 저장은 이 기기(localStorage)에만.
 (function () {
-  const STORY_ON = false; if (!STORY_ON) { const c = document.querySelector('.c-story'); if (c) c.style.display = 'none'; } // 스토리 표시 여부
   const V = window.VolleyCore, VB = window.VB;
   const $ = (id) => document.getElementById(id);
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -318,6 +317,9 @@
         (tester && lv > 0 ? `<button class="bt-go" id="btReset" style="min-width:0">초기화</button>` : '') + `</div>` +
         `<div class="bt-cmp"><div><h4>${lv ? '돌파 ' + lv : '기본'}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">${chev}</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
         `<div class="ch-note">노력의 조각은 픽업에서 이 선수가 중복으로 나오면 1개씩 생깁니다. 조각 1개로 1돌파.</div>`;
+    } else if (chTab === 'info') {
+      h += `${ch.quote ? `<div class="info-q">${ch.quote}</div>` : ''}<div class="info-s">${ch.story}</div>` +
+        `<div class="info-g">${ch.bday ? `<div><b>생일</b><span>${ch.bday}</span></div>` : ''}<div><b>등번호</b><span style="color:#ffd36a">${ch.num}</span></div>${ch.motto ? `<div class="wide"><b>좌우명</b><span style="font-size:15px">${ch.motto}</span></div>` : ''}</div>`;
     } else {
       const R = V.charStats(chId, lv);
       if (!ch.traits.length) h += `<div style="opacity:.6;padding:20px 4px">특별한 스킬이 없는 선수입니다.</div>`;
@@ -421,7 +423,7 @@
     VB.applyOptions && VB.applyOptions(); window.LOBBY.refresh();
   }
   // 탭 이동
-  function go(tab) { if (tab === 'story' && !STORY_ON) tab = 'play';
+  function go(tab) {
     if (tab !== 'team') pick = -1; // 교체 모드 해제
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
@@ -552,7 +554,7 @@
     can: { name: '카놀리 타이거', lu: [N.can_mb, N.can_se, N.can_ws] },
     tir: { name: '블랙 티라미수', lu: [N.tir_mb, N.tir_se, N.tir_ws] },
     bis: { name: '비스코티 블로커', lu: [N.bis_mb, N.bis_se, N.bis_ws] },
-    jag: { name: '자강대', lu: [N.jag_mb, N.jag_se, 47] },
+    jag: { name: '자강고', lu: [N.jag_mb, N.jag_se, 47] },
     win: { name: '고져스 와인', lu: [N.win_mb, N.win_se, N.win_ws] },
     her: { name: '프레시 허브', lu: [N.her_mb, N.her_se, N.her_ws] },
     fru: { name: '블루 프루스타', lu: [N.fru_mb, N.fru_se, N.fru_ws] },
@@ -566,23 +568,25 @@
     val: { name: '발렌티아 스파이크스', lu: [8, 50, 6], weak: [false, false, true], boss: [null, null, { top: 3.9, kmh: 160, th: 0 }] }, // 니시카와: 3.9 m, 160 km/h(번개 없음)
     roc: { name: '록웰 배구단', lu: [48, N.roc_se, N.roc_ws] },
     inf: { name: '인페르노 네로', lu: [N.inf_mb, 43, 25], weak: [false, false, true] }, // 약한 라울
-    sun1: { name: '선림대', lu: [38, 39, 12] },
-    sun2: { name: '선림대', lu: [38, 37, 46] },
+    sun1: { name: '선림고', lu: [38, 39, 12] },
+    sun2: { name: '선림고', lu: [38, 37, 46] },
     md: { name: '마이크&데이브', lu: [48, 41, 49] },
-    sm: { name: '서명대', lu: [8, 50, 6], boss: [{ kmh: 180 }, null, { top: 4.3, kmh: 260, th: 1 }] }, // 리그 10 보스: 니시카와 4.3 m·260 km/h·번개 점프 100%, 야마데라 180 km/h
+    sm: { name: '서명고', lu: [8, 50, 6], boss: [{ kmh: 180 }, null, { top: 4.3, kmh: 260, th: 1 }] }, // 리그 10 보스: 니시카와 4.3 m·260 km/h·번개 점프 100%, 야마데라 180 km/h
     // ----- 리그 11~17 (순서: 미들블로커, 세터, 윙스파이커) -----
     red: { name: '레드 렘파트', lu: [N.red_mb, N.red_se, N.red_ws] }, blu: { name: '블루 채리엇', lu: [N.blu_mb, N.blu_se, N.blu_ws] },
     min: { name: '마이너스 트리오', lu: [55, 41, 57] }, ylb: { name: '옐로 베러지', lu: [N.ylb_mb, N.ylb_se, N.ylb_ws] }, dop: { name: '도파민', lu: [32, 44, 45] },
-    fai: { name: '요정대', lu: [N.fai_mb, N.fai_se, N.fai_ws] }, msc: { name: '근육대', lu: [N.msc_mb, N.msc_se, N.msc_ws] }, iro: { name: '철벽대', lu: [N.iro_mb, N.iro_se, N.iro_ws] },
-    art: { name: '예술대 OB', lu: [32, N.art_se, N.art_ws] }, cot: { name: '코톤 플라워', lu: [28, 56, 6] },
-    und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, 26, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림대', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
+    fai: { name: '요정고', lu: [N.fai_mb, N.fai_se, N.fai_ws] }, msc: { name: '근육고', lu: [N.msc_mb, N.msc_se, N.msc_ws] }, iro: { name: '철벽고', lu: [N.iro_mb, N.iro_se, N.iro_ws] },
+    art: { name: '예술고 OB', lu: [32, N.art_se, N.art_ws] }, cot: { name: '코톤 플라워', lu: [28, 56, 6] },
+    und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, 26, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림고', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
     pjr: { name: '팬텀 주니어', lu: [51, 44, 42] }, ele: { name: '팀 엘레강스', lu: [52, 43, N.ari_ws] }, pro: { name: '팀 프로테치오네', lu: [37, 53, 33] }, bdf: { name: '블루드래곤 페스티벌', lu: [38, 9, 46] }, cac: { name: '타이니 캑터스', lu: [40, 31, 11] },
     exp: { name: '특별 실험', lu: [N.blu_mb, 9, N.ari_ws] }, lob: { name: 'Lock & Bloom', lu: [8, 56, N.bes_ws] }, pha: { name: '팬텀즈', lu: [52, 43, 42] }, wof: { name: '의지의 불', lu: [51, 54, 27] },
     sna: { name: '태양과 암야', lu: [38, 53, 25], sub: { at: 4, id: 45 } }, // 라울이 뛰다가 4점을 잃으면 루카스로 교체
-    dae: { name: '대지대', lu: [N.dae_mb, N.dae_se, 47], sub: { at: 3, id: 58 } }, // 마윤석이 뛰다가 3점을 잃으면 백시우로 교체
+    dae: { name: '대지고', lu: [N.dae_mb, N.dae_se, 47], sub: { at: 3, id: 58 } }, // 마윤석이 뛰다가 3점을 잃으면 백시우로 교체
     lio: { name: '블랙 라이온즈 2군', lu: [N.lio_mb, N.lio_se, N.lio_ws] }, luk: { name: '언럭키-럭키', lu: [8, 39, 57] }, neh: { name: '뉴 하은', lu: [55, N.new_se, N.new_ws] }, wes: { name: '웨스턴', lu: [52, 53, 46] },
     wha: { name: '블루 웨일', lu: [N.wha_mb, N.wha_se, N.wha_ws] }, bea: { name: '블랙 베어', lu: [N.bea_mb, N.bea_se, N.bea_ws] }, raf: { name: '라플레시아', lu: [N.lio_mb, 56, 30] }, oce: { name: '오션 파티', lu: [7, 32, 29] }, qui: { name: '퀵 아레나', lu: [8, 43, 26] },
   };
+  // 리그 팀 선수 소개: 처음 나오는 팀 이름
+  for (const c of V.CHARS) if (c.lg && !c.hide && !c.story) { const t = Object.values(TEAMS).find((x) => x.lu.includes(c.id)); if (t) c.story = `${t.name}의 ${['윙스파이커', '미들블로커', '세터'][c.role]}.`; }
   // 리그 규칙: [엔진에 넘길 값, 화면에 보일 설명]
   const RULES = {
     12: [{ tm: [1, 1.5], slFast: 1, blkFast: 1, blkHigh: 1 }, ['상대 팀 체력 150', '슬라이딩 뒤 빨리 일어남', '블로킹 준비가 빠르고 더 높이 뜀']],
@@ -600,7 +604,7 @@
     { t: ['ama', 'can', 'tir', 'bis', 'val'], lv: 1.06, pulls: 10, tip: '마지막은 발렌티아 스파이크스(니시카와)' },
     { t: ['win', 'her', 'fru', 'mus', 'roc'], lv: 1.12, pulls: 15, tip: '마지막은 록웰 배구단(마이크)' },
     { t: ['lan', 'yel', 'ama', 'can', 'inf'], lv: 1.18, pulls: 15, tip: '마지막은 인페르노 네로(라울)' },
-    { t: ['tir', 'bis', 'mus', 'win', 'sun1'], lv: 1.25, pulls: 15, tip: '마지막은 선림대(홍시)' },
+    { t: ['tir', 'bis', 'mus', 'win', 'sun1'], lv: 1.25, pulls: 15, tip: '마지막은 선림고(홍시)' },
     { t: ['sun2', 'sun1', 'col', 'md', 'sm'], lv: 1.35, pulls: 30, tip: '모두 S- 이상 · 엔드 콘텐츠' },
     { t: ['red', 'blu', 'min', 'ylb', 'dop'], lv: 1.4, tip: '마지막은 도파민(루카스)' },
     { t: ['fai', 'msc', 'iro', 'art', 'cot'], lv: 1.45, tip: '마지막은 코톤 플라워(니시카와)' },
@@ -688,14 +692,13 @@
   // 리그를 모두 깨면 열림. 한 층에 팀 하나(리그에 나온 팀 중 무작위, 층마다 고정), 12점 경기. 레벨 = 리그 마지막 경기 레벨 + 층. 이기면 배구공 500개와 다음 층, 지면 그 층에 머무름
   const TW_BALL = 500, TW_TEAMS = [...new Set(LEAGUES.flatMap((x) => x.t))];
   const lgAll = () => Array.from({ length: LG_N }, (_, i) => i + 1).every((L) => LG(L).got || lgCan(L));
-  const twOpen = () => tester || (!!S.tower && S.tower.tf >= 1) || (lgAll() && (!STORY_ON || !!stOf()['9-9'])); // 스토리가 생기기 전에 이미 열린 계정은 그대로 열어 둠
+  const twOpen = () => tester || (!!S.tower && S.tower.tf >= 1) || (lgAll() && !!stOf()['9-9']); // 스토리가 생기기 전에 이미 열린 계정은 그대로 열어 둠
   // ---------- 스토리 ----------
   // S.story: { '1-1': 1, … } 끝낸 이야기. 앞 이야기를 끝내야 다음이 열리고, 챕터 10은 챕터 9 + 모든 리그. 보상은 처음 끝낼 때 한 번
-  // 스토리 잠시 내림(2026-12-26): true로 바꾸면 메뉴·보상·탑 스토리 보스가 그대로 돌아옴. 진행 기록(S.story)은 지우지 않음
   function stOf() { return S.story || {}; }
-  const lgFree = () => !STORY_ON || tester || !!stOf()['3-1'] || !!S.tutGift || !!S.tower || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))); // 전부터 리그를 하던 계정은 그대로
+  const lgFree = () => tester || !!stOf()['3-1'] || !!S.tutGift || !!S.tower || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))); // 전부터 리그를 하던 계정은 그대로
   const storyOpen = (id) => { const i = Story.EP.findIndex((e) => e.id === id), e = Story.EP[i]; return !!e && (tester || (!!stOf()[id]) || ((i === 0 || !!stOf()[Story.EP[i - 1].id]) && (e.c < 10 || lgAll()))); };
-  function storyWhy(id) { if (!STORY_ON) return `리그 ${LG_N}까지 모두 깨면 열림`; const c = Number(id.split('-')[0]); return c >= 10 ? (!stOf()['9-9'] ? (lgAll() ? '스토리 챕터 9를 끝내면 열림' : '챕터 9와 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 먼저 끝내야 합니다'; }
+  function storyWhy(id) { const c = Number(id.split('-')[0]); return c >= 10 ? (!stOf()['9-9'] ? (lgAll() ? '스토리 챕터 9를 끝내면 열림' : '챕터 9와 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 먼저 끝내야 합니다'; }
   const ST_COIN = 100, ST_BALL = 250, ST_BOSS = 500; // 한 편 / 보스 편 배구공. 코인은 100 / 200
   function storyDone(ep) {
     if (stOf()[ep.id]) return { lines: [] };
@@ -728,7 +731,7 @@
     const ex = j0 - p[3]; p[0] += Math.ceil(ex / 2); p[1] += Math.floor(ex / 2); p[1] -= Math.max(0, V.charStats(id, bt, st, p).sv[1] - def); return p;
   }
   function towerMatch(f) {
-    const bs = STORY_ON ? Story.towerBoss(f) : null, idOf = (n) => V.CHARS.findIndex((c) => c.name === n), bl = bs && (bs.lu ? bs.lu.map(idOf) : S.lineup.slice()); // 10층마다 스토리 보스
+    const bs = Story.towerBoss(f), idOf = (n) => V.CHARS.findIndex((c) => c.name === n), bl = bs && (bs.lu ? bs.lu.map(idOf) : S.lineup.slice()); // 10층마다 스토리 보스
     const tm = bs ? { name: bs.n, lu: [bl[1], bl[2], bl[0]] } : TEAMS[twTeam(f)], n = lgLevel(LG_N, 4) + f, B = matchPower(LG_N, 4), ro = (a) => [a[2], a[0], a[1]], opp = ro(tm.lu);
     const g = f <= 60 ? 1.5 * f : 90 + 40 * Math.log(f / 60); // 층마다 +1.5, 60층부터는 천천히(끝없이) 오름
     const pl = [B.plus + g, B.plus + g, B.plus + Math.min(80, g * 0.6), B.plus + Math.min(60, g * 0.5)].map(Math.round), P = { up: 1, bt: V.BT_MAX, plus: pl }; // 스피드·점프력은 경기가 깨지지 않을 만큼만
