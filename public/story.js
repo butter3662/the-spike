@@ -490,5 +490,5 @@
     show(`${cur.id} ${cur.t} 완료`, `${r.lines.length ? `<span class="goal">${r.lines.join('<br>')}</span>` : ''}${nx && !open ? `<p>${LOBBY.storyWhy(nx.id)}</p>` : ''}${cur.last && !nx ? '<p>스토리를 모두 끝냈습니다. 심연의 탑은 계속 이어집니다.</p>' : ''}`, r.after ? [['받기', go[0][1]]] : go);
   }
   window.Story = { world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
-    towerBoss: (f) => { const n = f / 10; if (n !== Math.floor(n) || n < 1) return null; return D.tower[(n - 1) % D.tower.length]; } };
+    towerBoss: (f) => { const n = f / 10; if (!D.tower.length || n !== Math.floor(n) || n < 1) return null; return D.tower[(n - 1) % D.tower.length]; } };
 })();
