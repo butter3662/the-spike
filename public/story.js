@@ -385,7 +385,7 @@
       if (t === 'spike' && b.lastSide === -1 && m.read) { const ld = V.snapshot(g).ld, z = ld != null && Math.abs(ld) > 5 ? 1 : 0; M.same = M.last === z ? M.same + 1 : 0; M.last = z; if (M.same >= 1) SC.banner(M.same === 1 ? '같은 코스를 읽혔다!' : '계속 같은 코스!', '#ff9a8a'); each(g, 1, (p) => { if (p.role === 1) addSy(p, M.same ? m.read : 0); }); }
       if (t === 'point') { const w = g.serveSide, s = g.score;
         if (w === -1 && gk === 'spike' && M.sp) hit();
-        if (w === -1 && (gk === 'feint' && M.fe || PTOK.includes(gk) && !(gk === 'spike' && M.sp) && !(m.goal[1] < 2))) hit(); // 득점도 목표로 쳐서 경기가 늘어지지 않게 if (gk === 'pts' && s[0] >= m.goal[1] && !M.done) ok();
+        if (w === -1 && (gk === 'feint' && M.fe || PTOK.includes(gk) && !(gk === 'spike' && M.sp) && !(m.goal[1] < 2))) hit(); /* 득점도 목표로 쳐서 경기가 늘어지지 않게 */ if (gk === 'pts' && s[0] >= m.goal[1] && !M.done) ok();
         if (m.serious && s[0] >= m.serious[0] && !M.ser) { M.ser = 1; each(g, 1, (p) => { if (p.role === 0) addSy(p, m.serious[1]); }); if (m.serious[2]) { SC.banner(m.serious[2], '#ff8a5a'); SC.SFX.fx('roar', 0.8); } } // 문구가 없으면 조용히 강해짐
         if (m.grow) each(g, 1, (p) => { if (p.role === 0) addSy(p, Math.min(m.grow * 6, m.grow * s[1])); });
         if (m.fade) each(g, -1, (p) => { if (p.role !== g.human[0]) { const v = -m.fade * (s[0] + s[1]); addSyV(p, [v, v, v * 2, v].map((z) => Math.max(-95, z))); } });
