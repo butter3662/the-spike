@@ -530,6 +530,7 @@
     ['kid_ws', '동네 아이', 0, 'C', '#4a9ad8', 'messy', '#2a2026', 0], ['kid_mb', '동네 형', 1, 'C', '#e07a5a', 'short', '#3a2a22', 0], ['kid_se', '동네 동생', 2, 'C', '#6ab87a', 'curly', '#5a3a28', 0], ['kid_w2', '옆 동네 대장', 0, 'C', '#8a6ac0', 'spiky', '#1e1a18', 0],
     ['fai_m2', '요정고 부원', 1, 'B', '#5aa552', 'curly', '#6a4a2a', 0], ['fai_s2', '요정고 후배', 2, 'B', '#5aa552', 'bob', '#8a5a3a', 0], ['jag_ws', '자강고 부원', 0, 'B', '#3a4252', 'buzz', '#1a1816', 0],
     ['sun_ws', '선림고 수련생', 0, 'B', '#2f5a56', 'short', '#18161a', 0], ['sun_mb', '선림고 사범', 1, 'B', '#2f5a56', 'swept', '#2a2420', 0],
+    ['inf_se', '베니토 로시', 2, 'A+', '#b02a1a', 'swept', '#6a3420', 1], ['inf_w2', '인페르노 2군 에이스', 0, 'A', '#b02a1a', 'spiky', '#2a1a14', 1], ['inf_m2', '인페르노 2군 블로커', 1, 'A', '#b02a1a', 'buzz', '#1a1414', 2], ['inf_s2', '인페르노 2군 세터', 2, 'A', '#b02a1a', 'curly', '#3a2418', 0],
   ];
   // 한결(sm_se)과 아래 FUN 선수들은 유저가 가질 수 있어서 id가 저장 기록에 남음 → 이 목록의 순서를 바꾸거나 앞(NPC_LIST 포함)에 끼워 넣지 말고, 새 선수는 반드시 맨 뒤에 넣을 것
   const STORY_KEYS = new Set(STORY_LIST.map((x) => x[0])); NPC_LIST.push(...STORY_LIST);
@@ -555,12 +556,12 @@
         { id: 'cemetery', name: '세메트리 게이트', desc: '우리 팀 체력이 15% 이하면 팀 전원의 스피드와 수비력이 12 오른다.' },
       ], bt: ['power', 'jump'] });
   }
-  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, maxed: true, grade: 'B', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
+  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '12-9', need: 58, maxed: true, grade: 'B', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
     desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [118, 147, 142, 118] /* 합 525 = B등급에서 찍을 수 있는 최대 */, bt: ['def', 'speed'],
     traits: [
       { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 자기 능력치를 그대로 쓴다.' },
-      { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '백시우와 같은 팀일 때, 실점할 때마다 게이지가 찬다. 상대가 이기는 데 필요한 점수의 절반(홀수면 1을 더해서 절반)을 따면 가득 차고, 다음 서브 때 저절로 발동한다. 백시우가 각성해 경기가 끝날 때까지 니시카와만큼 강해지고(가끔 블로킹도 뚫는다), 한결도 조금 더 강해진다. 한 경기에 한 번.' },
+      { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '백시우와 같은 팀일 때, 실점할 때마다 게이지가 찬다. 상대가 이기는 데 필요한 점수의 절반(홀수면 1을 더해서 절반)을 따면 가득 차고, 다음 서브 때 저절로 발동한다. 백시우가 각성해 경기가 끝날 때까지 한 단계 더 강해지고(스파이크를 슬라이딩으로 받을 수 없고, 가끔 블로킹도 뚫는다), 한결도 조금 더 강해진다. 한 경기에 한 번.' },
     ] }); }
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '스파이크는 오버헤드킥, 리시브와 토스는 발등으로 한다. 보기에만 다르고 위력은 능력치 그대로다.' }];
@@ -1029,12 +1030,12 @@
     myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 }, awaken: { dur: 0, cd: 0 } };
   // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준). 함께 있어도 백시우의 등급은 오르지 않음(등급은 스토리로만) · awk 각성한 뒤(백시우 = 니시카와만큼, 한결은 up만큼 더)
   // 실제 능력치에는 「목표 - 자기 만렙」만큼 더하거나 빼므로, 덜 키웠으면 그만큼 낮고 돌파하면 그만큼 높음(혼자일 때는 돌파해도 C-)
-  const BOND = { 58: { d0: [59, 0, 0, 50], awk: [200, 144, 144, 195] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], up: [0, 8, 5, 1] } }, AWK_T = 2.4, AWK_PIERCE = 0.15 /* 각성한 백시우의 스파이크가 블로킹을 뚫을 확률. 봇 경기에서 득실이 니시카와와 같아지게 맞춘 값 */, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
-  // 백시우의 등급(0 C- … 11 S+)은 스토리를 진행한 만큼 오름. 원래 능력치가 B(4)에 맞춰져 있어 한 등급마다 능력치 합 10씩 더하거나 뺌
-  const SIU_SH = [0.3, 0.2, 0.25, 0.25], cleanSiu = (x) => (x == null || !Number.isFinite(Number(x)) ? null : clamp(Math.round(Number(x)), 0, GRADES.length - 1));
-  const siuPlus = (gi) => { const t = 10 * ((cleanSiu(gi) == null ? 4 : cleanSiu(gi)) - 4), v = SIU_SH.map((k) => Math.round(t * k)); v[0] += t - v.reduce((a, b) => a + b, 0); return v; };
+  const BOND = { 58: { d0: [59, 0, 0, 50], up: [50, 0, 12, 35] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], up: [0, 8, 5, 1] } }, AWK_T = 2.4, AWK_PIERCE = 0.15 /* 각성한 백시우의 스파이크가 블로킹을 뚫을 확률. 봇 경기에서 득실이 니시카와와 같아지게 맞춘 값 */, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
+  // 백시우의 등급(0 C- … 11 S+)은 스토리를 진행한 만큼 오름. 원래 능력치가 B(4)에 맞춰져 있어 A+까지는 한 등급마다 능력치 합 10씩, 그 위는 조금 더
+  const SIU_V = [[-12, -8, -10, -10], [-9, -6, -8, -7], [-6, -4, -5, -5], [-3, -2, -3, -2], [0, 0, 0, 0], [2, 2, 3, 3], [6, 4, 5, 5], [8, 6, 8, 8], [12, 8, 10, 10], [16, 9, 11, 13], [20, 10, 12, 17], [25, 10, 12, 22]], cleanSiu = (x) => (x == null || !Number.isFinite(Number(x)) ? null : clamp(Math.round(Number(x)), 0, GRADES.length - 1));
+  const siuPlus = (gi) => SIU_V[cleanSiu(gi) == null ? 4 : cleanSiu(gi)].slice(); // S+는 봇 경기의 스파이크 결정률이 니시카와의 약 90%, 한결과 각성하면 약 120%가 되게 맞춘 값
   const bondOf = (cid, mate, lv) => { const B = BOND[cid], G = B && (mate ? null : B.solo); if (!G) return null; const v = statVals(cid, mate ? 0 : lv, autoAlloc(cid, poolOf(cid))); return G.map((x, i) => x - v[i]); };
-  const awkEx = (g, p) => { const B = BOND[p.cid]; if (B.up) return B.up; if (g.noAwk) return B.d0; const b0 = statVals(p.cid, 0, p.alloc), b1 = statVals(p.cid, p.R0.bt, p.alloc); return B.awk.map((v, i) => Math.max(0, v + b1[i] - b0[i] - p.R0.sv[i])); }; // 등급이 낮아도 각성하면 같은 세기까지(돌파로 오른 만큼은 더)
+  const awkEx = (g, p) => (g.noAwk && BOND[p.cid].d0) || BOND[p.cid].up; // 각성하면 더해지는 능력치(d0: 스토리 마지막 경기는 세기를 따로 맞춤)
   const PK_DUR = [25, 25, 27, 28, 30, 30], PK_CD = [15, 15, 15, 14, 14, 12], PK_G = 2.6; // 페인 킬러(유리): 돌파별 지속·대기(초), 유리가 받는 중력 배율(160% 증가)
   const IMP_CD = [12, 11, 10, 9, 8, 8], IMP_DUR = [5, 5, 5, 6, 6, 6]; // 임페리얼 오더(아이리스): 돌파별 대기·지속(0돌파 대기는 원작 값을 몰라 1초 간격으로 맞춤)
   const cdOf = (q) => (q.sk === 'painkiller' ? PK_CD[q.R0.bt] : q.sk === 'imperial' ? IMP_CD[q.R0.bt] : btx(q.cid, 'cd', q.R0.bt, skillT(q.sk).cd)), pkOn = (p) => p.sk === 'painkiller' && p.skT > 0;
@@ -1060,7 +1061,7 @@
   function atkFail(g, q) { if (!q) return; if (dispirit(g, q, g.rule && g.rule.cond ? 0.5 : 0.3)) return; if (rand() < 0.2 / 0.7) setCond(g, q, 2); }
   // 상태 효과(록·발톱 자국·맹호 강화)를 반영한 능력치
   // 이카로스의 날개(제니): 손끝 최고 높이 = 경기 최고 타점 + 0.15 m(처음 3.1 m, 최대 4.2 m). 록·컨디션으로 줄어든 비율은 그대로
-  const icTop = (p) => clamp((p.icMax || 3.0) + 0.15, 3.15, p.icCap || 4.2); // icCap: 스토리에서 겁먹은 제니의 한계 높이
+  const icTop = (p) => clamp((p.icMax || 3.0) + (p.icStep || 0.15), 3 + (p.icStep || 0.15), 4.2); // icStep: 스토리 4-7에서는 한 번에 30 cm씩
   function refreshR(g, p) {
     refreshR0(g, p);
     if (g.rule && g.rule.tall) p.R = Object.assign({}, p.R, { reach: p.R.reach + g.rule.tall, h: p.R.h + g.rule.tall, top: p.R.top + g.rule.tall }); // 모두 키가 커짐
@@ -2326,7 +2327,7 @@
     b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD' && rand() < AWK_PIERCE || !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE || helLv > 0 && gq !== 'BAD' && rand() < HEL_PIERCE * helLv; // 루카스: 헬리오스 레벨만큼 // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
     b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? !!p.bwd : !b.pierce && rand() < 0.25));
-    b.slideP = false; // 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
+    b.slideP = !!(p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD'); // 각성한 백시우: 기본 스파이크를 슬라이딩으로 받을 수 없음. 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
     if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 남들과 똑같이 때리고, 타점에서 실제 떨어지는 곳까지 앞뒤 거리의 절반에서 아래로 확 꺾임

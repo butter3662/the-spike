@@ -109,7 +109,7 @@
   }
   function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
     $('trFt').textContent = '연습 경기 · S+ 튜토리얼';
-    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : storyWhy('10-1'); $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
+    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : storyWhy('12-1'); $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
   // ---------- 훈련(튜토리얼) ----------
   const tutOf = () => S.tut || {};
   window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
@@ -246,9 +246,9 @@
   };
   // 화면에 보이는 능력치 숫자(경기에서 쓰는 실제 값에서 계산)
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
-  // 백시우의 등급: 스토리에서 이 편들을 끝낼 때마다 한 단계씩(C- → … → 서명고를 마치면 A+ → 마지막에 S+)
-  const SIU_AT = ['1-7', '2-8', '3-8', '4-8', '5-8', '7-9', '8-8', '9-9', '10-3', '10-6', '10-8'];
-  const siuG = () => SIU_AT.filter((x) => (S.story || {})[x]).length;
+  // 백시우의 등급: 스토리에서 이 편들을 끝낼 때마다 한 단계씩(C- → … → 서명고를 마치면 A+ → 인페르노 네로 S-·S → 탑에서 S+)
+  const SIU_AT = ['1-7', '2-8', '3-8', '4-8', '5-8', '7-9', '8-8', '9-9', '10-6', '11-5', '12-8'];
+  const siuG = () => SIU_AT.filter((x) => stOf()[x]).length;
   const grOf = (id) => (id === 58 ? V.GRADES[siuG()] : V.CHARS[id].grade), exOf = (id) => (id === 58 ? V.siuPlus(siuG()) : [0, 0, 0, 0]);
   const statNums = (id, lv) => { const x = exOf(id), v = V.statVals(id, lv, CS(id).st).map((y, i) => y + x[i]); return { atk: v[0], def: v[1], spd: v[2], jmp: v[3] }; }; // 능력치(코인 성장 + 돌파 보너스)
   const TRAIT_NOW = {
@@ -696,20 +696,22 @@
   // 리그를 모두 깨면 열림. 한 층에 팀 하나(리그에 나온 팀 중 무작위, 층마다 고정), 12점 경기. 레벨 = 리그 마지막 경기 레벨 + 층. 이기면 배구공 500개와 다음 층, 지면 그 층에 머무름
   const TW_BALL = 500, TW_TEAMS = [...new Set(LEAGUES.flatMap((x) => x.t))];
   const lgAll = () => Array.from({ length: LG_N }, (_, i) => i + 1).every((L) => LG(L).got || lgCan(L));
-  const twOpen = () => tester || (!!S.tower && S.tower.tf >= 1) || (lgAll() && !!stOf()['9-9']); // 스토리가 생기기 전에 이미 열린 계정은 그대로 열어 둠
+  const twOpen = () => tester || (!!S.tower && S.tower.tf >= 1) || (lgAll() && !!stOf()['11-6']); // 스토리가 생기기 전에 이미 열린 계정은 그대로 열어 둠
   // ---------- 스토리 ----------
-  // S.story: { '1-1': 1, … } 끝낸 이야기. 앞 이야기를 끝내야 다음이 열리고, 챕터 10은 챕터 9 + 모든 리그. 보상은 처음 끝낼 때 한 번
-  function stOf() { return S.story || {}; }
+  // S.story: { '1-1': 1, … } 끝낸 이야기. 앞 이야기를 끝내야 다음이 열리고, 챕터 12는 챕터 11 + 모든 리그. 보상은 처음 끝낼 때 한 번
+  // 저장 이름: 탑이 챕터 10 → 12로 옮겨져도 예전 기록이 맞게 탑은 계속 10-n, 새로 끼운 10·11(인페르노 네로)은 inf10-n·inf11-n으로 저장
+  const stKey = (id) => (id.startsWith('12-') ? '10-' + id.slice(3) : /^1[01]-/.test(id) ? 'inf' + id : id);
+  function stOf() { const o = {}; for (const k in S.story || {}) o[k.startsWith('inf') ? k.slice(3) : k.startsWith('10-') ? '12-' + k.slice(3) : k] = S.story[k]; return o; }
   const lgFree = () => tester || !!stOf()['3-1'] || !!S.tutGift || !!S.tower || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))); // 전부터 리그를 하던 계정은 그대로
-  const storyOpen = (id) => { const i = Story.EP.findIndex((e) => e.id === id), e = Story.EP[i]; return !!e && (tester || (!!stOf()[id]) || ((i === 0 || !!stOf()[Story.EP[i - 1].id]) && (e.c < 10 || lgAll()))); };
-  function storyWhy(id) { const c = Number(id.split('-')[0]); return c >= 10 ? (!stOf()['9-9'] ? (lgAll() ? '스토리 챕터 9를 끝내면 열림' : '챕터 9와 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 먼저 끝내야 합니다'; }
+  const storyOpen = (id) => { const i = Story.EP.findIndex((e) => e.id === id), e = Story.EP[i]; return !!e && (tester || (!!stOf()[id]) || ((i === 0 || !!stOf()[Story.EP[i - 1].id]) && (e.c < 12 || lgAll()))); };
+  function storyWhy(id) { const c = Number(id.split('-')[0]); return c >= 12 ? (!stOf()['11-6'] ? (lgAll() ? '스토리 챕터 11을 끝내면 열림' : '챕터 11과 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 먼저 끝내야 합니다'; }
   const ST_COIN = 100, ST_BALL = 250, ST_BOSS = 500; // 한 편 / 보스 편 배구공. 코인은 100 / 200
   function storyDone(ep) {
     if (stOf()[ep.id]) return { lines: [] };
-    S.story = Object.assign({}, S.story, { [ep.id]: 1 }); const bs = ep.t.startsWith('[보스]'), nb = bs ? ST_BOSS : ST_BALL, nc = bs ? ST_COIN * 2 : ST_COIN; S.coins += nc; S.balls = (S.balls || 0) + nb; const lines = [...(SIU_AT.includes(ep.id) ? ['백시우가 한층 강해졌습니다'] : []), `배구공 +${nb}`, `코인 +${nc}`]; let after = null;
+    S.story = Object.assign({}, S.story, { [stKey(ep.id)]: 1 }); const bs = ep.t.startsWith('[보스]'), nb = bs ? ST_BOSS : ST_BALL, nc = bs ? ST_COIN * 2 : ST_COIN; S.coins += nc; S.balls = (S.balls || 0) + nb; const lines = [...(SIU_AT.includes(ep.id) ? ['백시우가 한층 강해졌습니다'] : []), `배구공 +${nb}`, `코인 +${nc}`]; let after = null;
     if (ep.last) { if (ep.c === 1) { if (!S.tutGift) { lines.push('이영섭이 찾아왔습니다'); after = tutGive; } } else { const b = [...Story.EP].reverse().find((e) => e.c === ep.c && e.boss != null); if (b) { CS(b.boss).sh = (CS(b.boss).sh || 0) + 1; lines.push(`${V.CHARS[b.boss].name} 노력의 조각 +1`); } } }
     for (const c of V.CHARS) if (c.gift === ep.id) lines.push(`${c.name}이 돌아왔습니다 (${c.grade} ${['윙스파이커', '미들블로커', '세터'][c.role]} · 풀돌파)`);
-    if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.id === '9-9' && lgAll()) lines.push('심연의 탑이 열렸습니다');
+    if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.id === '11-6' && lgAll()) lines.push('심연의 탑이 열렸습니다');
     save(); renderTop(); return { lines, after };
   }
   let syCh = 0;
