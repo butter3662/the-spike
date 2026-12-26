@@ -556,7 +556,7 @@
         { id: 'cemetery', name: '세메트리 게이트', desc: '우리 팀 체력이 15% 이하면 팀 전원의 스피드와 수비력이 12 오른다.' },
       ], bt: ['power', 'jump'] });
   }
-  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '12-9', need: 58, maxed: true, grade: 'B', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
+  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, maxed: true, grade: 'B', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
     desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [118, 147, 142, 118] /* 합 525 = B등급에서 찍을 수 있는 최대 */, bt: ['def', 'speed'],
     traits: [
