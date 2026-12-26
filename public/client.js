@@ -777,7 +777,7 @@
     const sp2 = setPh[idx], hop = sp2 == null ? 0 : sp2 < 0 ? Math.max(0, Math.sin(Math.PI / 2 * clamp((sp2 + 0.24) / 0.24, 0, 1))) * 0.45 : Math.cos(Math.PI / 2 * clamp(sp2 / 0.34, 0, 1)) * 0.45; // 공에 닿는 순간이 점프 정점
     const fx = SX(x), fy = SY(y + hop), m = s * k * (pp[26] != null && pp[26] >= 0 ? 1 + 0.0006 * (pp[26] % 1000) : 1) * (1 + (v.tall || 0) / 1.85); // 몸풀기(데이브): 푸시업할수록 조금씩 커짐
     LW = Math.max(0.7, m * 0.0085);
-    const awk = awkOn(pp, v, team, role); let look = lookOf(v, team, role); look = awk ? awkLook(look) : dress(look, cid0, fitKind(cid0, team === (mySide === 1 ? 1 : 0))); // 각성한 백시우 · 옷
+    const awk = awkOn(pp, v, team, role); let look = lookOf(v, team, role); look = awk ? awkLook(look) : dress(look, cid0, fitKind(cid0)); // 각성한 백시우 · 옷
     if (mode === 'cpu' && cpuOpts && cpuOpts.shade && team === 1) look = shadeLook(look); // 그림자 상대(스토리·탑)
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
     if (pp[20] && COND_RGB[pp[20]]) look = condLook(look, COND_RGB[pp[20]]); // 컨디션: 몸 색(컨디션 동안 계속)
@@ -2074,7 +2074,7 @@
   }
   // ===== 옷 갈아입히기: 얼굴·머리·몸은 그대로 두고 옷만 바꿈 =====
   // uni = 대지고 유니폼(백시우와 같은 옷, 등번호는 각자) · cas = 사복 · seo = 서명고 유니폼(한결과 같은 옷, 회상 속 백시우)
-  const DAEJI = [58, 0, 1, 2, 3, 4, 5, 26], UNUM = { 2: 2, 26: 8 }; // 대지고 배구부 · 대본에서 정해진 등번호(윤태오 2번, 그래서 겹치는 서사라는 8번)
+  const DAEJI = [58, 0, 1, 2, 3, 4, 5], UNUM = { 2: 2 }; // 옷을 통일할 대지고 7명(서사라는 자기 옷 그대로) · 대본에서 정해진 등번호(윤태오 2번)
   const FITS = {}, KEEP = ['fem', 'mus', 'hr', 'tieAt', 'lockAt', 'tip', 'ear', 'bust', 'cap', 'curlM', 'pom', 'longLock', 'hairIn', 'wide'], UNIPAL = ['shirt', 'a1', 'trim', 'bot', 'pad', 'shoe', 'sole', 'mark', 'sock'];
   const tee = (n) => (k, B) => { if (n) k.line([B(0.6, -0.2), B(0.6, 0.2)], k.c(n), 0.045, 1, 'butt'); };
   const hoodie = { sl: 'long', bt: 'pants', pad: 0, collar: 'shirt', hem: 'a1', cuffs: 'a1', top(k, B) { k.line([B(1.0, 0.02), B(0.86, 0.05), B(0.74, 0.056)], k.c('white'), 0.007); k.fill([B(0.34, 0.03, 1), B(0.34, 0.2, 1), B(0.04, 0.2, 1), B(0.08, 0.0, 1)], k.c('shirt', 0.86)); } }; // 후드티: 끈 + 앞주머니
@@ -2087,7 +2087,6 @@
     3: [{ sl: 'short', bt: 'shorts', E: 0.72, pad: 0, collar: 'a1', cuff: 'a1', top: tee('a1') }, { shirt: '#f2c53d', a1: '#ffffff', bot: '#4f6d94', shoe: '#e2574c', sole: '#ffffff', mark: '#ffffff' }], // 최도현: 노란 티 + 청반바지
     4: [{ ...zipUp }, { shirt: '#ffffff', jk: '#e9dcc4', a1: '#c49a6c', bot: '#56688a', shoe: '#ffffff', sole: '#c9b69a', mark: '#c49a6c' }], // 송하린: 크림색 가디건 + 청바지
     5: [{ ...hoodie, bt: 'shorts', E: 0.5 }, { shirt: '#8fd6c0', a1: '#6fbfa6', bot: '#f4f1ea', shoe: '#ffffff', sole: '#8fd6c0', mark: '#6fbfa6' }], // 임유나: 민트 후드티 + 흰 반바지
-    26: [{ ...zipUp }, { shirt: '#f7f8fc', jk: '#8fb1e0', a1: '#ffffff', bot: '#2c3552', shoe: '#f6f8fc', sole: '#8fb1e0', mark: '#8fb1e0' }], // 서사라: 하늘색 가디건 + 남색 바지
   };
   const fitC = {};
   function fitLook(L, cid, kind) { // 겉모습 L에 옷(kind)을 입힘
@@ -2104,9 +2103,9 @@
     }
     return Object.assign({}, L, fitC[key]);
   }
-  // 지금 이 선수가 입을 옷. 스토리 중: 대지고 부원만(VB.fit = 사복·유니폼·회상), 그 밖에서는 내가 가진 선수 모두 대지고 유니폼
+  // 지금 이 선수가 입을 옷. 스토리 중: 대지고 부원만(VB.fit = 사복·유니폼·회상), 그 밖에서는 대지고 7명만 대지고 유니폼, 나머지는 모두 원래 옷
   const wearOf = (S, cid) => (!DAEJI.includes(cid) ? '' : S === 'seo' ? (cid === 58 ? 'seo' : 'cas') : S);
-  const fitKind = (cid, mine) => { if (window.VB && VB.fit && (mode === 'story' || (mode === 'cpu' && ((cpuOpts && cpuOpts.story) || (TT && TT.st))))) return wearOf(VB.fit, cid); const own = window.LOBBY && LOBBY.save && LOBBY.save.owned; return mine && Array.isArray(own) && own.includes(cid) ? 'uni' : ''; };
+  const fitKind = (cid) => { if (window.VB && VB.fit && (mode === 'story' || (mode === 'cpu' && ((cpuOpts && cpuOpts.story) || (TT && TT.st))))) return wearOf(VB.fit, cid); return DAEJI.includes(cid) ? 'uni' : ''; };
   const dress = (L, cid, kind) => (kind ? fitLook(L, cid, kind) : L);
   const isCast = (cid) => { const l = V.CHARS[cid] && V.CHARS[cid].look; return !!l && (l.rig === 'gen' || !!CAST[l.rig]); }; // CAST 틀로 그리는 선수인지
   function drawCast(J, fx, fy, m0, f, look, idx, now, ik) {
@@ -3338,7 +3337,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.2.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3743,7 +3742,7 @@
       const keep = ctx, keepLW = LW; ctx = c2;
       try {
         const J = JSON.parse(JSON.stringify(POSE[!o.pose || o.pose === 'ready' ? 'stand' : o.pose]));
-        const L1 = lookOf(null, o.team || 0, ch.role, cid), look = o.awk ? awkLook(L1) : dress(L1, cid, o.fit != null ? o.fit : fitKind(cid, o.team !== 1)); if (o.bust) look.hs = 1; // 상반신 그림은 키와 상관없이 같은 크기(머리 잘림 방지)
+        const L1 = lookOf(null, o.team || 0, ch.role, cid), look = o.awk ? awkLook(L1) : dress(L1, cid, o.fit != null ? o.fit : fitKind(cid)); if (o.bust) look.hs = 1; // 상반신 그림은 키와 상관없이 같은 크기(머리 잘림 방지)
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
         else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
