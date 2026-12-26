@@ -305,7 +305,7 @@
     const [c, a] = d.split(/\s+/), me = g.players[g.human[0]];
     if (c === 'fly') { for (const p of g.players) if (p.R0.T.icarus) p.icStep = +a; return; } // 제니: 한 번에 높아지는 정도(m)
     if (c === 'blaze') { SC.SFX.fx('fire', 0.8); for (const p of g.players) if (a === 'me' ? p === me : a === 'mate' ? p.side < 0 && p !== me : a === 'opp' ? p.side > 0 : p.cid === ID[a]) p.bz = 1; return; }
-    if (c === 'root') { for (const p of g.players) if (p.side < 0 && p.cid === ID[a]) p.rt = 1; return; } // 굳어서 못 움직이는 동료(rooted)
+    if (c === 'root') { for (const p of g.players) if (p.side < 0 && p.cid === ID[a]) p.out = 1; return; } // 굳어서 아무것도 안 하는 동료(달리기·리시브·슬라이딩·속공·블로킹 모두 안 함)
     if (c === 'wt') { me.wt = +a; return; } if (c === 'free') { me.wt = 0; if (K.rope && M.o.mod.tire) { K.rope = 0; K.free = 1; K.tv = me.vx * 0.4 - 2.2; } return; }
     if (c === 'dark') { K.darkT = +a; return; } if (c === 'gray') { K.grayT = +a; return; } if (c === 'spot') { K.spotT = +a; return; }
     if (c === 'stam') { g.tmax[0] = 100 * a; g.tstam[0] = Math.min(g.tmax[0], a >= 1 ? 100 : g.tstam[0]); return; }
@@ -332,8 +332,7 @@
   const trioOff = (g) => { for (const p of g.players) if (p.tri) { p.tri = 0; setOff(p, off4(p).map((v, i) => v - TRI[i])); } };
   const callOff = (g) => { for (const p of g.players) if (p.cl) { p.cl = 0; setOff(p, off4(p).map((v, i) => v - CALL[i])); } };
   // 틱마다
-  function playTick(g, m) { // 굳은 동료: 랠리 중에는 네트 앞 자기 자리에 서서 한 걸음도 안 움직이고, 거의 못 뜀(서브를 넣고 들어올 때만 걸음)
-    for (const p of M.g.players) if (p.rt) { if (M.g.state !== 'rally') { p.rx = null; p.wt = 0; } else { if (p.rx == null && Math.abs(p.x) < 4.6) p.rx = p.x; if (p.rx != null) { p.x = p.rx; p.vx = 0; p.wt = 1.4; } } } const K = M.pl; if (!K) return; const me = g.players[g.human[0]], b = g.ball, air = me.state === 'air' && me.y > 0.12, dt = 1 / 60;
+  function playTick(g, m) { const K = M.pl; if (!K) return; const me = g.players[g.human[0]], b = g.ball, air = me.state === 'air' && me.y > 0.12, dt = 1 / 60;
     if (M.n !== K.ln) { for (let i = (K.ln || 0) + 1; i <= M.n; i++) fire('n' + i, g); K.ln = M.n; }
     if (air && !K.pj) { K.jumps++; if (m.call && me.blocking) { K.call = 1; SC.S.shout(me.cid); fire('call1', g); for (const p of g.players) if (p.side < 0 && p !== me && !p.cl) { p.cl = 1; setOff(p, off4(p).map((v, i) => v + CALL[i])); } } if (m.reach && off4(me)[3] < 26) { setOff(me, off4(me).map((v, i) => (i === 3 ? Math.min(26, v + 18) : v))); if (off4(me)[3] < 26) K.q.push(['소인', ['아직 안 닿은 거예요!', '조금만 더…!', '방금 손끝이 스쳤어요!'][(K.jumps - 1) % 3]]); } } K.pj = air;
     if (m.tire) { const L = 1.15; if (K.tx == null) K.tx = me.x - 1.1; if (K.rope) { const d = K.tx - me.x; if (Math.abs(d) > L) { const nx = me.x + Math.sign(d) * L; K.drag = Math.min(1, (K.drag || 0) + dt * 6); if ((K.dt = (K.dt || 0) - dt) <= 0) { K.dt = 0.16; SC.S.drag(); } K.tx = nx; K.rot = (K.rot || 0); } else K.drag = Math.max(0, (K.drag || 0) - dt * 5); } else { K.tx += K.tv * dt; K.rot = (K.rot || 0) + K.tv * dt * 3; K.tv *= 1 - 0.5 * dt; } }

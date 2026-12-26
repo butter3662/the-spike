@@ -1147,7 +1147,7 @@
     const ld = predict(b, C.BR); return ld.t > 0 && ld.x * side > 0;
   }
   // 걸어서(슬라이딩 없이) 제때 갈 수 있는지. 블로킹하고 내려오는 중인 사람도 셈
-  const runOK = (q, x, t) => (q.state === 'run' || q.state === 'recv' || q.state === 'land' || (q.state === 'air' && q.blocking && t > 0.7)) && Math.abs(q.x - x) < q.R.speed * Math.max(0, t - (q.state === 'air' ? 0.6 : 0.1)) + 0.5;
+  const runOK = (q, x, t) => !q.out && (q.state === 'run' || q.state === 'recv' || q.state === 'land' || (q.state === 'air' && q.blocking && t > 0.7)) && Math.abs(q.x - x) < q.R.speed * Math.max(0, t - (q.state === 'air' ? 0.6 : 0.1)) + 0.5;
   // 방금 블로킹으로 공을 건드린 '사람': 막 착지해서 스스로 받기 어려우니, CPU는 이 사람이 받을 거라고 믿지 않음
   const justBlk = (g, side, r) => { const b = g.ball; return !!b.fromBlock && b.lastSide === side && b.lastRole === r && g.human[ti(side)] === r; };
   // 상대 스파이크가 떠 있는 우리 블로커의 손에 걸릴 것 같은지(걸리면 공이 튀는 방향이 바뀌니 미리 몸을 날리지 않음)
@@ -1175,7 +1175,7 @@
     const incoming = comingTo(g, side) && !(b.lastSide === side && b.fromServe);
     if (!incoming) return;
     const pr0 = predict(b, 0.8), lx = pr0.x, tt = Math.max(0, pr0.t);
-    const free = (q) => q.state === 'run' || q.state === 'recv' || q.state === 'land';
+    const free = (q) => !q.out && (q.state === 'run' || q.state === 'recv' || q.state === 'land');
     const cur = P(g, side, g.ctrl[k]);
     if (cur.state === 'slide' || cur.state === 'down') return; // 이미 몸 날린 중
     // 제때 갈 수 있는지(달리기 + 슬라이딩 약 2.5 m). 못 가는 사람은 맡지 않음
@@ -1223,7 +1223,7 @@
     for (let r = 0; r < 3; r++) {
       if (r === g.human[k] || (r === 2 && noSe)) continue;
       const q = P(g, side, r);
-      if (g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
+      if (q.out || g.players.indexOf(q) === b.lastT) continue; // 같은 사람 연속 터치 금지
       if (t < 2 && g.tmask && (g.tmask[k] >> r) & 1 && r !== g.attacker[k]) continue; // 이미 만진 CPU는 다시 받지 않음(공격수 제외). 마지막(3번째) 터치는 직전 사람만 빼고 누구든
       if (t === 2 && r === g.setFor[k]) continue;     // 토스 받은 공격수는 공격
       const cur = r === g.rescueR?.[k];
@@ -2005,9 +2005,10 @@
       const mb = P(g, p.side, 1);
       const light = mb.R0.T.lightstep;
       const humanMB = g.human[k] === 1;
-      const mbReady = p.role !== 1 && (humanMB || (mb.state === 'run' && Math.abs(mb.x) < (light ? 5 : 3.5)));
+      const mbReady = p.role !== 1 && !mb.out && (humanMB || (mb.state === 'run' && Math.abs(mb.x) < (light ? 5 : 3.5)));
       // 사람이 미들이면 미들에게도 토스가 자주 감(50%). 세터가 받았을 때는 사람 미들 대신 윙(CPU)이 토스하고 미들이 공격
       let atk = p.role !== 2 && mbReady && rand() < (humanMB ? 0.5 : light ? 0.45 : 0.25) ? 1 : 0;
+      if (p.role === 2 && mb.out) { g.attacker[k] = 0; placeSet(g, p, true); ev(g, dig ? 'dig' : 'receive', b.x, b.y, grade(q)); return; } // 미들이 굳어 있으면(스토리) 세터가 받은 공을 바로 윙에게 올림
       if (p.role === 2 && humanMB) atk = 1;
       g.attacker[k] = atk; g.ctrl[k] = atk;
       g.subSetter[k] = p.role === 2 ? (humanMB ? 0 : 1) : -1;
@@ -2015,7 +2016,7 @@
       if (p.role === 2) aim(b, p.side * 2.2, P(g, p.side, 1).R.reach - 0.1, dig ? 2.1 : 1.9); // 미들 쪽으로
     } else {
       // 두 번째 터치: 상대에게 넘기지 않고 공격할 사람에게 언더로 올려 줌. 세 번째는 상대 코트로(높은 3단 처리: 높게)
-      if (t === 2) {
+      if (t === 2 && !(p.role === 0 && P(g, p.side, 1).out)) {
         const h = g.human[k], can = (r) => r !== p.role && r !== 2, a0 = g.attacker[k];
         g.attacker[k] = h >= 0 && can(h) ? h : a0 >= 0 && can(a0) ? a0 : p.role === 0 ? 1 : 0;
         placeSet(g, p, true); return;
@@ -2413,7 +2414,7 @@
       return;
     }
     for (const p of g.players) {
-      if (p.hitCd > 0 || p.fell > 0) continue;
+      if (p.hitCd > 0 || p.fell > 0 || p.out) continue;
       const R = p.R, k = ti(p.side), f = front(p);
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
  // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
@@ -2863,12 +2864,13 @@
           if (skillT(p.sk).toggle) { if (g.human[k] < 0 && p.skT <= 0) activateSkill(g, p); } // 켜고 끄는 스킬: 시간이 흐르지 않음(CPU는 켜 둠)
           else if (p.skT > 0) { p.skT -= rdt; if (p.skT <= 0) { p.skT = 0; p.cdT = cdOf(p); } }
           else if (p.cdT > 0 && p.sk !== 'overdrive') p.cdT = Math.max(0, p.cdT - rdt);
-          else if (g.human[k] < 0) botSkill(g, p, rdt);
+          else if (g.human[k] < 0 && !p.out) botSkill(g, p, rdt);
         }
         refreshR(g, p);
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
         if (g.mute && g.mute[g.players.indexOf(p)]) applyInput(g, p, EMPTY, dt); // 훈련(튜토리얼): 가만히 서 있는 선수
+        else if (p.out && !isServerP) { const w = g.state === 'rally' && Math.abs(p.x) > 4.6 && p.state === 'run'; applyInput(g, p, w ? { l: side > 0 ? 1 : 0, r: side < 0 ? 1 : 0, sp: 0, rp: 0, rh: 0, jp: 0 } : EMPTY, dt); } // 스토리: 굳어서 아무것도 안 하는 동료. 서브를 넣은 뒤 코트에 들어올 때만 걸음
         else if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
         else if (r !== 2 || isServerP || setterBlk(g, p) || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else autoMove(g, p, dt);
