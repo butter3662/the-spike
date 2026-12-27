@@ -87,7 +87,7 @@
   let WALL_EXT = 0, wallBoards = [], wallId = 0;
   // 경기장 종류: 'gym'(체육관) · 'tower:층'(심연의 탑)
   let arena = 'gym', wallTorch = [];
-  const inTower = () => arena !== 'gym';
+  const inTower = () => arena.startsWith('tower'), school = () => (arena.startsWith('gym:') ? arena.slice(4) : ''); // 'gym:학교 이름'이면 그 학교 체육관(schools.js)
   function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
   // 심연의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
   function buildTower() {
@@ -190,6 +190,7 @@
     b.setTransform(wr, 0, 0, wr, 0, 0);
     wallCv.w = wpx; wallCv.h = T;
     const u = s * 0.75; // 벽은 멀리 있어 0.75배
+    if (school()) { wallBoards = SCHOOLS.wall(school(), b, { w: wpx, h: T, u }); softenWall(); return; }
     let seed = 11; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const boardH = u * 0.95, boardY = T - boardH;            // 광고판
     const woodTop = boardY - u * 3.1;                          // 나무 벽 위
@@ -341,21 +342,21 @@
     // 벽~바닥 사이
     const far = SY(0, -4.6) - 0.9 * ds, wb = wallCv.h - WALL_EXT + camYp;
     if (inTower()) drawTorches(ox);
-    if (wb < far) { ctx.fillStyle = inTower() ? '#14161f' : '#3f7fc8'; ctx.fillRect(0, wb, W, far - wb); }
+    if (wb < far) { ctx.fillStyle = inTower() ? '#14161f' : school() ? SCHOOLS.floor[school()][4] : '#3f7fc8'; ctx.fillRect(0, wb, W, far - wb); }
   }
 
   // ---------- 바닥(원근 코트) ----------
   function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
   const P = (x, z) => [cx + (x * mir() - camX) * s * (1 + z * 0.045), SY(0, z)]; // 바닥 라인만 원근
   function drawFloor() {
-    const zF = -4.6 - 0.9, zN = (H - floorY - camYp) / ds + 1, tw = inTower();
+    const zF = -4.6 - 0.9, zN = (H - floorY - camYp) / ds + 1, tw = inTower(), sf = school() ? SCHOOLS.floor[school()] : null;
     // 바깥(파란 바닥)
     const g1 = ctx.createLinearGradient(0, SY(0, zF), 0, H);
-    g1.addColorStop(0, tw ? '#23252f' : '#3b78cc'); g1.addColorStop(1, tw ? '#3a3c49' : '#4f92e2');
+    g1.addColorStop(0, sf ? sf[0] : tw ? '#23252f' : '#3b78cc'); g1.addColorStop(1, sf ? sf[1] : tw ? '#3a3c49' : '#4f92e2');
     poly([P(-30, zF), P(30, zF), P(30, zN), P(-30, zN)], g1);
     // 코트(연한 초록)
     const g2 = ctx.createLinearGradient(0, SY(0, -4.5), 0, SY(0, 4.5));
-    g2.addColorStop(0, tw ? '#4c5464' : '#6fae78'); g2.addColorStop(1, tw ? '#667083' : '#86c08c');
+    g2.addColorStop(0, sf ? sf[2] : tw ? '#4c5464' : '#6fae78'); g2.addColorStop(1, sf ? sf[3] : tw ? '#667083' : '#86c08c');
     poly([P(-9, -4.5), P(9, -4.5), P(9, 4.5), P(-9, 4.5)], g2);
     if (tw) { // 돌바닥 이음매
       ctx.strokeStyle = 'rgba(8,9,16,.32)'; ctx.lineWidth = Math.max(1, s * 0.018); ctx.beginPath();
@@ -3370,7 +3371,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3454,7 +3455,7 @@
   function startCpu(o) {
     sendLog('restart'); TT = null; tutUI();
     mySide = -1; audio();
-    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : cpuOpts && cpuOpts.arena || 'gym'); if (window.Story) Story.ready(cpuOpts);
+    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : cpuOpts && cpuOpts.arena || (cpuOpts && cpuOpts.league !== false && cpuOpts.L > 0 && SCHOOLS.of(cpuOpts.name) ? 'gym:' + SCHOOLS.of(cpuOpts.name) : 'gym')); if (window.Story) Story.ready(cpuOpts);
     const mine = cpuOpts && cpuOpts.mine, sv = Object.assign({}, window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' }, mine ? { lineup: mine.lineup, main: mine.main } : null); // mine: 연습 경기에서 고른 우리 팀
     myRole = sv.main;
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주

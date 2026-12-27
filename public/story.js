@@ -48,7 +48,8 @@
     const tree = (x, z, c1, c2, tr) => { box2(x - 0.07 * z, -0.02, 0.14 * z, 1.4 * z, tr || '#5a4030'); for (const [dx, dy, q] of [[-0.45, 1.6, 0.5], [0.42, 1.65, 0.48], [0, 1.95, 0.62], [-0.1, 1.45, 0.45]]) circ(x + dx * z, dy * z, q * z, c2); for (const [dx, dy, q] of [[-0.35, 1.78, 0.34], [0.2, 2.12, 0.4]]) circ(x + dx * z, dy * z, q * z, c1); };
     const pine = (x, z, c) => { box2(x - 0.06 * z, 0, 0.12 * z, 0.5 * z, '#4a3426'); for (let i = 0; i < 3; i++) poly([[x - (0.7 - i * 0.17) * z, (0.4 + i * 0.6) * z], [x + (0.7 - i * 0.17) * z, (0.4 + i * 0.6) * z], [x, (1.4 + i * 0.6) * z]], c[i % c.length]); };
     const hills = (y, a, c, f) => { b.fillStyle = c; b.beginPath(); b.moveTo(0, g); for (let x = 0; x <= w; x += 6) b.lineTo(x, Y(y + a * Math.sin(x / u * f) + a * 0.5 * Math.sin(x / u * f * 2.3 + 1))); b.lineTo(w, g); b.fill(); };
-    if (kind === 'gate') { // 학교 정문. 학교마다 건물 색이 다름
+    if (kind === 'gate' && SCHOOLS.gate(label, b, X, Y, u, N, { sky, ground })) { /* 학교마다 다른 정문(schools.js) */ }
+    else if (kind === 'gate') { // 대지고 정문
       const P = { 근육고: ['#d8a070', '#8a4a2a'], 철벽고: ['#9aa2ae', '#4c545f'], 예술고: ['#cdb2e4', '#6a4a92'], 자강고: ['#8f97a3', '#2f3644'], 서명고: ['#c3cde2', '#2b4478'] }[label] || ['#efe2c8', '#a2683c'], cold = label === '자강고' || label === '철벽고';
       sky(...(cold ? ['#7f93a8', '#c8d2da'] : ['#5fb0ee', '#cfeaff'])); for (const [x, y, z] of [[-4, 3.6, 0.5], [2.6, 4, 0.6], [6, 3.4, 0.45]]) for (const [dx, q] of [[-0.7, 0.6], [0, 1], [0.8, 0.7]]) circ(x + dx * z, y, q * z, 'rgba(255,255,255,.75)');
       box2(-4.6, 0, 9.2, 3.5, P[0]); box2(-4.6, 3.4, 9.2, 0.18, P[1]); box2(-0.9, 0, 1.8, 4.1, P[0]); box2(-0.9, 4, 1.8, 0.18, P[1]); circ(0, 3.6, 0.28, '#fbfbf6'); b.strokeStyle = '#333'; b.lineWidth = u * 0.03; b.beginPath(); b.moveTo(X(0), Y(3.78)); b.lineTo(X(0), Y(3.6)); b.lineTo(X(0.14), Y(3.55)); b.stroke();
@@ -97,9 +98,10 @@
       for (let i = 0; i < 5; i++) poly([[-5 + i * 2.4, 6], [-4.5 + i * 2.4, 6], [-3.2 + i * 2.4, 0], [-4.4 + i * 2.4, 0]], 'rgba(255,255,220,.13)');
     } else if (kind === 'stage') { // 예술고 공연장
       sky('#1a0f22', '#2a1632'); ground('#8a5a34', '#5a371e'); b.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 1; i < 6; i++) b.fillRect(0, g + (h - g) * i / 6, w, 1.5);
-      for (const sd of [-1, 1]) for (let i = 0; i < 9; i++) { const x = sd * (2.6 + i * 0.5) - 0.25; b.fillStyle = i % 2 ? '#8e1f34' : '#b32a44'; b.fillRect(X(x), -T, u * 0.51, T + g + u * 0.1); }
-      for (let i = -9; i <= 9; i++) { b.fillStyle = i % 2 ? '#a0263e' : '#7e1a2e'; b.beginPath(); b.arc(X(i * 0.95), 0, u * 0.62, 0, Math.PI); b.fill(); } for (let i = -5; i <= 5; i++) circ(i * 1.1, -0.06, 0.05, '#ffe9a8');
       for (const [x, c] of [[-1.5, 'rgba(255,240,200,.2)'], [1.5, 'rgba(210,190,255,.2)']]) { poly([[x - 0.15, 7], [x + 0.15, 7], [x + 1.3, -0.3], [x - 1.3, -0.3]], c); }
+      const fold = (x, ww, y0, y1, d) => { const q = b.createLinearGradient(X(x), 0, X(x + ww), 0); q.addColorStop(0, d ? '#6e1526' : '#7e1a2e'); q.addColorStop(0.5, d ? '#a8283f' : '#bd3049'); q.addColorStop(1, d ? '#6e1526' : '#7e1a2e'); b.fillStyle = q; b.fillRect(X(x), y0, ww * u + 1, y1 - y0); };
+      for (const sd of [-1, 1]) for (let x = 2.7, i = 0; x < N; x += 0.5, i++) fold(sd > 0 ? x : -x - 0.5, 0.5, -T, g + u * 0.1, i % 2); // 양옆 커튼: 화면 끝까지
+      const top = 2.32; for (let x = -Math.ceil(N / 0.95) * 0.95, i = 0; x < N; x += 0.95, i++) { fold(x, 0.95, -T, Y(top), i % 2); b.fillStyle = i % 2 ? '#a0263e' : '#8a1d33'; b.beginPath(); b.arc(X(x + 0.475), Y(top) - 1, u * 0.485, 0, Math.PI); b.fill(); b.strokeStyle = '#e0b860'; b.lineWidth = u * 0.035; b.beginPath(); b.arc(X(x + 0.475), Y(top) - 1, u * 0.47, 0, Math.PI); b.stroke(); circ(x, top - 0.03, 0.055, '#ffe9a8'); } // 위 커튼: 그림 맨 위까지 이어짐
     } else if (kind === 'dojo') { // 선림 도장
       sky('#5a4028', '#7a5836'); box2(-N, 0, N * 2, 3.4, '#e9dcc0'); for (let i = -5; i <= 5; i++) { box2(i * 1.5 - 0.06, 0, 0.12, 3.5, '#5a3a22'); if (Math.abs(i) > 0) for (let q = 1; q < 4; q++) box2(i * 1.5 - 0.7 + (i < 0 ? 0.7 : 0), q * 0.75, 0.7, 0.025, 'rgba(90,58,34,.45)'); } box2(-N, 3.35, N * 2, 0.22, '#4a2e1a'); box2(-N, 0.55, N * 2, 0.06, '#5a3a22');
       box2(-0.55, 0.9, 1.1, 2.2, '#f7f1e2'); box2(-0.62, 3.05, 1.24, 0.09, '#3a2416'); box2(-0.62, 0.86, 1.24, 0.09, '#3a2416'); text('선', 0, 2.5, 0.72, '#1c1816', 'serif'); text('림', 0, 1.6, 0.72, '#1c1816', 'serif'); for (const x of [-3, 3]) { box2(x - 0.16, 2.35, 0.32, 0.45, '#d8492e'); const q = b.createRadialGradient(X(x), Y(2.55), 0, X(x), Y(2.55), u * 1.4); q.addColorStop(0, 'rgba(255,190,110,.5)'); q.addColorStop(1, 'rgba(255,190,110,0)'); b.fillStyle = q; b.fillRect(X(x - 1.5), Y(4), u * 3, u * 3); }
@@ -156,10 +158,14 @@
   const ambOf = (k, lb, o) => /rain/.test(k + o) ? 'rain' : k === 'net' && /리그|결승|타이틀전/.test(lb) ? 'crowd' : /night/.test(o) && /street|gate|hill|camp|net/.test(k) && !/체육관/.test(lb) ? 'night' : { bus: 'bus', camp: 'birds', forest: 'birds', gate: 'birds', street: 'city', hill: 'wind', dojo: 'wind', hosp: 'hosp', tgate: 'dark', void: 'dark', tower: 'dark', stage: 'inside', room: 'inside', locker: 'inside', port: 'city', arena: 'wind', gym: 'inside', net: /탑/.test(lb) ? 'dark' : 'inside' }[k] || '';
   // 글자가 나올 때마다 말소리: 두 글자에 한 번, 띄어쓰기·문장부호는 조용히
   function blip(n0, n1) { if (n1 <= n0 || !R) return; const c = R.tx[n1 - 1]; if (!c || /[\s.,…?!~'"“”‘’·\-—()]/.test(c)) return; if (R.t - (R.vt == null ? -9 : R.vt) < 0.058) return; R.vt = R.t; const a = R.sp; if (R.cap) SC.S.type(); else if (a) SC.S.voice(a.cid, { kid: a.tall < 1, shade: a.shade, low: /sad|down|kneel/.test(a.pose) }); else if (R.vc != null) SC.S.voice(R.vc, {}); }
+  // 체육관 이름 → 그 학교 체육관. 관중석처럼 이름만으로 모르면 그 챕터의 학교, 리그 경기장·초등학교 등은 기본 체육관
+  const gymOf = (lb, ep) => { const n = SCHOOLS.of(lb) || (/관중석/.test(lb) && ep ? SCHOOLS.of(D.chapters[ep.c - 1].school) : null); return n ? 'gym:' + n : 'gym'; };
+  // 경기 장소 = 경기 직전 대본의 마지막 장소
+  const arenaOf = (ep) => { const L = (ep.pre || '').split('\n').filter((x) => /^@/.test(x.trim())).map((x) => x.trim().slice(1).split('|')[0].trim()).reverse(); for (const l of L) { const i = l.indexOf(' '), k = i < 0 ? l : l.slice(0, i), lb = i < 0 ? '' : l.slice(i + 1); if (k === 'stage') return 'gym:예술고'; if (k === 'dojo') return 'gym:선림고'; if ((k === 'gym' || k === 'net') && !/관중석/.test(lb)) return gymOf(lb, ep); if (/gate|forest|arena/.test(k) && SCHOOLS.of(lb)) return 'gym:' + SCHOOLS.of(lb); if (/camp|port/.test(k)) return 'gym'; } const n = SCHOOLS.of(D.chapters[ep.c - 1].school); return n ? 'gym:' + n : 'gym'; };
   function setBg(s) { // 「gym 대지고 체육관 | mem」
     const [l, o] = s.split('|').map((x) => x.trim()), i = l.indexOf(' '), k = i < 0 ? l : l.slice(0, i), lb = i < 0 ? '' : l.slice(i + 1);
     R.bg = k; R.opt = o || ''; R.act.clear(); R.n = 0; R.ball = null; R.hit = null; R.bq = []; R.sp = R.last = null; R.cam = 0; R.zoom = R.zt = ZOOM; R.lb = lb; R.wall = +((R.opt.match(/wall(-?[\d.]+)/) || [])[1] || 0); R.fade = 1; later(0.25);
-    if (ARENA[k]) SC.setArena(k === 'tower' ? 'tower:' + ((lb.match(/(\d+)층/) || [0, 1])[1]) : 'gym'); else bgKey = '';
+    if (ARENA[k]) SC.setArena(k === 'tower' ? 'tower:' + ((lb.match(/(\d+)층/) || [0, 1])[1]) : gymOf(lb, cur)); else bgKey = '';
     SC.S.amb(ambOf(k, lb, R.opt));
     const L = $('styLoc'); L.textContent = lb; L.classList.toggle('on', !!lb); R.locT = 2.6;
   }
@@ -278,7 +284,7 @@
   function match(ep) {
     const m = ep.m, C = D.power[ep.c - 1], mine = ids(m.u || '시우 태오 하린'), opp = ids(m.o), T = m.my || C[0], O = (m.op || C[1]) + (m.add || 0), G = m.goal || ['win'];
     const ot = opp.map((_, r) => O + (m.ace && r === (m.aceAt || 0) ? m.ace : 0));
-    return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : 'gym', mod: Object.assign({ goal: G }, m.mod), loss: m.loss || null,
+    return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : arenaOf(ep), mod: Object.assign({ goal: G }, m.mod), loss: m.loss || null,
       mine: { any: true, name: m.us || '대지고', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0)).map((v, i) => v + (c === 58 && !(m.mod && m.mod.mem) ? siuUp()[i] : 0))) } };
   }
   const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹으로 공 건드리기 ${n}번`, spike: (n) => n < 2 ? `스파이크로 ${n}점` : `스파이크 득점 ${n}번`, feint: (n) => `페인트 득점 ${n}번`, hit: (n) => `스파이크 ${n}번`, quick: (n) => `속공 ${n}번`, fly: (n) => `최고 타점 갱신 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번`, wait: (n) => `떨어질 자리에 먼저 가서 받기 ${n}번`, ways: (n) => `서로 다른 방법 ${n}가지로 득점` };
