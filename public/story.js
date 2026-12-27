@@ -313,7 +313,7 @@
     if ((m2 = d.match(/^(me|team|mate|opp|ace|@\S+?)(\+?)=?(-?[\d.]+(?:,-?[\d.]+){3})$/))) { const [, who2, add, v] = m2, v4 = v.split(',').map(Number), me = g.human[0], id = who2[0] === '@' ? ID[who2.slice(1)] : null; for (const p of g.players) if (who2 === 'me' ? p.side < 0 && p.role === me : who2 === 'team' ? p.side < 0 : who2 === 'mate' ? p.side < 0 && p.role !== me : who2 === 'opp' ? p.side > 0 : who2 === 'ace' ? p.side > 0 && p.role === ((M.o.aceAt) || 0) : p.cid === id) setOff(p, add ? off4(p).map((x, i) => x + v4[i]) : v4); return; }
     const [c, a] = d.split(/\s+/), me = g.players[g.human[0]];
     if (c === 'fly') { for (const p of g.players) if (p.R0.T.icarus) p.icStep = +a; return; } // 제니: 한 번에 높아지는 정도(m)
-    if (c === 'blaze') { SC.SFX.fx('fire', 0.8); for (const p of g.players) if (a === 'me' ? p === me : a === 'mate' ? p.side < 0 && p !== me : a === 'opp' ? p.side > 0 : p.cid === ID[a]) p.bz = 1; return; }
+    if (c === 'blaze') { SC.SFX.fx('fire', 0.8); for (const p of g.players) if (a === 'me' ? p === me : a === 'mate' ? p.side < 0 && p !== me : a === 'opp' ? p.side > 0 : p.cid === ID[a]) { p.bz = 1; if (p.cid === ELIO && p.side > 0) p.fk3 = 1; } return; }
     if (c === 'root') { for (const p of g.players) if (p.side < 0 && p.cid === ID[a]) p.out = 1; return; } // 굳어서 아무것도 안 하는 동료(달리기·리시브·슬라이딩·속공·블로킹 모두 안 함)
     if (c === 'wt') { me.wt = +a; return; } if (c === 'free') { me.wt = 0; if (K.rope && M.o.mod.tire) { K.rope = 0; K.free = 1; K.tv = me.vx * 0.4 - 2.2; } return; }
     if (c === 'dark') { K.darkT = +a; return; } if (c === 'gray') { K.grayT = +a; return; } if (c === 'spot') { K.spotT = +a; return; }
@@ -325,6 +325,7 @@
     if (t === 'toss' || t === 'serve') { K.tri.clear(); K.hot = 0; K.rec = 0; if (K.six) { K.six = false; each(g, 1, (p) => setOff(p, off4(p).map((v, i) => v - SIX[i]))); } }
     const touch = ['receive', 'dig', 'set', 'quick', 'soft', 'body'].includes(t);
     if (t === 'spike' || t === 'serve' || t === 'feint') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); K.hideL = !!(h && h.side > 0 && h.bz && h.cid === RAUL); } else if (touch || t === 'blk' || t === 'point' || t === 'toss') K.hideL = false; // 각성한 라울이 때린 공: 떨어질 곳을 숨김
+    if (t === 'set') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); if (h && h.fk3) fakeSet(g, K); } else if (K.fk && (touch || ['spike', 'feint', 'blk', 'block', 'point', 'toss'].includes(t))) { for (const q of K.fk) SC.pop(q.x, q.y); K.fk = null; } // 누가 때리면 가짜 공은 사라짐
     if (m.trio) { if (!us && ['receive', 'dig', 'set', 'spike', 'feint'].includes(t)) { K.tri.clear(); trioOff(g); } else if (us && touch) { K.tri.add(b.lastRole); if (K.tri.size === 2 && g.touches[0] === 2) { for (const p of g.players) if (p.side < 0 && !K.tri.has(p.role) && !p.tri) { p.tri = 1; setOff(p, off4(p).map((v, i) => v + TRI[i])); } } } else if (us && (t === 'spike' || t === 'feint')) { const p = g.players[b.lastRole]; if (p.tri) { K.hot = 1.1; SC.SFX.fx('light', 0.6); } trioOff(g); } }
     if (m.six && M.rally === 7 && !K.six) { K.six = true; each(g, 1, (p) => setOff(p, off4(p).map((v, i) => v + SIX[i]))); K.q.push(['바둑부원', K.seen.six ? '또 여섯 수를 넘었…!' : '여, 여섯 번째 수…! 안 읽힌다!']); K.seen.six = 1; }
     if (m.fake && mine) { if (t === 'spike') { K.sus = Math.min(100, K.sus + (e[3] === 'PERFECT' ? 24 : 15)); goalUI(); } else if (t === 'feint') { K.sus = Math.max(0, K.sus - 18); goalUI(); } if (K.sus >= 100 && !M.done) { M.done = true; K.q.push(['강윤', '…매니저. 너, 눈 뜨고 있었지.']); SC.S.rumble(); const G2 = g; setTimeout(() => { if (M && M.g === G2) SC.finish(false); }, 1500); } }
@@ -357,7 +358,16 @@
     c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(x, y - s * 0.8, 0, x, y - s * 0.8, s * 1.25); g.addColorStop(0, `rgba(255,120,30,${0.34 + 0.06 * Math.sin(now / 130 + sd)})`); g.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = g; c.fillRect(x - s * 1.3, y - s * 2.1, s * 2.6, s * 2.4); c.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 14; i++) { const u = (now / (620 + (i % 3) * 110) + i / 14 + sd * 0.37) % 1, r = s * 0.2 * (1 - u) * (0.6 + (i % 3) * 0.25), fx = x + Math.sin(i * 2.4 + sd) * s * 0.42 * (1 - u * 0.5) + Math.sin(now / 160 + i) * s * 0.04, fy = y - s * (0.1 + u * 1.75); c.fillStyle = `rgba(255,${Math.round(170 - 120 * u)},${Math.round(60 * (1 - u))},${0.85 * (1 - u * 0.7)})`; c.beginPath(); c.moveTo(fx, fy - r * 2.2); c.quadraticCurveTo(fx + r * 1.1, fy - r * 0.2, fx, fy + r); c.quadraticCurveTo(fx - r * 1.1, fy - r * 0.2, fx, fy - r * 2.2); c.fill(); }
     c.restore(); }
-  const RAUL = 25; let smk = null;
+  const RAUL = 25, ELIO = 43, FK3 = [0.3, 2.5, 4.4]; let smk = null;
+  // 각성한 엘리오의 가짜 공: 진짜와 똑같은 높이로 떠서 나머지 두 자리로 날아감(그림만 — 아무도 못 만짐). 바닥 그림자는 진짜 공에만 있음
+  function fakeSet(g, K) { const b = g.ball, G = V.C.G + (b.ts || 0); if (b.vy <= 0) return; const T = (b.vy + Math.sqrt(Math.max(0, b.vy * b.vy + 2 * G * (b.y - 3.4)))) / G, at = Math.abs(b.x + b.vx * T), sd = Math.sign(b.x) || 1;
+    const real = FK3.reduce((a, z) => (Math.abs(z - at) < Math.abs(a - at) ? z : a)); K.fk = FK3.filter((z) => z !== real).map((z) => ({ x: b.x, y: b.y, px: b.x, py: b.y, vx: (sd * z - b.x) / T, vy: b.vy, tr: [] })); K.fkS = b.ts || 0; K.fkT = g.time; }
+  function fakeStep(g, K) { const h = Math.max(0, g.time - K.fkT) / V.C.SUB; K.fkT = g.time; K.fk = K.fk.filter((q) => { q.px = q.x; q.py = q.y; for (let i = 0; i < V.C.SUB; i++) { const sp = Math.hypot(q.vx, q.vy); q.vx -= V.C.DRAG * sp * q.vx * h; q.vy -= (V.C.G + K.fkS + V.C.DRAG * sp * q.vy) * h; q.x += q.vx * h; q.y += q.vy * h; } return q.y > 2.2 || q.vy > 0; }); if (!K.fk.length) K.fk = null; }
+  function drawStage(c, x, y, s, now, sd) { // 각성한 엘리오: 위에서 비추는 조명 + 발밑의 보라 안개
+    c.save(); c.globalCompositeOperation = 'lighter'; const top = y - s * 5.2, g = c.createLinearGradient(0, top, 0, y); g.addColorStop(0, 'rgba(190,120,255,0)'); g.addColorStop(1, `rgba(170,90,255,${0.3 + 0.05 * Math.sin(now / 240 + sd)})`); c.fillStyle = g; c.beginPath(); c.moveTo(x - s * 0.18, top); c.lineTo(x + s * 0.18, top); c.lineTo(x + s * 0.85, y); c.lineTo(x - s * 0.85, y); c.fill();
+    c.fillStyle = 'rgba(200,140,255,.3)'; c.beginPath(); c.ellipse(x, y, s * 0.85, s * 0.17, 0, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 9; i++) { const u = (now / (2300 + (i % 3) * 300) + i / 9) % 1, dx = Math.sin(i * 2.3 + sd + now / 1500) * s * 0.95, r = s * (0.18 + 0.16 * u); const q = c.createRadialGradient(x + dx, y - s * 0.08 - u * s * 0.3, 0, x + dx, y - s * 0.08 - u * s * 0.3, r); q.addColorStop(0, `rgba(120,50,200,${0.42 * Math.sin(u * Math.PI)})`); q.addColorStop(1, 'rgba(90,30,170,0)'); c.fillStyle = q; c.fillRect(x + dx - r, y - s * 0.08 - u * s * 0.3 - r, r * 2, r * 2); }
+    c.restore(); }
   function drawSmoke(c, x, y, s, now, sd, front) { // 각성한 라울: 몸에서 이글이글 피어오르는 검은 연기(front: 몸 앞으로 지나가는 옅은 몇 줄기)
     c.save(); if (!front) { const g = c.createRadialGradient(x, y - s * 0.9, s * 0.1, x, y - s * 0.9, s * 1.35); g.addColorStop(0, 'rgba(190,28,34,.5)'); g.addColorStop(0.55, 'rgba(110,12,22,.36)'); g.addColorStop(1, 'rgba(20,0,6,0)'); c.fillStyle = g; c.fillRect(x - s * 1.4, y - s * 2.3, s * 2.8, s * 2.8); }
     if (!smk) { smk = document.createElement('canvas'); smk.width = smk.height = 64; const q = smk.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(3,2,6,1)'); g.addColorStop(0.45, 'rgba(4,3,8,.75)'); g.addColorStop(1, 'rgba(6,4,10,0)'); q.fillStyle = g; q.fillRect(0, 0, 64, 64); }
@@ -368,7 +378,7 @@
       const u = (now / (560 + (i % 3) * 120) + i / 13 + sd * 0.37) % 1, r = s * 0.2 * (1 - u) * (0.7 + (i % 3) * 0.25), px = x + Math.sin(i * 2.4 + sd + 1) * s * 0.42 * (1 - u * 0.5) + Math.sin(now / 130 + i) * s * 0.05, py = y - s * (0.12 + u * 1.7), w = Math.sin(now / 110 + i * 2) * r * 0.6;
       c.fillStyle = `rgba(3,2,6,${(front ? 0.5 : 0.92) * (1 - u * 0.6)})`; c.beginPath(); c.moveTo(px + w, py - r * 2.8); c.quadraticCurveTo(px + r * 1.1, py - r * 0.3, px, py + r); c.quadraticCurveTo(px - r * 1.1, py - r * 0.3, px + w, py - r * 2.8); c.fill(); }
     c.restore(); }
-  const aura = (c, cid, x, y, s, now, sd) => (cid === RAUL ? drawSmoke : drawFire)(c, x, y, s, now, sd);
+  const aura = (c, cid, x, y, s, now, sd) => (cid === RAUL ? drawSmoke : cid === ELIO ? drawStage : drawFire)(c, x, y, s, now, sd);
   function drawTire(c, tx, ty, hx, hy, sag, s, rot) { // 밧줄(hx가 있을 때) + 타이어
     if (hx != null) { c.strokeStyle = '#6b5138'; c.lineWidth = Math.max(2, s * 0.055); c.beginPath(); c.moveTo(tx, ty); c.quadraticCurveTo((tx + hx) / 2, (ty + hy) / 2 + sag, hx, hy); c.stroke(); }
     c.save(); c.translate(tx, ty); c.rotate(rot || 0); c.fillStyle = '#17171b'; c.beginPath(); c.arc(0, 0, s * 0.36, 0, TAU); c.fill(); c.strokeStyle = '#000'; c.lineWidth = Math.max(1, s * 0.03); c.stroke(); c.strokeStyle = '#3d3d46'; c.lineWidth = Math.max(1.5, s * 0.05); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * s * 0.29, Math.sin(a) * s * 0.29); c.lineTo(Math.cos(a) * s * 0.35, Math.sin(a) * s * 0.35); c.stroke(); } c.fillStyle = '#6a6c76'; c.beginPath(); c.arc(0, 0, s * 0.17, 0, TAU); c.fill(); c.fillStyle = '#2a2b31'; c.beginPath(); c.arc(0, 0, s * 0.07, 0, TAU); c.fill(); c.restore(); }
@@ -434,6 +444,7 @@
   function tick(g, o) {
     if (!M || M.g !== g) return; const m = o.mod, b = g.ball, [gk] = m.goal || ['win'], me = b.lastSide === -1 && b.lastRole === g.human[0];
     if (gk === 'win') { const w = winNow(g, o); if (w !== M.wn) { M.wn = w; goalUI(); } }
+    if (M.pl && M.pl.fk) fakeStep(g, M.pl);
     if (m.hole) keepOut(g, m.hole);
     for (const e of g.events) { const [t, x, , q] = e;
       if (t === 'toss') { M.rally = 0; }
@@ -558,6 +569,6 @@
     show(`${cur.id} ${cur.t} 완료`, `${r.lines.length ? `<span class="goal">${r.lines.join('<br>')}</span>` : ''}${nx && !open ? `<p>${LOBBY.storyWhy(nx.id)}</p>` : ''}${cur.last && !nx ? '<p>스토리를 모두 끝냈습니다. 심연의 탑은 계속 이어집니다.</p>' : ''}`, r.after ? [['받기', go[0][1]]] : go);
   }
   const foeRaul = () => !!(M && M.pl && M.g.players.some((p) => p.side > 0 && p.bz && p.cid === RAUL));
-  window.Story = { black: (i) => !!(M && M.pl && M.g.players[i] && M.g.players[i].bz && M.g.players[i].cid === RAUL), get hideLand() { return !!(M && M.pl && M.pl.hideL); }, get hideZone() { return foeRaul(); }, get gray() { return M && M.pl ? M.pl.gray : 0; }, keep(q) { if (M && M.pl) M.pl.keep = q; }, world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
+  window.Story = { awkCol: (i) => { const p = M && M.pl && M.g.players[i]; return p && p.bz ? (p.cid === RAUL ? 'black' : p.cid === ELIO ? 'violet' : '') : ''; }, get fakes() { return M && M.pl && M.pl.fk; }, get hideLand() { return !!(M && M.pl && (M.pl.hideL || M.pl.fk)); }, get hideZone() { return foeRaul(); }, get gray() { return M && M.pl ? M.pl.gray : 0; }, keep(q) { if (M && M.pl) M.pl.keep = q; }, world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
     towerBoss: (f) => { const n = f / 10; if (n !== Math.floor(n) || n < 1) return null; return D.tower[(n - 1) % D.tower.length]; } };
 })();

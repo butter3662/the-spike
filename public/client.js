@@ -785,7 +785,7 @@
     if (mode === 'cpu' && cpuOpts && cpuOpts.shade && team === 1) look = shadeLook(look); // 그림자 상대(스토리·탑)
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
     if (pp[20] && COND_RGB[pp[20]]) look = condLook(look, COND_RGB[pp[20]]); // 컨디션: 몸 색(컨디션 동안 계속)
-    if (isBlack(idx)) look = blackLook(look);
+    { const ac = awkColOf(idx); if (ac) look = blackLook(look, ac); }
     // 그림자
     const shf = Math.max(0.25, 1 - y / 1.5) * (look.hs < 0.6 ? 0.5 : 1);
     ctx.fillStyle = `rgba(20,10,10,${0.28 * shf})`;
@@ -1036,10 +1036,12 @@
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
   const blackCache = new Map();
-  function blackLook(look) { const key = (look.X && look.X.rig || '') + JSON.stringify(look.hair) + look.num + (look.X && look.X.g ? look.X.g.id : '') + (look.X && look.X.fk || ''); let r = blackCache.get(key); if (r) return r; // 각성한 라울: 몸 전체가 검정(윤곽만 아주 희미하게)
-    const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (/line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
+  function violetCol(col) { let r, g2, b; if (col[0] === '#') { const h3 = col.length < 7 ? col.slice(1, 4).split('').map((q) => q + q).join('') : col.slice(1, 7), n = parseInt(h3, 16); r = (n >> 16) & 255; g2 = (n >> 8) & 255; b = n & 255; } else [r, g2, b] = col.match(/\d+/g).map(Number); // 각성한 엘리오: 밝기는 두고 색만 보라로
+    const L = (r * 0.3 + g2 * 0.59 + b * 0.11) / 255, h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); return '#' + h(34 + 176 * L) + h(10 + 118 * L) + h(74 + 181 * L); }
+  function blackLook(look, md) { const key = (md || '') + (look.X && look.X.rig || '') + JSON.stringify(look.hair) + look.num + (look.X && look.X.g ? look.X.g.id : '') + (look.X && look.X.fk || ''); let r = blackCache.get(key); if (r) return r; // 각성한 라울: 몸 전체가 검정(윤곽만 아주 희미하게)
+    const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (md === 'violet' ? violetCol(o) : /line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
     r = w(look, ''); if (blackCache.size > 40) blackCache.clear(); blackCache.set(key, r); return r; }
-  const isBlack = (i) => !!(mode === 'cpu' && cpuOpts && cpuOpts.story && !MV && window.Story && Story.black && Story.black(i));
+  const awkColOf = (i) => (mode === 'cpu' && cpuOpts && cpuOpts.story && !MV && window.Story && Story.awkCol ? Story.awkCol(i) : '');
   const shadeCache = new Map();
   function shadeCol(col) { // 그림자: 색을 거의 지우고 어두운 보랏빛으로(밝은 곳만 희미하게 남김)
     if (typeof col !== 'string' || !(col[0] === '#' || col.startsWith('rgb'))) return col;
@@ -2639,6 +2641,14 @@
     ctx.restore();
   }
   let ballFx = 0; // 1 스포트라이트(빛남) · 2 스포트라이트(아직) · 4 스피드 토스
+  function drawFakes(L, body) { // 각성한 엘리오의 가짜 공: 진짜와 똑같이 그리되 바닥 그림자만 없음
+    const now = performance.now(), r = Math.max(5, C.BR * 1.7 * s), pl = 0.6 + 0.25 * Math.sin(now / 80);
+    for (const q of L) { const bx = lerp(q.px, q.x, viewA), by = lerp(q.py, q.y, viewA), x = SX(bx), y = SY(by); if (body) { ballBody(x, y, r, q.rot || 0); continue; } /* 공 몸통은 진짜 공의 빛을 다 그린 뒤에 */ q.rot = (q.rot || 0) + (q.lx == null ? 0 : (bx - q.lx) * mir() / C.BR); q.lx = bx;
+      if (y < hudTop + r) { const ty = hudTop + 18, cw = Math.max(18, s * 0.42); ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x + cw, ty + cw * 0.75); ctx.lineTo(x, ty + cw * 0.45); ctx.lineTo(x - cw, ty + cw * 0.75); ctx.closePath(); ctx.fill(); }
+      q.tr.push([x, y]); if (q.tr.length > 34) q.tr.shift(); q.tr.forEach((p, i) => { if (i % 3 === 0) { ctx.fillStyle = `rgba(255,255,255,${i / q.tr.length * 0.9})`; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(1.5, r * 0.22), 0, TAU); ctx.fill(); } });
+      chemFl.push([x + (Math.random() - 0.5) * r * 0.8, y + (Math.random() - 0.5) * r * 0.8, now, 0.6 + Math.random() * 0.6, 1]);
+      const rg = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3.2); rg.addColorStop(0, `rgba(180,80,255,${pl})`); rg.addColorStop(0.5, `rgba(120,30,240,${pl * 0.5})`); rg.addColorStop(1, 'rgba(90,0,220,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, TAU); ctx.fill(); } }
+  let viewA = 1; // 화면 보간 비율(가짜 공도 진짜 공과 같은 시각으로 그리려고)
   function drawBall(bx, by, spiked, dt) {
     if (lastBallX != null) ballRot += (bx - lastBallX) * mir() / (C.BR * 1.0);
     lastBallX = bx;
@@ -2649,7 +2659,7 @@
       const ty = hudTop + 18, cw = Math.max(18, s * 0.42); // 원작처럼 큰 흰 화살촉
       ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.moveTo(x, ty); ctx.lineTo(x + cw, ty + cw * 0.75); ctx.lineTo(x, ty + cw * 0.45); ctx.lineTo(x - cw, ty + cw * 0.75); ctx.closePath(); ctx.fill();
     }
-    const sh = clamp(1 - by / 6, 0.15, 1);
+    const sh = clamp(1 - by / 6, mode === 'cpu' && window.Story && Story.fakes ? 0.75 : 0.15, 1); // 가짜 공이 떠 있을 때는 진짜 공의 그림자가 잘 보이게
     ctx.fillStyle = `rgba(30,10,0,${0.35 * sh})`;
     ctx.beginPath(); ctx.ellipse(x, SY(0), r * 1.3 * sh, r * 0.32 * sh, 0, 0, TAU); ctx.fill();
     // 궤적
@@ -2699,6 +2709,9 @@
       ctx.restore();
     }
     if (ballFx & 4) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,110,.55)'; ctx.lineWidth = Math.max(1.5, r * 0.25); for (const ox of [-0.6, 0, 0.6]) { ctx.beginPath(); ctx.moveTo(x + ox * r, y - r * 1.4); ctx.lineTo(x + ox * r, y - r * 3.2); ctx.stroke(); } ctx.restore(); } // 스피드 토스: 위로 속도선
+    ballBody(x, y, r, ballRot);
+  }
+  function ballBody(x, y, r, ballRot) {
     ctx.save(); ctx.translate(x, y);
     ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = '#fbfbf6'; ctx.fill(); ctx.clip();
     ctx.rotate(ballRot);
@@ -3380,7 +3393,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3909,7 +3922,7 @@
         if (a.nod) { const n = Math.sin(now / 95 + a.idx) * 0.5 + 0.5; out.hd[1] -= 0.012 * n; out.hF[1] += 0.03 * n; } } // 말하는 동안 고개·손
       if (!a.j || a.jf !== a.f) { a.j = out; a.jf = a.f; } else { const k = 1 - Math.exp(-dt * (a.pose === 'fall' ? 32 : a.y > 0.05 ? 26 : a.spd > 0.4 ? 40 : 11)); for (const j of JOINTS) { a.j[j][0] = lerp(a.j[j][0], out[j][0], k); a.j[j][1] = lerp(a.j[j][1], out[j][1], k); } }
       const m = s * ROLES[ch.role].h / 1.9 * (a.tall || 1), fx = SX(a.x), fy = SY(a.y, a.z); LW = Math.max(0.7, m * 0.0085);
-      let look = lookOf(null, 0, ch.role, a.cid); look = a.awk ? awkLook(look) : dress(look, a.cid, a.fit || ''); if (a.shade) look = shadeLook(look); if (a.blaze && a.cid === 25) look = blackLook(look);
+      let look = lookOf(null, 0, ch.role, a.cid); look = a.awk ? awkLook(look) : dress(look, a.cid, a.fit || ''); if (a.shade) look = shadeLook(look); if (a.blaze && (a.cid === 25 || a.cid === 43)) look = blackLook(look, a.cid === 25 ? 'black' : 'violet');
       const shf = Math.max(0.25, 1 - a.y / 1.5) * (look.hs < 0.6 ? 0.5 : 1), lie = a.pose === 'fall' || a.pose === 'down' || a.pose === 'slide' ? (a.j.hip[0] + a.j.sh[0]) / 2 : a.pose === 'sit' ? 0.16 : 0;
       ctx.fillStyle = `rgba(20,10,10,${0.3 * shf})`; ctx.beginPath(); ctx.ellipse(fx + lie * a.f * m, SY(0, a.z), m * (0.34 + Math.abs(lie) * 0.4) * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
       if (a.awk) awakenAura(fx, fy, m, now, a.idx, false); drawFigure(a.j, fx, fy, m, a.f, look, a.idx, now, null); if (a.awk) awakenAura(fx, fy, m, now, a.idx, true);
@@ -3922,6 +3935,7 @@
       ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = Math.max(0.6, r * 0.07); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
     },
     banner() {}, /* 화면에 글씨를 띄우지 않음(엘리오 강화 % 만 예외) */ crowd: { cheer: (b) => bigCheer(b), oooh },
+    pop(x, y) { burst(x, y, '#a040ff', 14, 3); }, // 가짜 공이 사라질 때
     finish(win) { if (game && mode === 'cpu') { game.state = 'over'; game.winner = win ? -1 : 1; } }, // 목표 달성으로 경기 끝내기
   };
   $('btnAgain').onclick = () => { if (mode === 'cpu') startCpu(cpuOpts); else if (ws) { ws.send(JSON.stringify({ t: 'rematch' })); $('over').style.display = 'none'; } };
@@ -4320,7 +4334,7 @@
         v = a < 0.5 ? A : B;
       }
     } else if ((mode === 'cpu' || mode === 'menu') && prevView && prevView !== view) {
-      A = prevView; B = view; a = clamp(acc / DT, 0, 1);
+      A = prevView; B = view; a = clamp(acc / DT, 0, 1); viewA = a;
     }
     if (A && B && A !== B) {
       const L = (x, y) => (Math.abs(y - x) > 2.5 ? y : lerp(x, y, a));
@@ -4493,7 +4507,7 @@
       ctx.restore(); } }
     drawAim(v); drawTutMark(now);
     ballFx = v.b[5] || 0;
-    drawThTrail(v); drawBall(v.b[0], v.b[1], v.b[2], dt);
+    drawThTrail(v); if (stw && Story.fakes) drawFakes(Story.fakes); drawBall(v.b[0], v.b[1], v.b[2], dt); if (stw && Story.fakes) drawFakes(Story.fakes, true);
     if (stw) Story.world(ctx, v, now, 'f');
     drawNetPole();
     drawEffects(dt);
