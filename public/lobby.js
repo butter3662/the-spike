@@ -783,20 +783,21 @@
   // 배너는 등급별 3개(S+·S·S-). 배너마다 원하는 선수를 고르고, 천장 스택은 등급별로 쌓여서 선수를 바꿔도 그대로
   const GTAB = ['S+', 'S', 'S-'], pk = (g) => 'g:' + g, pityOf = (g) => S.pity[pk(g)] || 0;
   let gaG = 'S+', gaSel = 0, gaBusy = false;
-  const gaPick = (g) => { const id = S.gaPick && S.gaPick[g], c = V.CHARS[id]; return c && c.grade === g ? id : BANNERS.find((b) => b.grade === g).id; };
+  const gaFull = (id) => CS(id).bt >= V.BT_MAX, gaL = (g) => BANNERS.filter((b) => b.grade === g && !gaFull(b.id)); // 풀돌파한 선수는 배너에서 빠짐
+  const gaPick = (g) => { const id = S.gaPick && S.gaPick[g], L = gaL(g); return L.some((c) => c.id === id) ? id : L.length ? L[0].id : null; }; // null = 그 등급 모두 풀돌파: 픽업 선수 없이 등급 뽑기
   const RATE_S = 0.03, RATE_A = 0.03, RATE_LOW = 0.12; // S- 이상 · A급 · C~B급(나머지는 코인)
-  function pullOnce(tid) {
+  function pullOnce(tid, g0) { // tid가 null이면 픽업 선수 없이 g0 등급 뽑기(천장에서 그 등급 선수 하나가 무작위로)
     ensureOwn();
-    const ch = V.CHARS[tid], ceil = CEIL[ch.grade];
-    const key = pk(ch.grade), n = (S.pity[key] || 0) + 1;
+    const tg = tid == null ? g0 : V.CHARS[tid].grade, ceil = CEIL[tg];
+    const key = pk(tg), n = (S.pity[key] || 0) + 1;
     const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.hide && c.id !== not && !c.gift); // 스토리 보상 선수(한결)는 풀돌파로 주므로 뽑기에 안 나옴
-    const hitTarget = () => { const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
+    const hitTarget = () => { if (tid == null) { const L = pool([tg]), c = L[Math.floor(Math.random() * L.length)], isNew = gain(c.id); if (!isNew) CS(c.id).sh += 1; return { kind: 'char', id: c.id, isNew, rare: 3 }; } const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
     if (n >= ceil) { S.pity[key] = 0; return hitTarget(); } // 천장: 확정. 쌓인 횟수는 천장에 닿았을 때만 0으로(그 전에 픽업 선수가 떠도 그대로 쌓임)
     S.pity[key] = n;
     const r = Math.random();
     if (r < RATE_S) {
       const r2 = Math.random(), gr = r2 < 0.6 ? 'S-' : r2 < 0.9 ? 'S' : 'S+';
-      if (gr === ch.grade && Math.random() < 0.5) return hitTarget(); // 픽업 등급이 뜨면 50%로 픽업 선수
+      if (tid != null && gr === tg && Math.random() < 0.5) return hitTarget(); // 픽업 등급이 뜨면 50%로 픽업 선수
       const list = pool([gr], tid); if (!list.length) return hitTarget();
       const c = list[Math.floor(Math.random() * list.length)], isNew = gain(c.id); if (!isNew) CS(c.id).sh += 1;
       return { kind: 'char', id: c.id, isNew, rare: 3 };
@@ -829,11 +830,11 @@
   function renderGacha() {
     const ex = gaG === 'ex'; $('gaEx').style.display = ex ? '' : 'none'; document.querySelector('#pg-gacha .ga-wrap').style.display = ex ? 'none' : '';
     ensureOwn(); if (!ex) gaSel = gaPick(gaG);
-    $('gaTabs').innerHTML = GTAB.map((g) => `<button data-g="${g}" class="${gk(g)}${g === gaG ? ' on' : ''}"><b>${g}</b><span>${V.CHARS[gaPick(g)].name}</span><small>${pityOf(g)}/${CEIL[g]}</small></button>`).join('') + `<button data-g="ex" class="${ex ? 'on' : ''}"><span class="shard"></span><span>조각 교환</span></button>`;
+    $('gaTabs').innerHTML = GTAB.map((g) => `<button data-g="${g}" class="${gk(g)}${g === gaG ? ' on' : ''}"><b>${g}</b><span>${gaPick(g) == null ? '등급 뽑기' : V.CHARS[gaPick(g)].name}</span><small>${pityOf(g)}/${CEIL[g]}</small></button>`).join('') + `<button data-g="ex" class="${ex ? 'on' : ''}"><span class="shard"></span><span>조각 교환</span></button>`;
     if (ex) { renderEx(); return; }
-    $('gaList').innerHTML = BANNERS.filter((c) => c.grade === gaG).map((c) => `<button class="ga-it ${gk(c.grade)} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
+    $('gaList').style.display = gaSel == null ? 'none' : ''; $('gaList').innerHTML = gaL(gaG).map((c) => `<button class="ga-it ${gk(c.grade)} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
     requestAnimationFrame(() => document.querySelectorAll('#gaList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
-    const ch = V.CHARS[gaSel], ceil = CEIL[ch.grade], n = pityOf(gaG);
+    const ch = gaSel == null ? { name: `${gaG} 등급 뽑기`, grade: gaG, desc: `${gaG} 선수를 모두 풀돌파했습니다. 픽업 선수 없이 ${gaG} 선수가 무작위로 나옵니다.` } : V.CHARS[gaSel], ceil = CEIL[ch.grade], n = pityOf(gaG);
     $('gaTag').textContent = `${gaG} 픽업`;
     $('gaName').textContent = ch.name; $('gaGrade').textContent = ch.grade; $('gaGrade').className = 'grade ' + gk(ch.grade);
     $('gaDesc').textContent = ch.desc;
@@ -841,7 +842,7 @@
     $('gaPityBar').style.width = (n / ceil * 100) + '%';
     $('gaBalls').textContent = tester ? '∞' : S.balls.toLocaleString();
     $('ga1').disabled = !tester && S.balls < BALL_PER; $('ga10').disabled = !tester && S.balls < BALL_PER * 10;
-    requestAnimationFrame(() => VB.drawPortrait($('gaArt'), gaSel, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true }));
+    $('gaArt').style.visibility = gaSel == null ? 'hidden' : ''; if (gaSel != null) requestAnimationFrame(() => VB.drawPortrait($('gaArt'), gaSel, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true }));
   }
   $('gaList').addEventListener('click', (e) => { const el = e.target.closest('.ga-it'); if (!el) return; const y = $('gaList').scrollTop; S.gaPick = Object.assign({}, S.gaPick, { [gaG]: Number(el.dataset.id) }); save(); renderGacha(); $('gaList').scrollTop = y; });
   $('gaTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b || gaBusy) return; gaG = b.dataset.g; exSure = ''; renderGacha(); $('gaList').scrollTop = 0; });
@@ -849,7 +850,7 @@
     if (gaBusy) return;
     if (!tester && S.balls < BALL_PER * k) return;
     if (!tester) S.balls -= BALL_PER * k;
-    const res = Array.from({ length: k }, () => pullOnce(gaSel));
+    const res = Array.from({ length: k }, () => pullOnce(gaSel, gaG));
     save(); renderTop(); playGacha(res);
   }
   $('ga1').addEventListener('click', () => doPull(1));
