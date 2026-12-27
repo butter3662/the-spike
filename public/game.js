@@ -1353,9 +1353,9 @@
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
   const fcEv = (g, p) => { if (!p.fcS && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
   const FC_SND = 0.3; // 이만큼 이상 앞으로 차징하고 뛰면 소리를 빨아들임
-  const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 스파이크 점프 때 '둥' 소리와 바닥 파형(연출만)
+  const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 블로킹을 뺀 모든 점프(공격·속공·서브·공 없이 뛰는 점프)에 '둥' 소리와 바닥 파형(연출만)
   function jump(p, scale, keep) {
-    if (RS && RS.state === 'rally' && p.state !== 'blockCharge' && p.R.sv && p.R.sv[3] >= STOMP_J && !(p.lockT > 0) && ourBall(RS, p) && RS.ball.lastT !== RS.players.indexOf(p)) ev(RS, 'stomp', p.x, 0, '', RS.players.indexOf(p));
+    if (RS && p.state !== 'blockCharge' && p.R.sv && p.R.sv[3] >= STOMP_J && !(p.lockT > 0)) ev(RS, 'stomp', p.x, 0, '', RS.players.indexOf(p));
     p.zLock = null; p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
     p.thunderFull = false;
     p.jTop = null;
