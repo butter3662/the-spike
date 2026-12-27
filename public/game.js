@@ -1034,10 +1034,10 @@
     myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 }, awaken: { dur: 0, cd: 0 } };
   // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준). 함께 있어도 백시우의 등급은 오르지 않음(등급은 스토리로만) · awk 각성한 뒤(백시우 = 니시카와만큼, 한결은 up만큼 더)
   // 실제 능력치에는 「목표 - 자기 만렙」만큼 더하거나 빼므로, 덜 키웠으면 그만큼 낮고 돌파하면 그만큼 높음(혼자일 때는 돌파해도 C-)
-  const BOND = { 58: { d0: [59, 0, 0, 50], with: [11, 0, 5, 11], up: [4, 0, 2, 4] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], up: [0, 8, 5, 1] } }, AWK_T = 2.4, AWK_PIERCE = 0.05 /* 각성한 백시우의 스파이크가 블로킹을 뚫을 확률. 봇 경기에서 득실이 니시카와와 같아지게 맞춘 값 */, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
+  const BOND = { 58: { d0: [59, 0, 0, 50], with: [11, 0, 5, 11], up: [59, 40, 15, 45] }, [NPC.sm_se]: { solo: [99, 135, 130, 108], up: [0, 8, 5, 1] } }, AWK_T = 2.4, AWK_KMH = 1.1 /* 각성한 백시우의 공 속도: 니시카와의 번개 점프(+30)보다 조금 빠르게 */, AWK_PIERCE = 0.4 /* 각성한 백시우의 스파이크가 블로킹을 뚫을 확률. 번개 점프와 같음 */, MATE = { 58: NPC.sm_se, [NPC.sm_se]: 58 };
   // 백시우의 등급(0 C- … 11 S+)은 스토리를 진행한 만큼 오름. 원래 능력치가 B(4)에 맞춰져 있어 A+까지는 한 등급마다 능력치 합 10씩, 그 위는 조금 더
   const SIU_V = [[-12, -8, -10, -10], [-9, -6, -8, -7], [-6, -4, -5, -5], [-3, -2, -3, -2], [0, 0, 0, 0], [1, 2, 1, 1], [3, 3, 2, 2], [4, 5, 2, 3], [5, 6, 3, 4], [7, 7, 3, 5], [8, 9, 4, 6], [10, 10, 5, 7]], cleanSiu = (x) => (x == null || !Number.isFinite(Number(x)) ? null : clamp(Math.round(Number(x)), 0, GRADES.length - 1));
-  const siuPlus = (gi) => SIU_V[cleanSiu(gi) == null ? 4 : cleanSiu(gi)].slice(); // S+·5돌파의 스파이크 결정률(봇 경기, 같은 세터)이 5돌파 니시카와의 80%, 한결과 함께면 90%(BOND with), 각성하면 120%(BOND up)가 되게 맞춘 값
+  const siuPlus = (gi) => SIU_V[cleanSiu(gi) == null ? 4 : cleanSiu(gi)].slice(); // S+·5돌파의 스파이크 결정률(봇 경기, 같은 세터)이 5돌파 니시카와의 80%, 한결과 함께면 90%(BOND with), 각성하면 네 능력치가 니시카와의 120%쯤(BOND up. 블로킹 관통도 번개 점프와 같은 40%)
   const bondOf = (cid, mate, lv) => { const B = BOND[cid]; if (B && mate && B.with) return B.with.slice(); const G = B && (mate ? null : B.solo); if (!G) return null; const v = statVals(cid, mate ? 0 : lv, autoAlloc(cid, poolOf(cid))); return G.map((x, i) => x - v[i]); };
   const awkEx = (g, p) => (g.noAwk && BOND[p.cid].d0) || BOND[p.cid].up; // 각성하면 더해지는 능력치(d0: 스토리 마지막 경기는 세기를 따로 맞춤)
   const PK_DUR = [25, 25, 27, 28, 30, 30], PK_CD = [15, 15, 15, 14, 14, 12], PK_G = 2.6; // 페인 킬러(유리): 돌파별 지속·대기(초), 유리가 받는 중력 배율(160% 증가)
@@ -1128,7 +1128,7 @@
       const key = ex.map((v) => Math.round(v)).join(','); p.xc = p.xc || {};
       B = p.xc[key] || (p.xc[key] = charStats(p.cid, R0.bt, p.alloc, ex.map((v, i) => Math.round(v) + (p.plus ? p.plus[i] : 0)))); // 리그 CPU 추가 능력치(R0엔 이미 들어 있음)도 함께
     }
-    p.R = Object.assign({}, B, { speed: B.speed * sp, spd0: B.spd0 * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1)), typh, hvG: pkOn(p) ? PK_G : 0 });
+    p.R = Object.assign({}, B, { speed: B.speed * sp, spd0: B.spd0 * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * (typh ? 1.25 : 1) * (p.aw && p.cid === 58 && !g.noAwk ? AWK_KMH : 1)), typh, hvG: pkOn(p) ? PK_G : 0 });
   }
   // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
   // 로테이션 자리(0 맨 뒤 · 1 가운데 · 2 네트 앞)에 따라 서는 곳이 바뀜(세터가 뒤에 있으면 리시브도 함 — 아연 같은 첫 터치 특성이 살아남)
