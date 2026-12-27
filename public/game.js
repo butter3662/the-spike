@@ -701,11 +701,7 @@
   const EMPTY = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0, jh: 0 };
   const bossV = (p, gq) => (p.bs && p.bs.kmh ? p.bs.kmh * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85, BAD: 0 })[gq] / 3.6 / C.SPEED : 0); // 리그 보스: 정해진 공 속도(m/s)
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
-  // 블로킹을 뺀 모든 점프(공격·속공·서브·공 없이 뛰는 점프)는 높이와 상관없이 최고점까지 실제 0.3초. 게이지·특수 점프가 있는 선수는 자기 점프 그대로(니시카와·라울·서사라·루카스·류현·제니)
-  const RISE_T = 0.3, RISE_N = Math.round(RISE_T * 60), ownJump = (p) => { const T = p.R0.T; return !!(T.thunder || T.beast || T.gust || T.helios || T.dragon || T.charge); };
-  const vyN = (p) => p.rise ? p.vy / (p.gMul || 1) : p.vy; // 정점까지 남은 시간을 보통 중력 기준 속도로 바꾼 값(0.3초 점프도 같은 기준으로 타이밍을 잼)
-  const yIn = (p, t) => { const G1 = C.G * (p.gMul || 1), t1 = p.vy / G1; return p.rise && t > t1 ? p.y + p.vy * p.vy / 2 / G1 - 0.5 * C.G * (p.R.hvG || 1) * (t - t1) * (t - t1) : p.y + p.vy * t - 0.5 * G1 * t * t; }; // t초 뒤 발 높이
-  const upT = (p, h) => !ownJump(p) ? RISE_T * C.SPEED : Math.sqrt(2 * Math.max(0, h) / (C.G * (p.R.grav || 1) * (p.R.hvG || 1))); // 그 높이까지 올라가는 시간(저중력 반영)
+  const upT = (p, h) => Math.sqrt(2 * Math.max(0, h) / (C.G * (p.R.grav || 1) * (p.R.hvG || 1))); // 그 높이까지 올라가는 시간(저중력 반영)
 
   // ===== 능력치(공격력·수비력·스피드·점프력) =====
   // 선수마다 능력치별 최대치(CAPS)가 있고, 등급별로 네 능력치 합의 상한(GRADE_SUM)이 있음.
@@ -1162,7 +1158,7 @@
     const b = g.ball; if (b.x * side > 0.3 || !b.spiked || b.pierce || b.fiP || b.thP || b.zone === 'red' || b.vx * side <= 0) return false;
     return g.players.some((q) => {
       if (q.side !== side || q === p || q.state !== 'air' || !q.blocking) return false;
-      const t = Math.max(0, (q.x - side * 0.3 - b.x) / b.vx), y = b.y + b.vy * t - 0.5 * C.G * t * t, qy = yIn(q, t);
+      const t = Math.max(0, (q.x - side * 0.3 - b.x) / b.vx), y = b.y + b.vy * t - 0.5 * C.G * t * t, qy = q.y + q.vy * t - 0.5 * C.G * (q.gMul || 1) * t * t;
       return y < qy + q.R.reach + 0.05 + 0.17 * q.R.wallMul + C.BR && y > qy + q.R.h * 0.15;
     });
   }
@@ -1314,7 +1310,7 @@
     for (let i = 0; i < 180 && py >= 0; i++) {
       const hx = px + f * 0.22, d = hyp(x - hx, y - (py + p.R.reach + 0.05)); if (d < best) { best = d; r = (x - hx) * f; }
       const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt; x += vx * dt; y += vy * dt;
-      px += p.vx * dt; if (px * p.side < 0.3) px = p.side * 0.3; pv -= C.G * (p.rise && pv > 0 ? p.gMul : 1) * dt; py += pv * dt;
+      px += p.vx * dt; if (px * p.side < 0.3) px = p.side * 0.3; pv -= C.G * dt; py += pv * dt;
     }
     return zoneOf(r, serve);
   }
@@ -1383,9 +1379,7 @@
     // // 코트 밖에서 뜀: 착지까지 공격력 +10
     const jH = (p.R.helJ && !p.lowG && !helF ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
     if (p.R0.T.painkiller) p.gMul = p.R.hvG || 1; // 페인 킬러(유리): 높이는 같고 빨리 오르내림
-    p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * (p.R.hvG || 1) * jH); 
-    p.rise = p.state !== 'blockCharge' && !ownJump(p); if (p.rise) { const H = Math.max(0.05, apexOf(p.vy, C.G * (p.R.hvG || 1))), G2 = H / (TICK * TICK * RISE_N * (RISE_N - 1) / 2); p.vy = G2 * TICK * RISE_N; p.gMul = G2 / C.G; } // 오를 때만 중력을 바꿔 0.3초에 맞춤(최고 높이는 그대로, 내려올 때는 보통 중력)
-    p.state = 'air'; // 저중력이면 같은 높이를 천천히
+    p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * (p.R.hvG || 1) * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
     p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) p.kiR = rnd(BOT_KI, 1.1) / 0.5; // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
@@ -1835,7 +1829,7 @@
       if (p.kiOn) { p.vy = Math.min(p.vy, 0) - C.G * 0.1 * dt; p.y += p.vy * dt; } // 청룡(류현): 게이지를 쓰는 동안 중력 1/10로 천천히 떨어짐(좌우는 땅의 1/4 속도)
       else if (p.hover && !p.cwHold) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
-      else { if (p.rise && p.vy <= 1e-6) { p.rise = false; p.gMul = p.R.hvG || 1; } p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
+      else { p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
       { const hm = g.hmax && g.hmax[ti(p.side)]; if (hm) { const up = Math.max(0, hm - p.R.reach - p.y); if (up <= 0) p.y = Math.min(p.y, hm - p.R.reach); if (p.vy > 0) p.vy = Math.min(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * up)); } } // 높이 상한
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
@@ -2070,7 +2064,7 @@
     }
     // 속공: 사람이 미리 점프를 눌러 두었으면 그 선수 점프 정점의 손으로 빠른 토스
     const hp = g.players.find((q) => q.side === p.side && q.quickReq && q !== p) || null, hr = hp ? hp.role : -1; // 사람 또는 CPU 미들
-    const tA = hp && hp.state === 'air' ? hp.vy / (C.G * ((hp.rise || hp.R0.T.painkiller) && hp.gMul || 1)) : -1; // 정점까지 남은 시간
+    const tA = hp && hp.state === 'air' ? hp.vy / (C.G * (hp.R0.T.painkiller && hp.gMul || 1)) : -1; // 정점까지 남은 시간
     // CPU 미들이 뛰면 늘 속공은 아님: 일정 확률로만 속공 토스, 나머지는 속공 페이크(블로커 끌어내고 윙에게)
     if (hp && hp.quickReq && hp !== p && g.human[k] !== hr) {
       const give = rand() < (hp.R0.T.lightstep ? 0.45 : 0.35);
@@ -2078,7 +2072,7 @@
     }
     if (hp && hp.quickReq && hp !== p && p.role === 2 && !under && tA > (hp.R0.T.lightstep ? 0.04 : 0.12)) { // 속공은 세터만(가벼운 움직임: 늦게 뛰어도 됨)
       hp.quickReq = false;
-      const R = hp.R, gH = C.G * (hp.lowG && !hp.blocking ? R.grav : (hp.rise || hp.R0.T.painkiller) && hp.gMul || 1), tA2 = hp.vy / gH;
+      const R = hp.R, gH = C.G * (hp.lowG && !hp.blocking ? R.grav : hp.R0.T.painkiller && hp.gMul || 1), tA2 = hp.vy / gH;
       const apexY = hp.y + hp.vy * tA2 - 0.5 * gH * tA2 * tA2;
       g.attacker[k] = hr; g.setFor[k] = hr; g.ctrl[k] = hr;
       if (hp.R0.T.helios) { // 루카스 속공: 노란 가이드선의 가장 진한 곳(정점 손에서 3.5 m)으로
@@ -2175,7 +2169,7 @@
     if (!tool && !over) return false;
     const hx = b.x, hy = b.y, nx = q.x + front(q) * 0.3, dist = Math.abs(nx - hx);
     const v = Math.min(p.R.maxKmh * (gq === 'PERFECT' ? 0.95 : 0.85), 170) / 3.6 / C.SPEED;
-    const topAt = (t) => yIn(q, t) + q.R.reach - 0.03;
+    const topAt = (t) => q.y + q.vy * t - 0.5 * C.G * t * t + q.R.reach - 0.03;
     b.ts = 6;
     if (tool) { // 손끝을 스치게: 공 중심이 손끝보다 조금 위를 지나감
       const t = dist / v, ty = topAt(t) + rnd(0.02, 0.24);
@@ -3090,14 +3084,13 @@
           const onT = (((dsin(((b.seq || 0) + 5) * 37.719) * 15731.7) % 1 + 1) % 1) < clamp(BOT_BLK0 + 0.45 * (level - 0.7), 0.15, 0.7); // 봇은 실력만큼의 확률로만 킬블록 타이밍에 맞춰 뜀(나머지는 조금 늦음)
           // 돌풍(서사라, 사람): 순간이동 점프라 보고 반응할 수 없음 — 공마다 가끔(실력 비례) 미리 예측해서 뜀
           const gustOpp = opp.R0.T.gust && g.human[ok] === opp.role;
-          const hitV = (() => { if (opp.state !== 'run' || ownJump(opp) || b.vy > 0) return null; const a = attackX(g, opp); return a.t > 0 && a.t < 0.6 && Math.abs(a.x - opp.x) < 0.8 ? a.t * C.G : null; })(); // 0.3초 점프는 뜬 걸 보고 뛰면 늦으므로, 공이 때릴 높이에 올 때까지 남은 시간도 봄
           if (gustOpp) {
             // 서사라가 뜨고 0.25초 뒤 점프는 위(gustBlk)에서 처리
             // 가끔(실력 비례) 서사라가 뜨기 전에 미리 예측해서 뜀
             const guess = (((dsin(((b.seq || 0) + 3) * 57.31) * 24634.6) % 1 + 1) % 1) < 0.02 + 0.03 * level;
             if (guess && Math.abs(p.x) < C.NEAR_NET && b.vy < 0 && b.y < opp.R.reach + opp.R.jump + 0.9 && b.y > opp.R.reach + opp.R.jump * 0.4) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; }
           } else
-          if (Math.abs(p.x) < C.NEAR_NET && (opp.state === 'air' || hitV != null) && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && (opp.state === 'air' ? vyN(opp) : hitV) < 3.6 + (R.reach < 1 ? 2.6 : 0) /* 박소인: 멀리 뛰어올라야 해서 일찍 */ + (onT ? 0.75 : 0) - late * 3.5 * Math.max(0, 1.2 - level) * (onT ? 0 : 1)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
+          if (Math.abs(p.x) < C.NEAR_NET && opp.state === 'air' && late < clamp(0.3 + 0.35 * level, 0.4, 0.85) && opp.vy < 3.6 + (R.reach < 1 ? 2.6 : 0) /* 박소인: 멀리 뛰어올라야 해서 일찍 */ + (onT ? 0.75 : 0) - late * 3.5 * Math.max(0, 1.2 - level) * (onT ? 0 : 1)) { inp.rp = 1; inp.rh = 1; inp.l = inp.r = 0; } // 블로킹을 더 자주 뜀(전엔 공 셋 중 하나꼴)
         }
         return inp;
       }
@@ -3150,5 +3143,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  return { AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });

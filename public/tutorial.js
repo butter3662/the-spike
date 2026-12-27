@@ -5,7 +5,7 @@
   else root.VolleyTut = factory(root.VolleyCore);
 })(typeof self !== 'undefined' ? self : this, function (V) {
   'use strict';
-  const { vyN } = V, { predict, upT, attackX, resetRally, aim } = V._t, C = V.C;
+  const { predict, upT, attackX, resetRally, aim } = V._t, C = V.C;
   const LU = [[58, 2, 4], [1, 3, 5]]; // 특성이 단순한 선수(윙 백시우(처음 주는 선수) · 미들 윤태오 · 세터 송하린 / 상대 박서진 · 최도현 · 임유나)
   const rnd = (a, b) => a + Math.random() * (b - a);
   const me = (T) => T.g.players[T.L.role || 0];
@@ -122,7 +122,7 @@
           const g = T.g, p = me(T), o = g.players[3];
           if (g.ball.lastSide !== 1) return null;
           if (p.state === 'run' && g.stateT > 0.25) return { need: 'rp', hi: B.r, msg: '블로킹 버튼을 누르고 계세요!' };
-          if (p.state === 'blockCharge') return (o.state === 'air' ? vyN(o) : o.state === 'run' && g.ball.vy <= 0 ? ((t) => t > 0 ? t * C.G : 99)(attackX(g, o).t) : 99) < BLK_VY + lead(T) * 11 ? { need: 'up', hi: B.r, msg: '지금 떼세요!' } : { soft: true, msg: '계속 누르고 계세요…' };
+          if (p.state === 'blockCharge') return o.state === 'air' && o.vy < BLK_VY + lead(T) * 11 ? { need: 'up', hi: B.r, msg: '지금 떼세요!' } : { soft: true, msg: '계속 누르고 계세요…' };
           return null;
         },
         judge(T, evs) {
@@ -285,7 +285,7 @@
     if (p.state === 'run') { const ax = attackX(g, p); T.mark = ax.x; return ax.t > 0 && ax.t <= upT(p, p.R.jump) + w + lead(T) ? { need: 'jp', hi: B.j, msg: '공이 높을 때 미리 점프!' } : null; }
     if (p.state !== 'air') return null; T.mark = null;
     if (p.kiOn) { T.d.ki = p.ki; return hitD(p, b, guided(T) ? 0.08 : 0.2) < (guided(T) ? 0.3 : 0.5) || (p.ki > 0.5 && b.vy < 0 && b.y + (guided(T) ? 0 : b.vy * 0.12) < p.y + p.R.reach + 0.2) ? { need: 'upj', hi: B.j, msg: '지금 떼세요!' } : { soft: true, hi: B.j, msg: '공이 손끝에 올 때까지 누르고 계세요…' }; }
-    return air(p) && vyN(p) < 1.2 + (guided(T) ? 0 : 2) ? { need: 'jp', hi: B.j, msg: '스파이크 버튼을 누르고 계세요!' } : null;
+    return air(p) && p.vy < 1.2 + (guided(T) ? 0 : 2) ? { need: 'jp', hi: B.j, msg: '스파이크 버튼을 누르고 계세요!' } : null;
   };
   const KI_T = 0.9;
   const kiJudge = (want) => (T, e) => heroJudge(T, e, (sp) => { const k = me(T).kiShot != null ? me(T).kiShot : T.d.ki || 0; return k < want ? ['no', `게이지를 ${Math.round(k * 100)}%만 썼습니다. 더 일찍 뛰어서 더 오래 누르고 계세요`] : ['ok', want > 0.9 ? `청룡! 시속 ${sp[4]} km, 슬라이딩으로도 못 받습니다` : `시속 ${sp[4]} km!`]; }, '떼는 순간 공이 손끝에 있어야 합니다');
