@@ -1036,11 +1036,11 @@
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
   const blackCache = new Map();
-  const whiteCol = (col) => { const q = violetCol(col), L = clamp((parseInt(q.slice(1, 3), 16) - 34) / 176, 0, 1), h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); return '#' + h(236 + 19 * L) + h(220 + 33 * L) + h(176 + 70 * L); }; // 각성한 클레르: 하얗게 달아오른 금빛
+  const whiteCol = (col) => { const q = violetCol(col), L = clamp((parseInt(q.slice(1, 3), 16) - 34) / 176, 0, 1); return L > 0.42 ? '#fffdf4' : L > 0.2 ? '#f6c548' : '#d9981c'; }; // 각성한 클레르: 밝은 곳은 흰색, 어두운 곳은 금색
   function violetCol(col) { let r, g2, b; if (col[0] === '#') { const h3 = col.length < 7 ? col.slice(1, 4).split('').map((q) => q + q).join('') : col.slice(1, 7), n = parseInt(h3, 16); r = (n >> 16) & 255; g2 = (n >> 8) & 255; b = n & 255; } else [r, g2, b] = col.match(/\d+/g).map(Number); // 각성한 엘리오: 밝기는 두고 색만 보라로
     const L = (r * 0.3 + g2 * 0.59 + b * 0.11) / 255, h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); return '#' + h(34 + 176 * L) + h(10 + 118 * L) + h(74 + 181 * L); }
   function blackLook(look, md) { const key = (md || '') + (look.X && look.X.rig || '') + JSON.stringify(look.hair) + look.num + (look.X && look.X.g ? look.X.g.id : '') + (look.X && look.X.fk || ''); let r = blackCache.get(key); if (r) return r; // 각성한 라울: 몸 전체가 검정(윤곽만 아주 희미하게)
-    const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (md === 'violet' ? violetCol(o) : md === 'white' ? (/line/i.test(k || '') ? '#d99a1e' : whiteCol(o)) : /line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
+    const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (md === 'violet' ? (/line/i.test(k || '') ? '#b98cff' : '#3b1674') : md === 'white' ? (/line/i.test(k || '') ? '#a86a10' : whiteCol(o)) : /line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
     r = w(look, ''); if (blackCache.size > 40) blackCache.clear(); blackCache.set(key, r); return r; }
   const awkColOf = (i) => (mode === 'cpu' && cpuOpts && cpuOpts.story && !MV && window.Story && Story.awkCol ? Story.awkCol(i) : '');
   const shadeCache = new Map();
@@ -3396,7 +3396,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.7.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
