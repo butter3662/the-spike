@@ -401,8 +401,14 @@
   function goalUI() { const m = M.o.mod, [k, n] = m.goal || ['win']; goalEl.classList.toggle('on', !!M.o.story); if (M.o.story) goalEl.textContent = k === 'win' || k === 'pts' ? '목표: ' + goalTx(M.o) : `목표: ${GOAL[k](n)} (${Math.min(n, M.n)}/${n})` + (k === 'ways' && M.pl && M.pl.ways.size ? ' · ' + [...M.pl.ways].join(', ') : ''); if (m.fake && M.pl) { goalEl.textContent += ` · ${m.fake} ${Math.round(M.pl.sus)}%`; goalEl.style.setProperty('--q', M.pl.sus + '%'); } }
   const hit = (n) => { if (M.done) return; M.n = n == null ? M.n + 1 : Math.max(M.n, n); goalUI(); if (M.n >= M.o.mod.goal[1]) ok(); };
   function ok() { M.done = true; SC.SFX.fx('light', 1); SC.banner('성공!'); const g = M.g; setTimeout(() => { if (!M || M.g !== g) return; if (M.o.loss) movie(M.o, g); else SC.finish(true); }, 900); }
+  // 빈자리(사라가 서 있던 곳): 동료는 안에 들어가 서지 못함. 네트 쪽에서 오면 앞에서 멈추고, 뒤쪽(서브 뒤 등)에서 오면 멈추지 않고 앞으로 지나감. 내가 조작하는 선수는 자유
+  const HOLE_R = 1.05;
+  function keepOut(g, hx) {
+    for (const p of g.players) { if (p.side > 0 || p.role === g.human[0]) continue; const a = hx - HOLE_R, z = hx + HOLE_R, was = p.hlX; if (p.y <= 0.01 && p.state !== 'air' && p.x > a && p.x < z) { p.x = was != null && was >= z ? z : Math.min(z, Math.max(p.x, (was == null ? p.x : was) + p.R.spd0 * V.C.SPEED / 60)); p.vx = p.x >= z ? 0 : Math.max(p.vx, p.R.spd0); } p.hlX = p.x; }
+  }
   function tick(g, o) {
     if (!M || M.g !== g) return; const m = o.mod, b = g.ball, [gk] = m.goal || ['win'], me = b.lastSide === -1 && b.lastRole === g.human[0];
+    if (m.hole) keepOut(g, m.hole);
     for (const e of g.events) { const [t, x, , q] = e;
       if (t === 'toss') { M.rally = 0; }
       if (['receive', 'dig', 'set', 'quick', 'spike', 'feint', 'block', 'serve'].includes(t)) { M.rally++; if (gk === 'rally' && g.state === 'rally') { M.n = Math.max(M.n, M.rally); hit(M.rally); } if (m.rally) each(g, 1, (p) => { if (p.role === 0) addSy(p, Math.min(m.rally, M.rally * m.rally / 16)); }); }
