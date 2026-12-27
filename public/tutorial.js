@@ -15,7 +15,7 @@
   function clear(T, act, serveSide) {
     const g = T.g; g.serveSide = serveSide || 1; g.rot = [[T.L.role || 0, T.L.role === 1 ? 0 : 1, 2], [0, 1, 2]]; g.score = [0, 0]; g.lossRun = [0, 0];
     resetRally(g); g.tstam = [100, 100]; g.mark = [-1, -1];
-    for (const p of g.players) { p.cond = 0; p.condT = 0; p.condRally = false; p.idle = 0; p.lockT = 0; p.jChg = false; p.svMiss = false; }
+    for (const p of g.players) { p.cond = 0; p.condT = 0; p.condRally = false; p.idle = 0; p.lockT = 0; p.jChg = false; }
     g.mute = g.players.map((_, i) => i !== (T.L.role || 0) && !(act || []).includes(i));
     const X = [-6, serveSide === -1 ? -3.4 : -10.4, -1.4, 9.7, 10.5, 11.3]; if (T.L.role === 1) X[1] = -3.2; g.players.forEach((p, i) => { p.x = X[i]; });
     T.held = false;
@@ -289,6 +289,10 @@
   };
   const KI_T = 0.9;
   const kiJudge = (want) => (T, e) => heroJudge(T, e, (sp) => { const k = me(T).kiShot != null ? me(T).kiShot : T.d.ki || 0; return k < want ? ['no', `게이지를 ${Math.round(k * 100)}%만 썼습니다. 더 일찍 뛰어서 더 오래 누르고 계세요`] : ['ok', want > 0.9 ? `청룡! 시속 ${sp[4]} km, 슬라이딩으로도 못 받습니다` : `시속 ${sp[4]} km!`]; }, '떼는 순간 공이 손끝에 있어야 합니다');
+  // 류현 '끝까지 모으기': 때린 공을 상대가 실제로 슬라이딩으로 받음 — 95% 넘게 모았으면 크게 튕겨 나가고, 모자라면 그대로 받아 냄
+  function kiSlide(T) { const g = T.g, b = g.ball, q = g.players[5]; if (T.d.sl || g.state !== 'rally' || !b.spiked || b.lastSide !== -1) return; const pr = predict(b, 0.35); if (!(pr.t > 0) || pr.x < 1) return;
+    if (!T.d.sx) { T.d.sx = pr.x; q.x = Math.min(9.6, pr.x + 2.6); q.state = 'run'; q.vx = 0; q.slideAt = null; } // 떨어질 곳 뒤에서 기다리다
+    if (pr.t <= 0.3) { T.d.sl = 1; Object.assign(q, { state: 'slide', t: 0.45, act: g.time, slideX0: q.x, slideAt: g.time, slideDir: -1, hitCd: 0, fell: 0 }); } } // 몸을 날림
   const skillCue = (T, msg, then) => { const p = me(T); return p.skT <= 0 && !T.d.sk ? { need: 'k0', hi: K0, msg } : ((T.d.sk = 1), then(T)); };
   const noS = (T, inp) => { inp.sp = 0; if (me(T).state === 'run') inp.rp = inp.rh = 0; };
   const HEROES = [
@@ -335,8 +339,8 @@
     { cid: 46, name: '류현', sub: '공중에서 기를 모아 때리기', steps: [
       { name: '청룡', text: '공중에서 {j} 버튼을 <b>누르고 있으면</b> 멈춘 채로 기를 모으고, <b>떼는 순간</b> 때립니다.\n오래 모을수록 공이 빨라지니, 보통보다 조금 일찍 뛰세요.', tip: '일찍 점프 → 누르기 → 공이 오면 떼기', need: 3, guide: true,
         setup: kiToss, filter: noS, cue: kiCue(0.62), judge: kiJudge(0.35) },
-      { name: '끝까지 모으기', text: '게이지를 <b>95% 이상</b> 쓰고 때리면 상대가 슬라이딩으로 받아도 튕겨 나갑니다.\n더 일찍 뛰어서 게이지가 거의 바닥날 때 떼세요. 다 쓰면 저절로 나갑니다.', tip: '더 일찍 점프 → 거의 다 쓰고 떼기', need: 3, guide: true,
-        setup: kiToss, filter: noS, cue: kiCue(0.985), judge: kiJudge(0.95) },
+      { name: '끝까지 모으기', text: '게이지를 <b>95% 이상</b> 쓰고 때리면 상대가 슬라이딩으로 받아도 튕겨 나갑니다. 때린 뒤 상대가 몸을 날리는 걸 보세요.\n더 일찍 뛰어서 게이지가 거의 바닥날 때 떼세요. 다 쓰면 저절로 나갑니다.', tip: '더 일찍 점프 → 거의 다 쓰고 떼기', need: 3, guide: true,
+        setup: kiToss, filter: noS, cue: kiCue(0.985), judge: kiJudge(0.95), after: kiSlide, wait: 2.8 },
       { name: '탑스핀 페인트', text: '공중에서 {r} 자리의 페인트 버튼을 누르면, 류현의 페인트는 회전 때문에 뚝 떨어집니다.\n상대가 뒤로 물러나 있을 때 쓰세요.', tip: '점프 → 페인트 버튼', need: 3, guide: true,
         setup(T) { openToss(T); T.d = {}; }, filter: noS, cue: (T) => spikeCue(T, { need: 'rp', hi: B.r, msg: '지금 페인트!' }), judge: (T, e) => spikeJudge(T, e, 'feint') },
     ] },

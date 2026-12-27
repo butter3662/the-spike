@@ -531,6 +531,7 @@
     ['fai_m2', '요정고 부원', 1, 'B', '#5aa552', 'curly', '#6a4a2a', 0], ['fai_s2', '요정고 후배', 2, 'B', '#5aa552', 'bob', '#8a5a3a', 0], ['jag_ws', '자강고 부원', 0, 'B', '#3a4252', 'buzz', '#1a1816', 0],
     ['sun_ws', '선림고 수련생', 0, 'B', '#2f5a56', 'short', '#18161a', 0], ['sun_mb', '선림고 사범', 1, 'B', '#2f5a56', 'swept', '#2a2420', 0],
     ['inf_se', '베니토 로시', 2, 'A+', '#b02a1a', 'swept', '#6a3420', 1], ['inf_w2', '인페르노 2군 에이스', 0, 'A', '#b02a1a', 'spiky', '#2a1a14', 1], ['inf_m2', '인페르노 2군 블로커', 1, 'A', '#b02a1a', 'buzz', '#1a1414', 2], ['inf_s2', '인페르노 2군 세터', 2, 'A', '#b02a1a', 'curly', '#3a2418', 0], ['inf_m1', '마테오', 1, 'A+', '#b02a1a', 'long', '#d8a860', 0],
+    ['sun_se', '선림고 세터', 2, 'B', '#2f5a56', 'short', '#2a221c', 0],
   ];
   // 한결(sm_se)과 아래 FUN 선수들은 유저가 가질 수 있어서 id가 저장 기록에 남음 → 이 목록의 순서를 바꾸거나 앞(NPC_LIST 포함)에 끼워 넣지 말고, 새 선수는 반드시 맨 뒤에 넣을 것
   const STORY_KEYS = new Set(STORY_LIST.map((x) => x[0])); NPC_LIST.push(...STORY_LIST);
@@ -1664,14 +1665,12 @@
     }
   }
   const SV_PNC = 0.85; // 서브 도움닫기 속도 비율(보통 선수와 같음). 와일드 파운스는 여기에 가속 배율(0.4 → 1.3)이 곱해짐
-  const SV_MISS = 0.2; // B- 이하 봇이 서브를 헛칠 확률
   const setY = (p) => (CHARS[p.cid].foot ? 0.62 : p.R.reach + SET_UP); // 축구부는 낮게 떨어진 공을 발등으로 올림(오버헤드킥은 스파이크만)
   const SET_UP = 0.7; // 세터가 공을 만나는 높이: 서 있는 손끝 + 0.7 m(점프 토스)
   const TOSS_MIN = 5.4, TOSS_MAX = 11.2, TOSS_LONG = 13.6; // 토스 초속: 가장 낮게 정점 약 3.4 m, 가장 높게 약 8.3 m, 긴 서브 토스 약 11 m
   const TOSS_FAR = 1.9, farToss = (cid, c) => (cid === 45 ? 2.85 : cid === 25 ? 1.9 + 2 * (c || 0) : 0); // 서브 토스를 앞으로 보내는 배율: 루카스 2.85, 라울 1.9(높이 올릴수록 3.9까지 — 가속하며 달려갈 거리)
   function toss(g, p, c, vy0) {
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
-    p.svMiss = g.human[ti(p.side)] !== p.role && GRADES.indexOf((CHARS[p.cid] || {}).grade) <= GRADES.indexOf('B-') && rand() < SV_MISS; // B- 이하 봇만 가끔 헛침
     g.serveStage = 1; g.stateT = 0; b.held = false; b.ovr = null; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
     const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - holdY(p))); // 손 높이에서 던져도 정점은 그대로
@@ -1692,7 +1691,7 @@
     const sv = svtOf(g, p);
     if (p.kiA && sv === 2) p.kiShot = p.ki || 0;
     let gq = hitGrade(p);
-    if (sv === 0 && gq === 'BAD') gq = 'GOOD'; // 기본 서브: 약하지만 거의 실수가 없음
+    if (gq === 'BAD' && (sv === 0 || g.human[ti(s)] !== p.role)) gq = 'GOOD'; // 기본 서브: 약하지만 거의 실수가 없음 · 봇은 서브 범실이 없음
     p.spiked = true; p.spikeT = 0;
     const sbc = p.R0.T.beast && sv === 2 ? p.bc || 0 : 0; p.bc = 0;
     // 헬리오스(루카스) 서브: 날아든 거리(레벨)만큼 빠르게, 레벨 6 이상 관통 / 청룡(류현) 서브: 모은 기만큼(1.0 이상 관통, 1.12 넘으면 멀리 날아감)
@@ -1734,7 +1733,7 @@
       if (vnow <= vmax || Ts > 1.9) break; // 너무 느리게 넣으려다 계산이 터지지 않게
       Ts *= vnow / vmax * 1.01;
     }
-    if (sv === 1) { b.x = bx0; b.y = by0; floatServe(b, s, Math.min(speed, p.R.maxKmh * svMul / 3.6 / C.SPEED) * hiMul * 1.1, gq === 'BAD' ? Math.abs(tx) : Math.min(8, Math.abs(tx)), gq === 'BAD' ? 0.03 : 0.16); }
+    if (sv === 1) { b.x = bx0; b.y = by0; floatServe(b, s, Math.min(speed, p.R.maxKmh * svMul / 3.6 / C.SPEED) * hiMul * 1.1, gq === 'BAD' ? Math.abs(tx) : Math.min(cpu ? 6.6 : 8, Math.abs(tx)), gq === 'BAD' ? 0.03 : 0.16); }
     b.float = sv === 1; b.fT = 0; // 플로터: 네트를 넘은 뒤 흔들리며 떨어짐
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD' && sv === 2; b.fromServe = true; b.seq = (b.seq || 0) + 1;
     b.sky = false; b.pierce = !!(p.R0.T.frontcharge && p.fwd && sv === 2 && gq !== 'BAD'); p.fwd = false; // 서브 프론트 차징
@@ -2130,7 +2129,7 @@
       Tset = Math.max(Tset, 1.6, ap.hOut ? Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) + 0.35 : 0); } // hOut: 코트 밖에서 뛰어 태양의 활주로(공격력 +10)를 씀
     // 봇 루카스: 백어택하기 좋은 곳으로
     b.ts = tsSet;
-    if (p.role === 2 && g.players.some((q) => q.side === p.side && q.R0.T.beast)) { // 라울과 같은 팀 세터: 토스를 손에서 올라가는 높이로 평소의 1.5배
+    if (p.role === 2 && g.players.some((q) => q.side === p.side && (q.R0.T.beast || q.R0.T.helios || q.R0.T.dragon))) { // 라울·루카스·류현과 같은 팀 세터: 토스를 손에서 올라가는 높이로 평소의 1.5배
       const G = C.G + tsSet, vy = (ty - b.y) / Tset + G * Tset / 2, top = b.y + 1.5 * (vy > 0 ? vy * vy / (2 * G) : 0);
       Tset = Math.sqrt(2 * Math.max(0, top - b.y) / G) + Math.sqrt(2 * Math.max(0, top - ty) / G);
     }
@@ -2894,6 +2893,7 @@
       else {
         const h = dt / C.SUB;
         for (let i = 0; i < C.SUB && g.state === 'serve'; i++) { ballStep(g, h, false); serveContact(g); }
+        { const q = server(g); if (g.state === 'serve' && g.serveStage >= 1 && g.human[ti(q.side)] !== q.role && g.ball.vy < 0 && g.ball.y < 2.1) { q.best = 0.3; serveHit(g, q, 0.3); } } // 봇이 토스를 놓칠 뻔하면 그 자리에서 쳐 넘김(봇 서브 범실 없음)
         if (g.state === 'serve' && g.ball.y < Math.min(0.9, server(g).R.reach * 0.6) && g.ball.vy < 0) point(g, -g.serveSide, '서브 실패');
       }
       return;
@@ -2937,7 +2937,6 @@
       }
       if (g.serveStage === 0) { if (g.stateT > 0.6) inp.jp = 1; return inp; }
       const sv = g.svNow >= 0 ? g.svNow : g.svt ? g.svt[k][p.role] : 2; // 이번에 실제로 넣는 서브 종류에 맞춰 움직임(전엔 설정값을 봐서 플로터인데 스파이크 서브처럼 뛰어 헛쳤음)
-      const swing = () => { if (!p.svMiss) swing0(); };
       if (sv === 0) { // 기본: 공이 손끝 높이로 내려올 때 스윙
         if (p.state === 'run' && b.vy < 0 && b.y < R.reach + 0.45 && !p.spiked && p.spikeT <= 0) swing();
         return inp;
