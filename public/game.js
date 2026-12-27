@@ -557,9 +557,9 @@
         { id: 'cemetery', name: '세메트리 게이트', desc: '우리 팀 체력이 15% 이하면 팀 전원의 스피드와 수비력이 12 오른다.' },
       ], bt: ['power', 'jump'] });
   }
-  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, maxed: true, grade: 'B', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
+  { const c = CHARS[NPC.sm_se]; Object.assign(c, { hide: false, lg: false, gift: '10-9', need: 58, maxed: true, grade: 'S+', cm: 181, pers: '다정', num: 21, motto: '아직 안 떨어졌어',
     quote: '"시우, 이번 건 진짜 높게 간다?"', story: '서명고의 세터이자 백시우의 옛 친구. 시우에게 올릴 때가 제일 재밌다고 말하곤 했다. 결승전 마지막 공을 향해 몸을 던진 날부터, 그 랠리는 아직 끝나지 않았다.',
-    desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [118, 147, 142, 118] /* 합 525 = B등급에서 찍을 수 있는 최대 */, bt: ['def', 'speed'],
+    desc: '끝나지 않은 랠리', mul: { speed: 1.04, jump: 1.03, reach: 1.02, power: 1.0 }, def: 108, caps: [133, 165, 160, 137] /* 합 595 = S+등급에서 찍을 수 있는 최대 */, bt: ['def', 'speed'],
     traits: [
       { id: 'onlyyou', name: '너에게 올릴 때', desc: '백시우가 같은 팀에 없으면 C- 수준으로 떨어지고 스킬도 쓸 수 없다. 함께 있으면 자기 능력치를 그대로 쓰고, 백시우도 조금 강해진다.' },
       { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '백시우와 같은 팀일 때, 실점할 때마다 게이지가 찬다. 상대가 이기는 데 필요한 점수의 절반(홀수면 1을 더해서 절반)을 따면 가득 차고, 다음 서브 때 저절로 발동한다. 백시우가 각성해 경기가 끝날 때까지 한 단계 더 강해지고(스파이크를 슬라이딩으로 받을 수 없고, 가끔 블로킹도 뚫는다), 한결도 조금 더 강해진다. 한 경기에 한 번.' },
@@ -736,7 +736,7 @@
   function baseAlloc(cid) {
     if (_base[cid]) return _base[cid].slice();
     if (BASE_OVR[cid]) { _base[cid] = BASE_OVR[cid].slice(); return _base[cid].slice(); }
-    if (CHARS[cid] && CHARS[cid].maxed) return (_base[cid] = capsOf(cid).slice()).slice(); // 한결: B등급 합 한도(525)까지 다 찍은 상태로 줌(코인으로 올릴 것 없음)
+    if (CHARS[cid] && CHARS[cid].maxed) return (_base[cid] = capsOf(cid).slice()).slice(); // 한결: S+등급 합 한도(595)까지 다 찍은 상태로 줌(코인으로 올릴 것 없음)
     const cap = capsOf(cid), ch = CHARS[cid], G = gradeSum(ch ? ch.grade : 'C'), sc = cap.reduce((a, b) => a + b, 0);
     const top2 = cap.slice().sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b, 0);
     const r = Math.min(0.85, (G - top2) / Math.max(1, sc - top2));
