@@ -527,7 +527,7 @@
   /* ===== 선수 상세: 흐린 경기장 배경 + 왼쪽 선수 + 오른쪽 어두운 패널 ===== */
   #pg-char { background: #141218; }
   #menu #chBg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; }
-  #pg-char .ch-art { flex: 1.25; background: none !important; z-index: 1; }
+  #pg-char .ch-art { flex: .7; min-width: 0; background: none !important; z-index: 1; }
   #pg-char .ch-art::before { display: none; } #pg-char .ch-art::after { display: none; }
   #pg-char .ch-num { display: none; }
   #pg-char .ch-art .back { left: 18px; top: calc(14px + var(--st, 0px)); width: 44px; height: 44px; border: 0; background: none; padding: 0; }
@@ -557,7 +557,8 @@
   #pg-char .stt { grid-template-columns: 34px 62px 1fr 88px; gap: 10px; padding: 12px 20px 8px; font-size: 14px; font-weight: 500; }
   #pg-char .stt svg { width: 26px; height: 26px; fill: #fff; }
   .stt .sbw { position: relative; padding-top: 14px; }
-  .stt .sbw small { position: absolute; left: 6px; top: -1px; font-size: 11px; opacity: .85; }
+  .stt .sbw small { position: absolute; left: 2px; top: -3px; font-size: 11px; opacity: .85; white-space: nowrap; }
+  .stt .sv small { display: block; font-size: 10px; font-weight: 500; opacity: .6; margin-top: 1px; white-space: nowrap; }
   #pg-char .stt .sb { height: 8px; border-radius: 2px; background: rgba(0,0,0,.55); }
   #pg-char .stt .sb i { background: #f2b632; border-radius: 2px; } #pg-char .stt .sb u { background: rgba(242,120,50,.75); border-radius: 2px; }
   #pg-char .stt .sv { text-align: center; font-size: 15px; } #pg-char .stt .sv em { color: #f2b632; }
@@ -577,7 +578,7 @@
   #pg-char .tr-ic { border-radius: 6px; background: linear-gradient(135deg, #f2b632, #c2561a); box-shadow: none; }
   #menu canvas { touch-action: pan-x pan-y; } /* 카드 그림 위에서 시작해도 목록이 넘어가게 */
   .st-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 2px 0 8px; padding: 8px 20px 0; font-size: 12px; color: rgba(255,255,255,.75); } .st-head b { color: #ffd36a; font-size: 13px; }
-  #pg-char .stt:has(.st-up) { grid-template-columns: 34px 62px 1fr 48px 34px 34px; }
+  #pg-char .stt:has(.st-up) { grid-template-columns: 30px 50px 1fr 46px 30px 30px; gap: 8px; }
   .st-dn { border-color: rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #e8e8f0; }
   .st-reset { display: flex; justify-content: flex-end; margin: 4px 0; } .st-reset button { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); color: #e8e8f0; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; }
   .st-up { flex: none; width: 30px; height: 30px; margin-left: 0; border-radius: 9px; border: 1px solid rgba(255,211,106,.6); background: rgba(255,211,106,.16); color: #ffd36a; font-size: 18px; font-weight: 800; line-height: 1; }
@@ -750,7 +751,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v1.4.0</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.4.1</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

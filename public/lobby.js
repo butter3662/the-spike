@@ -309,8 +309,8 @@
       const canUp = (i) => owns(chId) && used < pool && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
       const row = (i) => { const FW = 230, btv = sv[i] - al[i] - xs[i];
-        return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>${b0[i] + xs[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''}${full ? '' : ` · 최대 ${cap[i] + btv + xs[i]}`}</small><div class="sb"><u style="width:${Math.min(1, (cap[i] + btv + xs[i]) / FW) * 100}%"></u><i style="width:${sv[i] / FW * 100}%"></i></div></div>` +
-          `<div class="sv">${sv[i]}</div>${full ? '' : `<button class="st-up st-dn" data-dn="${i}" ${owns(chId) && !full && al[i] > b0[i] ? '' : 'disabled'}>−</button><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button>`}</div>`; };
+        return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>기본 ${b0[i] + xs[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''}</small><div class="sb"><u style="width:${Math.min(1, (cap[i] + btv + xs[i]) / FW) * 100}%"></u><i style="width:${sv[i] / FW * 100}%"></i></div></div>` +
+          `<div class="sv">${sv[i]}${full ? '' : `<small>최대 ${cap[i] + btv + xs[i]}</small>`}</div>${full ? '' : `<button class="st-up st-dn" data-dn="${i}" ${owns(chId) && !full && al[i] > b0[i] ? '' : 'disabled'}>−</button><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button>`}</div>`; };
       const R = V.charStats(chId, lv, stFor(chId), xs);
       h += (ch.maxed || full ? `<div class="st-head"><b>${full ? '성장 포인트 모두 찍음' : '능력치 모두 최대'}</b><span>능력치 합 ${sum + xsum}</span></div>` : `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum + xsum} / ${gsum + xsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>`) +
         [0, 1, 2, 3].map(row).join('') +
