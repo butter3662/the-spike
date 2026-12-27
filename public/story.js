@@ -132,12 +132,13 @@
   function stop() { R = null; SC.S.amb(''); box.classList.remove('on'); hideBox(); }
   function finish() { const e = R.end; stop(); e(); }
   const A = (n) => R.act.get(n);
-  function put(n, x, face, pose) { const w = who(n); if (!w) return null; let a = A(n); if (!a) { a = { key: n, cid: w.cid, name: w.name, shade: w.shade, tall: w.tall, fit: '', idx: 400 + w.cid + (w.shade ? 200 : 0), y: 0, z: R.bg === 'bus' ? 0 : Z[R.n++ % Z.length], f: x > 0 ? -1 : 1, pose: 'stand', pt: 0, spd: 0 }; R.act.set(n, a); } a.fit = fitOf(a); a.x = x; a.mv = null; a.spd = 0; if (face) { a.f = face === 'L' ? -1 : 1; a.lock = true; } if (pose) a.pose = pose; return a; }
+  const offNet = (x, from) => R.bg === 'net' && Math.abs(x) < 0.8 ? ((from || x || -1) > 0 ? 0.8 : -0.8) : x; // 네트 있는 배경에선 네트 자리에 겹쳐 서지 않게
+  function put(n, x, face, pose) { x = offNet(x); const w = who(n); if (!w) return null; let a = A(n); if (!a) { a = { key: n, cid: w.cid, name: w.name, shade: w.shade, tall: w.tall, fit: '', idx: 400 + w.cid + (w.shade ? 200 : 0), y: 0, z: R.bg === 'bus' ? 0 : Z[R.n++ % Z.length], f: x > 0 ? -1 : 1, pose: 'stand', pt: 0, spd: 0 }; R.act.set(n, a); } a.fit = fitOf(a); a.x = x; a.mv = null; a.spd = 0; if (face) { a.f = face === 'L' ? -1 : 1; a.lock = true; } if (pose) a.pose = pose; return a; }
   // 옷: 유니폼이 온 3-2의 경기부터 대지고 유니폼, 그 전과 어린 시절·회상은 사복(서명고 시절의 시우만 서명고 유니폼)
   const uniAt = (ep, match) => ep.c > 3 || (ep.c === 3 && (ep.n > 1 || match));
   const fitOf = (a) => SC.wear((/mem/.test(R.opt) ? (R.bg === 'net' && /서명고|결승/.test(R.lb) ? 'seo' : 'cas') : a.tall < 1 ? 'cas' : R.uni ? 'uni' : 'cas'), a.cid);
   const later = (sec) => { R.busy = Math.max(R.busy, R.t + sec); };
-  function walk(a, x, v, out) { const d = Math.abs(x - a.x); if (d < 0.02) { if (out) R.act.delete(a.key); return; } a.lock = false; if (/^(sit|bench|kneel|down|fall|slide)$/.test(a.pose)) a.pose = 'stand'; a.mv = { x, v: v || (d > 5 ? 3.4 : 2.1), out }; a.f = x > a.x ? 1 : -1; later(d / a.mv.v); }
+  function walk(a, x, v, out) { x = offNet(x, a.x); const d = Math.abs(x - a.x); if (d < 0.02) { if (out) R.act.delete(a.key); return; } a.lock = false; if (/^(sit|bench|kneel|down|fall|slide)$/.test(a.pose)) a.pose = 'stand'; a.mv = { x, v: v || (d > 5 ? 3.4 : 2.1), out }; a.f = x > a.x ? 1 : -1; later(d / a.mv.v); }
   const TM = { jump: 0.75, spike: 0.95, recv: 0.6, set: 0.55, slide: 0.75, swing: 0.5 };
   function pose(a, p) { a.pt = 0; if (TM[p]) { a.act = { k: p, t: 0, T: TM[p], x0: a.x, back: /^(sit|bench|kneel|down|fall)$/.test(a.pose) ? 'stand' : a.pose }; later(TM[p]); if (p === 'slide') { SC.SFX.squeak(); a.lock = true; } else if (p === 'jump' || p === 'spike') SC.S.jump(); } else if (p === 'bow') { a.act = { k: 'bow', t: 0, T: 1.1, x0: a.x, back: 'stand' }; later(1.0); } else { a.act = null; a.pose = p; if (p === 'fall') { a.lock = true; SC.SFX.fail(); later(0.5); } } }
   function ballCmd(s) {
@@ -209,7 +210,7 @@
     if (R.mode === 'wait') { settle(); R.busy = R.t; }
   }
   function settle() { // 움직임을 바로 끝냄
-    for (const a of [...R.act.values()]) { if (a.mv) { a.x = a.mv.x; if (a.mv.out) R.act.delete(a.key); a.mv = null; a.spd = 0; } if (a.act) { if (a.act.k === 'slide') a.x = a.act.x0 + a.f * 1.5; a.pose = a.act.back; a.act = null; a.y = 0; } }
+    for (const a of [...R.act.values()]) { if (a.mv) { a.x = a.mv.x; if (a.mv.out) R.act.delete(a.key); a.mv = null; a.spd = 0; } if (a.act) { if (a.act.k === 'slide') a.x = offNet(a.act.x0 + a.f * 1.5, a.act.x0); a.pose = a.act.back; a.act = null; a.y = 0; } }
     while (R.bq.length) { const q = R.bq.shift(); land(q); }
   }
   function land(q) { const B = R.ball || (R.ball = { rot: 0 }); if (q.roll) { B.x = q.b; B.y = V.C.BR * 1.6; B.hold = null; return; }
@@ -229,7 +230,7 @@
     // 인물 움직임
     for (const a of [...R.act.values()]) {
       a.pt += dt; if (a.mv) { const d = a.mv.x - a.x, st = a.mv.v * dt; a.spd = a.mv.v; a.stp = (a.stp || 0) + st; if (a.stp > (a.mv.v > 4 ? 1.15 : 0.75)) { a.stp = 0; if (Math.abs(a.x) < 6) SC.S.step(R.bg, a.mv.v > 4); } if (Math.abs(d) <= st) { a.x = a.mv.x; const out = a.mv.out; a.mv = null; a.spd = 0; if (out) { R.act.delete(a.key); continue; } } else a.x += Math.sign(d) * st; }
-      if (a.act) { const q = a.act; q.t += dt; const u = q.t / q.T; if (u >= 1) { a.act = null; a.y = 0; a.pose = q.back; if (q.k === 'slide') a.pose = 'kneel'; } else if (q.k === 'jump' || q.k === 'spike') { a.y = 4 * u * (1 - u) * (q.k === 'spike' ? 0.85 : 0.5); a.pose = q.k === 'jump' ? 'cheer' : u < 0.42 ? 'jump' : u < 0.6 ? 'swing' : 'follow'; } else if (q.k === 'slide') { a.pose = u < 0.75 ? 'slide' : 'down'; a.x = q.x0 + a.f * 1.5 * (1 - Math.pow(1 - Math.min(1, u * 1.3), 2)); } else a.pose = q.k; }
+      if (a.act) { const q = a.act; q.t += dt; const u = q.t / q.T; if (u >= 1) { a.act = null; a.y = 0; a.pose = q.back; if (q.k === 'slide') a.pose = 'kneel'; } else if (q.k === 'jump' || q.k === 'spike') { a.y = 4 * u * (1 - u) * (q.k === 'spike' ? 0.85 : 0.5); a.pose = q.k === 'jump' ? 'cheer' : u < 0.42 ? 'jump' : u < 0.6 ? 'swing' : 'follow'; } else if (q.k === 'slide') { a.pose = u < 0.75 ? 'slide' : 'down'; a.x = offNet(q.x0 + a.f * 1.5 * (1 - Math.pow(1 - Math.min(1, u * 1.3), 2)), q.x0); } else a.pose = q.k; }
       if (a.em) { a.em.t += dt; if (a.em.t > 1.6) a.em = null; }
     }
     // 공
