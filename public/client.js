@@ -366,7 +366,9 @@
     }
     // 사냥 구역(라울): 공이 떨어질 1/3 구역 — 보라(공격력 높은 선수만 블로킹)·빨강(블로킹 불가)
     { const zv = window.__v && window.__v.zn; if (zv) { const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
-      const al = zv[3] ? pl * 0.6 : pl; poly([P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)], red ? `rgba(255,40,50,${al})` : `rgba(160,60,255,${al})`); } }
+      const gy = window.Story && Story.gray && !MV ? Story.gray : 0, al = Math.min(0.85, (zv[3] ? pl * 0.6 : pl) * (1 + gy * 1.1)), zq = [P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)];
+      if (gy > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'saturation'; poly(zq, `rgba(128,128,128,${gy})`); ctx.restore(); const m = ctx.getTransform(); const nd = Math.sign(zq[2][0] - zq[3][0]), nx = P(0, 4.5)[0] + nd * s * 0.2, nk = (q) => [nd > 0 ? Math.max(q[0], nx) : Math.min(q[0], nx), q[1]], zk = zi ? zq : [nk(zq[0]), zq[1], zq[2], nk(zq[3])]; /* 네트 기둥 자리는 빼고 */ Story.keep(zk.map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f])); } // 스토리에서 색이 바래도 구역 색은 그대로: 바닥만 먼저 바래게 하고, 나중에 화면을 바랠 때 이 자리는 비움
+      poly(zq, red ? `rgba(255,40,50,${al})` : `rgba(160,60,255,${al})`); } }
     // 얼룩·광택
     const rg = ctx.createRadialGradient(SX(0), SY(0, 0.5), 0, SX(0), SY(0, 0.5), s * 10);
     rg.addColorStop(0, tw ? 'rgba(170,195,255,.2)' : 'rgba(255,255,255,.14)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -3371,7 +3373,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.4.9';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

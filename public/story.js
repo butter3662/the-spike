@@ -376,7 +376,7 @@
       if (K.free > 0 && me && m.tire) { K.free = Math.max(0, K.free - 0.002); c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const u = (now / 700 + i / 7) % 1; c.fillStyle = `rgba(255,226,140,${0.55 * (1 - u) * K.free})`; c.beginPath(); c.arc(X(me[0]) + Math.sin(i * 2.4) * s * 0.35, Y(me[1] + u * 1.9), s * 0.05, 0, TAU); c.fill(); } c.restore(); }
     } }
   function playVeil(c, W, H, v) { const K = M.pl; if (!K || mv) return;
-    if (K.gray > 0.01) { c.save(); c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${K.gray})`; c.fillRect(0, 0, W, H); c.restore(); }
+    if (K.gray > 0.01) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'saturation'; c.fillStyle = `rgba(128,128,128,${K.gray})`; c.beginPath(); c.rect(0, 0, c.canvas.width, c.canvas.height); if (K.keep) { K.keep.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); } c.fill('evenodd'); c.restore(); } K.keep = null; // 라울의 사냥 구역(바닥 빨강·보라)은 색이 바래지 않게 비워 둠
     if (K.dark > 0.01) { c.fillStyle = `rgba(6,5,22,${K.dark})`; c.fillRect(0, 0, W, H); }
     if (K.spot > 0.02 && v.b) { const E = SC.env(), bx = clamp(SC.SX(v.b[0]), -80, W + 80), me = v.p[M.g.human[0]]; K.sx = K.sx == null ? bx : K.sx + (bx - K.sx) * 0.12; // 무대 조명: 공을 따라가는 빛기둥 + 내 발밑의 옅은 빛
       const y = E.floorY - E.s * 1.3, R = E.s * 3.1, g = c.createRadialGradient(K.sx, y, R * 0.45, K.sx, y, R); g.addColorStop(0, 'rgba(8,4,18,0)'); g.addColorStop(1, `rgba(8,4,18,${K.spot})`); c.fillStyle = g; c.fillRect(0, 0, W, H); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = `rgba(255,240,205,${0.1 * K.spot})`; c.beginPath(); c.moveTo(K.sx - R * 0.12, 0); c.lineTo(K.sx + R * 0.12, 0); c.lineTo(K.sx + R * 0.72, E.floorY + E.s * 0.5); c.lineTo(K.sx - R * 0.72, E.floorY + E.s * 0.5); c.fill(); if (me) { const mx = SC.SX(me[0]), r = E.s * 0.9, g3 = c.createRadialGradient(mx, E.floorY - E.s * 0.8, 0, mx, E.floorY - E.s * 0.8, r * 1.3); g3.addColorStop(0, `rgba(150,180,255,${0.28 * K.spot})`); g3.addColorStop(1, 'rgba(150,180,255,0)'); c.fillStyle = g3; c.fillRect(mx - r * 1.5, E.floorY - E.s * 2.6, r * 3, E.s * 3.4); } c.restore(); }
@@ -541,6 +541,6 @@
     const go = [['목록', () => { leave(); r.after && setTimeout(r.after, 60); }]]; if (open) go.push([`다음 이야기 (${nx.id})`, () => (r.after ? (leave(), setTimeout(r.after, 60)) : play(nx.id))]);
     show(`${cur.id} ${cur.t} 완료`, `${r.lines.length ? `<span class="goal">${r.lines.join('<br>')}</span>` : ''}${nx && !open ? `<p>${LOBBY.storyWhy(nx.id)}</p>` : ''}${cur.last && !nx ? '<p>스토리를 모두 끝냈습니다. 심연의 탑은 계속 이어집니다.</p>' : ''}`, r.after ? [['받기', go[0][1]]] : go);
   }
-  window.Story = { world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
+  window.Story = { get gray() { return M && M.pl ? M.pl.gray : 0; }, keep(q) { if (M && M.pl) M.pl.keep = q; }, world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
     towerBoss: (f) => { const n = f / 10; if (n !== Math.floor(n) || n < 1) return null; return D.tower[(n - 1) % D.tower.length]; } };
 })();
