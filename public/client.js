@@ -1036,10 +1036,11 @@
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
   const blackCache = new Map();
+  const whiteCol = (col) => { const q = violetCol(col), L = clamp((parseInt(q.slice(1, 3), 16) - 34) / 176, 0, 1), h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); return '#' + h(236 + 19 * L) + h(220 + 33 * L) + h(176 + 70 * L); }; // 각성한 클레르: 하얗게 달아오른 금빛
   function violetCol(col) { let r, g2, b; if (col[0] === '#') { const h3 = col.length < 7 ? col.slice(1, 4).split('').map((q) => q + q).join('') : col.slice(1, 7), n = parseInt(h3, 16); r = (n >> 16) & 255; g2 = (n >> 8) & 255; b = n & 255; } else [r, g2, b] = col.match(/\d+/g).map(Number); // 각성한 엘리오: 밝기는 두고 색만 보라로
     const L = (r * 0.3 + g2 * 0.59 + b * 0.11) / 255, h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); return '#' + h(34 + 176 * L) + h(10 + 118 * L) + h(74 + 181 * L); }
   function blackLook(look, md) { const key = (md || '') + (look.X && look.X.rig || '') + JSON.stringify(look.hair) + look.num + (look.X && look.X.g ? look.X.g.id : '') + (look.X && look.X.fk || ''); let r = blackCache.get(key); if (r) return r; // 각성한 라울: 몸 전체가 검정(윤곽만 아주 희미하게)
-    const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (md === 'violet' ? violetCol(o) : /line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
+    const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (md === 'violet' ? violetCol(o) : md === 'white' ? (/line/i.test(k || '') ? '#d99a1e' : whiteCol(o)) : /line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
     r = w(look, ''); if (blackCache.size > 40) blackCache.clear(); blackCache.set(key, r); return r; }
   const awkColOf = (i) => (mode === 'cpu' && cpuOpts && cpuOpts.story && !MV && window.Story && Story.awkCol ? Story.awkCol(i) : '');
   const shadeCache = new Map();
@@ -3147,6 +3148,7 @@
       else if (type === 'sub') SFX.whistle && SFX.whistle(false);
       else if (type === 'bend') burst(x, y, '#ff2a1a', 16, 4); // 블릿츠 스핀: 꺾이는 순간
       else if (type === 'cmpHit') { if (q === 'PERFECT') { burst(x, y, '#ffd24a', 30, 6); glint(x, y, '#ffe69a', true); } else if (q === 'GOOD') burst(x, y, '#7fe0d0', 18, 4); else if (q === 'BAD') burst(x, y, '#8a8a96', 8, 1.5); }
+      else if (type === 'mirror') { ballKind = 'hit'; chemBall = false; abyBall = false; trailSara = false; if (thS && !thS.end) thS.end = performance.now(); burst(x, y, '#ffffff', 26, 7); burst(x, y, '#ffc94a', 20, 5); hitRing(x, y, true); glint(x, y, '#fff3c4', true); shake = 0.9; SFX.block(true); SFX.spike(1); oooh(); } // 각성한 클레르: 되돌려주기
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
       else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); if (q > 0) pops.push({ num: `+${Math.round(q * 10) / 10}%`, x: SX(x), y: SY(y + 0.7), t: 0 }); abyBall = true; abySide = Math.sign(x) || abySide; }
       else if (type === 'chem') { burst(x, y, '#ff8a1e', 30, 6); chemBall = true; chemSide = Math.sign(x) || chemSide; }
@@ -3393,7 +3395,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3922,7 +3924,7 @@
         if (a.nod) { const n = Math.sin(now / 95 + a.idx) * 0.5 + 0.5; out.hd[1] -= 0.012 * n; out.hF[1] += 0.03 * n; } } // 말하는 동안 고개·손
       if (!a.j || a.jf !== a.f) { a.j = out; a.jf = a.f; } else { const k = 1 - Math.exp(-dt * (a.pose === 'fall' ? 32 : a.y > 0.05 ? 26 : a.spd > 0.4 ? 40 : 11)); for (const j of JOINTS) { a.j[j][0] = lerp(a.j[j][0], out[j][0], k); a.j[j][1] = lerp(a.j[j][1], out[j][1], k); } }
       const m = s * ROLES[ch.role].h / 1.9 * (a.tall || 1), fx = SX(a.x), fy = SY(a.y, a.z); LW = Math.max(0.7, m * 0.0085);
-      let look = lookOf(null, 0, ch.role, a.cid); look = a.awk ? awkLook(look) : dress(look, a.cid, a.fit || ''); if (a.shade) look = shadeLook(look); if (a.blaze && (a.cid === 25 || a.cid === 43)) look = blackLook(look, a.cid === 25 ? 'black' : 'violet');
+      let look = lookOf(null, 0, ch.role, a.cid); look = a.awk ? awkLook(look) : dress(look, a.cid, a.fit || ''); if (a.shade) look = shadeLook(look); if (a.blaze && [25, 43, 52].includes(a.cid)) look = blackLook(look, { 25: 'black', 43: 'violet', 52: 'white' }[a.cid]);
       const shf = Math.max(0.25, 1 - a.y / 1.5) * (look.hs < 0.6 ? 0.5 : 1), lie = a.pose === 'fall' || a.pose === 'down' || a.pose === 'slide' ? (a.j.hip[0] + a.j.sh[0]) / 2 : a.pose === 'sit' ? 0.16 : 0;
       ctx.fillStyle = `rgba(20,10,10,${0.3 * shf})`; ctx.beginPath(); ctx.ellipse(fx + lie * a.f * m, SY(0, a.z), m * (0.34 + Math.abs(lie) * 0.4) * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
       if (a.awk) awakenAura(fx, fy, m, now, a.idx, false); drawFigure(a.j, fx, fy, m, a.f, look, a.idx, now, null); if (a.awk) awakenAura(fx, fy, m, now, a.idx, true);

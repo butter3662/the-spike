@@ -2475,7 +2475,15 @@
           const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손끝을 스친 정도(손가락 아래쪽, 손끝 중심에서 약 0.15 m 아래부터)
           const el = g.time - (p.blkJ == null ? -9 : p.blkJ) - (p.R.reach < 1 ? BLK_FAR : 0), blkG = gz > 0.15 ? 'TIP' : el > BLK_C + BLK_W ? 'EARLY' : el < BLK_C - BLK_W ? 'LATE' : 'PERFECT';
           const soft = !absdef && (ambushBall || !wasSpike || blkG !== 'PERFECT'); // 기습 공은 킬블록되지 않음(원터치까지만) · 페인트처럼 약한 공은 원터치
-          if (wasSpike) ev(g, 'blk', b.x, b.y, soft ? blkG : 'PERFECT', g.players.indexOf(p));
+          const mir = p.mir && wasSpike && gz <= 0.5; b.mirP = -1; b.mirS = 0; // 각성한 클레르(스토리): 손끝에 스친 것만 아니면 때린 속도 그대로 되돌려 줌
+          if (wasSpike) ev(g, 'blk', b.x, b.y, soft && !mir ? blkG : 'PERFECT', g.players.indexOf(p));
+          if (mir) { // 거울처럼: 들어온 각도 그대로 때린 쪽 코트에 꽂힘(떨어질 곳은 네트에서 1.5~8 m 안) — 킬블록이 아니라 스파이크처럼 받을 수 있음
+            b.x = -p.side * (C.BR + 0.02); b.y = Math.max(b.y, C.NET_H * 0.6);
+            const d = clamp(b.y * Math.abs(ux) / Math.max(0.05, -uy), 1.5, 8), T = hyp(d, b.y) / Math.max(sp, 6);
+            for (const q of ['pierce', 'slideP', 'thP', 'fiP', 'hp', 'knock', 'whirl', 'whirlAtk', 'pbFail']) b[q] = false; b.bend = null; b.hang = 0; b.slowY = 0; b.nearSet = false; // 때린 선수의 특수 효과는 떼고 속도·위력만
+            b.vx = f * d / T; b.vy = -b.y / T + C.G * T / 2; b.spiked = true; b.blockKill = false; b.noSave = false; b.saveOK = false; b.graze = 0; b.mirP = atkQ ? g.players.indexOf(atkQ) : -1; b.mirS = g.time;
+            ev(g, 'mirror', b.x, b.y, Math.round(sp * 3.6 * C.SPEED)); return;
+          }
           if (p.R0.T.armor) p.armor = Math.min(100, (p.armor || 0) + (soft ? 15 : 30)); // 갑옷: 블로킹에 닿을 때마다 에너지
           if (soft) {
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
@@ -2509,7 +2517,7 @@
           if (swingHit(p, d, b.nearSet ? (b.lastSide === -p.side ? 0.5 : g.human[k] === p.role ? 1.25 : 1) : 1)) { spike(g, p, p.best); return; } } // 네트 바로 앞 토스(엘리오·제로)를 상대가 다이렉트로 칠 때는 범위 넓이 1/4(반지름 1/2), 우리 팀 사람이 칠 때는 1.25배
       }
       // 상대 스파이크는 몸을 뚫지 못함: 몸에 맞으면 튕김(첫 터치로 계산)
-      if (b.spiked && b.lastSide !== p.side && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
+      if (b.spiked && b.lastSide !== p.side && !(b.mirS && b.fromBlock && b.mirP === g.players.indexOf(p) && g.time - b.mirS < 0.5) && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
         const hgt = R.h, bvx = b.vx, bvy = b.vy;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
           if (b.fiP || rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
