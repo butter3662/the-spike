@@ -385,9 +385,11 @@
         { id: 'blitz', name: '블릿츠 스핀', desc: '보통 스파이크처럼 날아가다가 궤도 중간쯤에서 갑자기 바닥으로 확 꺾인다. 공 회전이 약 1550 rpm으로 엄청나게 빨라서 위력이 높다. 꺾이면 공 잔상이 빨개진다. 돌파할수록 더 가파르게 꺾인다.' },
       ], bt: ['power', 'jump'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 58, name: '백시우', role: 0, grade: 'B', cm: 180, pers: '신중', num: 12, bday: '', motto: '',
-      quote: '"아직은… 잘 모르겠어."', story: '대지고 배구부의 주장. 재능은 누구보다 뛰어나지만 배구를 진심으로 대하기를 망설인다.',
-      desc: '균형 잡힌 스파이커', mul: { speed: 1.03, jump: 1.04, reach: 1.0, power: 1.04 }, def: 106,
-      traits: [], bt: ['power', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
+      quote: '"아직은… 잘 모르겠어."', story: '대지고 배구부의 윙스파이커. 어릴 때 미국 록웰 캠프에서 누구보다 뛰어난 재능을 인정받았다. 하지만 부모님의 다툼과 커져 가는 부담감에 배구를 놓고 어머니와 한국으로 돌아왔다. 다시 코트에 섰지만, 배구를 진심으로 대하기를 아직 망설인다.',
+      desc: '측정 불가', mul: { speed: 1.03, jump: 1.04, reach: 1.0, power: 1.04 }, def: 106,
+      traits: [
+        { id: 'noread', name: '측정 불가', desc: '정확한 타이밍에 스파이크를 때리면 30% 확률로 화면 위의 공 속도가 ???로 표시된다. 공의 위력은 그대로다.' },
+      ], bt: ['power', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
   ];
   // 특성 목록 정리: traits(여러 개) — 옛 캐릭터의 trait 하나도 목록으로. trait = 대표 특성(없으면 null)
   // 생김새 개성: 머리 모양(short 짧은머리·spiky 뻗친·bob 단발·pony 포니테일·long 긴 생머리·twin 양갈래·bun 똥머리·buzz 까까·mohawk 닭벼슬·curly 곱슬·swept 넘긴·side 옆으로 내린 앞머리·messy 부스스·mane 갈기),
@@ -2361,6 +2363,7 @@
       p.preZ = null; p.preRed = null; p.zIdx = null;
     }
     ev(g, 'spike', b.x, R.T.icarus ? Math.min(b.y, icTop(p)) : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED)); // 제니: 타점은 지금 뛸 수 있는 최고 높이까지만(한 번에 크게 오르지 않게)
+    if (R.T.noread && gq === 'PERFECT' && ((dsin(((b.seq || 0) + 11) * 63.137) * 27183.3) % 1 + 1) % 1 < 0.3) ev(g, 'noKmh', b.x, b.y); // 백시우: 속도가 ???로 보임(연출만)
     if (R.T.gust) ev(g, 'saraHit', b.x, b.y, gq); // 서사라: 보라색 빛줄기 연출
     if (R.T.thunder && p.thFull && gq !== 'BAD') ev(g, 'thHit', b.x, b.y, gq); // 니시카와: 번개 점프 스파이크는 궤적을 따라 번개(연출만)
   }

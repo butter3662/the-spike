@@ -3079,14 +3079,15 @@
     }
   }
 
-  let lastKmh = 0, lastKmhAt = 0, lastHitH = 0, lastRpm = 0, lastPow = 0;
+  let kmhHid = false, lastKmh = 0, lastKmhAt = 0, lastHitH = 0, lastRpm = 0, lastPow = 0;
   const QCOL = { PERFECT: '#ffd84a', GREAT: '#7fd3ff', GOOD: '#7ef0a0', BAD: '#c8c8d0' };
   function clearBallFx() { chemBall = false; chemSide = 0; abyBall = false; abySide = 0; chemFl.length = 0; trailSara = false; thS = null; saraBall = false; saraLand = null; saraRings.length = 0; trail.length = 0; landS = null; }
   function handleEvents(evs) {
     for (const e of evs || []) {
       const [type, x, y, q, extra] = e;
       if (duckOn && (type === 'spike' || type === 'serve' || type === 'feint' || type === 'point')) duckEnd(type === 'point' ? 0.25 : 0); // 때리는 순간 소리가 돌아옴
-      if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); }
+      if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = extra + Math.random() * 0.99; lastHitH = y; lastKmhAt = performance.now(); kmhHid = false; }
+      if (type === 'noKmh') kmhHid = true; // 백시우의 측정 불가
       if (type === 'pow') { lastRpm = x; lastPow = y; }
       const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'roar', saraHit: 'gust', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
       if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, gust: 0.7, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
@@ -3395,7 +3396,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.6.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4525,7 +4526,7 @@
         ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,.9)';
 const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(n, x, 70 + hudTop); ctx.font = '600 12px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(u, x + 2, 72 + hudTop); };
         const fr = (z) => '.' + String(Math.floor((z % 1) * 100)).padStart(2, '0');
-        num(Math.floor(lastKmh), fr(lastKmh) + ' km/h', cx - 104); num(Math.round(lastRpm), ' RPM', cx + 14); num(Math.floor(lastHitH), fr(lastHitH) + ' m', cx + 84); // 속도 · 회전 · 타점 높이
+        num(kmhHid ? '???' : Math.floor(lastKmh), (kmhHid ? '' : fr(lastKmh)) + ' km/h', cx - 104); num(Math.round(lastRpm), ' RPM', cx + 14); num(Math.floor(lastHitH), fr(lastHitH) + ' m', cx + 84); // 속도 · 회전 · 타점 높이
       }
     }
     // 시작 카운트다운
