@@ -454,6 +454,14 @@
   .ga-tabs button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; color: #fff; background: rgba(255,255,255,.06); white-space: nowrap; } .ga-tabs button.on { border-color: var(--gc, #ffd36a); background: rgba(255,255,255,.14); box-shadow: 0 0 0 2px rgba(255,211,106,.25); }
   .ga-tabs b { font-size: 17px; font-weight: 900; font-style: italic; color: var(--gc, #ffd36a); } .ga-tabs span { font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; } .ga-tabs small { font-size: 11px; opacity: .65; }
   #app.short .ga-tag { display: none; } #app.short .ga-info { gap: 6px; padding: 8px 8px 8px 20px; } #app.short .ga-btns button { padding: 9px 8px; } #app.short .ga-title b { font-size: 24px; } #app.short .ga-title .grade { transform: scale(.8); margin: -6px; } #app.short .ga-wrap { padding-bottom: 8px; }
+  .gx-wrap { padding: 8px 16px 14px; height: calc(100% - 52px); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; }
+  .gx-top { display: flex; align-items: center; gap: 6px; font-size: 14px; } .gx-top b:first-child { flex: 1; font-size: 16px; } .gx-top .c-coin { margin-left: 10px; }
+  .gx-rate { display: flex; gap: 6px; overflow-x: auto; flex: 0 0 auto; touch-action: pan-x; font-size: 11px; } .gx-rate span { flex: 0 0 auto; padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.08); white-space: nowrap; } .gx-rate b { color: #ffd36a; margin-right: 4px; }
+  .gx-list { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-content: start; }
+  .gx-it { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.06); } #menu .gx-it canvas { position: relative; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 8px; background: rgba(0,0,0,.25); }
+  .gx-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .gx-t b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gx-t small { font-size: 11px; opacity: .75; }
+  .gx-it button { border: 1px solid rgba(255,255,255,.25); border-radius: 10px; min-width: 58px; padding: 10px 8px; font-size: 12px; font-weight: 900; color: #fff; background: rgba(255,255,255,.1); } .gx-it button.sure { background: linear-gradient(#ffb84d, #f08a24); color: #2a1606; border-color: #ffc46b; }
+  .gx-no { grid-column: 1 / -1; opacity: .65; padding: 24px 4px; text-align: center; font-size: 13px; }
   .ga-list { width: 190px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; touch-action: pan-y; }
   .ga-it { position: relative; flex: 0 0 auto; display: flex; gap: 8px; align-items: center; text-align: left; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 6px; color: #fff; background: rgba(255,255,255,.06); }
   .gi-t { display: flex; flex-direction: column; min-width: 0; } .gi-t b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -709,6 +717,7 @@
     </div>
    </div>
   </div>
+  <div class="gx-wrap" id="gaEx" style="display:none"><div class="gx-top"><b>노력의 조각 교환</b><span class="c-ball"></span><b id="gxBalls">0</b><span class="c-coin"></span><b id="gxCoins">0</b></div><div class="gx-rate" id="gxRate"></div><div class="gx-list" id="gxList"></div></div>
   <div id="gaOv"></div>
  </section>
 
@@ -751,7 +760,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v1.7.2</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.7.3</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>

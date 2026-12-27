@@ -808,9 +808,29 @@
     }
     const coins = 30 + Math.floor(Math.random() * 6) * 10; S.coins += coins; return { kind: 'coin', n: coins, rare: 0 };
   }
+  // ---------- 노력의 조각 교환: 조각 1개를 등급에 따라 배구공(뽑기 횟수)·코인으로 ----------
+  const EX_PULL = { 'S+': 100, S: 60, 'S-': 40, 'A+': 35, A: 30, 'A-': 25, 'B+': 20, B: 15, 'B-': 10, 'C+': 5 }, EX_COIN = { C: 500, 'C-': 100 };
+  const exVal = (id) => { const g = V.CHARS[id].grade; return EX_PULL[g] ? { balls: EX_PULL[g] * BALL_PER } : { coins: EX_COIN[g] || 0 }; }; // 백시우는 뽑기에 나오는 원래 등급(B)으로
+  const exTx = (v, n) => (v.balls ? `배구공 ${(v.balls * n).toLocaleString()}` : `코인 ${(v.coins * n).toLocaleString()}`);
+  let exSure = '';
+  function renderEx() {
+    $('gxBalls').textContent = tester ? '∞' : S.balls.toLocaleString(); $('gxCoins').textContent = tester ? '∞' : S.coins.toLocaleString();
+    $('gxRate').innerHTML = [...V.GRADES].reverse().map((g) => `<span><b>${g}</b>${EX_PULL[g] ? EX_PULL[g] + '뽑' : '코인 ' + EX_COIN[g]}</span>`).join('');
+    const L = V.CHARS.filter((c) => !c.hide && !c.gift && S.chars[c.id] && S.chars[c.id].sh > 0).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
+    $('gxList').innerHTML = L.length ? L.map((c) => { const n = S.chars[c.id].sh, v = exVal(c.id), bt = (k, t) => { const q = `${c.id}:${k}`; return `<button data-x="${q}" class="${exSure === q ? 'sure' : ''}">${exSure === q ? '교환할까요?' : t}</button>`; }; return `<div class="gx-it ${gk(c.grade)}"><canvas data-c="${c.id}"></canvas><div class="gx-t"><b>${c.grade} ${c.name}</b><small>조각 ${n}개 · 1개에 ${exTx(v, 1)}</small></div>${bt(1, '1개')}${n > 1 ? bt('all', `전부 ${n}개`) : ''}</div>`; }).join('') : '<div class="gx-no">교환할 노력의 조각이 없습니다. 가지고 있는 선수가 또 나오면 생깁니다.</div>';
+    requestAnimationFrame(() => document.querySelectorAll('#gxList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
+  }
+  $('gxList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-x]'), y = $('gxList').scrollTop; if (!b) return; const q = b.dataset.x;
+    if (exSure !== q) exSure = q; // 되돌릴 수 없으므로 한 번 더 눌러야 교환
+    else { exSure = ''; const [id, k] = q.split(':'), cs = CS(Number(id)), n = k === 'all' ? cs.sh : Math.min(1, cs.sh); if (n > 0) { const v = exVal(Number(id)); cs.sh -= n; S.balls = (S.balls || 0) + (v.balls || 0) * n; S.coins += (v.coins || 0) * n; save(); renderTop(); } }
+    renderEx(); $('gxList').scrollTop = y;
+  });
   function renderGacha() {
-    ensureOwn(); gaSel = gaPick(gaG);
-    $('gaTabs').innerHTML = GTAB.map((g) => `<button data-g="${g}" class="${gk(g)}${g === gaG ? ' on' : ''}"><b>${g}</b><span>${V.CHARS[gaPick(g)].name}</span><small>${pityOf(g)}/${CEIL[g]}</small></button>`).join('');
+    const ex = gaG === 'ex'; $('gaEx').style.display = ex ? '' : 'none'; document.querySelector('#pg-gacha .ga-wrap').style.display = ex ? 'none' : '';
+    ensureOwn(); if (!ex) gaSel = gaPick(gaG);
+    $('gaTabs').innerHTML = GTAB.map((g) => `<button data-g="${g}" class="${gk(g)}${g === gaG ? ' on' : ''}"><b>${g}</b><span>${V.CHARS[gaPick(g)].name}</span><small>${pityOf(g)}/${CEIL[g]}</small></button>`).join('') + `<button data-g="ex" class="${ex ? 'on' : ''}"><span class="shard"></span><span>조각 교환</span></button>`;
+    if (ex) { renderEx(); return; }
     $('gaList').innerHTML = BANNERS.filter((c) => c.grade === gaG).map((c) => `<button class="ga-it ${gk(c.grade)} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
     requestAnimationFrame(() => document.querySelectorAll('#gaList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
     const ch = V.CHARS[gaSel], ceil = CEIL[ch.grade], n = pityOf(gaG);
@@ -824,7 +844,7 @@
     requestAnimationFrame(() => VB.drawPortrait($('gaArt'), gaSel, { pose: ch.role === 1 ? 'block' : ch.role === 0 ? 'swing' : 'set', team: 0, hero: true }));
   }
   $('gaList').addEventListener('click', (e) => { const el = e.target.closest('.ga-it'); if (!el) return; const y = $('gaList').scrollTop; S.gaPick = Object.assign({}, S.gaPick, { [gaG]: Number(el.dataset.id) }); save(); renderGacha(); $('gaList').scrollTop = y; });
-  $('gaTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b || gaBusy) return; gaG = b.dataset.g; renderGacha(); $('gaList').scrollTop = 0; });
+  $('gaTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b || gaBusy) return; gaG = b.dataset.g; exSure = ''; renderGacha(); $('gaList').scrollTop = 0; });
   function doPull(k) {
     if (gaBusy) return;
     if (!tester && S.balls < BALL_PER * k) return;
