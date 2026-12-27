@@ -365,7 +365,8 @@
       ctx.stroke();
     }
     // 사냥 구역(라울): 공이 떨어질 1/3 구역 — 보라(공격력 높은 선수만 블로킹)·빨강(블로킹 불가)
-    { const zv = window.__v && window.__v.zn; if (zv) { const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
+    { const zv = window.__v && window.__v.zn; if (zv && !(mode === 'cpu' && !MV && window.Story && Story.hideZone)) { // 각성한 라울이 상대면 구역을 숨김
+      const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
       const gy = window.Story && Story.gray && !MV ? Story.gray : 0, al = Math.min(0.85, (zv[3] ? pl * 0.6 : pl) * (1 + gy * 1.1)), zq = [P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)];
       if (gy > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'saturation'; poly(zq, `rgba(128,128,128,${gy})`); ctx.restore(); const m = ctx.getTransform(); const nd = Math.sign(zq[2][0] - zq[3][0]), nx = P(0, 4.5)[0] + nd * s * 0.2, nk = (q) => [nd > 0 ? Math.max(q[0], nx) : Math.min(q[0], nx), q[1]], zk = zi ? zq : [nk(zq[0]), zq[1], zq[2], nk(zq[3])]; /* 네트 기둥 자리는 빼고 */ Story.keep(zk.map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f])); } // 스토리에서 색이 바래도 구역 색은 그대로: 바닥만 먼저 바래게 하고, 나중에 화면을 바랠 때 이 자리는 비움
       poly(zq, red ? `rgba(255,40,50,${al})` : `rgba(160,60,255,${al})`); } }
@@ -784,6 +785,7 @@
     if (mode === 'cpu' && cpuOpts && cpuOpts.shade && team === 1) look = shadeLook(look); // 그림자 상대(스토리·탑)
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
     if (pp[20] && COND_RGB[pp[20]]) look = condLook(look, COND_RGB[pp[20]]); // 컨디션: 몸 색(컨디션 동안 계속)
+    if (isBlack(idx)) look = blackLook(look);
     // 그림자
     const shf = Math.max(0.25, 1 - y / 1.5) * (look.hs < 0.6 ? 0.5 : 1);
     ctx.fillStyle = `rgba(20,10,10,${0.28 * shf})`;
@@ -1033,6 +1035,11 @@
     const walk = (o) => Array.isArray(o) ? o.map(walk) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, walk(v2)])) : wc(o);
     gl = walk(look); ghostCache.set(look, gl); return gl;
   }
+  const blackCache = new Map();
+  function blackLook(look) { const key = (look.X && look.X.rig || '') + JSON.stringify(look.hair) + look.num + (look.X && look.X.g ? look.X.g.id : '') + (look.X && look.X.fk || ''); let r = blackCache.get(key); if (r) return r; // 각성한 라울: 몸 전체가 검정(윤곽만 아주 희미하게)
+    const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (/line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
+    r = w(look, ''); if (blackCache.size > 40) blackCache.clear(); blackCache.set(key, r); return r; }
+  const isBlack = (i) => !!(mode === 'cpu' && cpuOpts && cpuOpts.story && !MV && window.Story && Story.black && Story.black(i));
   const shadeCache = new Map();
   function shadeCol(col) { // 그림자: 색을 거의 지우고 어두운 보랏빛으로(밝은 곳만 희미하게 남김)
     if (typeof col !== 'string' || !(col[0] === '#' || col.startsWith('rgb'))) return col;
@@ -3373,7 +3380,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.5.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3902,7 +3909,7 @@
         if (a.nod) { const n = Math.sin(now / 95 + a.idx) * 0.5 + 0.5; out.hd[1] -= 0.012 * n; out.hF[1] += 0.03 * n; } } // 말하는 동안 고개·손
       if (!a.j || a.jf !== a.f) { a.j = out; a.jf = a.f; } else { const k = 1 - Math.exp(-dt * (a.pose === 'fall' ? 32 : a.y > 0.05 ? 26 : a.spd > 0.4 ? 40 : 11)); for (const j of JOINTS) { a.j[j][0] = lerp(a.j[j][0], out[j][0], k); a.j[j][1] = lerp(a.j[j][1], out[j][1], k); } }
       const m = s * ROLES[ch.role].h / 1.9 * (a.tall || 1), fx = SX(a.x), fy = SY(a.y, a.z); LW = Math.max(0.7, m * 0.0085);
-      let look = lookOf(null, 0, ch.role, a.cid); look = a.awk ? awkLook(look) : dress(look, a.cid, a.fit || ''); if (a.shade) look = shadeLook(look);
+      let look = lookOf(null, 0, ch.role, a.cid); look = a.awk ? awkLook(look) : dress(look, a.cid, a.fit || ''); if (a.shade) look = shadeLook(look); if (a.blaze && a.cid === 25) look = blackLook(look);
       const shf = Math.max(0.25, 1 - a.y / 1.5) * (look.hs < 0.6 ? 0.5 : 1), lie = a.pose === 'fall' || a.pose === 'down' || a.pose === 'slide' ? (a.j.hip[0] + a.j.sh[0]) / 2 : a.pose === 'sit' ? 0.16 : 0;
       ctx.fillStyle = `rgba(20,10,10,${0.3 * shf})`; ctx.beginPath(); ctx.ellipse(fx + lie * a.f * m, SY(0, a.z), m * (0.34 + Math.abs(lie) * 0.4) * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
       if (a.awk) awakenAura(fx, fy, m, now, a.idx, false); drawFigure(a.j, fx, fy, m, a.f, look, a.idx, now, null); if (a.awk) awakenAura(fx, fy, m, now, a.idx, true);
@@ -4434,7 +4441,7 @@
     }
     // 공 떨어질 곳: 엔진이 회전까지 계산해 준 자리(전엔 회전을 빼고 어림해서 왔다갔다했음). 크기는 화면의 공과 같게
     if (v.st !== 'rally' && (v.st === 'ready' || (v.st === 'serve' && v.sst === 0))) clearBallFx(); // 서브 준비 중: 지난 랠리의 공 이펙트를 남기지 않음
-    if (!MV && v.st === 'rally' && v.ld != null && Math.abs(v.ld) < 14) {
+    if (!MV && v.st === 'rally' && v.ld != null && Math.abs(v.ld) < 14 && !(mode === 'cpu' && window.Story && Story.hideLand)) { // 각성한 라울이 때린 공은 떨어질 곳이 안 보임
       if (landS == null || Math.abs(v.ld - landS) > 0.6) landS = v.ld; else landS += (v.ld - landS) * (1 - Math.exp(-dt * 14)); // 아주 작은 흔들림은 부드럽게
       const lx = SX(landS), ly = SY(0), rb = Math.max(5, C.BR * 1.7 * s);
       ctx.fillStyle = 'rgba(255,60,60,.55)'; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1.5, s * 0.03);
