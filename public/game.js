@@ -1893,7 +1893,7 @@
     const b0 = g.ball, k0 = ti(p.side);
     const st = g.tstam[k0];
     const killNoSave = b0.blockKill && !b0.saveOK;
-    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, grazeK = b0.lastSide === p.side ? b0.graze || 0 : 0, grazeP = b0.grazeP || 0, blkK = b0.fromBlock && !b0.blockKill && b0.lastSide === p.side && !grazeK ? b0.blkK || 0 : 0, kmhIn = b0.lastSide === -p.side ? b0.kmh || 0 : 0, incomingBlock = !!b0.fromBlock && b0.lastSide === p.side && !grazeK; // 우리 블로커에 맞고 우리 코트로 온 공만 무료(상대 블로킹 공은 소모)
+    const incomingSpike = b0.spiked && !b0.fromServe, incomingServe = b0.fromServe, incomingFeint = b0.feint, incomingQuick = b0.quickAtk, grazeK = b0.lastSide === p.side ? b0.graze || 0 : 0, grazeP = b0.grazeP || 0, blkK = b0.fromBlock && b0.lastSide === p.side && !grazeK ? b0.blkK || 0 : 0, kmhIn = b0.lastSide === -p.side ? b0.kmh || 0 : 0, incomingBlock = !!b0.fromBlock && b0.lastSide === p.side && !grazeK; // 우리 블로커에 맞고 우리 코트로 온 공만 무료(상대 블로킹 공은 소모)
     const slid = p.state === 'slide' || p.state === 'down' || (p.slideAt != null && g.time - p.slideAt < 0.9); // 슬라이딩 직후(일어나는 중)에 받은 공도 슬라이딩으로 침
     // 상대 공격을 직접 받는 첫 터치인지(블로킹에 안 막힌 공격)
     const atkSide = b0.lastSide, atkRole = b0.lastRole, oppAtk = incomingSpike && atkSide === -p.side && !b0.fromBlock;
@@ -2442,6 +2442,7 @@
         let hitQ = null, segT = 0, sx = 0, sy = 0;
         for (let s = 1; s <= 4 && !hitQ; s++) {
           const u = s / 4, qx = ox + (b.x - ox) * u, qy = oy + (b.y - oy) * u;
+          if (qx * p.side < 0 && qy < C.NET_H) continue; // 네트 너머에 있고 네트 위 끝보다 낮은 공: 네트에 가려져 손이 닿을 수 없음(전엔 네트를 뚫고 건드려 상대 터치 수가 0으로 돌아갔음)
           const t = clamp(((qx - ax1) * avx + (qy - ay1) * avy) / aL, 0, 1), cx = ax1 + avx * t, cy = ay1 + avy * t;
           if ((qx - cx) * (qx - cx) + (qy - cy) * (qy - cy) < rr * rr) { hitQ = [qx, qy]; segT = t; sx = cx; sy = cy; break; }
           const cy2 = clamp(qy, by2, by1); // 몸통(세로 선분)
@@ -2474,13 +2475,15 @@
           const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손끝을 스친 정도(손가락 아래쪽, 손끝 중심에서 약 0.15 m 아래부터)
           const el = g.time - (p.blkJ == null ? -9 : p.blkJ) - (p.R.reach < 1 ? BLK_FAR : 0), blkG = gz > 0.15 ? 'TIP' : el > BLK_C + BLK_W ? 'EARLY' : el < BLK_C - BLK_W ? 'LATE' : 'PERFECT';
           const soft = !absdef && (ambushBall || !wasSpike || blkG !== 'PERFECT'); // 기습 공은 킬블록되지 않음(원터치까지만) · 페인트처럼 약한 공은 원터치
-          const mir = p.mir && wasSpike && gz <= 0.5; b.mirP = -1; b.mirS = 0; // 각성한 클레르(스토리): 손끝에 스친 것만 아니면 때린 속도 그대로 되돌려 줌
-          if (wasSpike) ev(g, 'blk', b.x, b.y, soft && !mir ? blkG : 'PERFECT', g.players.indexOf(p));
-          if (mir) { // 거울처럼: 들어온 각도 그대로 때린 쪽 코트에 꽂힘(떨어질 곳은 네트에서 1.5~8 m 안) — 킬블록이 아니라 스파이크처럼 받을 수 있음
+          const back = () => { // 들어온 각도 그대로, 때린 속도 그대로 때린 쪽 코트에 꽂힘(떨어질 곳은 네트에서 1.5~8 m 안)
             b.x = -p.side * (C.BR + 0.02); b.y = Math.max(b.y, C.NET_H * 0.6);
             const d = clamp(b.y * Math.abs(ux) / Math.max(0.05, -uy), 1.5, 8), T = hyp(d, b.y) / Math.max(sp, 6);
             for (const q of ['pierce', 'slideP', 'thP', 'fiP', 'hp', 'knock', 'whirl', 'whirlAtk', 'pbFail']) b[q] = false; b.bend = null; b.hang = 0; b.slowY = 0; b.nearSet = false; // 때린 선수의 특수 효과는 떼고 속도·위력만
-            b.vx = f * d / T; b.vy = -b.y / T + C.G * T / 2; b.spiked = true; b.blockKill = false; b.noSave = false; b.saveOK = false; b.graze = 0; b.mirP = atkQ ? g.players.indexOf(atkQ) : -1; b.mirS = g.time;
+            b.vx = f * d / T; b.vy = -b.y / T + C.G * T / 2; };
+          const mir = p.mir && wasSpike && gz <= 0.5; b.mirP = -1; b.mirS = 0; // 각성한 클레르(스토리): 손끝에 스친 것만 아니면 때린 속도 그대로 되돌려 줌
+          if (wasSpike) ev(g, 'blk', b.x, b.y, soft && !mir ? blkG : 'PERFECT', g.players.indexOf(p));
+          if (mir) { // 거울처럼 되돌려 줌 — 킬블록이 아니라 스파이크처럼 받을 수 있음
+            back(); b.spiked = true; b.blockKill = false; b.noSave = false; b.saveOK = false; b.graze = 0; b.mirP = atkQ ? g.players.indexOf(atkQ) : -1; b.mirS = g.time;
             ev(g, 'mirror', b.x, b.y, Math.round(sp * 3.6 * C.SPEED)); return;
           }
           if (p.R0.T.armor) p.armor = Math.min(100, (p.armor || 0) + (soft ? 15 : 30)); // 갑옷: 블로킹에 닿을 때마다 에너지
@@ -2498,9 +2501,8 @@
             if (wasSpike) { const v2 = hyp(b.vx, b.vy) * 3.6 * C.SPEED, w2 = (v2 / POW_V + v2 / 210 * RPM_GEN * 0.55 / RPM_HI) / 2; b.grazeP = w2; b.blkK = v2; if (b.graze) b.graze = v2; } // 받을 때 깎이는 체력은 블로킹에 맞고 난 뒤의 속도·위력(회전은 죽음)으로
             ev(g, 'soft', b.x, b.y);
           } else {
-            // 킬 블록: 상대 코트로 떨어뜨림
-            b.x = -p.side * (C.BR + 0.02);
-            b.vx = f * clamp(sp * 0.12, 1.5, 3.5); b.vy = -rnd(4, 7); b.blockKill = true; b.noSave = true; b.saveOK = !absdef && rand() < 0.12; // 킬블록: 네트 바로 앞에 꽂혀 웬만하면 못 받음
+            // 킬 블록: 상대 코트로 그대로 튕겨 냄
+            back(); b.blockKill = true; b.noSave = true; b.saveOK = !absdef && rand() < 0.12; // 킬블록: 스파이크의 속도·위력 그대로 반사되어 웬만하면 못 받음(12%만 살림, 그때 체력은 스파이크만큼 깎임)
             ev(g, 'block', b.x, b.y);
             if (atkQ && atkQ.side !== p.side) atkFail(g, atkQ); // 킬블록 당함 = 공격 실패
             if (rand() < 0.35) setCond(g, p, 1); // 정확한 블로킹 성공: 몰입
