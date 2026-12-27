@@ -398,7 +398,8 @@
     goalUI();
   }
   const sub = (o, S, i) => (S && S[i] ? { r: 0, at: (i + 1) * 3, cid: ID[S[i]], bt: 0, st: full(ID[S[i]]), plus: plusTo(ID[S[i]], o.T5 || 0) } : null);
-  function goalUI() { const m = M.o.mod, [k, n] = m.goal || ['win']; goalEl.classList.toggle('on', !!M.o.story); if (M.o.story) goalEl.textContent = k === 'win' || k === 'pts' ? '목표: ' + goalTx(M.o) : `목표: ${GOAL[k](n)} (${Math.min(n, M.n)}/${n})` + (k === 'ways' && M.pl && M.pl.ways.size ? ' · ' + [...M.pl.ways].join(', ') : ''); if (m.fake && M.pl) { goalEl.textContent += ` · ${m.fake} ${Math.round(M.pl.sus)}%`; goalEl.style.setProperty('--q', M.pl.sus + '%'); } }
+  const winNow = (g, o) => { const w = o.win, lo = g && g.score ? Math.min(g.score[0], g.score[1]) : 0; return lo >= w - 1 ? lo + 2 : w; }; // 듀스면 2점 차가 나는 점수까지 목표가 올라감(점수판 가운데 숫자와 같은 계산)
+  function goalUI() { const m = M.o.mod, [k, n] = m.goal || ['win']; goalEl.classList.toggle('on', !!M.o.story); if (M.o.story) goalEl.textContent = k === 'win' ? '목표: ' + GOAL.win(winNow(M.g, M.o)) : k === 'pts' ? '목표: ' + goalTx(M.o) : `목표: ${GOAL[k](n)} (${Math.min(n, M.n)}/${n})` + (k === 'ways' && M.pl && M.pl.ways.size ? ' · ' + [...M.pl.ways].join(', ') : ''); if (m.fake && M.pl) { goalEl.textContent += ` · ${m.fake} ${Math.round(M.pl.sus)}%`; goalEl.style.setProperty('--q', M.pl.sus + '%'); } }
   const hit = (n) => { if (M.done) return; M.n = n == null ? M.n + 1 : Math.max(M.n, n); goalUI(); if (M.n >= M.o.mod.goal[1]) ok(); };
   function ok() { M.done = true; SC.SFX.fx('light', 1); SC.banner('성공!'); const g = M.g; setTimeout(() => { if (!M || M.g !== g) return; if (M.o.loss) movie(M.o, g); else SC.finish(true); }, 900); }
   // 빈자리(사라가 서 있던 곳): 동료는 안에 들어가 서지 못함. 네트 쪽에서 오면 앞에서 멈추고(공이 더 뒤로 떨어질 때만 뛰어서 지나감), 뒤쪽(서브 뒤 등)에서 오면 멈추지 않고 앞으로 지나감. 내가 조작하는 선수는 자유
@@ -418,6 +419,7 @@
   }
   function tick(g, o) {
     if (!M || M.g !== g) return; const m = o.mod, b = g.ball, [gk] = m.goal || ['win'], me = b.lastSide === -1 && b.lastRole === g.human[0];
+    if (gk === 'win') { const w = winNow(g, o); if (w !== M.wn) { M.wn = w; goalUI(); } }
     if (m.hole) keepOut(g, m.hole);
     for (const e of g.events) { const [t, x, , q] = e;
       if (t === 'toss') { M.rally = 0; }
