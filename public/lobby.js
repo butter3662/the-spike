@@ -809,7 +809,7 @@
     const coins = 30 + Math.floor(Math.random() * 6) * 10; S.coins += coins; return { kind: 'coin', n: coins, rare: 0 };
   }
   // ---------- 노력의 조각 교환: 조각 1개를 등급에 따라 배구공(뽑기 횟수)·코인으로 ----------
-  const EX_PULL = { 'S+': 100, S: 60, 'S-': 40, 'A+': 35, A: 30, 'A-': 25, 'B+': 20, B: 15, 'B-': 10, 'C+': 5 }, EX_COIN = { C: 500, 'C-': 100 };
+  const EX_PULL = { 'S+': 10, S: 6, 'S-': 4, 'A+': 3.5, A: 3, 'A-': 2.5, 'B+': 2, B: 1.5, 'B-': 1, 'C+': 0.5 }, EX_COIN = { C: 50, 'C-': 10 };
   const exVal = (id) => { const g = V.CHARS[id].grade; return EX_PULL[g] ? { balls: EX_PULL[g] * BALL_PER } : { coins: EX_COIN[g] || 0 }; }; // 백시우는 뽑기에 나오는 원래 등급(B)으로
   const exTx = (v, n) => (v.balls ? `배구공 ${(v.balls * n).toLocaleString()}` : `코인 ${(v.coins * n).toLocaleString()}`);
   let exSure = '';
