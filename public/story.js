@@ -112,7 +112,7 @@
       sky('#dfeef0', '#f4fafa'); box2(-N, 0, N * 2, 0.9, '#bfdcdc'); box2(-1.2, 1.2, 2.4, 1.5, '#ffffff'); box2(-1.1, 1.3, 2.2, 1.3, '#ffc99a'); box2(-0.03, 1.3, 0.06, 1.3, '#fff'); ground('#cfd9d8', '#a9b7b6'); box2(1.5, 0.1, 2.5, 0.32, '#f4f6fa'); box2(1.5, 0.4, 2.5, 0.18, '#ffffff'); box2(3.3, 0.55, 0.65, 0.22, '#e4ecf4'); box2(3.98, 0, 0.09, 1.15, '#8a9aa4'); box2(1.42, 0, 0.09, 0.8, '#8a9aa4');
     } else if (kind === 'tgate') { // 심연의 탑 앞
       sky('#070a1c', '#1c2450', '#3c3a6a'); for (let i = 0; i < 90; i++) { b.fillStyle = `rgba(255,255,255,${0.3 + R() * 0.6})`; b.fillRect(R() * w, R() * g * 0.9, 1.6, 1.6); } circ(-4.4, 3.8, 0.42, '#f4efd8'); hills(0.5, 0.15, '#12142c', 0.9);
-      b.save(); b.translate(X(1.7), Y(-0.1)); b.rotate(0.085); for (let f = 0; f < 8; f++) { const ww = (1.5 - f * 0.05) * u, y = -(f + 1) * u * 0.92; b.fillStyle = grad(y, y + u * 0.92, '#77789a', '#4c4d6c'); b.fillRect(-ww, y, ww * 2, u * 0.86); b.fillStyle = '#9a9bb8'; b.fillRect(-ww - u * 0.06, y - u * 0.05, ww * 2 + u * 0.12, u * 0.1); for (let i = -3; i <= 3; i++) { if (f === 0 && i === 0) continue; const ax = i * ww * 0.27, aw = ww * 0.09; b.fillStyle = (i * 7 + f * 3) % 5 === 0 ? '#ffce7a' : '#14152c'; b.beginPath(); b.arc(ax, y + u * 0.36, aw, Math.PI, TAU); b.lineTo(ax + aw, y + u * 0.78); b.lineTo(ax - aw, y + u * 0.78); b.fill(); } } b.fillStyle = '#0a0a18'; b.beginPath(); b.arc(0, -u * 0.7, u * 0.34, Math.PI, TAU); b.lineTo(u * 0.34, 0); b.lineTo(-u * 0.34, 0); b.fill(); b.restore();
+      b.save(); b.translate(X(1.7), Y(-0.1)); b.rotate(0.085); b.fillStyle = '#4c4d6c'; b.fillRect(-1.5 * u, -u * 0.08, 3 * u, u * 0.6); /* 기울어도 밑동이 뜨지 않게 땅속까지 */ for (let f = 0; f < 8; f++) { const ww = (1.5 - f * 0.05) * u, y = -(f + 1) * u * 0.92; b.fillStyle = grad(y, y + u * 0.92, '#77789a', '#4c4d6c'); b.fillRect(-ww, y, ww * 2, u * 0.86); b.fillStyle = '#9a9bb8'; b.fillRect(-ww - u * 0.06, y - u * 0.05, ww * 2 + u * 0.12, u * 0.1); for (let i = -3; i <= 3; i++) { if (f === 0 && i === 0) continue; const ax = i * ww * 0.27, aw = ww * 0.09; b.fillStyle = (i * 7 + f * 3) % 5 === 0 ? '#ffce7a' : '#14152c'; b.beginPath(); b.arc(ax, y + u * 0.36, aw, Math.PI, TAU); b.lineTo(ax + aw, y + u * 0.78); b.lineTo(ax - aw, y + u * 0.78); b.fill(); } } b.fillStyle = '#0a0a18'; b.beginPath(); b.arc(0, -u * 0.7, u * 0.34, Math.PI, TAU); b.lineTo(u * 0.34, u * 0.5); b.lineTo(-u * 0.34, u * 0.5); b.fill(); b.restore();
       ground('#2a2c48', '#15162a');
     } else { // void: 탑 안쪽(버려진 공이 쌓인 곳)
       sky('#05060f', '#12132c', '#1e1a3e'); ground('#1c1a34', '#0b0a1a'); for (let y = 0; y < 9; y++) for (let x = -N; x < N; x += 0.27) { const top = 0.35 + 1.5 * Math.min(1, Math.max(0, Math.abs(x + 0.4) - 1.2) / 2.6) + 0.3 * Math.sin(x * 2.1), yy = (8 - y) * 0.2; if (yy > top) continue; const q = 0.15, X1 = x + (y % 2) * 0.13 + (R() - 0.5) * 0.08, Y1 = yy - 0.05; circ(X1, Y1, q, ['#6f719c', '#5c5e88', '#8486ae', '#6a5f8e'][Math.floor(R() * 4)]); b.strokeStyle = 'rgba(16,16,44,.8)'; b.lineWidth = 1.2; b.beginPath(); b.arc(X(X1), Y(Y1), q * u, 0, TAU); b.stroke(); const an = R() * 6; b.beginPath(); b.arc(X(X1) + Math.cos(an) * q * u * 0.9, Y(Y1) + Math.sin(an) * q * u * 0.9, q * u, an + 2.05, an + 4.23); b.stroke(); }
@@ -147,12 +147,16 @@
     m = s.match(/^roll (-?[\d.]+)>(-?[\d.]+)$/); if (m) { R.bq.push({ roll: 1, a: +m[1], b: +m[2], T: Math.abs(m[2] - m[1]) / 2.6 }); later(qLen()); return; }
     m = s.match(/^(\S+?)>(\S+?)(?::(\w+))?$/); if (!m) { console.warn('공 명령', s); return; }
     const [, a, b, k] = m, fast = k === 'fast', sp = k === 'spike'; if (fast) { R.bq.push({ a, b, k: 'recv', fast, T: 0.26, wind: 0.16 }); later(qLen()); return; } // 갑자기 빠르게 날아온 공을 받기
-    R.bq.push({ a, b, k: k || (b[0] === '#' ? 'floor' : b[0] === '|' ? 'wall' : 'hold'), T: sp ? 0.26 : b[0] === '|' ? 0.42 : a[0] === '|' ? 0.6 : 0.72, wind: sp ? 0.42 : 0.12 }); later(qLen());
+    const pv = R.bq[R.bq.length - 1], ch = sp && pv && pv.b === a && pv.k === 'set' && A(a); if (ch) { pv.k = 'toss'; pv.T = 0.95; } // 토스 받은 사람이 바로 때림: 때릴 높이까지 띄우고, 공이 오는 때에 맞춰 뛰어오름
+    R.bq.push({ ch, a, b, k: k || (b[0] === '#' ? 'floor' : b[0] === '|' ? 'wall' : 'hold'), T: sp ? 0.26 : b[0] === '|' ? 0.42 : a[0] === '|' ? 0.6 : 0.72, wind: ch ? 0.001 : sp ? 0.42 : 0.12 }); later(qLen());
   }
   const qLen = () => R.bq.reduce((q, x) => q + (x.roll ? x.T : x.T + (x.t ? 0 : x.wind || 0)) + 0.05, 0);
   const pt = (n, hand) => { if (n[0] === '|') return [(R.wall || 0) - Math.sign(R.wall || 0) * V.C.BR * 1.6, parseFloat(n.slice(1)) || 1.7]; if (n[0] === '#') return [parseFloat(n.slice(1)), V.C.BR * 1.6]; const v = parseFloat(n); if (!isNaN(v) && ID[n] == null) return [v, 2.2]; const a = A(n); return a ? [a.x + a.f * 0.3, (V.CHARS[a.cid].cm < 100 ? 0.35 : hand || 1.05) * a.tall] : [0, 1]; };
   // 공이 닿는 곳 = 실제 자세의 팔·손·발 위치(리시브: 두 팔뚝 위, 토스: 이마 위 두 손, 축구부: 발등). 자세 좌표에 몸 크기를 곱함
   function touchPt(n, k) { const a = A(n); if (!a || (k !== 'recv' && k !== 'set')) return null; const c = V.CHARS[a.cid], s = V.ROLES[c.role].h / 1.9 * (a.tall || 1) * (c.cm < 100 ? 0.45 : 1), foot = c.name.startsWith('축구부') && k === 'recv', P2 = k === 'set' ? [0.13, 2.02] : foot ? [0.44, 0.52] : [0.47, 0.8]; return [a.x + a.f * P2[0] * s, P2[1] * s + V.C.BR * 1.5]; }
+  const hitPt = (a) => { const s = V.ROLES[V.CHARS[a.cid].role].h / 1.9 * (a.tall || 1); return [a.x + a.f * 0.28 * s, 0.82 + 2.48 * s]; }; // 뛰어서 때리는 손
+  const saves = (q) => q.k === 'spike' && A(q.b) && (q.rc || (q.on || []).some((l) => new RegExp('^\\*' + q.b + ' (recv|slide)').test(l))); // 받아 낸 스파이크
+  const endPt = (q) => (q.k === 'toss' && A(q.b) ? hitPt(A(q.b)) : touchPt(q.b, saves(q) ? 'recv' : q.k) || pt(q.b, q.k === 'set' ? 1.95 : q.k === 'recv' ? 0.75 : 1.05));
   function emote(n, k) { const a = A(n); if (a) { a.em = { k, t: 0 }; SC.S.emote(k); } }
   const FX = { shake: () => { R.shake = 1; SC.S.rumble(); }, flash: () => { R.flash = 1; SC.S.flash(); }, zoom: () => { R.zt = 3.1; }, wide: () => { R.zt = 1.8; }, normal: () => { R.zt = ZOOM; }, whistle: () => SC.SFX.whistle(true), cheer: () => SC.S.cheer(), hit: () => { SC.SFX.spike(1); R.shake = 0.8; }, bell: () => SC.SFX.fx('light', 0.8), awaken: () => { const a = A('시우'); if (a) a.awk = true; FX.thunder(); }, thunder: () => { R.flash = 1; SC.SFX.fx('impact', 0.8); }, fall: () => SC.SFX.floor() };
   // 장소 → 깔리는 소리
@@ -170,22 +174,27 @@
     SC.S.amb(ambOf(k, lb, R.opt));
     const L = $('styLoc'); L.textContent = lb; L.classList.toggle('on', !!lb); R.locT = 2.6;
   }
+  function act1(l) { const c = l[0]; let m;
+    if (c === '=' || c === '>' || c === '<' || c === '*') {
+      const fast = l[1] === '>', body = l.slice(fast ? 2 : 1);
+      for (const q of body.split(',').map((x) => x.trim()).filter(Boolean)) { const p = q.split(/\s+/), n = p[0];
+        if (c === '=') { put(n, +p[1], /^[LR]$/.test(p[2]) ? p[2] : '', /^[LR]$/.test(p[2]) ? p[3] : p[2]); }
+        else if (c === '>') { const two = p.length > 2; if (two) put(n, +p[1]); const a = A(n); if (a) walk(a, +p[two ? 2 : 1], fast ? 6 : 0); else console.warn('없는 인물 이동', l); }
+        else if (c === '<') { const a = A(n); if (a) walk(a, +p[1], fast ? 6 : 0, true); else console.warn('없는 인물 퇴장', l); }
+        else { const a = A(n); if (a) { if (/^[LR]$/.test(p[1])) { a.f = p[1] === 'L' ? -1 : 1; a.lock = true; } else if (p[1] === 'tire') { a.tire = a.x - a.f * 1.0; a.tr = 0; } else if (p[1] === 'untire') a.tire = null; else if (p[1] === 'blaze') { a.blaze = 1; SC.SFX.fx('fire', 0.7); } else pose(a, p[1]); } else console.warn('없는 인물 동작', l); } }
+    }
+    else if (c === '!') { m = l.slice(1).trim().split(/\s+/); if (!A(m[0])) console.warn('없는 인물 표정', l); emote(m[0], m[1]); later(0.35); }
+    else if (c === '^') (FX[l.slice(1)] || (() => console.warn('효과', l)))();
+  }
+  // 자세·이동은 공이 날아가기 시작할 때, 표정·효과는 공이 닿는 순간
+  function onBall(q, hit) { if (!q.on) return; const L = q.on.filter((l) => hit || '*><'.includes(l[0])); q.on = q.on.filter((l) => !L.includes(l)); L.forEach(act1); }
   function next() {
     hideBox();
     while (R && R.i < R.L.length) {
       const l = R.L[R.i], c = l[0]; let m;
       if (c === '@') { if (R.t < R.busy) { R.mode = 'wait'; return; } setBg(l.slice(1)); }
-      else if (c === '=' || c === '>' || c === '<' || c === '*') {
-        const fast = l[1] === '>', body = l.slice(fast ? 2 : 1);
-        for (const q of body.split(',').map((x) => x.trim()).filter(Boolean)) { const p = q.split(/\s+/), n = p[0];
-          if (c === '=') { put(n, +p[1], /^[LR]$/.test(p[2]) ? p[2] : '', /^[LR]$/.test(p[2]) ? p[3] : p[2]); }
-          else if (c === '>') { const two = p.length > 2; if (two) put(n, +p[1]); const a = A(n); if (a) walk(a, +p[two ? 2 : 1], fast ? 6 : 0); else console.warn('없는 인물 이동', l); }
-          else if (c === '<') { const a = A(n); if (a) walk(a, +p[1], fast ? 6 : 0, true); else console.warn('없는 인물 퇴장', l); }
-          else { const a = A(n); if (a) { if (/^[LR]$/.test(p[1])) { a.f = p[1] === 'L' ? -1 : 1; a.lock = true; } else if (p[1] === 'tire') { a.tire = a.x - a.f * 1.0; a.tr = 0; } else if (p[1] === 'untire') a.tire = null; else if (p[1] === 'blaze') { a.blaze = 1; SC.SFX.fx('fire', 0.7); } else pose(a, p[1]); } else console.warn('없는 인물 동작', l); } }
-      }
-      else if (c === '!') { m = l.slice(1).trim().split(/\s+/); if (!A(m[0])) console.warn('없는 인물 표정', l); emote(m[0], m[1]); later(0.35); }
+      else if ('=><*!'.includes(c) || c === '^') { const q = R.bq[R.bq.length - 1]; if (q && c !== '=') (q.on = q.on || []).push(l); else act1(l); } // 공 명령 바로 뒤의 줄은 그 공에 맞춤
       else if (c === '~') { later(parseFloat(l.slice(1)) || 0.5); if (R.t < R.busy) { R.i++; R.mode = 'wait'; return; } }
-      else if (c === '^') (FX[l.slice(1)] || (() => console.warn('효과', l)))();
       else if (l.startsWith('o ')) ballCmd(l.slice(2).trim());
       else { if (R.t < R.busy) { R.mode = 'wait'; return; } R.i++; say(l); return; }
       R.i++;
@@ -210,11 +219,11 @@
     if (R.mode === 'wait') { settle(); R.busy = R.t; }
   }
   function settle() { // 움직임을 바로 끝냄
+    while (R.bq.length) { const q = R.bq.shift(); land(q); onBall(q, true); }
     for (const a of [...R.act.values()]) { if (a.mv) { a.x = a.mv.x; if (a.mv.out) R.act.delete(a.key); a.mv = null; a.spd = 0; } if (a.act) { if (a.act.k === 'slide') a.x = offNet(a.act.x0 + a.f * 1.5, a.act.x0); a.pose = a.act.back; a.act = null; a.y = 0; } }
-    while (R.bq.length) { const q = R.bq.shift(); land(q); }
   }
   function land(q) { const B = R.ball || (R.ball = { rot: 0 }); if (q.roll) { B.x = q.b; B.y = V.C.BR * 1.6; B.hold = null; return; }
-    const p = touchPt(q.b, q.k) || pt(q.b, q.k === 'set' ? 1.95 : q.k === 'recv' ? 0.75 : 1.05); if (A(q.b)) B.z = A(q.b).z; B.x = p[0]; B.y = p[1]; B.hold = null; const a = A(q.b); if (a && (q.k === 'hold' || !R.bq.length)) { B.hold = q.b; if (a.pose === 'stand') a.pose = 'hold'; } }
+    const p = endPt(q); if (A(q.b)) B.z = A(q.b).z; B.x = p[0]; B.y = p[1]; B.hold = null; const a = A(q.b); if (a && (q.k === 'hold' || !R.bq.length)) { B.hold = q.b; if (a.pose === 'stand') a.pose = 'hold'; } }
   box.addEventListener('click', (e) => { if (e.target.closest('button')) return; tap(); });
   addEventListener('keydown', (e) => { if (!R || !box.classList.contains('on') || card.classList.contains('on')) return; if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) tap(); } });
   $('styAuto').onclick = (e) => { e.stopPropagation(); auto = !auto; $('styAuto').classList.toggle('on', auto); };
@@ -234,11 +243,13 @@
       if (a.em) { a.em.t += dt; if (a.em.t > 1.6) a.em = null; }
     }
     // 공
-    const q = R.bq[0]; if (q) { const B = R.ball || (R.ball = { rot: 0 }); if (q.t == null) { q.t = -(q.wind || 0); if (!q.roll) { const a = A(q.a); if (a) { const bp = A(q.b); if (!a.lock) { const tx = pt(q.b)[0]; if (Math.abs(tx - a.x) > 0.1) a.f = tx > a.x ? 1 : -1; } if (q.k === 'spike') { pose(a, 'spike'); } else if (a.pose === 'hold') a.pose = 'stand'; if (!B.hold && B.x != null && q.k !== 'spike' && Math.abs(B.x - a.x) < 0.6) { q.p = [B.x, B.y]; q.t = -0.02; } else q.p = [a.x + a.f * 0.3, q.k === 'spike' ? 2.75 : (B.hold ? 1.15 : B.y != null ? B.y : 1.1)]; } else q.p = pt(q.a); B.hold = null; B.x = q.p[0]; B.y = q.p[1]; q.z0 = a ? a.z : B.z != null ? B.z : 0.3; if (q.fast && A(q.b)) { const r = A(q.b); q.pr = 1; r.f = q.p[0] > r.x ? 1 : -1; pose(r, 'recv'); r.act.T = 0.95; r.act.back = 'stand'; } } else B.hold = null; }
-      const t0 = q.t; q.t += dt; if (t0 < 0 && q.t >= 0) { if (q.k === 'spike' || q.fast) { SC.SFX.spike(0.9); R.shake = q.fast ? 0.3 : 0.6; } else if (q.roll) SC.S.roll(); else SC.SFX.set(); }
+    const q = R.bq[0]; if (q) { const B = R.ball || (R.ball = { rot: 0 }); if (q.t == null) { q.t = -(q.wind || 0); if (!q.roll) { const a = A(q.a); if (a) { const bp = A(q.b); if (!a.lock) { const tx = pt(q.b)[0]; if (Math.abs(tx - a.x) > 0.1) a.f = tx > a.x ? 1 : -1; } if (q.k === 'spike') { if (!q.ch) pose(a, 'spike'); q.w0 = B.x != null && !B.hold && Math.abs(B.x - a.x) < 1.6 ? [B.x, B.y] : [a.x + a.f * 0.3, 1.15]; } else if (a.pose === 'hold') a.pose = 'stand'; if (!B.hold && B.x != null && q.k !== 'spike' && Math.abs(B.x - a.x) < 0.6) { q.p = [B.x, B.y]; q.t = -0.02; } else q.p = q.k === 'spike' ? hitPt(a) : [a.x + a.f * 0.3, (B.hold ? 1.15 : B.y != null ? B.y : 1.1)]; } else q.p = pt(q.a); B.hold = null; B.x = q.p[0]; B.y = q.p[1]; q.z0 = a ? a.z : B.z != null ? B.z : 0.3; if (q.fast && A(q.b)) { const r = A(q.b); q.pr = 1; r.f = q.p[0] > r.x ? 1 : -1; pose(r, 'recv'); r.act.T = 0.95; r.act.back = 'stand'; } } else B.hold = null; }
+      const t0 = q.t; q.t += dt; if (t0 < 0 && q.t >= 0) { q.rc = saves(q); if (q.k === 'spike' && A(q.a)) q.p = hitPt(A(q.a)); onBall(q); if (q.k === 'spike' || q.fast) { SC.SFX.spike(0.9); R.shake = q.fast ? 0.3 : 0.6; } else if (q.roll) SC.S.roll(); else SC.SFX.set(); }
       const u = clamp(q.t / q.T, 0, 1); if (q.roll) { B.x = lerp(q.a, q.b, 1 - (1 - u) * (1 - u)); B.y = V.C.BR * 1.6; B.rot += dt * 5 * Math.sign(q.b - q.a) * (1 - u); }
-      else { const e = touchPt(q.b, q.k) || pt(q.b, q.k === 'set' ? 1.95 : q.k === 'recv' ? 0.75 : 1.05), hh = q.fast ? 0.04 : q.k === 'spike' ? 0 : q.k === 'wall' ? 0.15 : q.a[0] === '|' ? 0.35 : 1.1; B.x = lerp(q.p[0], e[0], u); B.y = lerp(q.p[1], e[1], u) + hh * 4 * u * (1 - u); B.z = lerp(q.z0, A(q.b) ? A(q.b).z : 0.3, u); if (q.fast && q.t >= 0) (B.tr = B.tr || []).push([B.x, B.y, B.z, R.t]); if (q.t >= 0) B.rot += dt * 9; const r = A(q.b); if (r && !q.pr && u > 0.55 && (q.k === 'recv' || q.k === 'set')) { q.pr = 1; pose(r, q.k); } if (r && !r.lock && !r.mv && Math.abs(B.x - r.x) > 0.4) r.f = B.x > r.x ? 1 : -1; }
-      if (u >= 1) { R.bq.shift(); land(q); if (q.k === 'floor' || q.k === 'spike' || q.k === 'wall') { SC.SFX.floor(); if (R.ball && q.b[0] !== '|') R.ball.bn = { t: 0, d: Math.sign((q.p ? pt(q.b)[0] - q.p[0] : 1)) }; } else if (q.k === 'hold') SC.S.grab(); else if (q.k === 'recv') { SC.SFX.bump(); if (q.fast) { R.shake = 0.9; R.hit = { x: R.ball.x != null ? R.ball.x : pt(q.b)[0], y: R.ball.y || 0.7, z: R.ball.z || 0.3, t: 0 }; } } } }
+      else { const e = endPt(q), hh = q.fast ? 0.04 : q.k === 'spike' ? 0 : q.k === 'wall' ? 0.15 : q.a[0] === '|' ? 0.35 : 1.1; B.x = lerp(q.p[0], e[0], u); B.y = lerp(q.p[1], e[1], u) + hh * 4 * u * (1 - u); if (q.w0 && q.t < 0 && !q.ch) { const w = clamp(1 + q.t / q.wind, 0, 1), h = hitPt(A(q.a) || { x: q.p[0], f: 1, cid: 58 }); B.x = lerp(q.w0[0], h[0], w); B.y = lerp(q.w0[1], h[1], w) + 0.25 * 4 * w * (1 - w); } // 때리기 전: 손 높이까지 떠오름
+        if (q.k === 'toss') { const r = A(q.b); if (r && !q.jp && q.T - q.t <= 0.42) { q.jp = 1; const nx = R.bq[1]; if (nx) { const tx = pt(nx.b)[0]; if (!r.lock && Math.abs(tx - r.x) > 0.1) r.f = tx > r.x ? 1 : -1; } pose(r, 'spike'); } }
+        B.z = lerp(q.z0, A(q.b) ? A(q.b).z : 0.3, u); if (q.fast && q.t >= 0) (B.tr = B.tr || []).push([B.x, B.y, B.z, R.t]); if (q.t >= 0) B.rot += dt * 9; const r = A(q.b); if (r && !q.pr && u > 0.55 && (q.k === 'recv' || q.k === 'set')) { q.pr = 1; pose(r, q.k); } if (r && !r.lock && !r.mv && Math.abs(B.x - r.x) > 0.4) r.f = B.x > r.x ? 1 : -1; }
+      if (u >= 1) { R.bq.shift(); land(q); if (q.rc) { SC.SFX.bump(); R.shake = 0.7; } else if (q.k === 'floor' || q.k === 'spike' || q.k === 'wall') { SC.SFX.floor(); if (R.ball && q.b[0] !== '|') R.ball.bn = { t: 0, d: Math.sign((q.p ? pt(q.b)[0] - q.p[0] : 1)) }; } else if (q.k === 'hold') SC.S.grab(); else if (q.k === 'recv') { SC.SFX.bump(); if (q.fast) { R.shake = 0.9; R.hit = { x: R.ball.x != null ? R.ball.x : pt(q.b)[0], y: R.ball.y || 0.7, z: R.ball.z || 0.3, t: 0 }; } } onBall(q, true); } }
     else if (R.ball && R.ball.bn) { const B = R.ball, n = B.bn, k0 = Math.floor(n.t * 5.2 / Math.PI); n.t += dt; if (Math.floor(n.t * 5.2 / Math.PI) > k0) SC.S.bounce(Math.max(0.2, 1 - n.t / 1.1)); if (n.t > 1.1) { B.bn = null; B.y = V.C.BR * 1.6; } else { B.x += n.d * dt * 0.9; B.rot += dt * 6 * n.d; B.y = V.C.BR * 1.6 + 0.75 * Math.abs(Math.sin(n.t * 5.2)) * Math.pow(1 - n.t / 1.1, 1.4); } }
     // 카메라: 말하는 사람과 모두의 가운데 사이
     const L = [...R.act.values()].filter((a) => Math.abs(a.x) < 5.5), xs = L.map((a) => a.x).concat(R.wall || []), mean = !L.length ? 0 : R.wall ? (Math.min(...xs) + Math.max(...xs)) / 2 : L.reduce((z, a) => z + a.x, 0) / L.length, foc = R.wall ? mean : R.sp ? R.sp.x * 0.45 + mean * 0.55 : mean, cl = ARENA[R.bg] ? 5 : CAMX - 0.1;
