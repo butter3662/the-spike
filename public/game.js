@@ -2415,6 +2415,7 @@
     }
     for (const p of g.players) {
       if (p.hitCd > 0 || p.fell > 0 || p.out) continue;
+      if (g.hole && p.side < 0 && p.role !== g.hole.role && p.state !== 'air' && Math.abs(b.x - g.hole.x) < g.hole.r) continue; // 스토리 빈자리: 그 위의 공은 조작하는 선수만 받을 수 있음(동료는 슬라이딩으로도 안 됨)
       const R = p.R, k = ti(p.side), f = front(p);
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
  // 번개 서브는 슬라이딩으로 못 받음 // CPU는 수비 실패·킬블록 공을 웬만하면 못 받음
