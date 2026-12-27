@@ -1852,7 +1852,7 @@
   const ovrOf = (b) => (b.ovr && b.ovr[2] === (b.seq || 0) ? b.ovr : null); // 넘기기 전 터치 수 기록 [수, 만진 사람, 공 번호]: 그 뒤 새 공이 됐으면 무시
   // 블로킹 타이밍: 버튼을 떼고(뛰고) 공이 손에 닿기까지 걸린 시간으로 판정. 유저의 실제 블로킹 665번 기록에서 가운데 값이 0.45초(선수 상관없이 0.42~0.46)
   const BLK_C = 0.45, BLK_W = 0.035, BLK_FAR = 0.15, BOT_BLK0 = 0.25;
-  const BLK_COST = 0.5; // 블로커에 맞은 공을 받을 때: 원래 스파이크의 이 비율만큼 체력을 잃고, 지쳤을 때의 수비 실패도 이 비율로 생김
+  const BLK_COST = 0.5; // 블로커에 맞은 공을 받을 때: 지쳤을 때의 수비 실패가 보통의 이 비율로 생김
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; }
@@ -1956,9 +1956,9 @@
         const cost = (chemHit ? 25 : 0) + (b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? Math.max(60 * Math.min(1, tmaxOf(g, k) / 100), powCost) : incomingSpike || grazeK ? powCost : incomingServe ? Math.max(20, powCost) : 10); // 화학 반응 공은 +25
         g.tstam[k] = Math.max(0, st - (solo(g, p) ? HL_COST : 1) * (b0.whirlAtk && oppAtk ? cost : fullSv ? Math.max(60, cost * p.R.recvCost * (1 - dk)) : cost * ctrM * p.R.recvCost * (1 - dk))); // 가득 찬 상태의 서브 리시브는 수비력·특성과 상관없이 최소 60 // 특성: 수비 달인 · 수비력: 체력 감소량(118 = 그대로 … 240 = 0)
       }
-      if (blkK && incomingBlock && !slid && !killNoSave) { // 블로커에 맞은 공도 체력을 잃음(원래 스파이크의 절반)
+      if (blkK && incomingBlock && !slid && !killNoSave) { // 블로커에 맞은 공도 체력을 잃음(맞고 난 뒤의 속도·위력 중 더 많이 깎는 쪽)
         const c = Math.max(33 * (grazeP || P_REF) / P_REF, blkK <= 110 ? 33 * blkK / 110 : 33 + 67 * (blkK - 110) / 100);
-        g.tstam[k] = Math.max(0, st - (solo(g, p) ? HL_COST : 1) * BLK_COST * c * p.R.recvCost * (1 - dk));
+        g.tstam[k] = Math.max(0, st - (solo(g, p) ? HL_COST : 1) * c * p.R.recvCost * (1 - dk));
       }
       // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
       // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
@@ -2451,7 +2451,7 @@
         const absOn = skillOn(g, p.side, 'absdef');
         const pierced = !absOn && (b.fiP || ap0 && (b.thP || b.zone === 'red' || (b.pierce && !(p.R.power >= ap0.R.power)))); // 프론트 차징·사냥 구역: 관통(절대 방어는 막음)
         if (hitQ && b.lastSide !== p.side && !pierced) {
-          // 공이 원래 가던 길로 갔을 때 팔·몸 속으로 얼마나 들어갔을지: 공 중심이 팔 안으로 들어가면(공의 절반 이상이 닿음) 제대로 막은 것, 아니면 스친 것(리시브 때 체력이 그대로 깎임)
+          // 공이 원래 가던 길로 갔을 때 팔·몸 속으로 얼마나 들어갔을지: 공 중심이 팔 안으로 들어가면(공의 절반 이상이 닿음) 제대로 막은 것, 아니면 스친 것
           { let dm = 9; const v0 = hyp(b.vx, b.vy) || 1, ux = b.vx / v0, uy = b.vy / v0;
             for (let q = 0; q <= 12; q++) { const qx = hitQ[0] + ux * q * 0.05, qy = hitQ[1] + uy * q * 0.05, t = clamp(((qx - ax1) * avx + (qy - ay1) * avy) / aL, 0, 1), cy2 = clamp(qy, by2, by1);
               dm = Math.min(dm, hyp(qx - ax1 - avx * t, qy - ay1 - avy * t) - 0.17 * p.R.wallMul, hyp(qx - p.x, qy - cy2) - 0.16); }
@@ -2486,6 +2486,7 @@
               b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
               b.vx = -f * rnd(rand() < 0.06 ? -0.8 : 0.5, 3.4); b.vy = rnd(2.8, 6.4); // 때린 쪽으로 도로 떨어지는 건 드물게(같은 쪽이 끝없이 다시 때리던 것)
             }
+            if (wasSpike) { const v2 = hyp(b.vx, b.vy) * 3.6 * C.SPEED, w2 = (v2 / POW_V + v2 / 210 * RPM_GEN * 0.55 / RPM_HI) / 2; b.grazeP = w2; b.blkK = v2; if (b.graze) b.graze = v2; } // 받을 때 깎이는 체력은 블로킹에 맞고 난 뒤의 속도·위력(회전은 죽음)으로
             ev(g, 'soft', b.x, b.y);
           } else {
             // 킬 블록: 상대 코트로 떨어뜨림
