@@ -270,6 +270,8 @@
 
   // ---------- 경기 만들기 ----------
   // 선수마다 등급이 달라도 이야기 속 세기에 맞춤: 네 능력치의 평균이 T가 되도록 더하거나 뺌(선수별 장단점은 그대로)
+  // 스토리 안의 백시우: 팀 수준(T)에 지금 등급만큼 더함. C-면 +0, 등급이 오를 때마다 늘어 S+에서 공 +22 수 +11 스 +13 점 +19(등급 능력치 차이의 60%). 옛날 기억 장면(mem)의 시우는 제외
+  const SIU_ST = 0.6, siuUp = () => { const g = window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : 0, a = V.siuPlus(0); return V.siuPlus(g).map((v, i) => Math.round((v - a[i]) * SIU_ST)); };
   const plusTo = (cid, T) => { const v = V.statVals(cid, 0, V.autoAlloc(cid, V.poolOf(cid))), m = v.reduce((a, b) => a + b, 0) / 4; return v.map(() => Math.round(T - m)); };
   const full = (cid) => V.autoAlloc(cid, V.poolOf(cid));
   const ids = (s) => s.split(' ').map((n) => ID[n]);
@@ -277,7 +279,7 @@
     const m = ep.m, C = D.power[ep.c - 1], mine = ids(m.u || '시우 태오 하린'), opp = ids(m.o), T = m.my || C[0], O = (m.op || C[1]) + (m.add || 0), G = m.goal || ['win'];
     const ot = opp.map((_, r) => O + (m.ace && r === (m.aceAt || 0) ? m.ace : 0));
     return { story: true, ep: ep.id, opp, any: true, name: m.name, lv: m.ai || C[2], bt: [0, 0, 0], st: opp.map(full), plus: opp.map((c, r) => plusTo(c, ot[r])), win: m.n || 5, L: 0, m: 0, rule: m.rule || null, sub: null, shade: !!m.shade, arena: m.tower ? 'tower:' + m.tower : 'gym', mod: Object.assign({ goal: G }, m.mod), loss: m.loss || null,
-      mine: { any: true, name: m.us || '대지고', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0))) } };
+      mine: { any: true, name: m.us || '대지고', lineup: mine, main: m.me || 0, rot: m.rot || [0, 2, 1], st: mine.map(full), plus: mine.map((c, r) => plusTo(c, T + (m.mya && r === (m.me || 0) ? m.mya : 0)).map((v, i) => v + (c === 58 && !(m.mod && m.mod.mem) ? siuUp()[i] : 0))) } };
   }
   const GOAL = { win: (n) => `${n}점을 먼저 내서 승리`, pts: (n) => `${n}점 내기`, recv: (n) => `리시브 ${n}번`, slide: (n) => `슬라이딩 리시브 ${n}번`, block: (n) => `블로킹으로 공 건드리기 ${n}번`, spike: (n) => n < 2 ? `스파이크로 ${n}점` : `스파이크 득점 ${n}번`, feint: (n) => `페인트 득점 ${n}번`, hit: (n) => `스파이크 ${n}번`, quick: (n) => `속공 ${n}번`, fly: (n) => `최고 타점 갱신 ${n}번`, rally: (n) => `한 랠리에서 공을 ${n}번 이어 가기`, topspin: (n) => `PERFECT 스파이크 ${n}번`, wait: (n) => `떨어질 자리에 먼저 가서 받기 ${n}번`, ways: (n) => `서로 다른 방법 ${n}가지로 득점` };
   const PTOK = ['recv', 'slide', 'block', 'quick', 'wait'];
