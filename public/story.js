@@ -330,7 +330,7 @@
     if (m.six && M.rally === 7 && !K.six) { K.six = true; each(g, 1, (p) => setOff(p, off4(p).map((v, i) => v + SIX[i]))); K.q.push(['바둑부원', K.seen.six ? '또 여섯 수를 넘었…!' : '여, 여섯 번째 수…! 안 읽힌다!']); K.seen.six = 1; }
     if (m.fake && mine) { if (t === 'spike') { K.sus = Math.min(100, K.sus + (e[3] === 'PERFECT' ? 24 : 15)); goalUI(); } else if (t === 'feint') { K.sus = Math.max(0, K.sus - 18); goalUI(); } if (K.sus >= 100 && !M.done) { M.done = true; K.q.push(['강윤', '…매니저. 너, 눈 뜨고 있었지.']); SC.S.rumble(); const G2 = g; setTimeout(() => { if (M && M.g === G2) SC.finish(false); }, 1500); } }
     if (m.heavy && t === 'receive' && mine) { SC.shake(0.7); SC.S.rumble(); setOff(me, off4(me).map((v, i) => v - (i === 1 ? m.heavy : 0))); }
-    if (m.bolt && (t === 'spike' || t === 'serve') && !us && (g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole) || {}).cid === 6) { // 천둥은 니시카와가 때릴 때만(전엔 같은 팀 누가 때려도 쳤음)
+    if (m.bolt && !us && (t === 'thHit' || t === 'serve' && (g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole) || {}).thunderFull)) { // 천둥은 니시카와가 번개 점프로 때렸을 때만
       K.flash = 0.9; SC.shake(0.5); SC.SFX.thunder(); }
     if (m.goal && m.goal[0] === 'wait' && (t === 'receive' || t === 'dig') && mine) { if (K.okT > 0) { K.ring = 1; SC.SFX.fx('light', 0.5); hit(); } K.okT = 0; }
     if (t === 'point') { const w = g.serveSide, s = g.score; trioOff(g); K.call = 0; callOff(g);
