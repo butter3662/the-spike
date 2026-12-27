@@ -5,7 +5,7 @@
   else root.VolleyTut = factory(root.VolleyCore);
 })(typeof self !== 'undefined' ? self : this, function (V) {
   'use strict';
-  const { predict, upT, attackX, resetRally, aim } = V._t, C = V.C;
+  const { vyN } = V, { predict, upT, attackX, resetRally, aim } = V._t, C = V.C;
   const LU = [[58, 2, 4], [1, 3, 5]]; // 특성이 단순한 선수(윙 백시우(처음 주는 선수) · 미들 윤태오 · 세터 송하린 / 상대 박서진 · 최도현 · 임유나)
   const rnd = (a, b) => a + Math.random() * (b - a);
   const me = (T) => T.g.players[T.L.role || 0];
@@ -122,7 +122,7 @@
           const g = T.g, p = me(T), o = g.players[3];
           if (g.ball.lastSide !== 1) return null;
           if (p.state === 'run' && g.stateT > 0.25) return { need: 'rp', hi: B.r, msg: '블로킹 버튼을 누르고 계세요!' };
-          if (p.state === 'blockCharge') return o.state === 'air' && o.vy < BLK_VY + lead(T) * 11 ? { need: 'up', hi: B.r, msg: '지금 떼세요!' } : { soft: true, msg: '계속 누르고 계세요…' };
+          if (p.state === 'blockCharge') return o.state === 'air' && vyN(o) < BLK_VY + lead(T) * 11 ? { need: 'up', hi: B.r, msg: '지금 떼세요!' } : { soft: true, msg: '계속 누르고 계세요…' };
           return null;
         },
         judge(T, evs) {
