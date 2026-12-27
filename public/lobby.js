@@ -575,7 +575,7 @@
     all: { name: '올스타', lu: [7, 28, 11] },
     val: { name: '발렌티아 스파이크스', lu: [8, 50, 6], weak: [false, false, true], boss: [null, null, { top: 3.9, kmh: 160, th: 0 }] }, // 니시카와: 3.9 m, 160 km/h(번개 없음)
     roc: { name: '록웰 배구단', lu: [48, N.roc_se, N.roc_ws] },
-    inf: { name: '인페르노 네로', lu: [N.inf_mb, 43, 25], weak: [false, false, true] }, // 약한 라울
+    inf: { name: '인페르노 네로', lu: [52, 43, 25], weak: [false, false, true] }, // 약한 라울
     sun1: { name: '선림고', lu: [38, 39, 12] },
     sun2: { name: '선림고', lu: [38, 37, 46] },
     md: { name: '마이크&데이브', lu: [48, 41, 49] },
