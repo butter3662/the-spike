@@ -790,8 +790,8 @@
     const ch = V.CHARS[tid], ceil = CEIL[ch.grade];
     const key = pk(ch.grade), n = (S.pity[key] || 0) + 1;
     const pool = (gs, not) => V.CHARS.filter((c) => gs.includes(c.grade) && !c.hide && c.id !== not && !c.gift); // 스토리 보상 선수(한결)는 풀돌파로 주므로 뽑기에 안 나옴
-    const hitTarget = () => { S.pity[key] = 0; const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
-    if (n >= ceil) return hitTarget(); // 천장: 확정
+    const hitTarget = () => { const isNew = gain(tid); if (!isNew) CS(tid).sh += 1; return { kind: 'target', id: tid, isNew, rare: 3 }; }; // 중복 1개 = 노력의 조각 1개
+    if (n >= ceil) { S.pity[key] = 0; return hitTarget(); } // 천장: 확정. 쌓인 횟수는 천장에 닿았을 때만 0으로(그 전에 픽업 선수가 떠도 그대로 쌓임)
     S.pity[key] = n;
     const r = Math.random();
     if (r < RATE_S) {
