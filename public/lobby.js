@@ -74,7 +74,7 @@
     // 리그 계속하기: 이기면 다음 경기, 지면(리그 초기화) 1경기부터. 5경기까지 다 이기면 null(리그 화면으로)
     leagueCleared: (L) => LG(L).got || lgCan(L),
     leagueNext: (o, won) => (!won ? (LG(o.L).got || lgCan(o.L) ? null : leagueMatch(o.L, 0)) : o.m < 4 ? leagueMatch(o.L, o.m + 1) : null),
-    get LV_FIX() { return LV_FIX; }, towerNext: () => towerMatch(TW().tf), // 심연의 탑 다음 층
+    get LV_FIX() { return LV_FIX; }, towerNext: () => towerMatch(twNow()), // 심연의 탑 다음 층
     openLeague: (L) => { lgSel = L; go('league'); },
     onPoint(mine, reason, byMe) {
       if (!mine) return;
@@ -751,20 +751,27 @@
     const mod = bs ? Object.assign({}, bs.mod) : null; if (bs && bs.sy) mod.flat = bs.sy; if (bs && bs.swap) mod.subs = bs.swap.map((n, i) => { const id = idOf(n), s0 = V.autoAlloc(id, V.poolOf(id)); return { r: 0, at: (i + 1) * 3, cid: id, bt: P.bt, st: s0, plus: twPlus(id, pl, P.bt, s0, twTop(f), twDef(f)) }; });
     return { tower: true, mod, shade: !!(bs && bs.shade), hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
   }
+  // 층 고르기(allChars 표시가 있는 계정만): 고른 층은 앱을 끌 때까지. 기록(tf)은 낮아지지 않고, 이미 깬 층은 보상 없음. 기록보다 높은 층을 깨면 거기까지 깬 것으로
+  const TW_MAX = 999, twCan = () => !!(S.allChars && user); let twSel = null, twEd = null;
+  const twNow = () => (twCan() && twSel ? twSel : TW().tf);
   function towerResult(o, won) {
     const t = TW(); if (!won) return `심연의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
-    if (o.f === t.tf) { t.tf++; S.balls = (S.balls || 0) + TW_BALL; save(); renderTop(); }
-    return `심연의 탑 ${o.f}층 돌파! · 배구공 +${TW_BALL}`;
+    const nw = o.f === t.tf || twCan() && o.f > t.tf; if (twSel) twSel = Math.min(TW_MAX, o.f + 1);
+    if (nw) { t.tf = o.f + 1; S.balls = (S.balls || 0) + TW_BALL; save(); renderTop(); }
+    return `심연의 탑 ${o.f}층 돌파!` + (nw ? ` · 배구공 +${TW_BALL}` : ' · 이미 깬 층이라 보상 없음');
   }
   function renderTower() {
     if (!twOpen()) { go('play'); return; }
-    const f = TW().tf, o = towerMatch(f);
-    $('twBody').innerHTML = `<div class="tw-l"><div class="tw-f">${f}<small>층</small></div><div class="tw-lv">Lv.${o.n}</div><div class="tw-n">${o.name}</div><div class="tw-r">12점 경기 · 돌파 보상 배구공 ${TW_BALL}개</div><button class="lg-go tw-go" id="twGo">도전</button><div class="tw-b">지금까지 ${f - 1}층 돌파</div></div>` +
+    const f = twEd != null ? twEd : twNow(), o = towerMatch(f), can = twCan(), old = f < TW().tf;
+    $('twBody').innerHTML = `<div class="tw-l">${twEd != null ? `<div class="tw-ed"><button data-d="-10">−10</button><button data-d="-1">−1</button><input id="twIn" type="number" inputmode="numeric" min="1" max="${TW_MAX}" value="${twEd}"><button data-d="1">+1</button><button data-d="10">+10</button><button data-ok="1" class="ok">확인</button></div>` : `<div class="tw-f${can ? ' can' : ''}" id="twF">${f}<small>층</small></div>`}<div class="tw-lv">Lv.${o.n}</div><div class="tw-n">${o.name}</div><div class="tw-r">12점 경기 · ${old ? '이미 깬 층 · 보상 없음' : `돌파 보상 배구공 ${TW_BALL}개`}</div><button class="lg-go tw-go" id="twGo">도전</button><div class="tw-b">지금까지 ${TW().tf - 1}층 돌파</div></div>` +
       `<div class="tw-art">${o.opp.map((id) => `<div><canvas data-c="${id}"></canvas><b>${V.CHARS[id].name}</b><span>${V.CHARS[id].grade}</span></div>`).join('')}</div>`;
     requestAnimationFrame(() => document.querySelectorAll('#twBody canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 1 })));
-    $('twGo').onclick = () => pre(() => VB.startCpu(towerMatch(TW().tf)));
+    const fix = (n) => Math.max(1, Math.min(TW_MAX, Math.round(Number(n)) || 1)), set = () => { twSel = fix($('twIn').value); twEd = null; };
+    $('twGo').onclick = () => { if (twEd != null) set(); pre(() => VB.startCpu(towerMatch(twNow()))); };
+    if (can && $('twF')) $('twF').onclick = () => { twEd = f; renderTower(); };
+    if ($('twIn')) { $('twIn').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { set(); renderTower(); } }; document.querySelectorAll('.tw-ed button').forEach((b) => (b.onclick = () => { if (b.dataset.ok) set(); else twEd = fix(fix($('twIn').value) + Number(b.dataset.d)); renderTower(); })); }
   }
-  $('btnTower').addEventListener('click', () => { if (twOpen()) go('tower'); });
+  $('btnTower').addEventListener('click', () => { if (twOpen()) { twEd = null; go('tower'); } });
   // 경기 결과 → 승점
   function leagueResult(o, won, sc) {
     const pt = won ? Math.max(0, sc[0] - sc[1]) : 0; // 이긴 경기의 점수 차

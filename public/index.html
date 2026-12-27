@@ -416,6 +416,9 @@
   .lb-cards .c-league { background: linear-gradient(160deg, #ffcf5a, #c2721a); }
   .pc .pno { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 3; font-weight: 900; color: #fff; background: rgba(8,10,20,.55); font-size: 13px; letter-spacing: 1px; }
   /* 심연의 탑 */
+  .tw-f.can { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,.45) 2px; text-underline-offset: 6px; }
+  .tw-ed { display: flex; gap: 3px; align-items: center; margin: 4px 0; } .tw-ed button { border: 1px solid rgba(255,255,255,.25); border-radius: 9px; min-width: 31px; height: 38px; padding: 0 3px; font-size: 11px; white-space: nowrap; font-weight: 900; color: #fff; background: rgba(255,255,255,.1); } .tw-ed .ok { background: #ffb84d; color: #2a1606; border-color: #ffc46b; }
+  .tw-ed input { width: 48px; height: 38px; box-sizing: border-box; border-radius: 9px; border: 1px solid #ffd36a; background: rgba(0,0,0,.35); color: #fff; font-size: 20px; font-weight: 900; text-align: center; -moz-appearance: textfield; user-select: text; -webkit-user-select: text; } .tw-ed input::-webkit-inner-spin-button { display: none; }
   .lb-cards .c-tower { background: linear-gradient(160deg, #3fd0b0, #1f6f8a 55%, #14243f); cursor: pointer; } .c-tower.lock { filter: saturate(.25) brightness(.62); cursor: default; } .c-tower.lock:active { transform: none; }
   #btnTower .tw-pic > svg { position: absolute; inset: 6% 8% 4%; width: 84%; height: 90%; } .tw-lock { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; } #btnTower .tw-lock svg { width: 46px; height: 46px; } .c-tower.lock .tw-lock { display: flex; }
   .tw-wrap { display: flex; gap: 16px; padding: 6px 20px 16px; height: calc(100% - 52px); box-sizing: border-box; }
@@ -760,7 +763,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v1.8.2</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.8.3</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트</div>
    </details>
