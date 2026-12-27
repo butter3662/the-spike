@@ -111,7 +111,7 @@
   }
   function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
     $('trFt').textContent = '연습 경기 · S+ 튜토리얼';
-    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : storyWhy('10-1'); $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
+    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : '스토리를 모두 끝내면 열림'; $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
   // ---------- 훈련(튜토리얼) ----------
   const tutOf = () => S.tut || {};
   window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
@@ -697,10 +697,10 @@
     const lm = leagueMatch(lgSel, Number(g.dataset.m)); pre(() => VB.startCpu(lm));
   });
   // ---------- 심연의 탑 ----------
-  // 리그를 모두 깨면 열림. 한 층에 팀 하나(리그에 나온 팀 중 무작위, 층마다 고정), 12점 경기. 레벨 = 리그 마지막 경기 레벨 + 층. 이기면 배구공 500개와 다음 층, 지면 그 층에 머무름
+  // 스토리를 모두 끝내면 열림. 한 층에 팀 하나(리그에 나온 팀 중 무작위, 층마다 고정), 12점 경기. 레벨 = 리그 마지막 경기 레벨 + 층. 이기면 배구공 500개와 다음 층, 지면 그 층에 머무름
   const TW_BALL = 500, TW_TEAMS = [...new Set(LEAGUES.flatMap((x) => x.t))];
   const lgAll = () => Array.from({ length: LG_N }, (_, i) => i + 1).every((L) => LG(L).got || lgCan(L));
-  const twOpen = () => tester || (!!S.tower && S.tower.tf >= 1) || (lgAll() && !!stOf()['9-6']); // 스토리가 생기기 전에 이미 열린 계정은 그대로 열어 둠
+  const twOpen = () => { if (tester) return true; const d = stOf(); return Story.EP.every((e) => d[e.id]); }; // 스토리를 모두 끝내야 열림
   // ---------- 스토리 ----------
   // S.story: { '1-1': 1, … } 끝낸 이야기. 앞 이야기를 끝내야 다음이 열리고, 챕터 10은 챕터 9 + 모든 리그. 보상은 처음 끝낼 때 한 번
   // 저장 이름(S.story의 열쇠)은 처음 만든 번호 그대로: 근육고(3)·요정고(4)·철벽고(5)를 챕터 3 하나로 합치고 뒤 챕터 번호를 당겨도 예전 기록이 맞음. 합친 편은 그 경기가 있던 옛 편의 기록을 씀
@@ -717,7 +717,7 @@
     if (ep.last) { if (ep.c === 1) { if (!S.tutGift) { lines.push('이영섭이 찾아왔습니다'); after = tutGive; } } else { const b = [...Story.EP].reverse().find((e) => e.c === ep.c && e.boss != null); if (b) { CS(b.boss).sh = (CS(b.boss).sh || 0) + 1; lines.push(`${V.CHARS[b.boss].name} 노력의 조각 +1`); } } }
     if (ep.c === 3 && ep.boss != null && !ep.last) { CS(ep.boss).sh = (CS(ep.boss).sh || 0) + 1; lines.push(`${V.CHARS[ep.boss].name} 노력의 조각 +1`); } // 세 학교를 한 챕터로 합쳐도 보스 보상은 그대로
     for (const c of V.CHARS) if (c.gift === ep.id) lines.push(`${c.name}이 돌아왔습니다 (${c.grade} ${['윙스파이커', '미들블로커', '세터'][c.role]} · 풀돌파)`);
-    if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.id === '9-6' && lgAll()) lines.push('심연의 탑이 열렸습니다');
+    if (ep.id === '3-1') lines.push('리그가 열렸습니다'); if (ep.last && ep.c === 10) lines.push('심연의 탑이 열렸습니다');
     save(); renderTop(); return { lines, after };
   }
   let syCh = 0;

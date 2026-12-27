@@ -295,7 +295,7 @@
   // ---------- 경기 만들기 ----------
   // 선수마다 등급이 달라도 이야기 속 세기에 맞춤: 네 능력치의 평균이 T가 되도록 더하거나 뺌(선수별 장단점은 그대로)
   // 스토리 안의 백시우: 팀 수준(T)에 지금 등급만큼 더함. C-면 +0, 등급이 오를 때마다 늘어 S+에서 공 +22 수 +11 스 +13 점 +19(등급 능력치 차이의 60%). 옛날 기억 장면(mem)의 시우는 제외
-  const SIU_ST = 0.6, siuUp = () => { const g = window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : 0, a = V.siuPlus(0); return V.siuPlus(g).map((v, i) => Math.round((v - a[i]) * SIU_ST)); };
+  const SIU_ST = [[0, 0, 0, 0], [2, 1, 1, 2], [4, 2, 3, 3], [5, 4, 4, 5], [7, 5, 6, 6], [8, 6, 8, 8], [11, 7, 9, 9], [12, 8, 11, 11], [14, 10, 12, 12], [17, 10, 13, 14], [19, 11, 13, 16], [22, 11, 13, 19]], siuUp = () => SIU_ST[window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : 0].slice(); // 등급별(C- … S+)
   const plusTo = (cid, T) => { const v = V.statVals(cid, 0, V.autoAlloc(cid, V.poolOf(cid))), m = v.reduce((a, b) => a + b, 0) / 4; return v.map(() => Math.round(T - m)); };
   const full = (cid) => V.autoAlloc(cid, V.poolOf(cid));
   const ids = (s) => s.split(' ').map((n) => ID[n]);
@@ -587,6 +587,6 @@
     show(`${cur.id} ${cur.t} 완료`, `${r.lines.length ? `<span class="goal">${r.lines.join('<br>')}</span>` : ''}${nx && !open ? `<p>${LOBBY.storyWhy(nx.id)}</p>` : ''}${cur.last && !nx ? '<p>스토리를 모두 끝냈습니다. 심연의 탑은 계속 이어집니다.</p>' : ''}`, r.after ? [['받기', go[0][1]]] : go);
   }
   const foeRaul = () => !!(M && M.pl && M.g.players.some((p) => p.side > 0 && p.bz && p.cid === RAUL));
-  window.Story = { awkCol: (i) => { const p = M && M.pl && M.g.players[i]; return p && p.bz ? (p.cid === RAUL ? 'black' : p.cid === ELIO ? 'violet' : p.cid === CLAIRE ? 'white' : '') : ''; }, get fakes() { return M && M.pl && M.pl.fk; }, get hideLand() { return !!(M && M.pl && (M.pl.hideL || M.pl.fk)); }, get hideZone() { return foeRaul(); }, get gray() { return M && M.pl ? M.pl.gray : 0; }, keep(q) { if (M && M.pl) M.pl.keep = q; }, world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
+  window.Story = { off() { goalEl.classList.remove('on', 'g2'); sayEl.classList.remove('on'); }, awkCol: (i) => { const p = M && M.pl && M.g.players[i]; return p && p.bz ? (p.cid === RAUL ? 'black' : p.cid === ELIO ? 'violet' : p.cid === CLAIRE ? 'white' : '') : ''; }, get fakes() { return M && M.pl && M.pl.fk; }, get hideLand() { return !!(M && M.pl && (M.pl.hideL || M.pl.fk)); }, get hideZone() { return foeRaul(); }, get gray() { return M && M.pl ? M.pl.gray : 0; }, keep(q) { if (M && M.pl) M.pl.keep = q; }, world, playFrame, frame, init, tick, veil, ready, over, play, EP, match, byId, goalTx, tap, get R() { return R; }, get cur() { return cur; }, who, ID, set auto(v) { auto = v; },
     towerBoss: (f) => { const n = f / 10; if (n !== Math.floor(n) || n < 1) return null; return D.tower[(n - 1) % D.tower.length]; } };
 })();
