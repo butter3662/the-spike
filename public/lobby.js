@@ -491,7 +491,7 @@
     if (on) { f.setValueAtTime(16000, t); f.exponentialRampToValueAtTime(45, t + d); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + d); }
     else { f.setValueAtTime(d > 0.05 ? 400 : 20000, t); f.exponentialRampToValueAtTime(20000, t + d); g.setValueAtTime(d > 0.05 ? 0 : 0.6, t); g.linearRampToValueAtTime(1, t + d); }
   };
-  // 경기 음악: 심연의 탑 tower.mp3 · 그 밖의 모든 경기 match.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
+  // 경기 음악: 심연의 탑·인페르노 네로전 tower.mp3 · 그 밖의 모든 경기 match.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
   function track(url, vol) {
     let buf = null, src = null, load = false, off = 0;
     const tick = (on) => {
@@ -517,7 +517,7 @@
   function updateBgm() {
     const ac = bgmCtx(); if (!ac) return;
     const inMenu = ($('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none'), inSt = !!(VB.inStory && VB.inStory()); // 스토리 대화 장면: 음악 없음(장소 소리·효과음만)
-    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower()), gm = !inMenu && !tw && !inSt, want = snd;
+    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower() || VB.neroGame && VB.neroGame()), gm = !inMenu && !tw && !inSt, want = snd;
     for (const [m, me] of [[twMusic, tw], [gmMusic, gm]]) m.tick(snd ? me : me && m.on()); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
     if (!inMenu && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; bgmFade = true; } // 경기 중에는 메뉴 음악을 끔(돌아오면 서서히 다시 시작)
     if (want) { if (inMenu) bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
