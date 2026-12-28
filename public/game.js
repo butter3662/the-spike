@@ -583,7 +583,7 @@
       pal: { white: '#f1e9d6', black: '#1b1613', line: '#17120f', sock: '#2b2620', skin: '#d9a582', hair: '#3a2a22', shirt: '#46503a', vest: '#5c3a22', a1: '#d9c08e', a2: '#8a5a30', fur: '#a39a8c', scar: '#a85f4c', trim: '#d9c08e', gold: '#c99a42', guard: '#6b4326', wrist: '#6b4326', bot: '#34352a', pad: '#1b1613', shoe: '#4a2f1d', sole: '#1b1613', mark: '#2b1b10' } } });
   // 정온: 우리 게임 전용 S+ 미들(서사라 카운터). 새 선수는 항상 이 뒤에
   const JUNG = CHARS.length;
-  CHARS.push({ id: JUNG, name: '정온', role: 1, grade: 'S+', cm: 193, pers: '고요', num: 27, quote: '"괜찮아요. 곧 멎을 바람이에요."', motto: '바람은 언젠가 멎는다.',
+  CHARS.push({ id: JUNG, name: '한정온', role: 1, grade: 'S+', cm: 193, pers: '고요', num: 27, quote: '"괜찮아요. 곧 멎을 바람이에요."', motto: '바람은 언젠가 멎는다.',
     story: '어떤 거센 공격 앞에서도 표정과 호흡이 흐트러지지 않는 미들블로커. 이 선수가 네트 앞에 서면 체육관의 소란까지 잦아든다고 한다.',
     desc: '무풍', mul: { speed: 1.05, jump: 1.06, reach: 1.03, power: 1.06 }, def: 108, caps: [175, 170, 150, 165],
     traits: [
