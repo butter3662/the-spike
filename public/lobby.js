@@ -759,7 +759,7 @@
     return { tower: true, mod, shade: !!(bs && bs.shade), hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
   }
   // 층 고르기(allChars 표시가 있는 계정만): 고른 층은 앱을 끌 때까지. 기록(tf)은 낮아지지 않고, 이미 깬 층은 보상 없음. 기록보다 높은 층을 깨면 거기까지 깬 것으로
-  const TW_PICK = true; // 지금은 꺼 둠(화면에 안 나옴). true로 바꾸면 다시 켜짐
+  const TW_PICK = true; // 층 고르기(allChars 계정만). false로 바꾸면 화면에서 사라짐
   const TW_MAX = 999, twCan = () => TW_PICK && !!(S.allChars && user); let twSel = null, twEd = null;
   const twNow = () => (twCan() && twSel ? twSel : TW().tf);
   function towerResult(o, won) {
