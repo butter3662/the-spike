@@ -2499,9 +2499,12 @@
             // 원터치: 손에 맞고 크게 튀어 올라 느려짐(우리 코트 쪽으로 넘어오거나 그 자리에 뜸)
             // 궤적은 어디에 맞았는지로 정해짐: 공이 손끝 위쪽을 스칠수록(gz 0→1) 원래 가던 길로 빠르게 튕겨 나가고(깊숙이·코트 밖으로도), 손바닥이면 네트 앞에 제각각으로 뜸
             if (gz > 0.15 && b.vx * f < 0) {
-              const c1 = Math.sqrt(1 - gz * gz), kp = sp * 0.8 * gz * gz;
+              const c1 = Math.sqrt(1 - gz * gz), L1 = 1 - gz, kp = sp * (0.3 + 0.45 * gz);
               b.x = ax1 - ux * c1 * (rr + 0.01) + wx * gz * (rr + 0.01); b.y = ay1 - uy * c1 * (rr + 0.01) + wy * gz * (rr + 0.01);
-              b.vx = (ux * gz + wx * c1) * kp - f * rnd(0.2, 1); b.vy = (uy * gz + wy * c1) * kp + rnd(3, 4.5) * (1 - gz * 0.6);
+              // 살짝 스칠수록 원래 가던 길 그대로(느려져서 받을 수 있음), 깊게 맞을수록 위로 뜸. 전엔 스치기만 해도 위로 튀어 거의 다 코트 밖으로 나갔음
+              b.vx = (ux + wx * L1 * 0.5) * kp; b.vy = (uy + wy * L1 * 1.1) * kp + rnd(0.5, 1.5) * L1;
+              const Tl = (b.vy + Math.sqrt(b.vy * b.vy + 2 * C.G * Math.max(0, b.y))) / C.G, xl = Math.abs(b.x + b.vx * Tl);
+              if (xl > 8.8 && rand() < 0.8) b.vx *= rnd(5, 8.6) / xl; // 멀리 나갈 공도 다섯 번 중 네 번은 코트 안에 떨어짐(가끔은 터치 아웃)
             } else {
               b.x = sx + Math.sign(ddx || -f) * (rr + 0.01);
               b.vx = -f * rnd(rand() < 0.06 ? -0.8 : 0.5, 3.4); b.vy = rnd(2.8, 6.4); // 때린 쪽으로 도로 떨어지는 건 드물게(같은 쪽이 끝없이 다시 때리던 것)
