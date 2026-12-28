@@ -275,12 +275,19 @@
     return `[스테이터스]<br>${lines.map((x) => '&nbsp;' + x).join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>&nbsp;${tn(R).replace('현재: ', '')}` : '');
   }
   // 센시티브 블로킹(선수별 켜기·끄기): 발끝이 네트 끝에 맞는 높이까지만 블로킹 점프
-  window.LOBBY.sens = (lu) => (lu || S.lineup).map((id) => !!(S.chars[id] && S.chars[id].sb));
+  window.LOBBY.sens = (lu) => { lu = lu || S.lineup; return [...lu.slice(0, 3).map((id) => !!(S.chars[id] && S.chars[id].sb)), !!(S.chars[lu[2]] && S.chars[lu[2]].fs)]; }; // [윙, 미들, 세터 센시티브 블로킹, 세터 전위 토스]
+  // 전위 토스(세터만 켜기·끄기): 모든 토스를 네트 바로 앞으로. 천방지축을 켜 두면 천방지축이 먼저
+  function frontRow() {
+    if (V.CHARS[chId].role !== 2) return '';
+    const on = !!CS(chId).fs;
+    return `<div class="sens"><div><b>전위 토스</b><small>모든 토스를 전위로 올립니다.</small></div><button id="fsBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
+  }
   function sensRow() {
     const cs = CS(chId), ft = V.blkFoot(chId, cs.bt, stFor(chId)), hi = ft > V.C.NET_H, on = !!cs.sb;
     return `<div class="sens"><div><b>센시티브 블로킹</b><small>${hi ? `블로킹할 때 발끝을 네트 끝에 맞춥니다. 발 높이 최대 ${ft.toFixed(2)} m → ${V.C.NET_H.toFixed(2)} m · 켜면 깎인 점프력(${V.sensAtk(chId, cs.bt, stFor(chId))[0]})의 절반만큼 공격력 +${V.sensAtk(chId, cs.bt, stFor(chId))[1]}` : `이 선수는 발이 네트(${V.C.NET_H.toFixed(2)} m)보다 높이 올라가지 않아 켜도 그대로입니다. 발 높이 최대 ${ft.toFixed(2)} m`}</small></div><button id="sensBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
   }
   $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#sensBtn')) return; const cs = CS(chId); cs.sb = !cs.sb; save(); renderChar(); });
+  $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#fsBtn')) return; const cs = CS(chId); cs.fs = !cs.fs; save(); renderChar(); });
   function openChar(id) { chId = id; chTab = 'grow'; go('char'); }
   function renderChar() {
     trimSt(chId); const ch = V.CHARS[chId], cs = CS(chId), lv = cs.bt;
@@ -315,7 +322,7 @@
       h += (ch.maxed || full ? `<div class="st-head"><b>${full ? '성장 포인트 모두 찍음' : '능력치 모두 최대'}</b><span>능력치 합 ${sum + xsum}</span></div>` : `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum + xsum} / ${gsum + xsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>`) +
         [0, 1, 2, 3].map(row).join('') +
         (used > 0 && owns(chId) && !full ? `<div class="st-reset"><button id="stReset">성장 전부 되돌리기 (+${tester ? 0 : refundAll(chId, used).toLocaleString()} 코인)</button></div>` : '') +
-        sensRow() +
+        frontRow() + sensRow() +
         `<div class="st-perf">최고 공 속도 <b>${R.maxKmh}</b> km/h · 최고 타점 <b>${R.top.toFixed(2)}</b> m · 달리기 <b>${R.speed.toFixed(1)}</b> m/s</div>`;
       const cost = lv < V.BT_MAX ? V.BT_COST[lv] : 0;
       const chev = '<svg viewBox="0 0 74 40">' + [0, 14, 28, 42].map((x, i) => `<path d="M${x + 4} 6 L${x + 18} 20 L${x + 4} 34" fill="none" stroke="${['#f2b632', '#f5a23a', '#f08a3a', '#ec7a3a'][i]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</svg>';
