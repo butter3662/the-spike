@@ -838,7 +838,7 @@
       ctx.restore(); ctx.globalAlpha = 1; } } }
     if (awk) awakenAura(fx, fy, m, now, idx, false);
     drawFigure(J, fx, fy, m, f, look, idx, now, ik);
-    if (awk) awakenAura(fx, fy, m, now, idx, true);
+    if (awk) awakenAura(fx, fy, m, now, idx, true); if (pp[34] > 0) voltAura(fx, fy, m, now, idx, pp[34]);
     if (pp[16] & 2) { // 맹호 발톱 자국: 몸통에 크게 세 줄
       const mm = m * (look.hs || 1), sx = fx + J.sh[0] * f * mm, sy = fy - J.sh[1] * mm, hx = fx + J.hip[0] * f * mm, hy = fy - J.hip[1] * mm;
       const cx = (sx + hx) / 2, cy = (sy + hy) / 2, L = Math.hypot(sx - hx, sy - hy) * 0.62, ang = Math.atan2(hy - sy, hx - sx) + f * 0.55, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
@@ -3496,7 +3496,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.12.7';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.12.8';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4233,12 +4233,19 @@
   }
   // ===== 각성(한결 → 백시우) =====
   // 흰 번개 한 줄기: 꺾인 점들을 만들어 푸른 테두리 → 흰 심지 순서로 두 번 그음(shadowBlur는 느려서 쓰지 않음)
-  function zap(x0, y0, x1, y1, w, al, seed) {
+  function zap(x0, y0, x1, y1, w, al, seed, cols) { // cols: [테두리, 중간, 심지] 색을 주면 곁가지 없이 그 색으로
     const h = (n) => { const q = Math.sin(seed * 127.1 + n * 311.7) * 43758.5453; return q - Math.floor(q); }, n = 5, dx = x1 - x0, dy = y1 - y0, P = [[x0, y0]];
     for (let i = 1; i < n; i++) { const u = (i + (h(i) - 0.5) * 0.8) / n, o = (i % 2 ? 1 : -1) * (0.03 + h(i + 9) * 0.13); P.push([x0 + dx * u - dy * o, y0 + dy * u + dx * o]); } P.push([x1, y1]);
     const j = P[2 + Math.floor(h(20) * 2)], sg = h(21) < 0.5 ? -1 : 1, bx = j[0] + dx * 0.16 - dy * 0.3 * sg, by = j[1] + dy * 0.16 + dx * 0.3 * sg; // 곁가지
     ctx.lineCap = 'round'; ctx.lineJoin = 'miter';
-    for (const [c, z, k] of [['#a9cdf5', 3.6, 0.3], ['#eaf4ff', 2, 0.8], ['#ffffff', 1.1, 1]]) { ctx.strokeStyle = c; ctx.globalAlpha = al * k; ctx.lineWidth = Math.max(1.1, w) * z; ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); ctx.lineWidth *= 0.65; ctx.beginPath(); ctx.moveTo(j[0], j[1]); ctx.lineTo((j[0] + bx) / 2 + dy * 0.05 * sg, (j[1] + by) / 2 - dx * 0.05 * sg); ctx.lineTo(bx, by); ctx.stroke(); }
+    for (const [c, z, k] of (cols ? [[cols[0], 4, 0.35], [cols[1], 2.2, 0.9], [cols[2], 1.1, 1]] : [['#a9cdf5', 3.6, 0.3], ['#eaf4ff', 2, 0.8], ['#ffffff', 1.1, 1]])) { ctx.strokeStyle = c; ctx.globalAlpha = al * k; ctx.lineWidth = Math.max(1.1, w) * z; ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); if (cols) continue; ctx.lineWidth *= 0.65; ctx.beginPath(); ctx.moveTo(j[0], j[1]); ctx.lineTo((j[0] + bx) / 2 + dy * 0.05 * sg, (j[1] + by) / 2 - dx * 0.05 * sg); ctx.lineTo(bx, by); ctx.stroke(); }
+  }
+  // 축전(이오리): 몸 둘레에 붉은 핑크색 전기가 모은 개수만큼 항상 보임(한 줄기 = 전기 하나). 모양만 계속 바뀌고, 천천히 몸을 돎
+  function voltAura(fx, fy, m, now, idx, n) {
+    const h = (q) => { const k = Math.sin(q * 91.37 + idx * 17.9) * 43758.5453; return k - Math.floor(k); }; ctx.save();
+    for (let i = 0; i < n; i++) { const T = 110 + i * 17, k = Math.floor(now / T), sd = k * 5 + i * 31, a = now / 1500 + i / n * TAU, L = m * (0.52 + h(sd) * 0.16), b = a + Math.PI / 2 + (h(sd + 1) - 0.5) * 0.5, x = fx + Math.cos(a) * m * 0.5, y = fy - m * (1.0 + Math.sin(a) * 0.72);
+      zap(x - Math.cos(b) * L * 0.5, y + Math.sin(b) * L * 0.5, x + Math.cos(b) * L * 0.5, y - Math.sin(b) * L * 0.5, m * 0.014, 0.88 + h(sd + 2) * 0.12, sd, ['#ff1450', '#ff3d78', '#ffb0c8']); }
+    ctx.restore();
   }
   function awakenAura(fx, fy, m, now, idx, front) { // 각성한 백시우: 몸 가까이에서 흰 번개가 가끔 파직
     const h = (n) => { const q = Math.sin(n * 91.37 + idx * 17.9) * 43758.5453; return q - Math.floor(q); }; ctx.save();
