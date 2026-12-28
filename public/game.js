@@ -574,7 +574,7 @@
       { id: 'sunrecv', name: '숲지기', desc: '한라의 태양 리시브와 같은 커버 능력. 수비력이 12, 스피드가 8 오르고, 직접 조작하지 않을 때는 뒤를 혼자 책임진다(강한 공에도 몸을 날리고, 리시브할 때 팀 체력이 30% 덜 줄고 수비 실패 확률이 35% 낮다).' },
       { id: 'snare', name: '덫', desc: '스파이크가 이 선수의 손끝에 스치면 빠르게 튕겨 나가지 않고, 속도가 죽어 우리 코트 안쪽(네트에서 3~6 m)에 높이 뜬다.' },
       { id: 'prey', name: '사냥감 표식', desc: '상대 스파이크가 이 선수의 블로킹에 닿을 때마다 그 공격수의 공격력이 경기가 끝날 때까지 3씩 줄어든다(최대 9).' },
-      { id: 'lonehunt', name: '외로운 사냥꾼', desc: '같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 15 줄어든다.' },
+      { id: 'counter', name: '역습', desc: '이 선수의 블로킹에 상대 스파이크가 닿으면 다음 스파이크의 공 속도가 15% 빨라진다. 점수가 나도 쓸 때까지 유지된다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
       { id: 'sp_kang', name: '사냥꾼의 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['power', 'jump'], look: { hair: ['short', '#1d1b20'], skin: 1, bw: 1.12, jersey: '#24452f', shortsCol: '#1b1f1c', trimCol: '#d8c49a', rig: 'kang',
@@ -891,7 +891,7 @@
     g.rule = opts.rule || null; g.sub = opts.sub || null; g.lossRun = [0, 0];
     if (g.rule && g.rule.tm) for (const k of [0, 1]) { g.tmax[k] = Math.round(g.tmax[k] * g.rule.tm[k]); g.tstam[k] = g.tmax[k]; }
     if (!opts.noBond) for (const q of g.players) { const e = bondOf(q.cid, g.players.some((z) => z.side === q.side && z.cid === MATE[q.cid]), q.R0.bt); if (e) { q.plus = e.map((v, i) => v + (q.plus ? q.plus[i] : 0)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } } // 백시우·한결의 호흡(스토리 경기는 세기를 따로 맞추므로 제외)
-    for (const q of g.players) { const s0 = opts.siu && cleanSiu(opts.siu[ti(q.side)]); if (q.cid === 58 && s0 != null) { q.siuSp = s0 === GRADES.length - 1; const e = siuPlus(s0); q.plus = e.map((v, i) => v + (q.plus ? q.plus[i] : 0)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } }
+    for (const q of g.players) { const s0 = opts.siu && cleanSiu(opts.siu[ti(q.side)]); if (q.cid === 58 && s0 != null) { const e = siuPlus(s0); q.plus = e.map((v, i) => v + (q.plus ? q.plus[i] : 0)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } }
     for (const q of g.players) { const sn = g.sens && g.sens[ti(q.side)] && g.sens[ti(q.side)][q.role] ? Math.round(sensCut(q.R0) / 2) : 0; if (sn) { q.plus = [0, 0, 0, 0].map((v, i) => (q.plus ? q.plus[i] : 0) + (i ? 0 : sn)); q.R = q.R0 = charStats(q.cid, q.R0.bt, q.alloc, q.plus); } } // 센시티브 블로킹: 깎인 점프력의 절반 → 공격력
     for (const q of g.players) if (q.sk === 'awaken' && !awkPair(g, q.side)) q.sk = ''; // 백시우가 없으면 스킬 없음
     resetRally(g);
@@ -1099,7 +1099,6 @@
     const hm = g.hmax && g.hmax[ti(p.side)];
     if (hm && p.R.reach + Math.max(p.R.jump, p.R.thunderJ || 0) > hm) { const j = Math.max(0.4, hm - p.R.reach); p.R = Object.assign({}, p.R, { jump: Math.min(p.R.jump, j), thunderJ: Math.min(p.R.thunderJ || 0, j), top: Math.min(p.R.top, hm) }); }
   }
-  const isSp = (p) => (p.cid === 58 ? !!p.siuSp : !!CHARS[p.cid] && CHARS[p.cid].grade === 'S+'); // S+ 선수인지(백시우는 스토리로 오른 등급)
   function refreshR0(g, p) {
     const k = ti(p.side), R0 = p.R0;
     let sp = 1, jp = 1, pw = 1;
@@ -1133,7 +1132,6 @@
     if (p.fmT > 0) add(-15, -15, -15, -15); // 멸화(하리)
     if (p.sk === 'hunt' && p.skT > 0) add(5, 5, 5, 5); // 수렵 개시(서강혁)
     if (p.prey) add(-3 * p.prey, 0, 0, 0); // 사냥감 표식(서강혁)
-    if (p.role === 0 && isSp(p) && teamHas(g, p.side, 'lonehunt')) add(-15, 0, 0, 0); // 외로운 사냥꾼(서강혁)
     if (p.crowT > 0) add(0, -Math.round(0.2 * R0.sv[1]), 0, 0); // 다크 크로우
     { const od = g.players.find((q) => q.side === p.side && q.sk === 'overdrive' && q.skT > 0); if (od) { const c = od.odC || 0.3; add(Math.round(20 * c), 8, 8, Math.round(20 * c)); } } // 오버드라이브(클레르)
     if (skillOn(g, p.side, 'painkiller')) add(pkOn(p) ? 16 : 0, 8, 8, pkOn(p) ? 12 : 0); // 페인 킬러(유리)
@@ -2324,6 +2322,7 @@
         extra += v00 * cmpP; b.ts *= 1 + cmpR; ev(g, 'cmpHit', hx, hy, ['PERFECT', 'GOOD', 'FAIR', 'BAD'][best]);
         if (best === 0) { g.cmpN = g.cmpN || [0, 0]; g.cmpN[ti(p.side)]++; }
       }
+      if (p.ctr) { p.ctr = 0; extra += v00 * 0.15; ev(g, 'counter', hx, hy); } // 역습(서강혁)
       if (R.T.sunspot && rand() < btx(p.cid, 'sun', p.R0.bt, 6) / 100) { extra += v00 * 0.3; ev(g, 'sunspot', hx, hy); } // 흑점 폭발
       if (R.T.dragon && p.kiShot != null) { // 청룡(류현): 게이지를 많이 쓸수록(남은 게 적을수록) 셈, 다 쓰면 관통
         const kk = kiF(p.cid, p.R0.bt, p.kiShot); p.kiShot = null;
@@ -2508,6 +2507,7 @@
           // 절대방어 게이지: 우리 블로킹에 공이 닿을 때도 참
           for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.skT <= 0) q.cdT = Math.max(0, q.cdT - 2); // 우리 블로킹에 닿으면 절대방어 대기 -2초
           huntTouch(p); if (wasSpike && atkQ && atkQ.side !== p.side && p.R0.T.prey) atkQ.prey = Math.min(3, (atkQ.prey || 0) + 1); // 사냥감 표식
+          if (wasSpike && p.R0.T.counter) p.ctr = 1; // 역습(서강혁): 다음 스파이크 강화
           const absdef = absUp(g, p.side); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
           const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null;
           // 킬블록인지 원터치인지는 운이 아니라 타이밍과 맞은 자리: 딱 맞춰 뛰어서 손바닥·팔에 맞으면 킬블록, 빠르거나 늦으면 원터치, 손끝에 스치면 튕겨 나감

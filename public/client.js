@@ -3177,6 +3177,7 @@
       else if (type === 'roar') { burst(x, y + 1.4, '#f2c230', 26, 5); glint(x, y + 1.4, '#ffd24a', true); shake = Math.max(shake, 0.9); }
       else if (type === 'hope') { burst(x, y + 1.2, '#fff3a0', 30, 4); glint(x, y + 1.2, '#fff3a0', true); }
       else if (type === 'cat') { burst(x, 0.4, '#ffd6e6', 12, 2); glint(x, 0.4, '#ffd6e6'); }
+      else if (type === 'counter') { burst(x, y, '#8fe07a', 28, 7); burst(x, y, '#f1e9d6', 12, 4); glint(x, y, '#c8ffb0', true); shake = Math.max(shake, 0.9); } // 역습(서강혁)
       else if (type === 'spotHit') { burst(x, y, '#fff6c0', 34, 7); burst(x, y, '#ffffff', 14, 4); glint(x, y, '#fff3c0', true); shake = Math.max(shake, 0.8); }
       else if (type === 'icarus') { burst(x, y, '#ffd890', 26, 5); glint(x, y, '#ffe2a8', true); shake = Math.max(shake, 0.6); }
       else if (type === 'burn') { burst(x, y, '#ff5a3a', 26, 5); glint(x, y, '#ffb0a0', true); }
@@ -3434,7 +3435,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
