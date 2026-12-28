@@ -596,6 +596,21 @@
       { id: 'sp_jung', name: '고요한 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['def', 'jump'], look: { hair: ['pony', '#231c26'], skin: 0, jersey: '#f8f4f4', shortsCol: '#7a2440', trimCol: '#d8b56a', rig: 'jung',
       pal: { white: '#fbf8f8', black: '#1a1416', line: '#2a1a22', sock: '#fbf8f8', skin: '#fbe7dc', hair: '#2a2230', h2: '#5a4660', shirt: '#fbf7f6', a1: '#e3c98c', a2: '#92304f', a3: '#dba3b2', shade: '#4b4a6e', trim: '#d8b56a', gold: '#d8b56a', bot: '#7a2440', pad: '#f3dfe3', shoe: '#fbf8f8', sole: '#92304f', mark: '#92304f' } } });
+  // 쿠와바라 이오리: 우리 게임 전용 S+ 미들(니시카와 카운터). 새 선수는 항상 이 뒤에
+  const IORI = CHARS.length;
+  CHARS.push({ id: IORI, name: '쿠와바라 이오리', role: 1, grade: 'S+', cm: 190, pers: '침착', num: 28, quote: '"쿠와바라, 쿠와바라."', motto: '벼락은 땅으로 돌려보낸다.',
+    story: '벼락을 피하는 주문에서 온 성을 가진 미들블로커. 어릴 때부터 천둥이 치면 창가로 가서 구경했다고 한다. 허리의 구리 사슬은 경기 중에도 풀지 않는다.',
+    desc: '접지', mul: { speed: 1.05, jump: 1.06, reach: 1.03, power: 1.08 }, def: 100, caps: [185, 150, 145, 175],
+    traits: [
+      { id: 'ground', active: true, name: '접지', desc: '발동하면 10초 동안 상대의 번개 점프로 더해지는 높이와 공 속도가 절반이 된다. 대기 20초(5돌파 14초).' },
+      { id: 'rod', name: '피뢰침', desc: '상대가 타점 4 m 이상에서 스파이크하면 15% 확률로 공의 힘이 전부 빠져, 시속 24 km에 회전 없는 공이 되어 네트를 살짝 넘어온다(24 km로 네트를 못 넘는 먼 거리면 넘을 만큼만 빨라짐). 번개 점프 스파이크였다면 번개가 이 선수에게 꽂힌다.' },
+      { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿을 때마다 공격력이 3씩 오른다(최대 9). 랠리가 끝나면 처음으로 돌아간다.' },
+      { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
+      { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
+      { id: 'spload', name: '네트의 주인', desc: '[S+ 미들 공통] 같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 5 줄어든다.' },
+      { id: 'sp_iori', name: '구름 위의 도약', desc: '[S+ 전용] 자신의 점프력이 20 높아진다.' },
+    ], bt: ['power', 'jump'], look: { hair: ['bob', '#1d2444'], skin: 0, jersey: '#34363f', shortsCol: '#17181d', trimCol: '#d08244', rig: 'iori',
+      pal: { white: '#f5f3f0', black: '#17181d', line: '#15151b', sock: '#23242b', skin: '#f3d8c8', hair: '#222a50', h2: '#c9743a', shirt: '#363944', a1: '#dc8a48', a2: '#b8642e', trim: '#dc8a48', gold: '#dc8a48', silver: '#d5dbe4', guard: '#1c1d23', bot: '#191a20', pad: '#111217', shoe: '#3a3d48', sole: '#dc8a48', mark: '#dc8a48' } } });
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '스파이크는 오버헤드킥, 리시브와 토스는 발등으로 한다. 보기에만 다르고 위력은 능력치 그대로다.' }];
     const FUN = {
@@ -668,6 +683,7 @@
     43: { st: [[2, 3, 3, 2], [3, 2, 2, 2], [0, 5, 1, 1], [2, 5, 2, 0], [3, 0, 2, 0]], ab: [24, 25.2, 26.4, 27.6, 30, 30] }, // 엘리오
     7: { st: [[0, 2, 2, 0], [2, 0, 0, 2], [0, 6, 6, 0], [2, 0, 0, 1], [3, 0, 0, 0]], cd: [10, 10, 10, 10, 10, 10], dur: [6, 6, 7, 7, 7, 7] }, // 김희성
     33: { st: [[0, 0, 0, 0], [5, 10, 2, 0], [5, 10, 0, 0], [2, 5, 0, 0], [3, 0, 0, 0]], par: [100, 110, 120, 130, 130, 130] }, // 이사벨
+    [IORI]: { st: [[2, 1, 1, 2], [1, 2, 2, 1], [2, 2, 1, 1], [1, 2, 2, 1], [1, 1, 1, 2]], cd: [20, 19, 18, 17, 15, 14] }, // 쿠와바라 이오리
     [JUNG]: { st: [[1, 2, 2, 2], [1, 2, 2, 1], [2, 2, 2, 1], [0, 3, 2, 1], [1, 2, 1, 1]], cd: [24, 22, 20, 18, 16, 14] }, // 정온: 무풍 대기 = 같은 돌파의 태풍(서사라 cd) × 2
     [KANG]: { st: [[2, 1, 1, 2], [1, 2, 2, 1], [2, 2, 2, 1], [0, 3, 3, 0], [0, 2, 2, 0]] }, // 서강혁: 돌파로 오르는 능력치는 라울과 똑같이(같은 돌파면 공격력이 늘 1 높게)
   };
@@ -682,6 +698,7 @@
     if (cid === 45) L.push(['흑점 폭발', `발동 확률 ${q('sun')}%`], ['헬리오스', `최대 공의 위력 ${pc('he')}`], ['플레어', `공격력 +${q('fA')} · 수비력 +${q('fD')}`, `스피드 +${Math.round(q('fS'))} · 점프력 +${q('fJ')}`, `대기 시간 ${q('cd')}초`, `지속 시간 ${q('dur')}초`]);
     if (cid === 46) L.push(['청룡', `게이지 충전 속도 +${q('kv')}%`, `기본 충전량 ${q('kb') - 30}%`], ['비상', `공중 이동 속도 ${q('air')}%`]);
     if (cid === 43) L.push(['심연의 토스', `공의 위력 최대 +${q('ab')}%`]);
+    if (cid === IORI) L.push(['접지', `대기 시간 ${q('cd')}초`]);
     if (cid === JUNG) L.push(['무풍', `대기 시간 ${q('cd')}초`]);
     if (cid === 7) L.push(['절대 방어', `대기 시간 ${q('cd')}초`, `지속 시간 ${q('dur')}초`]);
     if (cid === 33) L.push(['패링', `게이지 최대치 ${q('par')}`]);
@@ -823,7 +840,7 @@
   const SPD_OF = curve([[110, 8.9], [140, 9.6], [160, 10.0], [170, 10.3], [180, 10.6], [190, 11.0], [210, 11.8]]);              // 스피드 → 달리기 속도(m/s)
   const DEF_OF = curve([[110, 90], [140, 98], [160, 105], [170, 110], [180, 116], [190, 123]]);                              // 수비력 → 리시브 수비 값
   // S+ 전용 패시브: 항상 더해지는 능력치 [공격력, 수비력, 스피드, 점프력]
-  const SP_EX = { 6: [20, 0, 0, 0], 25: [0, 0, 0, 20], 26: [10, 0, 40, 0], 46: [20, 0, 0, 0], [KANG]: [0, 0, 0, 20], [JUNG]: [0, 0, 0, 20] };
+  const SP_EX = { 6: [20, 0, 0, 0], 25: [0, 0, 0, 20], 26: [10, 0, 40, 0], 46: [20, 0, 0, 0], [KANG]: [0, 0, 0, 20], [JUNG]: [0, 0, 0, 20], [IORI]: [0, 0, 0, 20] };
   const HEL_J = 0.98, HEL_G = 0.52, TH_TOP_MIN = 4.3, TH_TOP_ADD = 0.48; // 루카스 스파이크 점프 추가 높이 / 번개 점프 최소 타점·추가 높이
   function charStats(cid, btLv, alloc, extra) {
     const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX);
@@ -1067,7 +1084,7 @@
   // 팀 특성 도우미
   const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
-  const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, hunt: { dur: 10, cd: 30 }, windless: { dur: 10, cd: 24 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
+  const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, hunt: { dur: 10, cd: 30 }, windless: { dur: 10, cd: 24 }, ground: { dur: 10, cd: 20 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
     myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 }, awaken: { dur: 0, cd: 0 } };
   // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준). 함께 있어도 백시우의 등급은 오르지 않음(등급은 스토리로만) · awk 각성한 뒤(백시우 = 니시카와만큼, 한결은 up만큼 더)
   // 실제 능력치에는 「목표 - 자기 만렙」만큼 더하거나 빼므로, 덜 키웠으면 그만큼 낮고 돌파하면 그만큼 높음(혼자일 때는 돌파해도 C-)
@@ -1088,7 +1105,7 @@
   const huntTouch = (p) => { if (p.sk === 'hunt' && p.skT <= 0 && p.cdT > 0) p.cdT = Math.max(0, p.cdT - SKILL_T.hunt.cd / 10); }; // 수렵 개시: 직접 만질 때마다 전체의 1/10
   const slowCd = (q) => q.sk === 'overdrive' || q.sk === 'hunt'; // 팀 터치·득점으로 안 차는 스킬
   // 상대 공격이 블로커 q를 뚫는지: 퍼스트 임팩트는 누구든, 라울의 프론트 차징·빨간 구역은 라울보다 공격력이 높은 블로커는 못 뚫음. 절대 방어는 다 막음
-  const pierces = (g, q) => { const b = g.ball; if (absUp(g, q.side)) return false; if (b.fiP || b.thP) return true; if (!(b.pierce || b.zone === 'red')) return false; const a = P(g, b.lastSide, b.lastRole); return !(a && q.R.sv[0] > a.R.sv[0]); };
+  const pierces = (g, q) => { const b = g.ball; if (absUp(g, q.side)) return false; if (b.thP && !b.fiP && q.R0.T.insul) { const a0 = P(g, b.lastSide, b.lastRole); if (a0 && a0.R0.T.thunder) return false; } if (b.fiP || b.thP) return true; if (!(b.pierce || b.zone === 'red')) return false; const a = P(g, b.lastSide, b.lastRole); return !(a && q.R.sv[0] > a.R.sv[0]); };
   const tmaxOf = (g, k) => (g.tmax ? g.tmax[k] : 100);
   // 컨디션(원작 가이드). 새로 걸린 컨디션이 앞의 것을 바꿈. 시간이 지나면 원래대로(서브 대기 중엔 안 흐름)
   //  1 몰입: 모든 능력치 크게 +12 — 서브 에이스, 득점, 정확한 블로킹(킬블록) 성공
@@ -1116,6 +1133,7 @@
     if (p.topCap && p.R.reach + p.R.jump > p.topCap) p.R = Object.assign({}, p.R, { jump: Math.max(0.4, p.topCap - p.R.reach) });
     if (p.bs && p.bs.top) { const jm = p.R0.jump > 0 ? Math.min(1, p.R.jump / p.R0.jump) : 1, h = Math.max(0.4, p.bs.top - p.R.reach); p.R = Object.assign({}, p.R, { top: p.bs.top, jump: h * jm, thunderJ: h }); }
     if (p.R0.T.icarus) { const R = p.R, jm = p.R0.jump > 0 ? Math.min(1, R.jump / p.R0.jump) : 1, top = icTop(p); p.R = Object.assign({}, R, { top, jump: Math.max(0.4, top - R.reach) * jm }); }
+    if (p.R0.T.thunder) { const gr = skillOn(g, -p.side, 'ground'); p.thK = gr ? 0.5 : 1; if (gr && !(p.bs && p.bs.top) && p.R.thunderJ > p.R.jump) p.R = Object.assign({}, p.R, { thunderJ: (p.R.thunderJ + p.R.jump) / 2 }); } // 접지(이오리): 번개 점프로 더해지는 것이 절반
     if (g.kUp && g.kUp[ti(p.side)]) { p.kUp = g.kUp[ti(p.side)]; p.R = Object.assign({}, p.R, { maxKmh: p.R.maxKmh + p.kUp }); }
     const hm = g.hmax && g.hmax[ti(p.side)];
     if (hm && p.R.reach + Math.max(p.R.jump, p.R.thunderJ || 0) > hm) { const j = Math.max(0.4, hm - p.R.reach); p.R = Object.assign({}, p.R, { jump: Math.min(p.R.jump, j), thunderJ: Math.min(p.R.thunderJ || 0, j), top: Math.min(p.R.top, hm) }); }
@@ -1153,6 +1171,7 @@
     if (R0.T.sunrecv || R0.T.flower) add(0, 12, 8, 0); // 태양 리시브·플라워 리시브
     if (p.fmT > 0) add(-15, -15, -15, -15); // 멸화(하리)
     if (p.sk === 'hunt' && p.skT > 0) add(5, 5, 5, 5); // 수렵 개시(서강혁)
+    if (p.volt) add(3 * p.volt, 0, 0, 0); // 축전(이오리)
     if (p.prey) add(-3 * p.prey, 0, 0, 0); // 사냥감 표식(서강혁)
     if (p.role === 0 && isSp(p) && teamHas(g, p.side, 'spload')) add(-5, 0, 0, 0); // S+ 미들 공통: 같은 팀 S+ 스파이커 공격력 -5
     if (p.crowT > 0) add(0, -Math.round(0.2 * R0.sv[1]), 0, 0); // 다크 크로우
@@ -1776,7 +1795,7 @@
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
     const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' && !p.R.typh ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
     const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
-    const thBase = p.R.maxKmh + (p.thunderFull ? TH_PLUS : 0);
+    const thBase = p.R.maxKmh + (p.thunderFull ? TH_PLUS * (p.thK || 1) : 0);
     const svK = p.R0.T.beast ? beastKmh(p.R, sbc) : thBase; // 스파이크 서브는 누구나 자기 스파이크와 같은 속도(등급별 비율)
     const thS = sv === 2 ? bossV(p, gq) || hVt || Math.min(p.R0.T.thunder ? TH_CAP : Infinity, svK * p.R.serveMul * (p.R0.T.thunder ? 1 : hiMul)) * thTab[gq] / 3.6 / C.SPEED : 0;
     let Ts = (dist / (thS || hVt || speed * hiMul * kiMul)) * 1.05;
@@ -1965,7 +1984,7 @@
     if (bubbled) forceFail = false;
     const fiIn = !!b0.fiP && b0.lastSide === -p.side; // 퍼스트 임팩트
     const stillW = teamHas(g, p.side, 'stillwater'), hybridIn = !!b0.hybrid && incomingServe && !stillW; // 하이브리드 플로터 서브
-    const pierceIn = !(stillW && b0.hp && !b0.slideP && !b0.noSlide) && !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(청룡 최대, 태풍, 번개 서브). 헬리오스는 블로킹을 뚫으므로 슬라이딩은 항상 통함
+    const pierceIn = !(b0.noSlide && !b0.hp && !b0.slideP && teamHas(g, p.side, 'insul')) && !(stillW && b0.hp && !b0.slideP && !b0.noSlide) && !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(청룡 최대, 태풍, 번개 서브). 헬리오스는 블로킹을 뚫으므로 슬라이딩은 항상 통함
     if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= TIRE_MAX) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
     const vxIn = b0.vx, vyIn = b0.vy, tsIn = b0.ts || 0; // 받기 전 공 속도·회전
     if (!touch(g, p)) return;
@@ -2402,20 +2421,29 @@
       }
       b.bend = { x: x * f1, k, on: 0, read: rand() < 0.8 ? 1 : 0 }; // k = 꺾인 뒤 기울기(최대 약 56도), read: 상대 봇이 꺾임을 읽음
     }
-    b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem;
+    b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem; b.hitH = hy;
+    // 피뢰침(이오리): 타점 4 m 이상의 스파이크는 15% 확률로 힘이 전부 빠짐(시속 24 km·회전 0). 네트에 안 걸리는 가장 낮은 각도로, 그 속도로 못 넘으면 넘을 만큼만 빠르게
+    const rod = gq !== 'BAD' && hy >= 4 && g.players.find((q) => q.side === -p.side && q.R0.T.rod), rodOn = !!rod && rand() < ROD_P;
+    if (rodOn) {
+      for (const q of ['pierce', 'slideP', 'thP', 'fiP', 'hp', 'knock', 'whirl', 'whirlAtk', 'pbFail', 'chemHit', 'quickAtk']) b[q] = false; b.bend = null; b.ts = 0; b.spiked = false; b.feint = true;
+      b.x = hx; b.y = hy; const f1 = -p.side; let ok = false;
+      for (let v = 24 / 3.6 / C.SPEED; !ok && v < 30; v *= 1.04) for (let an = -30; an <= 60; an += 5) { const a = an * Math.PI / 180; if (crossY(hx, hy, f1 * Math.cos(a) * v, Math.sin(a) * v, 0) > C.NET_H + C.BR + 0.12) { b.vx = f1 * Math.cos(a) * v; b.vy = Math.sin(a) * v; ok = true; break; } }
+    }
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts / (1 + cmpR), b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0);
     if (cmpR) { b.rpm = Math.round(b.rpm * (1 + cmpR)); b.pow = (b.kmh / POW_V + b.rpm / RPM_HI) / 2; }
-    b.pow *= btW;
+    b.pow *= btW; if (rodOn) { b.rpm = 0; b.pow = b.kmh / POW_V / 2; }
     ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
-    if (R.T.zone && gq !== 'BAD') { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(라울보다 공격력이 높은 선수만 블로킹), 제자리 = 보라(누구나 블로킹)
+    if (rodOn) { p.preZ = null; p.preRed = null; p.zIdx = null; }
+    if (R.T.zone && gq !== 'BAD' && !rodOn) { // 사냥 구역(라울): 떨어질 곳의 1/3 구역 표시 — 도움닫기 = 빨강(라울보다 공격력이 높은 선수만 블로킹), 제자리 = 보라(누구나 블로킹)
       const land = predict(b, C.BR), lx = land.t > 0 ? land.x : -p.side * depth;
       const ru = g.human[ti(p.side)] === p.role ? p.runUp : p.preRed != null ? p.preRed : rand() < BOT_RED; // CPU는 가끔 도움닫기
       b.zone = ru ? 'red' : 'purple'; g.zone = [-p.side, p.zIdx != null ? p.zIdx : clamp(Math.floor(Math.abs(lx) / 3), 0, 2), b.zone === 'red' ? 1 : 0];
       p.preZ = null; p.preRed = null; p.zIdx = null;
     }
     ev(g, 'spike', b.x, R.T.icarus ? Math.min(b.y, icTop(p)) : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED)); // 제니: 타점은 지금 뛸 수 있는 최고 높이까지만(한 번에 크게 오르지 않게)
+    if (rodOn) { ev(g, 'rod', b.x, b.y, R.T.thunder && p.thFull ? 'T' : '', g.players.indexOf(rod)); return; }
     if (R.T.gust) ev(g, 'saraHit', b.x, b.y, gq); // 서사라: 보라색 빛줄기 연출
     if (R.T.thunder && p.thFull && gq !== 'BAD') ev(g, 'thHit', b.x, b.y, gq); // 니시카와: 번개 점프 스파이크는 궤적을 따라 번개(연출만)
   }
@@ -2530,6 +2558,7 @@
           // 절대방어 게이지: 우리 블로킹에 공이 닿을 때도 참
           for (const q of g.players) if (q.side === p.side && q.sk === 'absdef' && q.skT <= 0) q.cdT = Math.max(0, q.cdT - 2); // 우리 블로킹에 닿으면 절대방어 대기 -2초
           huntTouch(p); if (wasSpike && atkQ && atkQ.side !== p.side && p.R0.T.prey) atkQ.prey = Math.min(3, (atkQ.prey || 0) + 1); // 사냥감 표식
+          if (wasSpike && p.R0.T.storage && b.hitH >= 4) p.volt = Math.min(3, (p.volt || 0) + 1); // 축전(이오리)
           if (wasSpike && p.R0.T.counter) p.ctr = 1; // 역습(서강혁): 다음 스파이크 강화
           const absdef = absUp(g, p.side); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
           const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null;
@@ -2648,8 +2677,9 @@
   const SARA_SLIDE = 0.6; // 서사라: 태풍 중 스파이크를 슬라이딩으로 받았을 때 튕길 확률
   const HP_SLIDE = 1; // 류현의 최고 스파이크를 슬라이딩으로 받았을 때 크게 튕길 확률
   const TH_PIERCE = 0.05; // 번개 점프 스파이크가 블로킹을 뚫을 확률
+  const ROD_P = 0.15; // 피뢰침(이오리) 확률
   const TH_PLUS = 20, TH_CAP = 240; // 번개 점프면 시속 20 km 더(최고 240)
-  const thunderKmh = (R, p) => (p.thFull ? R.maxKmh + TH_PLUS : R.maxKmh); // 번개 점프면 +20 km/h(최대치 기준 170 → 190)
+  const thunderKmh = (R, p) => (p.thFull ? R.maxKmh + TH_PLUS * (p.thK || 1) : R.maxKmh); // 번개 점프면 +20 km/h(최대치 기준 170 → 190)
   // 빈 곳 찾기: 상대 코트(네트에서 lo~hi m)에서 상대 선수들(블로킹·공중 제외)과 가장 먼 곳
   function gapDepth(g, oppSide, lo, hi) {
     const def = g.players.filter((q) => q.side === oppSide && !(q.state === 'air' && q.blocking) && q.state !== 'blockCharge').map((q) => Math.abs(q.x));
@@ -2702,6 +2732,7 @@
     const lead = g.score[k] - g.score[ok], oppPoint = g.score[ok] >= (g.win || C.WIN) - 1;
     switch (p.sk) {
       case 'absdef': return oppUp ? 1 : 0;                                       // 상대 공격이 만들어질 때 미리(뛰는 걸 보고 맞춰 켜지 않음)
+      case 'ground': return oppUp && g.players.some((q) => q.side === -p.side && q.R0.T.thunder) ? 1 : 0;
       case 'windless': return g.players.some((q) => q.side === -p.side && q.sk === 'typhoon' && q.skT > 0) ? 1 : 0; // 상대가 태풍을 켜면
       case 'second': return oppUp ? 1 : 0;                                       // 수비력: 상대 공격 앞
       case 'cheer': return miss < 30 ? 0 : st < mx * 0.35 ? 2 : st < mx * 0.6 && (oppUp || ourUp) ? 1 : 0; // 회복량이 버려지지 않고, 체력이 떨어졌을 때
@@ -2745,7 +2776,7 @@
       }
       for (const q2 of g.players) { q2.lockT = 0; if (q2.condRally) { q2.cond = 0; q2.condT = 0; q2.condRally = false; } } // 록·'그 랠리 동안' 컨디션: 랠리가 끝나면 바로 풀림
     }
-    g.score[ti(winner)]++;
+    g.score[ti(winner)]++; for (const q of g.players) if (q.volt) q.volt = 0; // 축전: 랠리마다 처음으로
     { const loser = g.players.filter((q) => q.side === -winner), hp = loser.find((q) => q.R0.T.hope); // 희망의 빛(소담): 실점하면 가끔 팀 전원 몰입
       if (hp && rand() < 0.05 + 0.01 * hp.R0.bt) { for (const q of loser) if (!(q.condT > 0)) setCond(g, q, 1); ev(g, 'hope', hp.x, hp.y); } }
     for (const q of g.players) if (q.sk && !slowCd(q) && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - (q.side === winner ? 2 : 1)); // 점수 날 때도 충전(이긴 팀 2초, 진 팀 1초)
