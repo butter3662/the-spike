@@ -1955,7 +1955,7 @@
   const warmC = (c, a, b, d) => { const k = c + a + 'w'; let v = shC.get(k); if (!v) { const n = parseInt(c.slice(1, 7), 16), h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); v = '#' + h((n >> 16 & 255) * a) + h((n >> 8 & 255) * b) + h((n & 255) * d); shC.set(k, v); } return v; };
   const cloud = (k, B, t, w0, w1, col, z) => { const n = 4; for (let i = 0; i < n; i++) { const w = lerp(w0, w1, (i + 0.5) / n), h = (w1 - w0) / n / 2; k.line([B(t, w - h), B(t - z, w - h * 0.5), B(t - z, w + h * 0.5), B(t, w + h)], col, 0.007); } }; // 금빛 구름 테두리
   // bust: 가슴 앞쪽 최대 폭(m). 없으면 기본 윤곽. 무늬·번호도 이 볼륨에 맞춰 앞으로 늘어남
-  // sway: 점프·착지 때 상의 앞쪽이 살짝 늦게 따라옴(최대 1.6 cm)
+  // sway: 점프·착지 때 상의 앞쪽이 살짝 늦게 따라옴(최대 3.2 cm)
   // back: 등 쪽 두께 배율(앞쪽은 그대로) / hdx: 머리 앞뒤 위치(m, 음수면 뒤로)
   // fem: 체형 / sl: 소매 none·short·long·puff / E: 하의 길이(허벅지 비율) / bt: shorts·pants·skirt / hr: [앞, 위, 뒤]
   const CAST = {
@@ -2239,7 +2239,7 @@
     const c = (n, k = 1) => { const v = n === 'skin2' ? warmC(P.skin, 0.8, 0.68, 0.64) : n === 'white' ? P.white || '#f5f5f8' : n === 'black' ? P.black || '#17161b' : P[n] || P.shirt; return k === 1 ? v : shD(v, k); };
     const fl = (a, b = 0) => Math.sin(now / a + idx + b), dot = (p, z, col) => { const q = PX(p); ctx.globalAlpha = GA; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(0.5, z * m), 0, TAU); ctx.fill(); };
     const k = { c, fl, dot, add, sub, mix, fill, line, grp, inside, grad, wx, wy, m, bone, LF, LB }, B = bone(hip, sh, -1), aw = (fem ? 0.78 : 1) * (C.mus || 1), lw = fem ? 0.93 : 1;
-    const sfB = C.sway ? softOf(idx, fx, fy, m0, f, now, ik) : null, bo = sfB ? sfB('bust', B(0.65, 0.1), 3.6, 0.32, 0, 0.3, 0.016).map((v, i) => i ? v : v * 0.4) : [0, 0], SB = (p, w) => { const q = add(p, bo, w); return p[2] ? [q[0], q[1], 1] : q; }; k.bo = bo; // 상의 앞쪽의 관성 흔들림
+    const sfB = C.sway ? softOf(idx, fx, fy, m0, f, now, ik) : null, bo = sfB ? sfB('bust', B(0.65, 0.1), 3.6, 0.32, 0, 0.6, 0.032).map((v, i) => i ? v : v * 0.4) : [0, 0], SB = (p, w) => { const q = add(p, bo, w); return p[2] ? [q[0], q[1], 1] : q; }; k.bo = bo; // 상의 앞쪽의 관성 흔들림
     const fold = (p0, p1, p2, z, al, base) => { if (m < 40) return; const n = unit(sub(p2, p0)), q = [-n[1], n[0]]; fill([[p0[0], p0[1], 1], add(p1, q, z), [p2[0], p2[1], 1], add(p1, q, -z * 0.4)], shD(base, 0.58), al); line([add(p0, q, -z * 0.6), add(p1, q, -z * 1.1), add(p2, q, -z * 0.6)], shD(base, 1.35), 0.004, al * 0.7); };
 
     const drawArm = (e, h, far) => {
@@ -3498,7 +3498,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.13.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.13.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
