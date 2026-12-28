@@ -19,7 +19,7 @@
   const FULL_ST = 58, stFor = (id) => { if (id !== FULL_ST) return CS(id).st; const a = V.cleanAlloc(id, CS(id).st).slice(), cap = V.capsOf(id); for (let n = V.poolOf(id) - V.allocUsed(id, a); n > 0; n--) { const rm = cap.map((c, i) => c - a[i]), b = rm.indexOf(Math.max(...rm)); if (rm[b] <= 0) break; a[b]++; } return a; };
   const CS = (id) => (S.chars[id] = S.chars[id] || { bt: 0, sh: 0 }); // 캐릭터별 돌파 단계·노력의 조각
   // v3.4.7에서 잠깐 늘었던 성장 포인트를 넘게 쓴 선수: 넘친 만큼만 빼고 쓴 코인을 돌려줌(그대로 두면 성장이 전부 초기화됨)
-  const trimSt = (id) => { const c = S.chars[id], a = c && c.st; if (!Array.isArray(a) || a.length !== 4) return; const b0 = V.baseAlloc(id), sm = (x) => x.reduce((p, q) => p + q, 0); let ov = sm(a) - V.gradeSum(V.CHARS[id].grade); if (!(ov > 0 && ov <= 10)) return;
+  const trimSt = (id) => { const c = S.chars[id], a = c && c.st; if (!Array.isArray(a) || a.length !== 4) return; const b0 = V.baseAlloc(id), sm = (x) => x.reduce((p, q) => p + q, 0); let ov = sm(a) - V.sumMax(id); if (!(ov > 0 && ov <= 10)) return;
     const n = a.slice(); while (ov-- > 0) { const u = sm(n) - sm(b0) - 1, r = n.map((x, j) => x - b0[j]); n[r.indexOf(Math.max(...r))]--; S.coins += V.upCost(id, u); } c.st = n; save(); };
   let tester = false; // 테스트 계정: 재화 무한 (서버 spike_testers 표로 판정)
   // 저장 칸: 로그인하면 계정마다 따로(vb-save:계정ID), 로그인 안 하면 vb-save
@@ -311,8 +311,8 @@
     if (chTab === 'grow') {
       // 능력치 성장: 코인으로 1씩(능력치별 최대치·등급 합 안에서). 돌파 보너스는 따로 더해짐
       const al = V.cleanAlloc(chId, stFor(chId)), b0 = V.baseAlloc(chId), cap = V.capsOf(chId), xs = exOf(chId), xsum = xs.reduce((x, y) => x + y, 0), sv = V.statVals(chId, lv, stFor(chId)).map((y, i) => y + xs[i]);
-      const used = V.allocUsed(chId, stFor(chId)), gsum = V.gradeSum(ch.grade), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
-      const pool = V.poolOf(chId), full = chId === FULL_ST;
+      const used = V.allocUsed(chId, stFor(chId)), gsum = V.sumMax(chId), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
+      const pool = V.poolMax(chId), full = chId === FULL_ST;
       const canUp = (i) => owns(chId) && used < pool && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
       const row = (i) => { const FW = 230, btv = sv[i] - al[i] - xs[i];
@@ -376,7 +376,7 @@
     const upB = e.target.closest('.st-up');
     if (upB) { // 능력치 +1(코인)
       const i = Number(upB.dataset.up), cs = CS(chId), ch = V.CHARS[chId], al = V.cleanAlloc(chId, cs.st), used = V.allocUsed(chId, cs.st), cost = V.upCost(chId, used);
-      if (!owns(chId) || chId === FULL_ST || used >= V.poolOf(chId) || al.reduce((x, y) => x + y, 0) >= V.gradeSum(ch.grade) || al[i] >= V.capsOf(chId)[i]) return;
+      if (!owns(chId) || chId === FULL_ST || used >= V.poolMax(chId) || al.reduce((x, y) => x + y, 0) >= V.sumMax(chId) || al[i] >= V.capsOf(chId)[i]) return;
       if (!tester) { if (S.coins < cost) return; S.coins -= cost; }
       al[i]++; cs.st = al; save(); renderChar(); renderTop(); return;
     }

@@ -797,12 +797,15 @@
     _base[cid] = a; return a.slice();
   }
   const poolOf = (cid) => { const ch = CHARS[cid]; return gradeSum(ch ? ch.grade : 'C') - baseAlloc(cid).reduce((a, b) => a + b, 0); }; // 코인으로 올릴 수 있는 포인트
+  // 유저가 키우는 S+는 등급 합 595 위로 50점 더 찍을 수 있음(이오리가 공·수·점을 모두 만렙까지). CPU 팀(스토리·리그·탑)은 전처럼 poolOf까지만. 처음 값과 강화 비용은 그대로라 이미 키운 선수도 그대로 이어짐
+  const SP_PTS = 50, sumMax = (cid) => { const ch = CHARS[cid], c = capsOf(cid).reduce((a, b) => a + b, 0); return Math.min(c, gradeSum(ch ? ch.grade : 'C') + (ch && ch.grade === 'S+' ? SP_PTS : 0)); };
+  const poolMax = (cid) => sumMax(cid) - baseAlloc(cid).reduce((a, b) => a + b, 0);
   // 저장된 능력치가 규칙 안인지 확인(아니면 처음 값). 처음 값보다 낮을 수 없고, 최대치·등급 합을 넘을 수 없음
   function cleanAlloc(cid, a) {
     const b0 = baseAlloc(cid), cap = capsOf(cid), ch = CHARS[cid];
     if (!Array.isArray(a) || a.length !== 4) return b0;
     const v = a.map((x, i) => Math.round(Number(x) || 0));
-    if (v.some((x, i) => x < b0[i] || x > cap[i]) || v.reduce((x, y) => x + y, 0) > gradeSum(ch ? ch.grade : 'C')) return b0;
+    if (v.some((x, i) => x < b0[i] || x > cap[i]) || v.reduce((x, y) => x + y, 0) > Math.max(gradeSum(ch ? ch.grade : 'C'), sumMax(cid))) return b0;
     return v;
   }
   const allocUsed = (cid, a) => cleanAlloc(cid, a).reduce((x, y) => x + y, 0) - baseAlloc(cid).reduce((x, y) => x + y, 0);
@@ -814,7 +817,7 @@
   // CPU용: 처음 값 + n포인트를 최대치까지 남은 만큼 비례해서 나눔
   function autoAlloc(cid, n) {
     const a = baseAlloc(cid), cap = capsOf(cid);
-    for (let left = Math.min(poolOf(cid), Math.round(n)), i = 0, guard = 0; left > 0 && guard < 999; guard++, i = (i + 1) % 4) {
+    for (let left = Math.min(Math.max(poolOf(cid), poolMax(cid)), Math.round(n)), i = 0, guard = 0; left > 0 && guard < 999; guard++, i = (i + 1) % 4) {
       const room = cap.map((v, j) => v - a[j]); const best = room.indexOf(Math.max(...room)); if (room[best] <= 0) break; a[best]++; left--; void i;
     }
     return a;
@@ -3243,5 +3246,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  return { sumMax, poolMax, vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });
