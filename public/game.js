@@ -2127,11 +2127,11 @@
     if (p.R0.T.speedtoss) { tsSet = rnd(5, 14); Tset *= 0.92; b.speedT = true; } // 스피드 토스(타니아): 무겁게 떨어짐(토스마다 다름)
     if (p.sk === 'spot' && p.skT > 0) { tsSet = -C.G * 0.5; Tset = Math.max(Tset, 1.2); g.spot = { side: p.side, role: atk }; b.speedT = false; ev(g, 'spotSet', b.x, b.y); } // 스포트라이트(제로): 낮고 느리게
     if (p.R0.T.abyss) { b.abyss = btx(p.cid, 'ab', p.R0.bt, 24) / 100; ev(g, 'abyss', b.x, b.y); } // 심연의 토스(엘리오)
-    let nearSet = false; if (zNear && g.spot) hx = 1; // 스포트라이트 토스는 네트에서 1 m
+    let nearSet = false; if (g.spot) hx = 1; // 스포트라이트 토스도 전위로: 공격수가 어디 있든 네트에서 1 m
     if (p.R0.T.nettoss && p.role !== 2) hx = 0.75 + (err * 0); // 완벽한 이단 토스(클레르): 네트 가까이
     if (p.R0.T.dictator && atk !== 1) { tsSet = 7; Tset *= 0.95; } // 친절한 독재자(아이리스): 빨리 떨어지다가 타점 근처에서 잠깐 느려짐
     if (p.sk === 'stable' && p.skT > 0) { tsSet = -C.G * 0.45; Tset = Math.max(Tset, 1.7); } // 스테이블 토스(정소희): 천천히 떨어짐
-    if ((p.R0.T.abyss || p.R0.T.spot || zNear) && !g.spot) { hx = p.fk3 && !under && g.human[k] !== atk ? FK3[Math.floor(rand() * 3) % 3] : 0.3; nearSet = hx === 0.3; /* fk3: 각성한 엘리오(스토리)는 세 곳 중 한 곳으로 */ } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 제외)
+    if ((p.R0.T.abyss || p.R0.T.spot || zNear) && !g.spot) { hx = p.fk3 && !under && g.human[k] !== atk ? FK3[Math.floor(rand() * 3) % 3] : 0.3; nearSet = hx === 0.3; /* fk3: 각성한 엘리오(스토리)는 세 곳 중 한 곳으로 */ } // 엘리오·제로: 평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로(스포트라이트 토스는 위에서 1 m로)
     const hb = helBot(g, ap) && !(p.R0.T.snipe && Tset < 1); let ty = Math.min(H.y, ar.reach + ar.jump - 0.06);
     if (hb) { nearSet = false; ap.hOut = !!ap.R0.T.sp_lucas && rand() < BOT_OUT && Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) < 1.95; // 토스가 너무 높아지지 않을 거리일 때만
       hx = ap.hOut ? 4.8 : 2.4; ty = ar.reach + ar.jump - (2 * hx - 0.44) / HELIOS_C / 2 * HELIOS_S; // 노란 선 가운데 높이
