@@ -609,8 +609,8 @@
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
       { id: 'spload', name: '네트의 주인', desc: '[S+ 미들 공통] 같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 5 줄어든다.' },
       { id: 'sp_iori', name: '구름 위의 도약', desc: '[S+ 전용] 자신의 점프력이 20 높아진다.' },
-    ], bt: ['power', 'jump'], look: { hair: ['bob', '#1d2444'], skin: 0, jersey: '#34363f', shortsCol: '#17181d', trimCol: '#d08244', rig: 'iori',
-      pal: { white: '#f5f3f0', black: '#17181d', line: '#15151b', sock: '#23242b', skin: '#f3d8c8', hair: '#222a50', h2: '#c9743a', shirt: '#363944', a1: '#dc8a48', a2: '#b8642e', trim: '#dc8a48', gold: '#dc8a48', silver: '#d5dbe4', guard: '#1c1d23', bot: '#191a20', pad: '#111217', shoe: '#3a3d48', sole: '#dc8a48', mark: '#dc8a48' } } });
+    ], bt: ['power', 'jump'], look: { hair: ['bob', '#2a2228'], skin: 0, jersey: '#2b2b3d', shortsCol: '#17181d', trimCol: '#d8232f', rig: 'iori',
+      pal: { white: '#f7f5f6', black: '#15151b', line: '#121218', sock: '#1f1f28', skin: '#f8ddd0', hair: '#30262c', h2: '#8a5040', shirt: '#6d6773', a1: '#2d2d42', a2: '#d8232f', red: '#d8232f', trim: '#d8232f', gold: '#c98246', silver: '#c9ced8', guard: '#1c1d23', glove: '#1c1d23', skirt: '#4a4656', bot: '#17181d', pad: '#15151b', shoe: '#2d2d42', sole: '#f7f5f6', mark: '#d8232f' } } });
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '스파이크는 오버헤드킥, 리시브와 토스는 발등으로 한다. 보기에만 다르고 위력은 능력치 그대로다.' }];
     const FUN = {
