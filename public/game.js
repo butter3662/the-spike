@@ -1677,7 +1677,7 @@
   const TOSS_FAR = 1.9, farToss = (cid, c) => (cid === 45 ? 2.85 : cid === 25 ? 1.9 + 2 * (c || 0) : 0); // 서브 토스를 앞으로 보내는 배율: 루카스 2.85, 라울 1.9(높이 올릴수록 3.9까지 — 가속하며 달려갈 거리)
   function toss(g, p, c, vy0) {
     const b = g.ball, f = front(p), vy = vy0 || TOSS_MIN + ((p.R0.T.longtoss ? TOSS_LONG : TOSS_MAX) - TOSS_MIN) * (c || 0);
-    g.serveStage = 1; g.stateT = 0; b.held = false; b.ovr = null; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
+    g.serveStage = 1; g.stateT = 0; b.held = false; b.ovr = null; b.keep = null; b.ts = 0; b.fromBlock = false; b.feint = false; b.quickAtk = false; b.noSlide = false;
     const sv0 = svtOf(g, p); b.float = false;
     const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - holdY(p))); // 손 높이에서 던져도 정점은 그대로
     b.x = p.x + f * HOLD_X; b.y = holdY(p); b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid, g.human[ti(p.side)] === p.role ? c || 0 : 0) || 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
@@ -1860,7 +1860,7 @@
   const BLK_COST = 0.5; // 블로커에 맞은 공을 받을 때: 지쳤을 때의 수비 실패가 보통의 이 비율로 생김
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
-    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; }
+    if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; if (b.keep && b.keep[0] === p.side) { g.touches[k] = b.keep[1]; g.tmask[k] = b.keep[2]; b.lastT = b.keep[3]; b.lastSide = p.side; } b.keep = null; }
     const pi = g.players.indexOf(p);
     if (ovrOf(b) && b.lastSide === p.side) { g.touches[k] = b.ovr[0]; g.tmask[k] = b.ovr[1]; } b.ovr = null;
     if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
@@ -2433,7 +2433,7 @@
       if (b.lastSide === p.side && g.touches[k] >= 1 && g.time - (b.tchT || 0) < (b.qset ? 0.1 : 0.2)) continue;
       // CPU는 이번 차례에 이미 만진 공을 다시 받지 않음(공격수가 때리는 것만 예외)
       if (b.lastSide === p.side && g.tmask && (g.tmask[ti(p.side)] >> p.role) & 1 && g.human[k] !== p.role && !(g.setFor[k] === p.role && p.state === 'air') && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)) continue; // 공격이 안 된 공을 받으러 간 봇은 앞서 만졌어도 세 번째 터치로 넘김(전엔 자세만 잡고 안 받았음)
-      if (b.lastSide === p.side && g.touches[k] >= 3 && g.human[k] !== p.role) continue; // 4번째 터치 안 함
+      if ((b.lastSide === p.side && g.touches[k] >= 3 || b.keep && b.keep[0] === p.side && (b.keep[1] >= 3 || b.keep[3] === g.players.indexOf(p))) && g.human[k] !== p.role) continue; // 4번째 터치 안 함
       const mySide = b.x * p.side > -0.25;
       if (g.human[k] >= 0 && g.human[k] !== p.role && !(p.state === 'air' && p.blocking) && yieldTo(g, p)) continue; // 유저가 첫 공을 받으려는 중이면 세터는 손대지 않음(바닥에 닿기 직전엔 살림)
       if (p.role !== 2 && g.human[k] !== p.role && b.lastSide === p.side && g.touches[k] === 1 && g.subSetter[k] < 0 && g.rescueR && g.rescueR[k] !== p.role && p.state !== 'air') continue; // 세터에게 가는 공을 지나가던 CPU가 건드리지 않음
@@ -2466,9 +2466,11 @@
             b.graze = dm > 0 && b.spiked ? b.kmh || 0 : 0; b.grazeP = b.pow || 0; b.blkK = b.spiked ? b.kmh || 0 : 0; }
           b.x = hitQ[0]; b.y = hitQ[1]; // 닿은 자리로
           const atkQ = b.lastSide && b.lastRole >= 0 ? P(g, b.lastSide, b.lastRole) : null; // 막힌 공격수
+          // 공격(스파이크·페인트·서브)이 아닌 공(받거나 띄운 공)이 상대 블로커 손에 스친 것은 터치 수를 지우지 않음: 그 팀이 다시 만지면 이어서 셈
+          const kp0 = b.lastSide === -p.side && !b.spiked && !b.feint && !b.fromServe && g.touches[ti(-p.side)] > 0 ? [-p.side, g.touches[ti(-p.side)], g.tmask[ti(-p.side)], b.lastT] : null;
           g.touches = [0, 0]; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; b.lastSide = p.side; b.lastRole = p.role; b.fromServe = false; b.ts = 0; b.float = false; b.lastT = -1; b.quickAtk = false;
           g.attacker = [-1, -1]; g.subSetter = [-1, -1]; g.setFor = [-1, -1];
-          b.fromBlock = true; b.blkT = g.time; b.ovr = null; b.feint = false;
+          b.fromBlock = true; b.blkT = g.time; b.ovr = null; b.feint = false; b.keep = kp0; if (kp0) { g.touches[ti(-p.side)] = kp0[1]; g.tmask[ti(-p.side)] = kp0[2]; }
           p.hitCd = 0.35;
           const sp = hyp(b.vx, b.vy), wasSpike = b.spiked;
           b.spiked = false;

@@ -740,7 +740,16 @@
   // 게이지는 선수·공·네트·이펙트보다 위에: 모아 뒀다가 맨 마지막에 그림
   const topQ = [], onTop = (fn) => topQ.push(fn);
   function flushTop() { for (const fn of topQ) { ctx.save(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; fn(); ctx.restore(); } topQ.length = 0; }
+  // 자세 잔떨림 거르기(그림만): CPU가 리시브 자세를 잠깐 들었다 내렸다 하는 것(파닥거림)과, 짧은 뒷걸음에 몸을 홱 돌렸다 되돌리는 것
+  const rcvH = [], bkH = [];
+  function calmPose(pp, idx, v, now, isMe) {
+    const S = rcvH[idx] || (rcvH[idx] = { on: false, t0: 0, t: 0 }), st = pp[2]; if (isMe) { S.on = false; S.t0 = 0; return pp; }
+    if (st === 'recv') { if (!S.t0) S.t0 = now; S.t = now; if (S.on || now - S.t0 >= 70 || v.b && Math.hypot(v.b[0] - pp[0], v.b[1] - pp[1] - 1) < 1.8) { S.on = true; return pp; } return Object.assign([], pp, { 2: 'run' }); }
+    S.t0 = 0; if (st === 'run' && S.on && now - S.t < 300 && Math.abs(pp[8] || 0) < 1.5) return Object.assign([], pp, { 2: 'recv' });
+    S.on = false; return pp;
+  }
   function drawPlayer(pp, idx, v, now, dt, isMe, isResp) {
+    pp = calmPose(pp, idx, v, now, isMe);
     const [x, y, st, blk, spk, chg, sdir] = pp;
     const role = idx % 3, team = idx < 3 ? 0 : 1, R = ROLES[role];
     const T = TEAM[team];
@@ -749,7 +758,8 @@
     if (st !== 'down') fallT[idx] = null; else if (fallT[idx] != null) fallT[idx] += dt; else if (setPrev[idx] && setPrev[idx] !== 'down' && setPrev[idx] !== 'slide') fallT[idx] = 0;
     if (st === 'slide' || (st === 'down' && fallT[idx] == null)) f = sdir * mir();
     // 뒤로 달릴 때(서브 때 제외 — 서브 땐 뒷걸음질): 달리는 방향으로 좌우 반전(빠를 때 뒤집고, 느려지거나 방향 바뀌면 원래대로 — 깜빡임 방지)
-    { const sv = st === 'run' && v.st !== 'serve' ? (pp[8] || 0) * mir() : 0, bk = sv * f < 0 && Math.abs(sv) > (backRun[idx] ? 0.6 : 1.2);
+    { const sv = st === 'run' && v.st !== 'serve' ? (pp[8] || 0) * mir() : 0, raw = sv * f < 0 && Math.abs(sv) > (backRun[idx] ? 0.6 : 1.2), B = bkH[idx] || (bkH[idx] = { a: 0, z: 0 });
+      if (raw) { if (!B.a) B.a = now; B.z = now; } else B.a = 0; const bk = backRun[idx] ? raw || st === 'run' && sv * f >= 0 && Math.abs(sv) < 1.2 && now - B.z < 320 : raw && now - B.a >= (isMe ? 100 : 190); // 잠깐(CPU 0.19초, 내 선수 0.1초) 뒤로 갈 때는 몸을 돌리지 않고, 멈춰도 0.32초 뒤에 되돌림: 좌우로 빠르게 뒤집히던 것
       backRun[idx] = bk; if (bk) f = -f; }
     // 달리기 동작용 속도: 빠르게 따라가되(상승 0.08초) 멈춤은 천천히(0.2초), 0.3 m/s 아래는 0
     { const sp0 = st === 'run' ? Math.abs(pp[8] || 0) : 0, cur = runSpd[idx] || 0, k2 = 1 - Math.exp(-dt / (sp0 > cur ? 0.08 : 0.2));
@@ -768,6 +778,7 @@
       if (ch && FOOT.has(ch.id)) ph = null; // 축구부 세터: 뛰어오르지 않고 발로 올림
       setPh[idx] = ph != null && ph < 0.5 ? ph : null;
     }
+    if (window.__pz) window.__pz(idx, st, f, now);
     const kick = kickOn(charId(v, team, role), st, blk, 0); if (kick) f = (x * mir() < 0) ? -1 : 1; // 오버헤드킥: 네트를 등짐
     const tgt = targetPose(pp, idx, v, now), cid0 = charId(v, team, role), look0 = [6, 25, 26, 45, 46].includes(cid0) || isCast(cid0); // 전용 걸음
     let ps = pstate[idx];
@@ -3397,7 +3408,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
