@@ -153,7 +153,7 @@
         { id: 'frontcharge', name: '프론트 차징', desc: '네트 쪽으로 움직여 와일드 파운스 게이지를 90% 이상 채우고, 끝까지 네트 쪽 방향을 누른 채 스파이크하면 상대 블로킹을 관통한다. 서브 도움닫기에서도 쓸 수 있고, 이때는 시속 15 km 빨라진다. 중간에 방향 입력이 끊기면 즉시 풀리고, 이 선수보다 공격력이 높은 선수의 블로킹이나 절대방어는 관통하지 못한다.' },
         { id: 'backcharge', name: '백차징', desc: '점프한 뒤 공중에서 뒤쪽 방향을 눌러 게이지를 90% 이상 채우고, 그대로 누른 채 스파이크하면 받은 상대(슬라이딩 포함)가 공을 크게 튕겨 낸다. 중간에 방향 입력이 끊기면 풀린다.' },
         { id: 'zone', name: '사냥 구역', desc: '스파이크하면 공이 떨어질 곳(상대 코트를 3등분한 구역 중 하나)이 표시된다. 점프하는 순간의 자리로 타점을 예측해서, 공이 몸 앞이나 바로 위에 오면 앞 구역(전체 판정의 65%), 살짝 뒤면 가운데, 많이 뒤면 뒤 구역으로 정해지고 그 점프 동안 바뀌지 않는다. 도움닫기 없이 때리면(백차징 포함) 보라색 구역(블로킹 가능), 도움닫기해서 때리면 빨간색 구역(블로킹 불가)이 된다. 절대 방어는 둘 다 막는다.' },
-        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 300 km/h 안팎으로 때리고, 누구의 블로킹이든 뚫는다(절대 방어는 못 뚫음). 리시브로 받으면 무조건 수비 실패가 된다(슬라이딩은 받을 수 있음).' },
+        { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 340 km/h 안팎으로 때리고, 누구의 블로킹이든 뚫는다(절대 방어는 못 뚫음). 리시브로 받아도, 슬라이딩으로 받아도 무조건 수비 실패가 된다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 점수 차만큼 공격력과 스피드가 크게 오르고, 수비력과 점프력도 1점 차마다 3%씩 오른다(10점 차에서 최대). 돌파할수록 더 많이 오른다.' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
         { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 네트 쪽으로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다.' },
@@ -1937,7 +1937,7 @@
       if (bubbled) { pf = 0; g.bubble[k] = false; ev(g, 'bubble', p.x, p.y); } // 물방울: 수비 실패 없음(한 번 쓰면 사라짐)
       if (solo(g, p) && !forceFail) pf *= HL_FAIL; // 한라(CPU)
       if (p.zoneSave) pf = 0; // 사냥 구역을 읽고 받은 공
-      if (fiIn && !incomingBlock) pf = 1; // 퍼스트 임팩트(라울): 리시브로 받으면 무조건 실패(슬라이딩만 받아짐)
+      if (fiIn && !incomingBlock) pf = 1; // 퍼스트 임팩트(라울): 리시브로 받으면 무조건 실패(슬라이딩은 slideP로 실패)
       if (slid) pf = 0;          // 슬라이딩으로 받으면 수비 실패 없음
       if (chemHit && !bubbled) pf = Math.max(pf, slid ? CHEM_FAIL_SLIDE : CHEM_FAIL); // 화학반응 폭발: 리시브로 받으면 무조건 실패, 슬라이딩이면 받아짐
       if (killNoSave && !slid) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림(슬라이딩이면 살림)
@@ -2299,12 +2299,12 @@
 
       if (R.T.icarus) { const hh = Math.min(hy, icTop(p)), prev = p.icMax || 3.0; if (hh > prev + 0.03) { p.icMax = hh; extra += v00 * 0.25; ev(g, 'icarus', hx, hy, '', Math.round(hh * 100) / 100); } } // 이카로스의 날개: 최고 타점 갱신
     }
-    // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 공격력 200 기준 290~300 km/h(엘리오 토스 가속은 따로 더 붙음)(최고 속도 제한 250을 넘어서 더해짐 — 전엔 풀 게이지가 이미 250이라 티가 안 났음)
+    // 퍼스트 임팩트: 경기 첫 풀 게이지 스파이크는 공격력 200 기준 335~345 km/h(엘리오 토스 가속은 따로 더 붙음)(최고 속도 제한 250을 넘어서 더해짐 — 전엔 풀 게이지가 이미 250이라 티가 안 났음)
     let fiK = 0;
     if (R.T.firstimpact && bc >= 0.95 && gq !== 'BAD' && !p.fiDone) { p.fiDone = true; fiK = 1; ev(g, 'impact', b.x, b.y); }
     if (heliosVt > 0 && !R.T.beast && !R.T.thunder) heliosVt = heliosVt * (1 + cmpP) + abX / C.SPEED; // 루카스·류현
     const bv = bossV(p, gq); // 리그 보스: 정해진 속도로
-    if (R.T.beast) heliosVt = ((fiK ? rnd(290, 300) * R.maxKmh / KMH_OF(200) : beastKmh(R, bc)) + extra * 3.6 + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
+    if (R.T.beast) heliosVt = ((fiK ? rnd(335, 345) * R.maxKmh / KMH_OF(200) : beastKmh(R, bc)) + extra * 3.6 + abX * 3.6) / 3.6 / C.SPEED; // 비스트(라울): 게이지로 정해진 속도 + 특성으로 붙는 속도
     if (R.T.thunder && gq !== 'BAD') heliosVt = (thunderKmh(R, p) * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85 })[gq] + extra * 3.6) / 3.6 / C.SPEED + abX / C.SPEED; // 니시카와: 번개 점프와 보통 점프의 공 속도 차이가 그대로 나게(전엔 스윙 힘이 모자라 차이가 안 났음)
     if (bv > 0 || (heliosVt > 0 && (R.T.dragon || R.T.beast || R.T.thunder))) { // 류현·보스: 어디에 맞든 정해진 속도로 코트 안에(낮게 맞으면 회전을 더 걸어서)
       if (!(bv > 0) || !heliosVt) heliosVt = bv > 0 ? bv : heliosVt;
@@ -2334,7 +2334,7 @@
     b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = R.T.dragon && heliosPierce && gq !== 'BAD' && rand() < RYU_PIERCE || p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD' && rand() < AWK_PIERCE || !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE || helLv > 0 && gq !== 'BAD' && rand() < HEL_PIERCE * helLv; // 루카스: 헬리오스 레벨만큼 // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
     b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? !!p.bwd : !b.pierce && rand() < 0.25));
-    b.slideP = !!(p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD'); // 각성한 백시우: 기본 스파이크를 슬라이딩으로 받을 수 없음. 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
+    b.slideP = !!fiK /* 퍼스트 임팩트: 슬라이딩으로도 못 받음 */ || !!(p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD'); // 각성한 백시우: 기본 스파이크를 슬라이딩으로 받을 수 없음. 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
     if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 남들과 똑같이 때리고, 타점에서 실제 떨어지는 곳까지 앞뒤 거리의 절반에서 아래로 확 꺾임
