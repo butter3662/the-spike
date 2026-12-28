@@ -590,7 +590,7 @@
       { id: 'windless', active: true, name: '무풍', desc: '발동하면 10초 동안 상대 태풍의 공 속도 보너스가 25%에서 10%로 줄고, 칼바람 목표 점으로 오르는 공격력이 절반이 된다. 그동안 우리 팀 전원의 수비력이 5씩 오른다. 대기 24초(돌파할 때마다 2초씩 줄어 5돌파 14초). 같은 돌파인 서사라의 태풍 대기 시간의 두 배다.' },
       { id: 'sunrecv', name: '물결 받기', desc: '한라의 태양 리시브와 같은 커버 능력. 수비력이 12, 스피드가 8 오르고, 직접 조작하지 않을 때는 뒤를 혼자 책임진다(강한 공에도 몸을 날리고, 리시브할 때 팀 체력이 30% 덜 줄고 수비 실패 확률이 35% 낮다).' },
       { id: 'steady', name: '부동심', desc: '돌풍으로 순간이동해 때린 공은 손끝이 아니라 손에 제대로 맞기만 하면 타이밍과 상관없이 킬블록이 된다. 직접 조작하지 않을 때는 돌풍에 속지 않고 제때 블로킹을 뜬다.' },
-      { id: 'stillwater', name: '잔잔한 수면', desc: '우리 팀이 태풍·청룡 스파이크나 하이브리드 플로터 서브를 슬라이딩으로 받아도 공이 크게 튕겨 나가지 않는다.' },
+      { id: 'stillwater', name: '잔잔한 수면', desc: '슬라이딩을 무시하는 모든 공격과 서브의 카운터. 태풍, 청룡, 퍼스트 임팩트, 백차징, 각성한 백시우의 스파이크, 번개 서브, 하이브리드 플로터 서브를 우리 팀 누가 슬라이딩으로 받아도 공이 튕겨 나가지 않는다.' },
       { id: 'serene', name: '평정', desc: '우리 팀 선수 전체가 기죽음과 흥분에 걸릴 확률이 절반으로 줄어든다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
       { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 서사라와 함께면 오히려 5% 빨라진다.' },
@@ -1991,8 +1991,8 @@
     const kb = ti(p.side), bubbled = g.bubble[kb] && b0.lastSide === -p.side && !p.R0.T.guardian; // 보호(무영)의 물방울
     if (bubbled) forceFail = false;
     const fiIn = !!b0.fiP && b0.lastSide === -p.side; // 퍼스트 임팩트
-    const stillW = teamHas(g, p.side, 'stillwater'), hybridIn = !!b0.hybrid && incomingServe && !stillW; // 하이브리드 플로터 서브
-    const pierceIn = !(b0.noSlide && !b0.hp && !b0.slideP && teamHas(g, p.side, 'insul')) && !(stillW && b0.hp && !b0.slideP && !b0.noSlide) && !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(청룡 최대, 태풍, 번개 서브). 헬리오스는 블로킹을 뚫으므로 슬라이딩은 항상 통함
+    const stillW = teamHas(g, p.side, 'stillwater') /* 잔잔한 수면(한정온): 슬라이딩 무시를 전부 없앰. 새 슬라이딩 무시 효과를 만들면 여기도 확인 */, hybridIn = !!b0.hybrid && incomingServe && !stillW; // 하이브리드 플로터 서브
+    const pierceIn = !stillW && !(b0.noSlide && !b0.hp && !b0.slideP && teamHas(g, p.side, 'insul')) && !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(청룡 최대, 태풍, 번개 서브). 헬리오스는 블로킹을 뚫으므로 슬라이딩은 항상 통함
     if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= TIRE_MAX) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
     const vxIn = b0.vx, vyIn = b0.vy, tsIn = b0.ts || 0; // 받기 전 공 속도·회전
     if (!touch(g, p)) return;
@@ -2053,7 +2053,7 @@
       if (tigerFail) { g.mark[k] = -1; L(g, 'E', 'unmark', p.side, p.role); }
       else if (hitP && hitP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
       g.firstR[k] = p.role;
-      if (b0.knock && oppAtk) { // 백차징: 받아도 공이 크게 튕겨 나감
+      if (b0.knock && oppAtk && !(slid && stillW)) { // 백차징: 받아도 공이 크게 튕겨 나감
         b.vx = -front(p) * rnd(5, 9); b.vy = rnd(4, 7); b.spiked = false; g.attacker[k] = -1;
         ev(g, 'knock', b.x, b.y); return;
       }
@@ -2505,7 +2505,7 @@
     const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
     const q = P(g, p.side, h); if (q.fell > 0) return false; const own = b.lastSide === p.side, pr = predict(b, q.state === 'slide' || q.state === 'down' ? 0.3 : 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
     if (q.state === 'slide' || (q.state === 'down' && q.t > 0.25)) { // 슬라이딩이 리시브보다 우선: 공이 떨어질 때까지 손끝이 닿을 길 위면 동료는 손대지 않음(슬라이딩으로 못 받는 번개 서브는 제외)
-      if (b.noSlide && !(teamHas(g, p.side, 'insul') && !b.hp && !b.slideP)) return false; // 절연 장갑(이오리)이 있으면 번개 서브도 슬라이딩으로 받으므로 양보
+      if (b.noSlide && !teamHas(g, p.side, 'stillwater') && !(teamHas(g, p.side, 'insul') && !b.hp && !b.slideP)) return false; // 절연 장갑(이오리)이 있으면 번개 서브도 슬라이딩으로 받으므로 양보
       const a = q.slideX0 != null ? q.slideX0 : q.x, u = q.state === 'slide' ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = q.state === 'slide' ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
       return pr.x > Math.min(a, e) - 0.3 && pr.x < Math.max(a, e) + 0.3;
     }
@@ -3134,7 +3134,7 @@
     const walk = !!ld0 && !risky && (b.kmh || 0) < 120 && ld0.t > 0 && Math.abs(ld0.x - f * 0.42 - p.x) < R.speed * ld0.t + 0.3;
     // 다른 선수가 서서 받을 수 있으면(빠른 공은 이미 그 자리에 있을 때만) 같이 눕지 않음. 사람은 리시브 버튼을 누르고 있을 때만 믿음
     const mate = !!ld0 && ld0.t > 0 && [0, 1, 2].some((r) => { const q = P(g, side, r); if (q === p || !(q.state === 'recv' || (q.state === 'run' && r !== g.human[k]))) return false; const d = Math.abs(ld0.x - f * 0.42 - q.x); return d < ((b.kmh || 0) < 150 ? q.R.speed * Math.max(0, ld0.t - 0.1) + 0.3 : 0.45) && d < Math.abs(ld0.x - p.x); });
-    if (p.R0.T.sunrecv && !wB && !walk && (!mate || risky && g.ctrl[k] === p.role) && g.human[k] !== p.role && !b.noSlide && b.lastSide === -side && (b.spiked || b.feint || b.fromServe) && b.vx * side > 0 && (Math.abs(p.x) > 3 || risky) && !(p.lockT > 0)) {
+    if (p.R0.T.sunrecv && !wB && !walk && (!mate || risky && g.ctrl[k] === p.role) && g.human[k] !== p.role && !(b.noSlide && !teamHas(g, side, 'stillwater')) && b.lastSide === -side && (b.spiked || b.feint || b.fromServe) && b.vx * side > 0 && (Math.abs(p.x) > 3 || risky) && !(p.lockT > 0)) {
       if (p.hSeq !== b.seq) { p.hSeq = b.seq; const v = b.kmh || 0; p.hOK = rand() < (risky ? 0.7 : v <= 120 ? 0.9 : v <= 200 ? 0.9 - 0.35 * (v - 120) / 80 : Math.max(0.35, 0.55 - 0.005 * (v - 200))); }
       const ld = predict(b, 0.35); if (!p.hOK && (b.kmh || 0) > 120 && !rescueMe) return inp; // 이번 공은 반응 못 함
       if (p.hOK && ld.t > 0 && ld.x * side > (risky ? 0.3 : 1) && Math.abs(ld.x) < C.HALF + 0.15 && Math.abs(ld.x - p.x) < 5.5) {
@@ -3169,7 +3169,7 @@
         const waitBlock = hBlock && b.x * side < 0.4;
         // 아주 빠른 스파이크는 몸을 날리는 게 늦기도 함(공마다 한 번 정함): 170 km/h까지는 늘, 200에서 약 82%, 250에서 약 52%
         if (p.rsSeq !== b.seq) { p.rsSeq = b.seq; p.rsOK = !b.spiked || b.lastSide !== -side || rand() < clamp(1 - ((b.kmh || 0) - 170) * SLIDE_LATE + 0.1 * (level - 1), 0.4, 1); }
-        const slideOK = p.rsOK && !b.noSlide && !front3 && !waitBlock && !wB && p.state === 'run' && pr.t > 0 &&
+        const slideOK = p.rsOK && !(b.noSlide && !teamHas(g, side, 'stillwater')) && !front3 && !waitBlock && !wB && p.state === 'run' && pr.t > 0 &&
           (back4 ? pr.t < 0.5 && dist > 0.4 && dist < 3.4 : pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8);
         if (slideOK) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
         else {
