@@ -405,7 +405,7 @@
     const oval = (x, w, col, st) => { c.beginPath(); c.ellipse(X(x), Y(0), w * s, w * s * 0.3, 0, 0, TAU); if (col) { c.fillStyle = col; c.fill(); } if (st) { c.strokeStyle = st; c.stroke(); } };
     if (part === 'b') {
       M.g.players.forEach((p, i) => { if (p.bz && v.p[i]) aura(c, p.cid, X(v.p[i][0]), Y(v.p[i][1]), s, now, i); });
-      if (m.read && M.last != null) { const a = M.last ? 5 : 0.4, b2 = M.last ? 9 : 5, u = 0.27 + 0.1 * Math.sin(now / 260) + (M.same ? 0.1 : 0), z = 1.5; c.fillStyle = `rgba(255,60,70,${u})`; c.beginPath(); c.moveTo(X(a, -z), Y(0, -z)); c.lineTo(X(b2, -z), Y(0, -z)); c.lineTo(X(b2, z), Y(0, z)); c.lineTo(X(a, z), Y(0, z)); c.fill(); } // 읽힌 코스
+      if (m.read && M.last != null) { const a = M.last ? M.last * 3 : 0.4, b2 = M.last * 3 + 3, u = 0.27 + 0.1 * Math.sin(now / 260) + (M.same ? 0.1 : 0), z = 1.5; c.fillStyle = `rgba(255,60,70,${u})`; c.beginPath(); c.moveTo(X(a, -z), Y(0, -z)); c.lineTo(X(b2, -z), Y(0, -z)); c.lineTo(X(b2, z), Y(0, z)); c.lineTo(X(a, z), Y(0, z)); c.fill(); } // 읽힌 코스
       if (m.hole) { const u = 0.5 + 0.5 * Math.sin(now / 420); c.save(); c.lineWidth = Math.max(1.5, s * 0.045); c.setLineDash([s * 0.16, s * 0.12]); c.lineDashOffset = -now / 60; oval(m.hole, 0.85, `rgba(130,170,255,${0.12 + 0.1 * u})`, `rgba(170,200,255,${0.5 + 0.35 * u})`); c.restore(); } // 빈자리
       if (m.goal && m.goal[0] === 'wait' && me) { const r = K.okT > 0 ? 1 : clamp(K.rdy / 0.22, 0, 1); c.lineWidth = Math.max(2, s * 0.06); oval(me[0], 0.62 + (K.ring || 0) * 0.6, null, K.okT > 0 || K.ring ? `rgba(255,214,90,${0.95 - (K.ring || 0) * 0.3})` : `rgba(150,210,255,${0.25 + 0.6 * r})`); }
       if (m.tire && K.tx != null) { const tx = X(K.tx), ty = Y(0) - s * 0.3; const r = K.rope && me; drawTire(c, tx, ty, r ? X(me[0]) : null, r ? Y(me[1] + 0.92) : 0, r ? Math.max(0, 1.1 - Math.abs(K.tx - me[0]) - me[1]) * s * 0.5 : 0, s, K.rot);
@@ -477,7 +477,7 @@
       if (t === 'spike' && me && q === 'PERFECT' && gk === 'topspin') hit();
       if (t === 'spike' || t === 'serve' || t === 'toss' || t === 'feint') M.sp = t === 'spike' && me; // 내가 때린 공으로 난 점수인지
       if (t === 'feint' && b.lastSide === -1) M.fe = 1; else if (t === 'spike' || t === 'serve' || t === 'toss') M.fe = 0;
-      if (t === 'spike' && b.lastSide === -1 && m.read) { const ld = V.snapshot(g).ld, z = ld != null && Math.abs(ld) > 5 ? 1 : 0; M.same = M.last === z ? M.same + 1 : 0; M.last = z; if (M.same >= 1) SC.banner(M.same === 1 ? '같은 코스를 읽혔다!' : '계속 같은 코스!', '#ff9a8a'); each(g, 1, (p) => { if (p.role === 1) addSy(p, M.same ? m.read : 0); }); }
+      if (t === 'spike' && b.lastSide === -1 && m.read) { const ld = V.snapshot(g).ld, z = ld != null ? clamp(Math.floor(Math.abs(ld) / 3), 0, 2) : 0; /* 코트 3등분: 0 앞 · 1 가운데 · 2 뒤 */ M.same = M.last === z ? M.same + 1 : 0; M.last = z; if (M.same >= 1) SC.banner(M.same === 1 ? '같은 코스를 읽혔다!' : '계속 같은 코스!', '#ff9a8a'); each(g, 1, (p) => { if (p.role === 1) addSy(p, M.same ? m.read : 0); }); }
       if (t === 'point') { const w = g.serveSide, s = g.score;
         if (w === -1 && gk === 'spike' && M.sp) hit();
         if (w === -1 && (gk === 'feint' && M.fe || PTOK.includes(gk))) hit(); /* 득점도 목표로 쳐서 경기가 늘어지지 않게 */ if (gk === 'pts' && s[0] >= m.goal[1] && !M.done) ok();
