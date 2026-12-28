@@ -604,7 +604,7 @@
     traits: [
       { id: 'ground', active: true, name: '접지', desc: '발동하면 10초 동안 상대의 번개 점프로 더해지는 공 속도가 절반이 된다(높이는 그대로). 대기 20초(5돌파 14초).' },
       { id: 'rod', name: '피뢰침', desc: '상대가 타점 4 m 이상에서 스파이크하면 15% 확률로 공의 힘이 전부 빠져, 시속 24 km에 회전 없는 공이 되어 네트를 살짝 넘어온다(24 km로 네트를 못 넘는 먼 거리면 넘을 만큼만 빨라짐). 번개 점프 스파이크였다면 번개가 이 선수에게 꽂힌다.' },
-      { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿으면 전기가 하나 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 전기가 있을 때 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 모은 전기가 모두 사라진다. 랠리가 끝나도 남는다.' },
+      { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿으면 전기가 하나 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 3개를 다 모은 뒤 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 전기가 모두 사라진다. 랠리가 끝나면 처음으로 돌아간다.' },
       { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
       { id: 'spload', name: '네트의 주인', desc: '[S+ 미들 공통] 같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 5 줄어든다.' },
@@ -2567,8 +2567,8 @@
           // 킬블록인지 원터치인지는 운이 아니라 타이밍과 맞은 자리: 딱 맞춰 뛰어서 손바닥·팔에 맞으면 킬블록, 빠르거나 늦으면 원터치, 손끝에 스치면 튕겨 나감
           const ux = b.vx / (sp || 1), uy = b.vy / (sp || 1), wx = -uy * Math.sign(ux || 1), wy = Math.abs(ux); // 진행 방향 · 그에 수직인 위쪽
           const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손끝을 스친 정도(손가락 아래쪽, 손끝 중심에서 약 0.15 m 아래부터)
-          const el = g.time - (p.blkJ == null ? -9 : p.blkJ) - (p.R.reach < 1 ? BLK_FAR : 0), voltHit = !!(p.R0.T.storage && p.volt && wasSpike && b.hitH >= 4 && gz <= 0.15), blkG = gz > 0.15 ? 'TIP' : voltHit ? 'PERFECT' /* 축전 방전: 손에 제대로 맞으면 킬블록 */ : p.R0.T.steady && atkQ && atkQ.side !== p.side && g.time - (atkQ.gustAt == null ? -9 : atkQ.gustAt) < 1.6 ? 'PERFECT' /* 부동심: 돌풍 공격은 손에 제대로 맞으면 늘 킬블록 */ : el > BLK_C + BLK_W ? 'EARLY' : el < BLK_C - BLK_W ? 'LATE' : 'PERFECT';
-          if (voltHit) { p.volt = 0; ev(g, 'volt', b.x, b.y, '', g.players.indexOf(p)); } else if (wasSpike && p.R0.T.storage && b.hitH >= 4) p.volt = Math.min(3, (p.volt || 0) + 1); // 축전(이오리): 모았다가 다음 블로킹에 방전
+          const el = g.time - (p.blkJ == null ? -9 : p.blkJ) - (p.R.reach < 1 ? BLK_FAR : 0), voltHit = !!(p.R0.T.storage && p.volt >= VOLT_N && wasSpike && b.hitH >= 4 && gz <= 0.15), blkG = gz > 0.15 ? 'TIP' : voltHit ? 'PERFECT' /* 축전 방전: 손에 제대로 맞으면 킬블록 */ : p.R0.T.steady && atkQ && atkQ.side !== p.side && g.time - (atkQ.gustAt == null ? -9 : atkQ.gustAt) < 1.6 ? 'PERFECT' /* 부동심: 돌풍 공격은 손에 제대로 맞으면 늘 킬블록 */ : el > BLK_C + BLK_W ? 'EARLY' : el < BLK_C - BLK_W ? 'LATE' : 'PERFECT';
+          if (voltHit) { p.volt = 0; ev(g, 'volt', b.x, b.y, '', g.players.indexOf(p)); } else if (wasSpike && p.R0.T.storage && b.hitH >= 4) p.volt = Math.min(VOLT_N, (p.volt || 0) + 1); // 축전(이오리): 모았다가 다음 블로킹에 방전
           const soft = !absdef && (ambushBall || !wasSpike || blkG !== 'PERFECT'); // 기습 공은 킬블록되지 않음(원터치까지만) · 페인트처럼 약한 공은 원터치
           const back = () => { // 들어온 각도 그대로, 때린 속도 그대로 때린 쪽 코트에 꽂힘(떨어질 곳은 네트에서 1.5~8 m 안)
             b.x = -p.side * (C.BR + 0.02); b.y = Math.max(b.y, C.NET_H * 0.6);
@@ -2680,6 +2680,7 @@
   const SARA_SLIDE = 0.6; // 서사라: 태풍 중 스파이크를 슬라이딩으로 받았을 때 튕길 확률
   const HP_SLIDE = 1; // 류현의 최고 스파이크를 슬라이딩으로 받았을 때 크게 튕길 확률
   const TH_PIERCE = 0.05; // 번개 점프 스파이크가 블로킹을 뚫을 확률
+  const VOLT_N = 3; // 축전(이오리): 이만큼 다 모아야 방전(킬블록). 랠리마다 처음으로
   const ROD_P = 0.15; // 피뢰침(이오리) 확률
   const TH_PLUS = 20, TH_CAP = 240; // 번개 점프면 시속 20 km 더(최고 240)
   const thunderKmh = (R, p) => (p.thFull ? R.maxKmh + TH_PLUS * (p.thK || 1) : R.maxKmh); // 번개 점프면 +20 km/h(최대치 기준 170 → 190)
@@ -2779,7 +2780,7 @@
       }
       for (const q2 of g.players) { q2.lockT = 0; if (q2.condRally) { q2.cond = 0; q2.condT = 0; q2.condRally = false; } } // 록·'그 랠리 동안' 컨디션: 랠리가 끝나면 바로 풀림
     }
-    g.score[ti(winner)]++;
+    g.score[ti(winner)]++; for (const q of g.players) if (q.volt) q.volt = 0; // 축전: 랠리마다 처음으로
     { const loser = g.players.filter((q) => q.side === -winner), hp = loser.find((q) => q.R0.T.hope); // 희망의 빛(소담): 실점하면 가끔 팀 전원 몰입
       if (hp && rand() < 0.05 + 0.01 * hp.R0.bt) { for (const q of loser) if (!(q.condT > 0)) setCond(g, q, 1); ev(g, 'hope', hp.x, hp.y); } }
     for (const q of g.players) if (q.sk && !slowCd(q) && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - (q.side === winner ? 2 : 1)); // 점수 날 때도 충전(이긴 팀 2초, 진 팀 1초)
