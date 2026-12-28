@@ -303,14 +303,15 @@
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L.cv, px, py); ctx.restore();
   }
   // 벽 + 바닥 + 뒤쪽 네트: 카메라가 멈춰 있는 동안은 한 장으로
-  let bgKey = '', bgSame = 0;
+  let bgKey = '', bgSame = 0, haloQ = []; // haloQ: 이번에 선수를 그리며 모은 스킬 후광 → 다음 화면에서 네트보다 먼저 그림
   function drawBack(v) {
-    const all = () => { ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40); drawWall(v); drawFloor(); drawNet2D(); };
+    const all = () => { ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40); drawWall(v); drawFloor(); if (!hq) drawNet2D(); };
+    const hq = haloQ.length ? haloQ : null; haloQ = []; const net = () => { if (hq) { for (const a of hq) skillHalo(...a); drawNet2D(); } }; // 스킬 후광은 네트보다 뒤에(전엔 뒤쪽 반 그물만 후광에 덮여 네트가 둘로 나뉘어 보였음)
     const calm = shake <= 0 && tilt === 0 && zoomK === 1 && !inTower() && !(window.__v && window.__v.zn); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
-    if (!calm) { bgKey = ''; all(); return; }
-    const key = `${camX}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}`;
+    if (!calm) { bgKey = ''; all(); net(); return; }
+    const key = `${camX}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}${hq ? '|h' : ''}`;
     if (key !== bgKey) { bgKey = key; bgSame = 0; } else bgSame++;
-    if (bgSame < 2) all(); else { bakeL('bg', key, 0, 0, W, H, all); ctx.lineCap = 'round'; ctx.lineJoin = 'miter'; ctx.miterLimit = 10; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; } // 뒤따르는 그림이 쓰는 선·글자 설정은 직접 그렸을 때와 같게
+    if (bgSame < 2) all(); else { bakeL('bg', key, 0, 0, W, H, all); ctx.lineCap = 'round'; ctx.lineJoin = 'miter'; ctx.miterLimit = 10; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; } net(); // 뒤따르는 그림이 쓰는 선·글자 설정은 직접 그렸을 때와 같게
   }
   function drawVignette() {
     const key = W + 'x' + H + '@' + dpr;
@@ -829,7 +830,7 @@
     }
     const skId = (() => { const lu = v.lu, ch = lu && V.CHARS[lu[team][role]]; return ch && ch.active ? ch.active.id : null; })();
     const noFx = skId === 'typhoon' || skId === 'farset' || skId === 'awaken'; // 서사라·비올라: 스킬 이펙트 없음
-    if (skId && !noFx && !veiled(view, idx)) skillHalo(skId, fx, fy, m, now, idx, pp[15]);
+    if (skId && !noFx && !veiled(view, idx) && (pp[15] > 0 || skillFx[idx] && now - skillFx[idx] < 1300)) haloQ.push([skId, fx, fy, m, now, idx, pp[15]]);
     { const gf = ghostFx[idx]; if (gf) { const u = (performance.now() - gf.t0) / gf.dur; if (u > 1) delete ghostFx[idx]; else {
       const wl = ghostLook(look); ctx.save();
       for (let i = 0; i < 7; i++) { const k2 = i / 7, gx = gf.x0 + (gf.x1 - gf.x0) * k2, gy = gf.y0 + (gf.y1 - gf.y0) * k2;
@@ -3495,7 +3496,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.12.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.12.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
