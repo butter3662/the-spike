@@ -1020,7 +1020,7 @@
   }
   // 캐릭터 겉모습(라인업의 캐릭터 + 팀 유니폼)
   function charId(v, team, role) { const lu = v && v.lu ? v.lu : V.DEFAULT_LINEUP; return lu[team][role]; }
-  function charName(v, team, role) { const ch = V.CHARS[charId(v, team, role)]; return ch ? ch.name : V.NAMES[team][role]; }
+  function charName(v, team, role) { const ch = V.CHARS[charId(v, team, role)]; return ch ? ch.nick || ch.name : V.NAMES[team][role]; } // nick: 경기 화면에서만 쓰는 짧은 이름
   // 검붉은 필터: 모든 색을 어두운 붉은색 쪽으로
   function tintCol(col) {
     if (typeof col !== 'string' || !(col[0] === '#' || col.startsWith('rgb'))) return col;
@@ -3496,7 +3496,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.12.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.12.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4222,7 +4222,7 @@
       skillIcon(ctx, ch.active.id, x, y, R0 * 0.92, col);
       ctx.textAlign = 'center';
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
-      const lb = tog ? `${mine ? '' : ch.name + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : ch.active.id === 'awaken' && (armed || on) ? `${mine ? '' : ch.name + ' · '}${on ? '각성 중' : '다음 서브 때 각성'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.name} · ${ch.active.name}`;
+      const lb = tog ? `${mine ? '' : (ch.nick || ch.name) + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : ch.active.id === 'awaken' && (armed || on) ? `${mine ? '' : (ch.nick || ch.name) + ' · '}${on ? '각성 중' : '다음 서브 때 각성'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.nick || ch.name} · ${ch.active.name}`;
       { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (Math.min(x, W - x) - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
       skLabel(idx, lb, x, y + R0 + 4);
       ctx.restore();

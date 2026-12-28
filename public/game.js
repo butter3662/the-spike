@@ -598,7 +598,7 @@
       pal: { white: '#fbf8f8', black: '#1a1416', line: '#2a1a22', sock: '#fbf8f8', skin: '#fbe7dc', hair: '#2a2230', h2: '#5a4660', shirt: '#fbf7f6', a1: '#e3c98c', a2: '#92304f', a3: '#dba3b2', shade: '#4b4a6e', trim: '#d8b56a', gold: '#d8b56a', bot: '#7a2440', pad: '#f3dfe3', shoe: '#fbf8f8', sole: '#92304f', mark: '#92304f' } } });
   // 쿠와바라 이오리: 우리 게임 전용 S+ 미들(니시카와 카운터). 새 선수는 항상 이 뒤에
   const IORI = CHARS.length;
-  CHARS.push({ id: IORI, name: '쿠와바라 이오리', role: 1, grade: 'S+', cm: 190, pers: '침착', num: 28, quote: '"쿠와바라, 쿠와바라."', motto: '벼락은 땅으로 돌려보낸다.',
+  CHARS.push({ id: IORI, name: '쿠와바라 이오리', nick: '쿠와바라', role: 1, grade: 'S+', cm: 190, pers: '침착', num: 28, quote: '"쿠와바라, 쿠와바라."', motto: '벼락은 땅으로 돌려보낸다.',
     story: '세계 여자 프로 배구 리그를 다섯 시즌 연속 제패한 최고의 미들블로커. 쿠와바라라는 성은 벼락을 피할 때 외는 주문에서 왔지만, 정작 본인은 천둥이 치면 창가로 달려가 구경하는 쪽이었다. 이제는 아무리 매서운 번개 스파이크도 이오리 앞에서는 힘을 잃는다. 허리의 구리 사슬은 경기 중에도 풀지 않는다.',
     desc: '접지', mul: { speed: 1.05, jump: 1.06, reach: 1.03, power: 1.08 }, def: 100, caps: [185, 180, 145, 175],
     traits: [
