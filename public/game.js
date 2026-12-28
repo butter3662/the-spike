@@ -602,7 +602,7 @@
     story: '벼락을 피하는 주문에서 온 성을 가진 미들블로커. 어릴 때부터 천둥이 치면 창가로 가서 구경했다고 한다. 허리의 구리 사슬은 경기 중에도 풀지 않는다.',
     desc: '접지', mul: { speed: 1.05, jump: 1.06, reach: 1.03, power: 1.08 }, def: 100, caps: [185, 150, 145, 175],
     traits: [
-      { id: 'ground', active: true, name: '접지', desc: '발동하면 10초 동안 상대의 번개 점프로 더해지는 높이와 공 속도가 절반이 된다. 대기 20초(5돌파 14초).' },
+      { id: 'ground', active: true, name: '접지', desc: '발동하면 10초 동안 상대의 번개 점프로 더해지는 공 속도가 절반이 된다(높이는 그대로). 대기 20초(5돌파 14초).' },
       { id: 'rod', name: '피뢰침', desc: '상대가 타점 4 m 이상에서 스파이크하면 15% 확률로 공의 힘이 전부 빠져, 시속 24 km에 회전 없는 공이 되어 네트를 살짝 넘어온다(24 km로 네트를 못 넘는 먼 거리면 넘을 만큼만 빨라짐). 번개 점프 스파이크였다면 번개가 이 선수에게 꽂힌다.' },
       { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿을 때마다 공격력이 3씩 오른다(최대 9). 랠리가 끝나면 처음으로 돌아간다.' },
       { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
@@ -1133,7 +1133,7 @@
     if (p.topCap && p.R.reach + p.R.jump > p.topCap) p.R = Object.assign({}, p.R, { jump: Math.max(0.4, p.topCap - p.R.reach) });
     if (p.bs && p.bs.top) { const jm = p.R0.jump > 0 ? Math.min(1, p.R.jump / p.R0.jump) : 1, h = Math.max(0.4, p.bs.top - p.R.reach); p.R = Object.assign({}, p.R, { top: p.bs.top, jump: h * jm, thunderJ: h }); }
     if (p.R0.T.icarus) { const R = p.R, jm = p.R0.jump > 0 ? Math.min(1, R.jump / p.R0.jump) : 1, top = icTop(p); p.R = Object.assign({}, R, { top, jump: Math.max(0.4, top - R.reach) * jm }); }
-    if (p.R0.T.thunder) { const gr = skillOn(g, -p.side, 'ground'); p.thK = gr ? 0.5 : 1; if (gr && !(p.bs && p.bs.top) && p.R.thunderJ > p.R.jump) p.R = Object.assign({}, p.R, { thunderJ: (p.R.thunderJ + p.R.jump) / 2 }); } // 접지(이오리): 번개 점프로 더해지는 것이 절반
+    if (p.R0.T.thunder) p.thK = skillOn(g, -p.side, 'ground') ? 0.5 : 1; // 접지(이오리): 번개 점프로 더해지는 공 속도가 절반(높이는 그대로)
     if (g.kUp && g.kUp[ti(p.side)]) { p.kUp = g.kUp[ti(p.side)]; p.R = Object.assign({}, p.R, { maxKmh: p.R.maxKmh + p.kUp }); }
     const hm = g.hmax && g.hmax[ti(p.side)];
     if (hm && p.R.reach + Math.max(p.R.jump, p.R.thunderJ || 0) > hm) { const j = Math.max(0.4, hm - p.R.reach); p.R = Object.assign({}, p.R, { jump: Math.min(p.R.jump, j), thunderJ: Math.min(p.R.thunderJ || 0, j), top: Math.min(p.R.top, hm) }); }
