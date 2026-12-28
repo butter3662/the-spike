@@ -603,8 +603,8 @@
     desc: '접지', mul: { speed: 1.05, jump: 1.06, reach: 1.03, power: 1.08 }, def: 100, caps: [185, 180, 145, 175],
     traits: [
       { id: 'ground', active: true, name: '접지', desc: '발동하면 10초 동안 상대가 타점 4 m 이상에서 때리는 스파이크의 위력(공 속도와 회전수)이 20% 줄어든다. 번개 점프로 더해지는 공 속도도 절반이 된다(높이는 그대로). 대기 20초(5돌파 14초).' },
-      { id: 'rod', name: '피뢰침', desc: '상대가 타점 4 m 이상에서 스파이크하면 15% 확률로 공의 힘이 전부 빠져, 시속 24 km에 회전 없는 공이 되어 네트를 살짝 넘어온다(24 km로 네트를 못 넘는 먼 거리면 넘을 만큼만 빨라짐). 번개 점프 스파이크였다면 번개가 이 선수에게 꽂힌다.' },
-      { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿으면 전기가 하나 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 3개를 다 모은 뒤 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 전기가 모두 사라진다. 랠리가 끝나면 처음으로 돌아간다.' },
+      { id: 'rod', name: '피뢰침', desc: '상대가 타점 4 m 이상에서 스파이크하면 15% 확률로 공의 힘이 전부 빠져, 시속 24 km에 회전 없는 공이 되어 네트를 살짝 넘어온다(24 km로 네트를 못 넘는 먼 거리면 넘을 만큼만 빨라짐). 번개 점프 스파이크였다면 번개가 이 선수에게 꽂힌다. 터질 때마다 축전의 전기가 하나 모인다.' },
+      { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿거나 피뢰침이 터지면 전기가 하나 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 3개를 다 모은 뒤 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 전기가 모두 사라진다. 랠리가 끝나면 처음으로 돌아간다.' },
       { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
       { id: 'spload', name: '네트의 주인', desc: '[S+ 미들 공통] 같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 5 줄어든다.' },
@@ -2427,7 +2427,7 @@
     b.spiked = gq !== 'BAD'; b.quickAtk = wasQuick; b.chemHit = chem; b.hitH = hy;
     // 피뢰침(이오리): 타점 4 m 이상의 스파이크는 15% 확률로 힘이 전부 빠짐(시속 24 km·회전 0). 네트에 안 걸리는 가장 낮은 각도로, 그 속도로 못 넘으면 넘을 만큼만 빠르게
     const rod = gq !== 'BAD' && hy >= 4 && g.players.find((q) => q.side === -p.side && q.R0.T.rod), rodOn = !!rod && rand() < ROD_P;
-    if (rodOn) {
+    if (rodOn) { if (rod.R0.T.storage) rod.volt = Math.min(VOLT_N, (rod.volt || 0) + 1); // 피뢰침이 터지면 축전 +1
       for (const q of ['pierce', 'slideP', 'thP', 'fiP', 'hp', 'knock', 'whirl', 'whirlAtk', 'pbFail', 'chemHit', 'quickAtk']) b[q] = false; b.bend = null; b.ts = 0; b.spiked = false; b.feint = true;
       b.x = hx; b.y = hy; const f1 = -p.side; let ok = false;
       for (let v = 24 / 3.6 / C.SPEED; !ok && v < 30; v *= 1.04) for (let an = -30; an <= 60; an += 5) { const a = an * Math.PI / 180; if (crossY(hx, hy, f1 * Math.cos(a) * v, Math.sin(a) * v, 0) > C.NET_H + C.BR + 0.12) { b.vx = f1 * Math.cos(a) * v; b.vy = Math.sin(a) * v; ok = true; break; } }
