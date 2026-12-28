@@ -287,7 +287,7 @@
       quote: '"주인공은 이 토스를 때리는 사람이야."', story: '중학생 시절 "천재 세터"로 불리며 어느 포지션이든 잘할 거란 평을 들었다. 해외 활동을 위해 스스로 지은 이름을 쓰며, 결정적인 순간에는 공격수에게 무대를 만들어 주는 토스를 올린다.',
       desc: '스포트라이트 토스', mul: { speed: 1.04, jump: 1.05, reach: 1.02, power: 1.04 }, def: 108,
       traits: [
-        { id: 'spot', active: true, name: '스포트라이트 토스', desc: '평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로 올린다. 발동하면 5초 동안 낮고 느리게 떨어지는 토스를 올린다. 이 토스는 정점에 가까워지면 빛나고, 그 전에는 스파이크할 수 없다. 스파이크하면 공 속도가 15% 빨라지지만, 스파이크하지 못하면 그 공격수가 기죽음 상태가 된다. 대기 20초.' },
+        { id: 'spot', active: true, name: '스포트라이트 토스', desc: '평소 토스는 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)으로 올린다. 발동하면 5초 동안 낮고 느리게 떨어지는 토스를 올린다. 이 토스는 정점에 가까워지면 빛나고, 그 전에는 스파이크할 수 없다. 스파이크하면 공 속도가 45% 빨라지지만, 스파이크하지 못하면 그 공격수가 기죽음 상태가 된다. 대기 20초.' },
       ], bt: ['def', 'jump'], look: { hair: ['curly', '#222'], skin: 0 } },
     { id: 45, name: '루카스', role: 0, grade: 'S+', cm: 183, pers: '나르시시스트', num: 24, bday: '8월 7일', motto: '팬이 있는 곳이 나의 무대!',
       quote: '"시키는 대로만 해서야 슈퍼스타라고 할 수 있겠어?"', story: '팬텀 리그 최강의 스파이커. 타고난 센스와 재능으로 무슨 일이든 평균 이상으로 해낸다. 자기중심적이고, 나르시시즘이 강하지만, 그만큼 슈퍼스타로서의 책임감도 확고하다. 팬텀 리그에서의 마지막 경기를 앞두고, 우연히 상현의 태블릿을 엿본 적 있다. 루카스는 그 안에는 수없이 지우고 다시 써 내려간 메모를 발견한다. 그리고 마지막 줄에 적힌 단어 ‘오아시스’를 본 순간, 이름에 담긴 의미를 단숨에 파악하곤, 이를 자신의 예명으로 삼는다.',
@@ -361,8 +361,8 @@
       desc: '나침반 토스', mul: { speed: 1.04, jump: 1.05, reach: 1.0, power: 1.05 }, def: 108,
       traits: [
         { id: 'dictator', name: '친절한 독재자', desc: '높은 토스(속공 제외)가 빠르게 떨어진다. 공격수의 최고 타점에 오면 0.7초 동안 아주 천천히 떨어진다.' },
-        { id: 'compass', name: '코트 위의 나침반', desc: '토스한 공에 빙글빙글 도는 나침반이 생긴다. 공이 공격수의 최고 타점에 왔을 때 바늘이 상대 코트를 가리킨다. 바늘 방향과 스파이크 각도가 맞을수록 정확도가 높다. PERFECT 공 속도 +20%·회전 +30%, GOOD +8%·+6%, FAIR 그대로, BAD 공 속도 -10%. PERFECT가 나올 때마다 그 경기 동안 바늘이 더 빨리 돈다.' },
-        { id: 'imperial', active: true, name: '임페리얼 오더', desc: '발동하면 5초(3돌파부터 6초) 동안 토스에 나침반이 3개 생긴다. 셋은 서로 다른 속도로 돌지만 상대 코트를 가리키며 겹치는 순간이 있고, 효과는 하나씩 따로 적용된다. 대기 12초(돌파마다 1초씩 줄어 4돌파부터 8초).' },
+        { id: 'compass', name: '코트 위의 나침반', desc: '토스한 공에 빙글빙글 도는 나침반이 생긴다. 공이 공격수의 최고 타점에 왔을 때 바늘이 상대 코트를 가리킨다. 바늘 방향과 스파이크 각도가 맞을수록 정확도가 높다. PERFECT 공 속도 +20%·회전 +30%, GOOD +8%·+6%, FAIR와 BAD는 그대로. PERFECT가 나올 때마다 그 경기 동안 바늘이 더 빨리 돈다.' },
+        { id: 'imperial', active: true, name: '임페리얼 오더', desc: '발동하면 5초(3돌파부터 6초) 동안 토스에 나침반이 3개 생긴다. 셋은 서로 다른 속도로 돌지만 상대 코트를 가리키며 겹치는 순간이 있고, 효과는 하나씩 따로 적용된다(둘째 바늘은 절반, 셋째는 4분의 1. 셋 다 PERFECT면 공 속도 +35%). 대기 12초(돌파마다 1초씩 줄어 4돌파부터 8초).' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 55, name: '크로우', role: 1, grade: 'S-', cm: 190, pers: '예민', num: 16, bday: '7월 7일', motto: '',
       quote: '"신경 거슬리게 하지 마."', story: '신경질적이고 강박적이지만, 믿는 동료에게는 누구보다 든든한 미들블로커.',
@@ -2152,7 +2152,7 @@
   // 임페리얼 오더의 셋은 도는 속도만 다르고 t0에 모두 겹침
   const SLOW_V = 0.55 / (0.7 * C.SPEED), CMP_W = Math.PI * 2 / 2.4, CMP_K = [1, 1.4, 1.8];
   const cmpS = (c) => Array.from({ length: c.n }, (_, i) => c.a + (c.t - c.t0) * c.w * CMP_K[i]);
-  const CMP_G = [[12, 0.2, 0.3], [28, 0.08, 0.06], [70, 0, 0], [181, -0.1, 0]]; // [바늘과 스파이크의 각도 차이(도)까지, 공 속도, 회전]: PERFECT · GOOD · FAIR · BAD
+  const CMP_G = [[12, 0.2, 0.3], [28, 0.08, 0.06], [70, 0, 0], [181, 0, 0]], CMP_M = [1, 0.5, 0.25]; /* 바늘이 여러 개면 둘째는 1/2, 셋째는 1/4만: 셋 다 PERFECT면 +35% */ // [바늘과 스파이크의 각도 차이(도)까지, 공 속도, 회전]: PERFECT · GOOD · FAIR · BAD
   const cmpGrade = (z, a) => { const q = Math.PI * 2, d = Math.abs(((z - a) % q + q * 1.5) % q - Math.PI) * 180 / Math.PI; return CMP_G.findIndex((x) => d <= x[0]); };
   // 토스한 공이 높이 y로 내려올 때까지 걸리는 시간(느려지는 구간까지 계산)
   function peakT(b, y) {
@@ -2278,7 +2278,7 @@
     if (gq !== 'BAD') {
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
       if (abyss > 0) { abX = v00 * (0.06 + (abyss - 0.06) * clamp((hy / hyp(depth + Math.abs(hx), hy) - 0.42) / 0.45, 0, 1)); ev(g, 'abyssHit', hx, hy, Math.round(abX / v00 * 1000) / 10); } // 심연의 토스: 기본 +6%, 수직에 가깝게 내리꽂을수록 더(약 25도 아래 = +6% … 60도 = 최대)
-      if (spotIn) { extra += v00 * 0.15; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
+      if (spotIn) { extra += v00 * 0.45; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
       if (R.T.helios) { // 헬리오스(루카스): 노란 선의 어느 곳에서 맞혔냐로 공 속도(120~220 km/h)
         const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(p.side)] !== p.role && rand() < BOT_HEL ? Math.sqrt(0.35 + 0.65 * rand()) : -1; // CPU: 가끔 씀
         if (w >= 0) { btW *= 1 + (pctUp(p.cid, 'he', p.R0.bt) - 1) * w; heliosVt = heliosV(p, w); helLv = heliosLv(w); ev(g, 'helios', hx, hy, w >= 0.9 ? 1 : 0, Math.round(heliosKmh(w))); }
@@ -2287,7 +2287,7 @@
       if (b.cmp) { // 나침반: 바늘 방향과 스파이크 각도가 맞을수록 빠르고 회전이 많음. 바늘마다 따로 적용
         const sa = Math.atan2(-b.vy, Math.abs(b.vx)); let best = 3;
         if (g.human[ti(p.side)] !== p.role) b.cmp.t += rnd(-1, 1) * clamp(0.36 - 0.12 * aiLv(g, p), 0.1, 0.34); // CPU: 사람처럼 타이밍이 조금씩 빗나감(실력이 좋을수록 덜)
-        for (const z of cmpS(b.cmp)) { const i = cmpGrade(z, sa); cmpP += CMP_G[i][1]; cmpR += CMP_G[i][2]; best = Math.min(best, i); }
+        cmpS(b.cmp).forEach((z, j) => { const i = cmpGrade(z, sa); cmpP += CMP_G[i][1] * CMP_M[j]; cmpR += CMP_G[i][2] * CMP_M[j]; best = Math.min(best, i); });
         extra += v00 * cmpP; b.ts *= 1 + cmpR; ev(g, 'cmpHit', hx, hy, ['PERFECT', 'GOOD', 'FAIR', 'BAD'][best]);
         if (best === 0) { g.cmpN = g.cmpN || [0, 0]; g.cmpN[ti(p.side)]++; }
       }
