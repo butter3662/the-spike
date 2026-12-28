@@ -602,7 +602,7 @@
     story: '세계 여자 프로 배구 리그를 다섯 시즌 연속 제패한 최고의 미들블로커. 쿠와바라라는 성은 벼락을 피할 때 외는 주문에서 왔지만, 정작 본인은 천둥이 치면 창가로 달려가 구경하는 쪽이었다. 이제는 아무리 매서운 번개 스파이크도 이오리 앞에서는 힘을 잃는다. 허리의 구리 사슬은 경기 중에도 풀지 않는다.',
     desc: '접지', mul: { speed: 1.05, jump: 1.06, reach: 1.03, power: 1.08 }, def: 100, caps: [185, 180, 145, 175],
     traits: [
-      { id: 'ground', active: true, name: '접지', desc: '발동하면 10초 동안 상대의 번개 점프로 더해지는 공 속도가 절반이 된다(높이는 그대로). 대기 20초(5돌파 14초).' },
+      { id: 'ground', active: true, name: '접지', desc: '발동하면 10초 동안 상대가 타점 4 m 이상에서 때리는 스파이크의 위력(공 속도와 회전수)이 20% 줄어든다. 번개 점프로 더해지는 공 속도도 절반이 된다(높이는 그대로). 대기 20초(5돌파 14초).' },
       { id: 'rod', name: '피뢰침', desc: '상대가 타점 4 m 이상에서 스파이크하면 15% 확률로 공의 힘이 전부 빠져, 시속 24 km에 회전 없는 공이 되어 네트를 살짝 넘어온다(24 km로 네트를 못 넘는 먼 거리면 넘을 만큼만 빨라짐). 번개 점프 스파이크였다면 번개가 이 선수에게 꽂힌다.' },
       { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿으면 전기가 하나 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 3개를 다 모은 뒤 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 전기가 모두 사라진다. 랠리가 끝나면 처음으로 돌아간다.' },
       { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
@@ -2432,6 +2432,11 @@
       b.x = hx; b.y = hy; const f1 = -p.side; let ok = false;
       for (let v = 24 / 3.6 / C.SPEED; !ok && v < 30; v *= 1.04) for (let an = -30; an <= 60; an += 5) { const a = an * Math.PI / 180; if (crossY(hx, hy, f1 * Math.cos(a) * v, Math.sin(a) * v, 0) > C.NET_H + C.BR + 0.12) { b.vx = f1 * Math.cos(a) * v; b.vy = Math.sin(a) * v; ok = true; break; } }
     }
+    // 접지(이오리): 켜져 있는 동안 상대의 타점 4 m 이상 스파이크는 위력 -20%(공 속도와 회전수를 모두 0.8배). 떨어질 곳은 그대로, 느려져서 네트에 걸리면 조금 더 깊게
+    const gndOn = !rodOn && gq !== 'BAD' && hy >= 4 && skillOn(g, -p.side, 'ground');
+    if (gndOn) { const v1 = hyp(b.vx, b.vy) * 0.8, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, 8.6), ox = b.vx, oy = b.vy; let ok = false;
+      for (let d = d0; !ok && d <= 8.9; d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
+      if (!ok) { b.x = hx; b.y = hy; b.vx = ox; b.vy = oy; } }
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts / (1 + cmpR), b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0);
     if (cmpR) { b.rpm = Math.round(b.rpm * (1 + cmpR)); b.pow = (b.kmh / POW_V + b.rpm / RPM_HI) / 2; }
@@ -2483,14 +2488,22 @@
     return p.best < rg;
   }
   // 세터가 유저에게 첫 터치를 양보할지: 유저가 공 떨어질 곳에서 리시브 자세이거나, 몸을 날린 길 위에 떨어지거나, 블로킹 뒤 뜬 공 바로 옆에 있음
+  // 공이 지금 길로 오면 리시브 자세인 q의 팔에 닿는지(contacts의 리시브 판정과 같은 범위)
+  function willRecv(b, q) {
+    const px = q.x + front(q) * 0.36, rr = q.R0.T.flower ? 0.75 : 0.6; if ((px - b.x) * b.vx < 0 && Math.abs(px - b.x) > rr) return false;
+    let x = b.x, y = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240, ts = b.ts || 0;
+    for (let i = 0; i < 144 && y > C.BR; i++) { if (vy < 3 && hyp(x - px, (y - q.y - clamp(y - q.y, 0.3, 1.1)) * 1.5) < rr) return true; const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h; }
+    return false;
+  }
   function yieldTo(g, p) {
     const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
     const q = P(g, p.side, h); if (q.fell > 0) return false; const own = b.lastSide === p.side, pr = predict(b, q.state === 'slide' || q.state === 'down' ? 0.3 : 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
     if (q.state === 'slide' || (q.state === 'down' && q.t > 0.25)) { // 슬라이딩이 리시브보다 우선: 공이 떨어질 때까지 손끝이 닿을 길 위면 동료는 손대지 않음(슬라이딩으로 못 받는 번개 서브는 제외)
-      if (b.noSlide) return false;
+      if (b.noSlide && !(teamHas(g, p.side, 'insul') && !b.hp && !b.slideP)) return false; // 절연 장갑(이오리)이 있으면 번개 서브도 슬라이딩으로 받으므로 양보
       const a = q.slideX0 != null ? q.slideX0 : q.x, u = q.state === 'slide' ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = q.state === 'slide' ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
       return pr.x > Math.min(a, e) - 0.3 && pr.x < Math.max(a, e) + 0.3;
     }
+    if (q.state === 'recv' && willRecv(b, q)) return true; // 사람이 리시브 자세로 받을 공이면 윙·미들도 비켜 줌(전엔 앞에 선 동료 몸에 먼저 맞았음)
     if (p.role !== 2) return false;
     if (q.state === 'recv') return Math.abs(q.x + front(q) * 0.36 - pr.x) < 0.7;
     return own && q.state === 'run' && Math.abs(q.x - pr.x) < 1.2;
@@ -2736,7 +2749,7 @@
     const lead = g.score[k] - g.score[ok], oppPoint = g.score[ok] >= (g.win || C.WIN) - 1;
     switch (p.sk) {
       case 'absdef': return oppUp ? 1 : 0;                                       // 상대 공격이 만들어질 때 미리(뛰는 걸 보고 맞춰 켜지 않음)
-      case 'ground': return oppUp && g.players.some((q) => q.side === -p.side && q.R0.T.thunder) ? 1 : 0;
+      case 'ground': return oppUp ? 1 : 0;
       case 'windless': return g.players.some((q) => q.side === -p.side && q.sk === 'typhoon' && q.skT > 0) ? 1 : 0; // 상대가 태풍을 켜면
       case 'second': return oppUp ? 1 : 0;                                       // 수비력: 상대 공격 앞
       case 'cheer': return miss < 30 ? 0 : st < mx * 0.35 ? 2 : st < mx * 0.6 && (oppUp || ourUp) ? 1 : 0; // 회복량이 버려지지 않고, 체력이 떨어졌을 때
