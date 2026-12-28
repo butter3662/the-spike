@@ -3236,6 +3236,7 @@
       else if (type === 'rod') { // 피뢰침: 공은 힘이 빠지고 전기는 이오리에게
         const pp = view && view.p && view.p[extra]; rods.push({ x, y, i: extra, big: q === 'T', t: 0, sd: Math.floor(Math.random() * 999) }); burst(x, y, '#ffb070', 14, 3); thS = null;
         if (q === 'T' && pp) { bolts.push({ x: pp[0], y: pp[1], t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) }); burst(pp[0], pp[1] + 1.2, '#ffe75a', 34, 7); burst(pp[0], 0.05, '#ff9a4a', 20, 4); shake = Math.max(shake, 1.2); SFX.thunder(); } }
+      else if (type === 'volt') { burst(x, y, '#ffe75a', 30, 8); burst(x, y, '#ffffff', 12, 5); glint(x, y, '#ffe75a', true); shake = Math.max(shake, 1.1); SFX.thunder(); } // 축전 방전(이오리)
       else if (type === 'counter') { burst(x, y, '#8fe07a', 28, 7); burst(x, y, '#f1e9d6', 12, 4); glint(x, y, '#c8ffb0', true); shake = Math.max(shake, 0.9); } // 역습(서강혁)
       else if (type === 'spotHit') { burst(x, y, '#fff6c0', 34, 7); burst(x, y, '#ffffff', 14, 4); glint(x, y, '#fff3c0', true); shake = Math.max(shake, 0.8); }
       else if (type === 'icarus') { burst(x, y, '#ffd890', 26, 5); glint(x, y, '#ffe2a8', true); shake = Math.max(shake, 0.6); }
@@ -3494,7 +3495,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.11.0';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.11.1';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
