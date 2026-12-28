@@ -554,7 +554,7 @@
     S.pity = S.pity || {}; if (S.pityG) return; S.pityG = 1;
     const cl = { 'S-': 60, S: 100, 'S+': 150 }; for (const g in cl) { let n = S.pity['g:' + g] || 0; for (const c of V.CHARS) if (c.grade === g) n += S.pity[c.id] || 0; S.pity['g:' + g] = Math.min(cl[g] - 1, n); }
   };
-  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.hide && !S.owned.includes(c.id)) S.owned.push(c.id); /* 신캐 자동 지급 계정 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
+  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.hide && !S.owned.includes(c.id)) { S.owned.push(c.id); CS(c.id).bt = V.BT_MAX; } /* 신캐 자동 지급 계정: 5돌파로 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
     for (const c of V.CHARS) if (c.gift) { if (stOf()[c.gift] && !S.owned.includes(c.id)) S.owned.push(c.id); if (S.owned.includes(c.id) && CS(c.id).bt < V.BT_MAX) CS(c.id).bt = V.BT_MAX; } }; // 스토리 보상 선수: 이미 깬 계정에도, 풀돌파로
   const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
