@@ -1357,6 +1357,10 @@
   }
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
   const fcEv = (g, p) => { if (!p.fcS && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
+  // 봇 라울: 뛸 때 얼마나 채울지 정하고(실력이 높을수록 가득 채우는 일이 많음) 정점에 닿기 전에 거기까지 채움
+  const BOT_FULL = 0.7;
+  function botPlan(g, p) { const full = rand() < clamp(BOT_FULL + 0.25 * (aiLv(g, p) - 1), 0.3, 0.95); p.bcT = full ? 1 : rnd(0.35, 0.85); return full; }
+  const botCharge = (p, dt) => { const T = p.bcT || 0.6; return Math.min(T, (p.bc || 0) + dt * T / (0.75 * upT(p, p.R.jump))); };
   const FC_SND = 0.3; // 이만큼 이상 앞으로 차징하고 뛰면 소리를 빨아들임
   const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 블로킹을 뺀 모든 점프(공격·속공·서브·공 없이 뛰는 점프)에 '둥' 소리와 바닥 파형(연출만)
   function jump(p, scale, keep) {
@@ -1461,7 +1465,7 @@
         }
         if (inp.jp) {
           jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
-          p.fwd = g.human[k] !== p.role && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; if (p.fwd) fcEv(g, p); p.bc = 0; p.bChg = false;
+          p.bcT = 0; const fl = g.human[k] !== p.role && p.R0.T.beast ? botPlan(g, p) : false; p.fwd = fl && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; if (p.fwd) fcEv(g, p); p.bc = 0; p.bChg = false;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
             const ax = attackX(g, p), tUp = upT(p, R.jump);
@@ -1523,7 +1527,7 @@
         if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
         if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (g.human[k] === p.role && g.state === 'rally' && ourBall(g, p)) { airCharge(p, dir, dt); if (p.fwd) fcEv(g, p); }
-          if (g.human[k] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / BEAST_T); zonePreview(g, p, 0); } // 자동 조작: 공중에서 자동 충전(천천히)
+          if (g.human[k] !== p.role) { p.bc = botCharge(p, dt); zonePreview(g, p, 0); } // 자동 조작: 공중에서 자동 충전(천천히)
           else if (g.state === 'rally' && ourBall(g, p)) zonePreview(g, p, dir); // 사람: 게이지는 땅에서 달려야만 참. 버튼을 누르면 바로 스윙
         }
         // 칼바람(사람): 공중에서 스파이크 버튼을 누르고 있으면 잠시 정지(최대 0.9초), 떼는 순간 스윙. 태풍 중엔 목표 지점 표시
@@ -1646,7 +1650,7 @@
       }
       if (inp.jp) {
         const isHuman = g.human[ti(p.side)] === p.role, fc = pf ? p.fcg || 0 : 0;
-        jump(p, 1, 0); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; p.fcS = 0; if (dir === front(p) && fc >= FC_SND) fcEv(g, p); p.svAir = Math.max(2.95, dir === front(p) ? R.spd0 * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
+        jump(p, 1, 0); if (p.R0.T.beast && g.human[ti(p.side)] !== p.role) botPlan(g, p); if (pf) { p.fwd = fc >= 0.9; p.runUp = fc >= 0.6; p.bc = fc; p.fcg = 0; p.airD = fc > 0 ? dir : 0; p.fcx = null; p.fcs = 0; p.fcS = 0; if (dir === front(p) && fc >= FC_SND) fcEv(g, p); p.svAir = Math.max(2.95, dir === front(p) ? R.spd0 * SV_PNC * pounceMul(fc) * 0.75 : 0); } // 달리며 모은 게이지는 공중으로 이어짐 // 90% 이상 채우고 뛰면 서브 프론트 차징 // 사람은 공중에서 조이스틱으로 이동
         if (!isHuman) {
           // CPU만: 정점에서 타점에 닿도록 보정
           const pr = predict(g.ball, R.reach + R.jump - 0.05), tUp = upT(p, R.jump);
@@ -1664,7 +1668,7 @@
       }
       if (p.R0.T.helios && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp) { heliosStart(g, p); return; } // 헬리오스(루카스): 서브도 가이드선을 따라 날아듦
       if (p.R0.T.beast && !p.spiked && p.spikeT <= 0) { // 비스트: 서브도 게이지
-        if (g.human[ti(p.side)] !== p.role) { p.bc = Math.min(1, (p.bc || 0) + dt / BEAST_T); zonePreview(g, p, 0, true); }
+        if (g.human[ti(p.side)] !== p.role) { p.bc = botCharge(p, dt); zonePreview(g, p, 0, true); }
         else zonePreview(g, p, dir, true);
       }
       if (inp.jp && !p.spiked && p.spikeT <= 0) { p.spikeT = 0.2; p.spikeDir = dir; p.act = g.time; }
@@ -1801,8 +1805,7 @@
   }
 
   const RAUL_BLK = 0.6, SLIDE_LATE = 0.006; // 봇: 라울 상대로 블로킹을 뜰 확률 / 빠른 공 슬라이딩 반응이 늦어지는 정도
-  const BOT_AIM = 0.7, BOT_HEL = 0.9, BOT_OUT = 0.6, BOT_GUST_USE = 0.72, BOT_KI = 0.58, BOT_TH = 0.55, BOT_GUST = 0.45, BOT_FRONT = 0.6, BOT_RED = 0.85; // 봇: 서사라 돌풍 성공률 기준, 라울 프론트 차징·빨간 구역 확률
-  const BEAST_T = 2.3; // 비스트(라울) 공중 게이지가 차는 시간(초) — 뛰어서 정점에 닿기 전에 가득 채울 수 있게
+  const BOT_AIM = 0.7, BOT_HEL = 0.9, BOT_OUT = 0.6, BOT_GUST_USE = 0.72, BOT_KI = 0.58, BOT_TH = 0.55, BOT_GUST = 0.45, BOT_FRONT = 0.85, BOT_RED = 0.85; // 봇: 서사라 돌풍 성공률 기준, 라울 프론트 차징·빨간 구역 확률
   const KI_T = 0.9; // 청룡 게이지가 다 줄어드는 시간(초)
   const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 60, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG); // 헬리오스: 날아드는 각도·속도
   // 노란 가이드선(앞으로 16° 아래) 방향으로 곧게 빠르게 날아듦(중력 없이 직선). 날아드는 동안 가이드선 위의 공은 무조건 맞힘
