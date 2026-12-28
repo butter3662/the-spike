@@ -1957,7 +1957,7 @@
   // fem: 체형 / sl: 소매 none·short·long·puff / E: 하의 길이(허벅지 비율) / bt: shorts·pants·skirt / hr: [앞, 위, 뒤]
   const CAST = {
     // 정온: 버건디 긴소매 + 금색 줄 + 가슴의 물결무늬 + 낮게 묶은 긴 생머리와 끈 + 풍경 귀걸이. still: 달려도 머리가 덜 날림
-    jung: { fem: 1, sl: 'long', bt: 'shorts', E: 0.48, pad: 1, still: 0.35, hr: ['part', 'smooth', 'tied'], tieAt: [-0.92, -0.12], longLock: 0.26, slCol: 'shirt', cuffs: 'a1', slStripe: 'a1', collar: 'a1', sideCol: 'a1', num: ['27', 'a1', 1],
+    jung: { fem: 1, bust: 0.14, sl: 'long', bt: 'shorts', E: 0.48, pad: 1, still: 0.35, hr: ['part', 'smooth', 'tied'], tieAt: [-0.92, -0.12], longLock: 0.26, slCol: 'shirt', cuffs: 'a1', slStripe: 'a1', collar: 'a1', sideCol: 'a1', num: ['27', 'a1', 1],
       locks: [[[0.0, 0.0], [-0.05, -0.06], [-0.07, -0.22], [-0.06, -0.42], [-0.07, -0.6], [-0.06, -0.76]], [0.022, 0.038, 0.046, 0.044, 0.03, 0], 'hair', [[0.0, 0.0], [-0.02, -0.08], [-0.03, -0.24], [-0.015, -0.42], [-0.02, -0.62]], [0.016, 0.028, 0.032, 0.026, 0], 'hair', [[0.0, 0.0], [-0.07, -0.05], [-0.115, -0.2], [-0.105, -0.36], [-0.125, -0.5]], [0.01, 0.013, 0.013, 0.013, 0], 'a2', [[0.0, 0.0], [-0.05, -0.08], [-0.085, -0.24], [-0.07, -0.42]], [0.01, 0.012, 0.012, 0], 'a2'],
       top(k, B) { const o = B(-0.14, 0.0); for (const [z, w] of [[0.08, 0.009], [0.125, 0.007], [0.17, 0.0055], [0.215, 0.004]]) { const a = []; for (let i = 0; i <= 12; i++) { const q = i / 12 * TAU; a.push([o[0] + Math.cos(q) * z * 1.15, o[1] + Math.sin(q) * z]); } k.line(a, k.c('a1'), w, 1.05 - z * 2.6); } }, // 밑단에서 위로 퍼지는 물결
       head(k, H) { const q = H(-0.96, -0.1); k.grp([[[k.add(q, [0.016, 0.026]), k.add(q, [-0.014, 0.03]), k.add(q, [-0.024, -0.02]), k.add(q, [0.01, -0.028])], k.c('a2')]]); // 머리끈
@@ -3441,7 +3441,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.9.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
