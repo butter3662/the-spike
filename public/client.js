@@ -830,7 +830,7 @@
     }
     const skId = (() => { const lu = v.lu, ch = lu && V.CHARS[lu[team][role]]; return ch && ch.active ? ch.active.id : null; })();
     const noFx = skId === 'typhoon' || skId === 'farset' || skId === 'awaken'; // 서사라·비올라: 스킬 이펙트 없음
-    if (skId && !noFx && !veiled(view, idx) && (pp[15] > 0 || skillFx[idx] && now - skillFx[idx] < 1300)) haloQ.push([skId, fx, fy, m, now, idx, pp[15]]);
+    if (skId && !noFx && (pp[15] > 0 || skillFx[idx] && now - skillFx[idx] < 1300)) haloQ.push([skId, fx, fy, m, now, idx, pp[15]]);
     { const gf = ghostFx[idx]; if (gf) { const u = (performance.now() - gf.t0) / gf.dur; if (u > 1) delete ghostFx[idx]; else {
       const wl = ghostLook(look); ctx.save();
       for (let i = 0; i < 7; i++) { const k2 = i / 7, gx = gf.x0 + (gf.x1 - gf.x0) * k2, gy = gf.y0 + (gf.y1 - gf.y0) * k2;
@@ -3223,7 +3223,7 @@
       else if (type === 'floor') { burst(x, 0.05, '#f0c890', 12, 2.2); SFX.floor(); if (saraBall) { saraLand = { x, t0: performance.now() }; burst(x, 0.1, '#ffffff', 30, 4); } saraBall = false; }
       else if (type === 'start') { SFX.whistle(true); }
       else if (type === 'awaken') { skillFx[e[4]] = performance.now(); awkS = 0; SFX.fx('light', 0.9); }
-      else if (type === 'skill') { if (veiled(view, e[4])) continue; skillFx[e[4]] = performance.now(); SFX.skill(q); }
+      else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill(q); }
       else if (type === 'impact') { glint(x, y, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.fx('impact', 1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
       else if (type === 'helios') { burst(x, y, '#fff27a', 40, 9); burst(x, y, '#ffb020', 24, 6); if (q) burst(x, y, '#ffffff', 16, 5); glint(x, y, '#ffe066', true); shake = Math.max(shake, 1.2); }
@@ -3496,7 +3496,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.13.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.13.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4052,8 +4052,6 @@
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
   // 액티브 스킬(원작처럼 왼쪽에, 우리 팀만). 패시브는 표시하지 않음
   const skillFx = {};
-  // 잠잠한 바다(정온): 상대 팀에 정온이 있으면 내 윙 스파이커의 스킬 게이지·켜짐 표시를 숨김
-  const veiled = (v, idx) => { const k = idx < 3 ? 0 : 1; return !!(v && v.lu) && idx % 3 === 0 && k === (mySide < 0 ? 0 : 1) && v.lu[1 - k].some((id) => V.CHARS[id] && V.CHARS[id].traits.some((t) => t.id === 'veil')); };
   const ghostFx = {}; // 서사라 잔상: 실제 몸 모양을 경로를 따라 여러 개, 흰빛으로
   let landS = null, abyBall = false, abySide = 0, parryFx = [], tirePos = [], cwN = 0;
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
@@ -4199,10 +4197,6 @@
       const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
       const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
       const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && ch.active.id !== 'awaken' && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
-      if (veiled(v, idx)) { // 물음표만: 다 찼는지 모르니 언제든 눌러 볼 수 있음
-        skBtn(r, true, x - R0, y - R0, R0 * 2, R0 * 2); ctx.save(); ctx.fillStyle = 'rgba(60,16,28,.72)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
-        ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(224,112,140,.5)'; ctx.stroke(); ctx.fillStyle = 'rgba(255,225,232,.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${Math.round(R0 * 0.95)}px sans-serif`; ctx.fillText('?', x, y + R0 * 0.05);
-        ctx.fillStyle = '#fff'; ctx.textBaseline = 'top'; ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; skLabel(idx, ch.active.name, x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue; }
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
