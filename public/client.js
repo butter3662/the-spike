@@ -1429,7 +1429,7 @@
       return nk; };
     return { m, P, PX, add, sub, len, unit, mix, path, fill, line, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, wy, footG, FA, neckG };
   }
-  function drawSara(J, fx, fy, m0, f, look, idx, now, ik, part) { // part: 'b' 뒷머리만 · 'h' 머리만(다른 옷을 입힐 때)
+  function drawSara(J, fx, fy, m0, f, look, idx, now, ik, part) { // part: 'b' 뒷머리만 · 'h' 머리만(다른 옷을 입힐 때) · 'u' 그리지 않고 유니폼(상의·반바지) 그리는 함수만 돌려줌(아이리스와 같이 씀)
     const keepShade = SHADE; SHADE = null;
     // 관성으로 늦게 따라오는 몸: 상체·고개·팔은 살짝 처졌다 돌아오고, 착지하면 골반이 내려앉으며 무릎이 굽음(발은 그대로, 공을 치는 손은 rigKit이 다시 공에 맞춤)
     const sf = softOf(idx, fx, fy, m0, f, now, ik), Z = [0, 0];
@@ -1490,10 +1490,11 @@
       });
     };
     const B = bone(hip, sh, -1); // 몸통 좌표
-    const digit2 = (c, sz, col, ux, uy, warp) => { // 각진 숫자 2(좌우를 뒤집어 그려도 글자는 바로 보임)
+    const NUM = look.X.kitNum === '8' ? [[-0.08, 0.02], [-0.34, 0.14], [-0.34, 0.3], [-0.14, 0.44], [0.14, 0.44], [0.32, 0.3], [0.32, 0.14], [0.08, 0.02], [-0.08, 0.02], [-0.38, -0.12], [-0.38, -0.3], [-0.16, -0.44], [0.16, -0.44], [0.36, -0.3], [0.36, -0.12], [0.08, 0.02]] : [[-0.34, 0.2], [-0.2, 0.42], [0.22, 0.42], [0.34, 0.24], [0.26, 0.02], [-0.3, -0.42], [0.4, -0.42]]; // 등번호: 서사라 2 · 아이리스 8
+    const digitN = (c, sz, col, ux, uy, warp) => { // 각진 숫자(좌우를 뒤집어 그려도 글자는 바로 보임)
       const G = (x, y) => add(add(c, ux, x * sz * f), uy, y * sz);
-      ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.9, sz * m * 0.24); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.beginPath();
-      [[-0.34, 0.2], [-0.2, 0.42], [0.22, 0.42], [0.34, 0.24], [0.26, 0.02], [-0.3, -0.42], [0.4, -0.42]].map(warp || ((q) => q)).forEach((q, i) => { const p = PX(G(q[0] + q[1] * 0.1, q[1])); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); };
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.9, sz * m * (look.X.kitNum ? 0.19 : 0.24)); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.beginPath();
+      NUM.map(warp || ((q) => q)).forEach((q, i) => { const p = PX(G(q[0] + q[1] * 0.1, q[1])); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); };
     const shortsLeg = (L, far) => {
       const T = bone(L.h, L.k), e = 0.4, sp = [T(-0.03, 0.05), T(0.17, 0.103), T(e, 0.1, 1), T(e + 0.015, 0.0), T(e - 0.01, -0.096, 1), T(0.17, -0.112), T(0.0, -0.075), T(-0.05, -0.01)];
       const pv = [B(0.12, 0.07), B(0.0, 0.092), B(-0.16, 0.07), B(-0.24, -0.02), B(-0.16, -0.104), B(0.0, -0.106), B(0.12, -0.07)];
@@ -1504,8 +1505,8 @@
           fill([T(-0.3, -0.02, 1), T(0.1, -0.012), T(e + 0.1, -0.03, 1), T(e + 0.1, -0.082, 1), T(0.1, -0.07), T(-0.3, -0.075, 1)], P.stripe);
           line([T(-0.3, -0.046), T(0.1, -0.038), T(e + 0.1, -0.054)], P.shorts, 0.008);
           fill([T(-0.3, -0.09, 1), T(0.1, -0.092), T(e + 0.1, -0.088, 1), T(e + 0.1, -0.2, 1), T(-0.3, -0.2, 1)], P.navyD, 0.55);
-          if (f > 0) digit2(T(e - 0.085, 0.066), 0.032, P.white, T.n, [-T.u[0], -T.u[1]]); // 번호는 오른쪽 다리에만: 오른쪽을 볼 땐 가까운 다리, 왼쪽을 볼 땐 먼 다리가 오른다리
-        } else if (f < 0) digit2(T(e - 0.09, 0.072), 0.03, P.white, T.n, [-T.u[0], -T.u[1]]);
+          if (f > 0) digitN(T(e - 0.085, 0.066), 0.032, P.white, T.n, [-T.u[0], -T.u[1]]); // 번호는 오른쪽 다리에만: 오른쪽을 볼 땐 가까운 다리, 왼쪽을 볼 땐 먼 다리가 오른다리
+        } else if (f < 0) digitN(T(e - 0.09, 0.072), 0.03, P.white, T.n, [-T.u[0], -T.u[1]]);
         line([T(e - 0.035, 0.12), T(e - 0.025, 0), T(e - 0.045, -0.12)], P.navyD, 0.005, 0.7);
       });
       if (!far) line([B(0.02, 0.095), T(0.06, 0.07), T(0.13, 0.03)], P.navyD, 0.006, 0.6); // 고관절 주름
@@ -1600,13 +1601,14 @@
         fill([B(-0.055, 0.2, 1), B(-0.1, 0.01), B(-0.02, -0.2, 1), B(-0.3, -0.2, 1), B(-0.3, 0.2, 1)], P.navyD, 0.13); // 밑단 안쪽 그늘
         // 가슴 글씨(흘림체 느낌) + 등번호
         const sq = []; for (let i = 0; i <= 10; i++) { const u = i / 10; sq.push(B(0.872 + (i % 2 ? 0.022 : -0.022) * (1 - u * 0.25) - 0.062 * u * u, 0.03 + 0.09 * u - 0.012 * u * u)); } line(sq, P.dot, 0.0065, 0.85); line([B(0.828, 0.032), B(0.812, 0.074), B(0.768, 0.114)], P.dot, 0.004, 0.7); // 앞으로 갈수록 가슴 곡면을 따라 내려감
-        digit2(B(0.672, 0.1), 0.077, P.white, B.n, tor, ([x, y]) => { const e = x * f + 0.5; return [x * 0.74 - f * 0.1 * e * e - f * 0.5 * y * y, y * (1 - 0.12 * e) - 0.1 * e * e]; }); // 앞판 정중앙 번호: 옆에서 보면 가슴 앞쪽에 좁아져 보이고, 둥근 윤곽을 따라 휘어짐
+        digitN(B(0.672, 0.1), 0.077, P.white, B.n, tor, ([x, y]) => { const e = x * f + 0.5; return [x * 0.74 - f * 0.1 * e * e - f * 0.5 * y * y, y * (1 - 0.12 * e) - 0.1 * e * e]; }); // 앞판 정중앙 번호: 옆에서 보면 가슴 앞쪽에 좁아져 보이고, 둥근 윤곽을 따라 휘어짐
         line([B(-0.115, 0.12), B(-0.13, 0.012), B(-0.055, -0.12)], P.dot, 0.005, 0.6);
       });
       line([B(1.06, -0.044), B(1.0, -0.02), B(0.985, 0.012), B(1.02, 0.04)], P.sideL, 0.013, 1, 'butt'); // 옷깃
       line([B(0.95, 0.0), B(0.915, 0.036), B(0.79, 0.026), B(0.74, -0.03)], P.sideL, 0.011); // 소매 없는 진동 둘레의 흰 테
     };
 
+    if (part === 'u') { SHADE = keepShade; return { torso: drawTorso, shorts: shortsLeg }; }
     if (part) { if (part === 'b') { drawTail(); drawStreamer(); } else { drawHeadS(); drawLock(); } SHADE = keepShade; return; }
     drawArm(eB, hB, true);
     drawTail(); drawStreamer();
@@ -2036,8 +2038,7 @@
     yama: { noCol: 1, sl: 'long', bt: 'pants', hr: ['bangs', 'smooth', 'short'], jacket: 'a1', lining: 'black', slCol: 'a1', collar: 'none',
       top(k, B) { k.line([B(-0.13, 0.13), B(-0.14, 0.0)], k.c('trim'), 0.012); }, over(k, B) { k.line([B(0.95, 0.03), B(0.72, 0.05), B(0.6, 0.044)], k.c('black'), 0.006); },
       head(k, H) { const o = [H(0.62, 1.16), H(0.9, 1.22), H(0.62, 1.52), H(0.0, 1.62), H(-0.66, 1.44), H(-1.16, 0.96), H(-1.34, 0.3), H(-1.24, -0.42), H(-1.02, -1.0), H(-0.5, -1.26), H(0.0, -1.16, 1), H(0.06, -0.7), H(0.0, -0.1), H(0.14, 0.62)]; k.grp([[o, k.c('a1')]]); k.inside([o], () => { k.fill([H(0.9, 1.3, 1), H(0.34, 1.12), H(0.0, 0.62), H(-0.14, -0.1), H(-0.08, -0.7), H(-0.14, -1.3, 1), H(0.3, -1.3, 1), H(0.3, 0.5, 1)], k.c('black'), 0.75); k.fill([H(-1.4, 0.6, 1), H(-0.9, 0.1), H(-0.7, -0.6), H(-0.5, -1.4, 1), H(-1.5, -1.4, 1)], k.c('a1', 0.62), 0.6); k.line([H(-0.4, 1.4), H(-0.8, 0.86), H(-0.9, 0.2)], k.c('a1', 1.35), 0.008, 0.6); }); } }, // 눌러쓴 후드
-    iris: { fem: 1, bust: 0.147, sl: 'none', bt: 'shorts', E: 0.42, fit: 1, pad: 1, sockL: 1, guard: 2, hr: ['part', 'smooth', 'bob'], tip: [-0.3, -1.2], collar: 'trim', sideCol: 'h2', num: ['8', 'white', 0], leg2: 1,
-      top(k, B) { k.fill([B(1.2, -0.2, 1), B(1.2, 0.2, 1), B(-0.3, 0.2, 1), B(-0.3, -0.2, 1)], k.grad(B(0.5, 0), B(-0.1, 0), [[0, k.c('shirt')], [1, k.c('a1')]])); k.fill([B(0.74, -0.04, 1), B(0.4, -0.03), B(-0.2, -0.02, 1), B(-0.2, -0.2, 1), B(0.74, -0.2, 1)], k.c('trim'), 0.8); k.line([B(0.76, -0.038), B(0.4, -0.028), B(-0.2, -0.018)], k.c('shirt', 0.7), 0.007); k.line([B(-0.1, 0.0), B(0.16, 0.03), B(0.32, 0.1)], k.c('white'), 0.008, 0.7); const q = B(0.27, 0.05); k.line([k.add(q, [-0.018, 0]), k.add(q, [0.018, 0])], k.c('white'), 0.005); k.line([k.add(q, [0, -0.02]), k.add(q, [0, 0.02])], k.c('white'), 0.005); },
+    iris: { fem: 1, kit: 1, sl: 'none', bt: 'shorts', E: 0.42, fit: 1, pad: 1, sockL: 1, guard: 2, hr: ['part', 'smooth', 'bob'], tip: [-0.3, -1.2], // kit: 상의·반바지는 서사라와 같은 유니폼(drawSara의 'u'), 번호만 8
       head(k, H) { const a = [H(0.1, 1.3), H(0.22, 1.7), H(0.62, 1.86), H(0.86, 1.72)]; k.line(a, k.c('hair', 0.7), 0.02); k.line(a, k.c('hair'), 0.013); const q = H(-0.2, 0.66); for (const [x, y] of [[0, 0.02], [0.02, 0], [0, -0.02], [-0.02, 0]]) k.dot(k.add(q, [x, y]), 0.012, k.c('trim')); k.dot(q, 0.008, k.c('white')); for (const y of [-0.036, -0.054]) k.dot(k.add(q, [0.004, y]), 0.005, k.c('white')); } }, // 더듬이 머리 + 은빛 꽃핀
     sohee: { fem: 1, sl: 'long', bt: 'pants', hr: ['part', 'smooth', 'tied'], tieAt: [-0.82, 0.92], slStripe: 'white', slCol: 'a1', jacket: 'a1', lining: 'trim', cuffs: 'trim', collar: 'trim', sLine: 'white', wideS: 1, longLock: 0.27,
       locks: [[[0.0, 0.0], [-0.07, 0.05], [-0.15, 0.0], [-0.18, -0.14], [-0.15, -0.32], [-0.19, -0.48], [-0.15, -0.58]], [0.026, 0.044, 0.054, 0.056, 0.046, 0.028, 0], 'hair', [[0.0, 0.0], [-0.05, 0.02], [-0.1, -0.06], [-0.11, -0.2], [-0.08, -0.36], [-0.11, -0.47]], [0.02, 0.034, 0.038, 0.034, 0.02, 0], 'hair'],
@@ -2271,7 +2272,7 @@
     const drawLocks = () => { if (!C.locks) return; const o = C.tieAt || C.lockAt, a = H(o[0], o[1]); // 등 뒤로 늘어진 긴 머리(움직이는 반대쪽으로 흩날림)
       for (let i = 0; i < C.locks.length; i += 3) { const n = C.locks[i].length, pts = C.locks[i].map(([x, y], j) => { const s = j / (n - 1), l = Math.min(1.3, Math.abs(C.locks[i][n - 1][1]) * 2.2 + 0.2), p = add(a, [x + (wx + fl(300, i) * 0.012) * s * s * l, y + (wy + Math.max(0, -wx - 0.08) * 0.5) * s * s * l]); p[1] = Math.max(p[1], 0.035); return p; }), h = c(C.locks[i + 2]);
         grp([[strand(pts, C.locks[i + 1]), grad(pts[0], pts[n - 1], [[0, h], [0.6, shD(h, 0.92)], [1, C.tip && C.tip[1] < -1.2 ? P.h2 : shD(h, 0.7)]])]]); line(pts.slice(0, n - 1).map((p, j) => add(p, [C.locks[i + 1][j] * 0.35, 0])), shD(h, 1.28), 0.008, 0.6); line(pts.slice(0, n - 1).map((p, j) => add(p, [-C.locks[i + 1][j] * 0.35, 0])), shD(h, 0.62), 0.007, 0.7); } };
-    let nkP; const drawNeck = () => { nkP = R.neckG(H, B, fem, fem ? 0.93 : C.wide || 1, C.bare, sk(0, 1)); };
+    let nkP; const drawNeck = () => { nkP = R.neckG(H, B, fem, C.kit ? 0.86 : fem ? 0.93 : C.wide || 1, C.bare, sk(0, 1)); };
     const drawHeadC = () => {
       if (C.bare) drawNeck();
       if (C.choker) inside([nkP], () => line([H(-0.9, -0.66), H(-0.1, -0.98), H(0.6, -1.02)], c('black'), 0.017));
@@ -2301,9 +2302,10 @@
       if (C.head) C.head(k, H);
     };
     const own = C.own && look.X.L0 && { sara: drawSara, raul: drawRaul }[C.own] || (C.own ? drawHero : null), ownG = (p) => own(J, fx, fy, m0, f, look.X.L0, idx, now, ik, p); // 전용 그림 선수는 머리만 원래 그림
+    const kit = C.kit ? drawSara(J, fx, fy, m0, f, look, idx, now, ik, 'u') : null, shortsK = kit ? kit.shorts : shortsLeg;
     drawArm(eB, hB, true); drawLocks(); if (own) { look.X.L0.hs = look.hs; ownG('b'); }
-    if (C.bt === 'skirt') { drawLeg(LB, true); drawLeg(LF, false); } else { drawLeg(LB, true); shortsLeg(LB, true); if (pants) { pelvis(); drawLeg(LF, false); } else { drawLeg(LF, false); shortsLeg(LF, false); } }
-    if (!C.bare) drawNeck(); drawTorso(); if (own) ownG('h'); else drawHeadC(); if (C.jacket && C.lining && !C.noCol) { // 재킷 깃: 목을 감싸는 낮은 깃 + 안감이 보이는 윗테두리(선만 목 위에 떠 보이지 않게)
+    if (C.bt === 'skirt') { drawLeg(LB, true); drawLeg(LF, false); } else { drawLeg(LB, true); shortsK(LB, true); if (pants) { pelvis(); drawLeg(LF, false); } else { drawLeg(LF, false); shortsK(LF, false); } }
+    if (!C.bare) drawNeck(); if (kit) kit.torso(); else drawTorso(); if (own) ownG('h'); else drawHeadC(); if (C.jacket && C.lining && !C.noCol) { // 재킷 깃: 목을 감싸는 낮은 깃 + 안감이 보이는 윗테두리(선만 목 위에 떠 보이지 않게)
       const z = fem ? 0.93 : C.wide || 1, e = [B(1.135, -0.066 * z), B(1.085, -0.03 * z), B(1.03, 0.022 * z), B(0.955, 0.06 * z)], j = c(C.jacket), cl = [[...e[0], 1], e[1], e[2], [...e[3], 1], B(0.9, 0.04 * z), B(0.93, -0.02 * z), B(0.99, -0.088 * z, 1)];
       grp([[cl, j]]); inside([cl], () => { fill([B(1.2, -0.03, 1), B(0.9, -0.035, 1), B(0.9, -0.15, 1), B(1.2, -0.15, 1)], shD(j, 0.7), 0.6); line(e, c(C.lining), 0.024, 1, 'butt'); }); }
     if (C.front) C.over(k, B); // 목도리·세운 깃·고글은 목 앞에
@@ -3395,7 +3397,7 @@
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.8.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
