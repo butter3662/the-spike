@@ -576,7 +576,7 @@
       { id: 'prey', name: '사냥감 표식', desc: '상대 스파이크가 이 선수의 블로킹에 닿을 때마다 그 공격수의 공격력이 경기가 끝날 때까지 3씩 줄어든다(최대 9).' },
       { id: 'counter', name: '역습', desc: '이 선수의 블로킹에 상대 스파이크가 닿으면 다음 스파이크의 공 속도가 15% 빨라진다. 점수가 나도 쓸 때까지 유지된다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
-      { id: 'spload', name: '네트의 주인', desc: '[S+ 미들 공통] 같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 5 줄어든다.' },
+      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 라울과 함께면 오히려 5% 빨라진다.' },
       { id: 'sp_kang', name: '사냥꾼의 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['power', 'jump'], look: { hair: ['short', '#1d1b20'], skin: 1, bw: 1.12, jersey: '#24452f', shortsCol: '#1b1f1c', trimCol: '#d8c49a', rig: 'kang',
       pal: { white: '#f1e9d6', black: '#1b1613', line: '#17120f', sock: '#2b2620', skin: '#d9a582', hair: '#3a2a22', shirt: '#46503a', vest: '#5c3a22', a1: '#d9c08e', a2: '#8a5a30', fur: '#a39a8c', scar: '#a85f4c', trim: '#d9c08e', gold: '#c99a42', guard: '#6b4326', wrist: '#6b4326', bot: '#34352a', pad: '#1b1613', shoe: '#4a2f1d', sole: '#1b1613', mark: '#2b1b10' } } });
@@ -592,7 +592,7 @@
       { id: 'stillwater', name: '잔잔한 수면', desc: '우리 팀이 태풍·청룡 스파이크나 하이브리드 플로터 서브를 슬라이딩으로 받아도 공이 크게 튕겨 나가지 않는다.' },
       { id: 'serene', name: '평정', desc: '우리 팀 선수 전체가 기죽음과 흥분에 걸릴 확률이 절반으로 줄어든다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
-      { id: 'spload', name: '네트의 주인', desc: '[S+ 미들 공통] 같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 5 줄어든다.' },
+      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 서사라와 함께면 오히려 5% 빨라진다.' },
       { id: 'sp_jung', name: '고요한 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['def', 'jump'], look: { hair: ['pony', '#231c26'], skin: 0, jersey: '#f8f4f4', shortsCol: '#7a2440', trimCol: '#d8b56a', rig: 'jung',
       pal: { white: '#fbf8f8', black: '#1a1416', line: '#2a1a22', sock: '#fbf8f8', skin: '#fbe7dc', hair: '#2a2230', h2: '#5a4660', shirt: '#fbf7f6', a1: '#e3c98c', a2: '#92304f', a3: '#dba3b2', shade: '#4b4a6e', trim: '#d8b56a', gold: '#d8b56a', bot: '#7a2440', pad: '#f3dfe3', shoe: '#fbf8f8', sole: '#92304f', mark: '#92304f' } } });
@@ -607,7 +607,7 @@
       { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿으면 전기가 하나, 피뢰침이 터지면 2개 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 3개를 다 모은 뒤 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 전기가 모두 사라진다. 랠리가 끝나면 처음으로 돌아간다.' },
       { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
-      { id: 'spload', name: '네트의 주인', desc: '[S+ 미들 공통] 같은 팀에 S+ 스파이커가 있으면 그 스파이커의 공격력이 5 줄어든다.' },
+      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 니시카와와 함께면 오히려 5% 빨라진다.' },
       { id: 'sp_iori', name: '구름 위의 도약', desc: '[S+ 전용] 자신의 점프력이 20 높아진다.' },
     ], bt: ['power', 'jump'], look: { hair: ['bob', '#2a2228'], skin: 0, jersey: '#2b2b3d', shortsCol: '#17181d', trimCol: '#d8232f', rig: 'iori',
       pal: { white: '#f7f5f6', black: '#15151b', line: '#121218', sock: '#1f1f28', skin: '#f8ddd0', hair: '#30262c', h2: '#8a5040', shirt: '#6d6773', a1: '#2d2d42', a2: '#d8232f', red: '#d8232f', trim: '#d8232f', gold: '#c98246', silver: '#c9ced8', guard: '#1c1d23', glove: '#1c1d23', skirt: '#4a4656', bot: '#17181d', pad: '#15151b', shoe: '#2d2d42', sole: '#f7f5f6', mark: '#d8232f' } } });
@@ -1142,6 +1142,9 @@
     if (hm && p.R.reach + Math.max(p.R.jump, p.R.thunderJ || 0) > hm) { const j = Math.max(0.4, hm - p.R.reach); p.R = Object.assign({}, p.R, { jump: Math.min(p.R.jump, j), thunderJ: Math.min(p.R.thunderJ || 0, j), top: Math.min(p.R.top, hm) }); }
   }
   const isSp = (p) => (p.cid === 58 ? !!p.siuSp : !!CHARS[p.cid] && CHARS[p.cid].grade === 'S+'); // S+ 선수인지(백시우는 스토리로 오른 등급)
+  // 극상성: S+ 윙과 S+ 미들이 한 팀이면 팀 전체 스파이크 속도 -15%. 그 윙을 카운터하는 미들과 짝이면 오히려 +5%
+  const RIVAL = { [KANG]: 25, [JUNG]: 26, [IORI]: 6 }; // 미들 → 카운터하는 윙. 새 S+ 미들을 만들면 여기에도 추가
+  const synK = (g, side) => { const m = g.players.find((q) => q.side === side && q.R0.T.spload), w = m && g.players.find((q) => q.side === side && q.role === 0 && isSp(q)); return !w ? 1 : RIVAL[m.cid] === w.cid ? 1.05 : 0.85; };
   function refreshR0(g, p) {
     const k = ti(p.side), R0 = p.R0;
     let sp = 1, jp = 1, pw = 1;
@@ -1176,7 +1179,6 @@
     if (p.sk === 'hunt' && p.skT > 0) add(5, 5, 5, 5); // 수렵 개시(서강혁)
     if (p.volt) add(3 * p.volt, 0, 0, 0); // 축전(이오리)
     if (p.prey) add(-3 * p.prey, 0, 0, 0); // 사냥감 표식(서강혁)
-    if (p.role === 0 && isSp(p) && teamHas(g, p.side, 'spload')) add(-5, 0, 0, 0); // S+ 미들 공통: 같은 팀 S+ 스파이커 공격력 -5
     if (p.crowT > 0) add(0, -Math.round(0.2 * R0.sv[1]), 0, 0); // 다크 크로우
     { const od = g.players.find((q) => q.side === p.side && q.sk === 'overdrive' && q.skT > 0); if (od) { const c = od.odC || 0.3; add(Math.round(20 * c), 8, 8, Math.round(20 * c)); } } // 오버드라이브(클레르)
     if (skillOn(g, p.side, 'painkiller')) add(pkOn(p) ? 16 : 0, 8, 8, pkOn(p) ? 12 : 0); // 페인 킬러(유리)
@@ -2434,7 +2436,8 @@
     }
     // 접지(이오리): 켜져 있는 동안 상대의 타점 4 m 이상 스파이크는 위력 -20%(공 속도와 회전수를 모두 0.8배). 떨어질 곳은 그대로, 느려져서 네트에 걸리면 조금 더 깊게
     const gndOn = !rodOn && gq !== 'BAD' && hy >= 4 && skillOn(g, -p.side, 'ground');
-    if (gndOn) { const v1 = hyp(b.vx, b.vy) * 0.8, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, 8.6), ox = b.vx, oy = b.vy; let ok = false;
+    const spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side); // 접지 × 극상성
+    if (spdK !== 1) { const v1 = hyp(b.vx, b.vy) * spdK, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, 8.6), ox = b.vx, oy = b.vy; let ok = false;
       for (let d = d0; !ok && d <= 8.9; d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
       if (!ok) { b.x = hx; b.y = hy; b.vx = ox; b.vy = oy; } }
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
