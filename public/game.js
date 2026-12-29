@@ -587,7 +587,7 @@
     story: '어떤 거센 공격 앞에서도 표정과 호흡이 흐트러지지 않는 미들블로커. 이 선수가 네트 앞에 서면 체육관의 소란까지 잦아든다고 한다.',
     desc: '무풍', mul: { speed: 1.05, jump: 1.06, reach: 1.03, power: 1.06 }, def: 108, caps: [175, 170, 150, 165],
     traits: [
-      { id: 'windless', active: true, name: '무풍', desc: '발동하면 10초 동안 상대 태풍의 공 속도 보너스가 25%에서 10%로 줄고, 칼바람 목표 점으로 오르는 공격력이 절반이 된다. 그동안 우리 팀 전원의 수비력이 5씩 오르고, 상대 공격이 우리 블로킹을 뚫지 못한다(블로킹 무시 차단). 대기 24초(돌파할 때마다 2초씩 줄어 5돌파 14초). 같은 돌파인 서사라의 태풍 대기 시간의 두 배다.' },
+      { id: 'windless', active: true, name: '무풍', desc: '발동하면 10초 동안 상대 태풍의 공 속도 보너스가 25%에서 10%로 줄고, 칼바람 목표 점으로 오르는 공격력이 절반이 된다. 그동안 우리 팀 전원의 수비력이 5씩 오르고, 상대 공격이 우리 블로킹을 뚫지 못하고(블로킹 무시 차단), 블로킹이 손끝부터 바닥까지 이어져 발밑으로 빠지는 공도 막는다(킬블록이 되려면 타이밍은 맞춰야 함). 대기 30초(돌파할 때마다 2초씩 줄어 5돌파 20초).' },
       { id: 'sunrecv', name: '물결 받기', desc: '한라의 태양 리시브와 같은 커버 능력. 수비력이 12, 스피드가 8 오르고, 직접 조작하지 않을 때는 뒤를 혼자 책임진다(강한 공에도 몸을 날리고, 리시브할 때 팀 체력이 30% 덜 줄고 수비 실패 확률이 35% 낮다).' },
       { id: 'steady', name: '부동심', desc: '돌풍으로 순간이동해 때린 공은 손끝이 아니라 손에 제대로 맞기만 하면 타이밍과 상관없이 킬블록이 된다. 직접 조작하지 않을 때는 돌풍에 속지 않고 제때 블로킹을 뜬다.' },
       { id: 'stillwater', name: '잔잔한 수면', desc: '슬라이딩을 무시하는 모든 공격과 서브의 카운터. 태풍, 청룡, 퍼스트 임팩트, 백차징, 각성한 백시우의 스파이크, 번개 서브, 하이브리드 플로터 서브를 우리 팀 누가 슬라이딩으로 받아도 공이 튕겨 나가지 않는다.' },
@@ -686,7 +686,7 @@
     7: { st: [[0, 2, 2, 0], [2, 0, 0, 2], [0, 6, 6, 0], [2, 0, 0, 1], [3, 0, 0, 0]], cd: [10, 10, 10, 10, 10, 10], dur: [6, 6, 7, 7, 7, 7] }, // 김희성
     33: { st: [[0, 0, 0, 0], [5, 10, 2, 0], [5, 10, 0, 0], [2, 5, 0, 0], [3, 0, 0, 0]], par: [100, 110, 120, 130, 130, 130] }, // 이사벨
     [IORI]: { st: [[2, 1, 1, 2], [1, 2, 2, 1], [2, 2, 1, 1], [1, 2, 2, 1], [1, 1, 1, 2]], cd: [20, 19, 18, 17, 15, 14] }, // 쿠와바라 이오리
-    [JUNG]: { st: [[1, 2, 2, 2], [1, 2, 2, 1], [2, 2, 2, 1], [0, 3, 2, 1], [1, 2, 1, 1]], cd: [24, 22, 20, 18, 16, 14] }, // 정온: 무풍 대기 = 같은 돌파의 태풍(서사라 cd) × 2
+    [JUNG]: { st: [[1, 2, 2, 2], [1, 2, 2, 1], [2, 2, 2, 1], [0, 3, 2, 1], [1, 2, 1, 1]], cd: [30, 28, 26, 24, 22, 20] }, // 한정온: 무풍 대기
     [KANG]: { st: [[2, 1, 1, 2], [1, 2, 2, 1], [2, 2, 2, 1], [0, 3, 3, 0], [0, 2, 2, 0]] }, // 서강혁: 돌파로 오르는 능력치는 라울과 똑같이(같은 돌파면 공격력이 늘 1 높게)
   };
   const btx = (cid, key, lv, d) => { const t = BTX[cid] && BTX[cid][key]; return t ? t[lv || 0] : d; };
@@ -1090,7 +1090,7 @@
   // 팀 특성 도우미
   const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
-  const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, hunt: { dur: 10, cd: 30 }, windless: { dur: 10, cd: 24 }, ground: { dur: 10, cd: 20 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
+  const SKILL_T = { farset: { dur: 0, cd: 0, toggle: true }, absdef: { dur: 6, cd: 10 }, hunt: { dur: 10, cd: 30 }, windless: { dur: 10, cd: 30 }, ground: { dur: 10, cd: 20 }, ambush: { dur: 10, cd: 35 }, highlight: { dur: 5, cd: 35 }, fury: { dur: 15, cd: 25 }, second: { dur: 15, cd: 25 }, cheer: { dur: 0, cd: 35 }, typhoon: { dur: 12, cd: 12 }, sunflower: { dur: 0, cd: 0, toggle: true }, spot: { dur: 5, cd: 20 }, flare: { dur: 6, cd: 25 },
     myeol: { dur: 0, cd: 20 }, overdrive: { dur: 10, cd: 40 }, gladius: { dur: 12, cd: 30 }, imperial: { dur: 5, cd: 12 }, stable: { dur: 2, cd: 5 }, painkiller: { dur: 25, cd: 15 }, awaken: { dur: 0, cd: 0 } };
   // 백시우·한결의 호흡: 만렙(0돌파) 기준 [공격력, 수비력, 스피드, 점프력]. solo 혼자(한결만 C- 수준). 함께 있어도 백시우의 등급은 오르지 않음(등급은 스토리로만) · awk 각성한 뒤(백시우 = 니시카와만큼, 한결은 up만큼 더)
   // 실제 능력치에는 「목표 - 자기 만렙」만큼 더하거나 빼므로, 덜 키웠으면 그만큼 낮고 돌파하면 그만큼 높음(혼자일 때는 돌파해도 C-)
@@ -1106,7 +1106,7 @@
   const parryMax = (p) => btx(33, 'par', p.R0.bt); // 패링 스택 한도(돌파할수록 늘어남)
   const skillT = (id) => SKILL_T[id] || { dur: 12, cd: 25 };
   const skillOn = (g, side, id) => g.players.some((q) => q.side === side && q.sk === id && q.skT > 0);
-  const windUp = (g, side) => skillOn(g, side, 'windless'); // 무풍: 블로킹 관통을 막음(킬블록이 보장되진 않음)
+  const windUp = (g, side) => skillOn(g, side, 'windless'); // 무풍: 블로킹 관통을 막고 바닥까지 막음(킬블록이 보장되진 않음)
   const absUp = (g, side) => skillOn(g, side, 'absdef') || skillOn(g, side, 'hunt'); // 절대 방어 중(김희성·서강혁)
   const noWind = (g, p) => skillOn(g, -p.side, 'windless'); // 상대가 무풍(정온)을 켬: 태풍 +25% → +10%, 칼바람 목표 점 절반
   const huntTouch = (p) => { if (p.sk === 'hunt' && p.skT <= 0 && p.cdT > 0) p.cdT = Math.max(0, p.cdT - SKILL_T.hunt.cd / 10); }; // 수렵 개시: 직접 만질 때마다 전체의 1/10
@@ -1239,7 +1239,7 @@
     return g.players.some((q) => {
       if (q.side !== side || q === p || q.state !== 'air' || !q.blocking || pierces(g, q)) return false;
       const t = Math.max(0, (q.x - side * 0.3 - b.x) / b.vx), y = b.y + b.vy * t - 0.5 * C.G * t * t, qy = q.y + q.vy * t - 0.5 * C.G * (q.gMul || 1) * t * t;
-      return y < qy + q.R.reach + 0.05 + 0.17 * q.R.wallMul + C.BR && (y > qy + q.R.h * 0.15 || absUp(g, side));
+      return y < qy + q.R.reach + 0.05 + 0.17 * q.R.wallMul + C.BR && (y > qy + q.R.h * 0.15 || absUp(g, side) || windUp(g, side));
     });
   }
   // 한라를 직접 조작하지 않을 때(CPU): 뒤를 혼자 책임지는 수비수. 체력 소모·수비 실패가 줄고, 리시브가 정확하고, 몸을 날린 뒤 빨리 일어남
@@ -2554,7 +2554,7 @@
         // 손끝~팔~어깨(팔 벽) + 몸통까지 막음. 빠른 공이 한 틱 사이에 지나가도 놓치지 않게 지난 위치→지금 위치 경로를 나눠서 검사
         const rr = 0.17 * p.R.wallMul + C.BR, rb = 0.16 + C.BR; // 특성: 철벽(팔만)
         const ax1 = hx, ay1 = top - 0.08, avx = -f * 0.08, avy = -0.8, aL = avx * avx + avy * avy;
-        const abs0 = absUp(g, p.side) && b.lastSide === -p.side, by1 = p.y + R.h * 0.82, by2 = abs0 ? 0 : p.y + R.h * 0.15; // 절대 방어 중: 발밑으로 빠지는 공도 막음(바닥까지)
+        const abs0 = (absUp(g, p.side) || windUp(g, p.side)) && b.lastSide === -p.side, by1 = p.y + R.h * 0.82, by2 = abs0 ? 0 : p.y + R.h * 0.15; // 절대 방어 중: 발밑으로 빠지는 공도 막음(바닥까지)
         const ox = b.px != null ? b.px : b.x, oy = b.py != null ? b.py : b.y;
         let hitQ = null, segT = 0, sx = 0, sy = 0;
         const nS = abs0 ? Math.max(4, Math.ceil(hyp(b.x - ox, b.y - oy) / 0.2)) : 4;
@@ -2742,7 +2742,7 @@
   // 지금 이 깊이(네트에서 거리 m)로 때리면 떠 있는 상대 블로커에게 걸리는지
   function willBlock(g, p, depth) {
     const b = g.ball, D = Math.abs(b.x) + depth, v = Math.max(20, p.R.maxKmh / 3.6 / C.SPEED * 0.9);
-    return g.players.some((q) => { if (q.side === p.side || q.state !== 'air' || !q.blocking) return false; const d = Math.abs(b.x) + Math.abs(q.x), t = d / v, y = b.y * (1 - d / D) + 0.3 * d * (1 - d / D) * 0.3, qy = Math.max(0, q.y + q.vy * t - 0.5 * C.G * t * t); return y < qy + q.R.reach + 0.2 && (absUp(g, q.side) || y > qy + q.R.h * 0.15); });
+    return g.players.some((q) => { if (q.side === p.side || q.state !== 'air' || !q.blocking) return false; const d = Math.abs(b.x) + Math.abs(q.x), t = d / v, y = b.y * (1 - d / D) + 0.3 * d * (1 - d / D) * 0.3, qy = Math.max(0, q.y + q.vy * t - 0.5 * C.G * t * t); return y < qy + q.R.reach + 0.2 && (absUp(g, q.side) || windUp(g, q.side) || y > qy + q.R.h * 0.15); });
   }
   function activateSkill(g, q) {
     if (!q.sk) return;
