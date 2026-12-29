@@ -565,7 +565,7 @@
       { id: 'awaken', active: true, name: '끝나지 않은 랠리', desc: '백시우와 같은 팀일 때, 실점할 때마다 게이지가 찬다. 상대가 이기는 데 필요한 점수의 절반(홀수면 1을 더해서 절반)을 따면 가득 차고, 다음 서브 때 저절로 발동한다. 백시우가 각성해 경기가 끝날 때까지 한 단계 더 강해지고(스파이크를 슬라이딩으로 받을 수 없고, 가끔 블로킹도 뚫는다), 한결도 조금 더 강해진다. 한 경기에 한 번.' },
     ] }); }
   // 서강혁: 우리 게임 전용 S+ 미들(라울 카운터). id가 저장 기록에 남으니 새 선수는 항상 이 뒤에 넣을 것
-  // [S+ 미들 공통 규칙] 새로 만들 때마다 꼭 넣을 것: sunrecv(한라와 같은 커버, 이름만 다르게) · spload(극상성) + RIVAL에 카운터하는 윙 등록 · solid · 점프력 +20(SP_EX)
+  // [S+ 미들 공통 규칙] 새로 만들 때마다 꼭 넣을 것: sunrecv(한라와 같은 커버, 이름만 다르게) · spload(극상성) + RIVAL에 카운터하는 윙, TRIO에 팀버프 세 명 등록 · solid · 점프력 +20(SP_EX)
   const KANG = CHARS.length;
   CHARS.push({ id: KANG, name: '서강혁', role: 1, grade: 'S+', cm: 212, pers: '사냥꾼', num: 22, quote: '"한 번 물면, 안 놓는다."', motto: '맹수는 달려올 때 잡는다.',
     story: '맹수 같은 스파이커만 골라 상대해 온 미들블로커. 말수가 적고 기다리는 데 익숙하다. 네트 앞에 서면 공보다 때리는 사람의 발을 먼저 본다.',
@@ -577,7 +577,7 @@
       { id: 'prey', name: '사냥감 표식', desc: '상대 스파이크가 이 선수의 블로킹에 닿을 때마다 그 공격수의 공격력이 경기가 끝날 때까지 3씩 줄어든다(최대 9).' },
       { id: 'counter', name: '역습', desc: '이 선수의 블로킹에 상대 스파이크가 닿으면 다음 스파이크의 공 속도가 15% 빨라진다. 점수가 나도 쓸 때까지 유지된다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
-      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 라울과 함께면 오히려 5% 빨라진다.' },
+      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 라울과 함께면 느려지지 않는다. 팀버프: 라울·서강혁·엘리오 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_kang', name: '사냥꾼의 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['power', 'jump'], look: { hair: ['short', '#1d1b20'], skin: 1, bw: 1.12, jersey: '#24452f', shortsCol: '#1b1f1c', trimCol: '#d8c49a', rig: 'kang',
       pal: { white: '#f1e9d6', black: '#1b1613', line: '#17120f', sock: '#2b2620', skin: '#d9a582', hair: '#3a2a22', shirt: '#46503a', vest: '#5c3a22', a1: '#d9c08e', a2: '#8a5a30', fur: '#a39a8c', scar: '#a85f4c', trim: '#d9c08e', gold: '#c99a42', guard: '#6b4326', wrist: '#6b4326', bot: '#34352a', pad: '#1b1613', shoe: '#4a2f1d', sole: '#1b1613', mark: '#2b1b10' } } });
@@ -593,7 +593,7 @@
       { id: 'stillwater', name: '잔잔한 수면', desc: '슬라이딩을 무시하는 모든 공격과 서브의 카운터. 태풍, 청룡, 퍼스트 임팩트, 백차징, 각성한 백시우의 스파이크, 번개 서브, 하이브리드 플로터 서브를 우리 팀 누가 슬라이딩으로 받아도 공이 튕겨 나가지 않는다.' },
       { id: 'serene', name: '평정', desc: '우리 팀 선수 전체가 기죽음과 흥분에 걸릴 확률이 절반으로 줄어든다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
-      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 서사라와 함께면 오히려 5% 빨라진다.' },
+      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 서사라와 함께면 느려지지 않는다. 팀버프: 서사라·한정온·아이리스 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_jung', name: '고요한 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['def', 'jump'], look: { hair: ['pony', '#231c26'], skin: 0, jersey: '#f8f4f4', shortsCol: '#7a2440', trimCol: '#d8b56a', rig: 'jung',
       pal: { white: '#fbf8f8', black: '#1a1416', line: '#2a1a22', sock: '#fbf8f8', skin: '#fbe7dc', hair: '#2a2230', h2: '#5a4660', shirt: '#fbf7f6', a1: '#e3c98c', a2: '#92304f', a3: '#dba3b2', shade: '#4b4a6e', trim: '#d8b56a', gold: '#d8b56a', bot: '#7a2440', pad: '#f3dfe3', shoe: '#fbf8f8', sole: '#92304f', mark: '#92304f' } } });
@@ -609,7 +609,7 @@
       { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿으면 전기가 하나, 피뢰침이 터지면 2개 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 3개를 다 모은 뒤 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 전기가 모두 사라진다. 랠리가 끝나면 처음으로 돌아간다.' },
       { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
-      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 니시카와와 함께면 오히려 5% 빨라진다.' },
+      { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 니시카와와 함께면 느려지지 않는다. 팀버프: 니시카와·쿠와바라·정소희 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_iori', name: '구름 위의 도약', desc: '[S+ 전용] 자신의 점프력이 20 높아진다.' },
     ], bt: ['power', 'jump'], look: { hair: ['bob', '#2a2228'], skin: 0, jersey: '#2b2b3d', shortsCol: '#17181d', trimCol: '#d8232f', rig: 'iori',
       pal: { white: '#f7f5f6', black: '#15151b', line: '#121218', sock: '#1f1f28', skin: '#f8ddd0', hair: '#30262c', h2: '#8a5040', shirt: '#6d6773', a1: '#2d2d42', a2: '#d8232f', red: '#d8232f', trim: '#d8232f', gold: '#c98246', silver: '#c9ced8', guard: '#1c1d23', glove: '#1c1d23', skirt: '#4a4656', bot: '#17181d', pad: '#15151b', shoe: '#2d2d42', sole: '#f7f5f6', mark: '#d8232f' } } });
@@ -1144,9 +1144,11 @@
     if (hm && p.R.reach + Math.max(p.R.jump, p.R.thunderJ || 0) > hm) { const j = Math.max(0.4, hm - p.R.reach); p.R = Object.assign({}, p.R, { jump: Math.min(p.R.jump, j), thunderJ: Math.min(p.R.thunderJ || 0, j), top: Math.min(p.R.top, hm) }); }
   }
   const isSp = (p) => (p.cid === 58 ? !!p.siuSp : !!CHARS[p.cid] && CHARS[p.cid].grade === 'S+'); // S+ 선수인지(백시우는 스토리로 오른 등급)
-  // 극상성: S+ 윙과 S+ 미들이 한 팀이면 팀 전체 스파이크 속도 -15%. 그 윙을 카운터하는 미들과 짝이면 오히려 +5%
+  // 극상성: S+ 윙과 S+ 미들이 한 팀이면 팀 전체 스파이크 속도 -15%. 그 윙을 카운터하는 미들과 짝이면 감속 없음(빨라지는 건 아래 팀버프)
   const RIVAL = { [KANG]: 25, [JUNG]: 26, [IORI]: 6 }; // 미들 → 카운터하는 윙. 새 S+ 미들을 만들면 여기에도 추가
-  const synK = (g, side) => { const m = g.players.find((q) => q.side === side && q.R0.T.spload), w = m && g.players.find((q) => q.side === side && q.role === 0 && isSp(q)); return !w ? 1 : RIVAL[m.cid] === w.cid ? 1.05 : 0.85; };
+  const TRIO = [[26, JUNG, 54], [25, KANG, 43], [6, IORI, 56]]; // 팀버프: 서사라·한정온·아이리스 / 라울·서강혁·엘리오 / 니시카와·쿠와바라·정소희. 두 명 +5%, 세 명 +10%
+  const trioN = (g, side) => { let n = 0; for (const t of TRIO) { let c = 0; for (const q of g.players) if (q.side === side && t[q.role] === q.cid) c++; if (c > n) n = c; } return n; };
+  const synK = (g, side) => { const m = g.players.find((q) => q.side === side && q.R0.T.spload), w = m && g.players.find((q) => q.side === side && q.role === 0 && isSp(q)), n = trioN(g, side); return (w && RIVAL[m.cid] !== w.cid ? 0.85 : 1) * (n >= 3 ? 1.1 : n === 2 ? 1.05 : 1); };
   function refreshR0(g, p) {
     const k = ti(p.side), R0 = p.R0;
     let sp = 1, jp = 1, pw = 1;
