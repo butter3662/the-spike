@@ -760,7 +760,7 @@
     if (st === 'slide' || (st === 'down' && fallT[idx] == null)) f = sdir * mir();
     // 뒤로 달릴 때(서브 때 제외 — 서브 땐 뒷걸음질): 달리는 방향으로 좌우 반전(빠를 때 뒤집고, 느려지거나 방향 바뀌면 원래대로 — 깜빡임 방지)
     { const sv = st === 'run' && v.st !== 'serve' ? (pp[8] || 0) * mir() : 0, raw = sv * f < 0 && Math.abs(sv) > (backRun[idx] ? 0.6 : 1.2), B = bkH[idx] || (bkH[idx] = { a: 0, z: 0 });
-      if (raw) { if (!B.a) B.a = now; B.z = now; } else B.a = 0; const bk = backRun[idx] ? raw || st === 'run' && sv * f >= 0 && Math.abs(sv) < 1.2 && now - B.z < 320 : raw && now - B.a >= (isMe ? 100 : 190); // 잠깐(CPU 0.19초, 내 선수 0.1초) 뒤로 갈 때는 몸을 돌리지 않고, 멈춰도 0.32초 뒤에 되돌림: 좌우로 빠르게 뒤집히던 것
+      if (raw) { if (!B.a) B.a = now; B.z = now; } else B.a = 0; const bk = backRun[idx] ? raw || st === 'run' && sv * f >= 0 && Math.abs(sv) < 1.2 && now - B.z < 320 : raw && now - B.a >= (role === 2 && v.st === 'rally' && v.ls === (idx < 3 ? -1 : 1) && v.tc && v.tc[team] >= 1 ? 550 : isMe ? 100 : 190); /* 세터: 우리 공일 때 토스 앞뒤의 짧은 이동은 네트를 본 채로(돌았다가 바로 되돌던 것). 0.55초 넘게 뒤로 달릴 때만 돌아섬 */ // 잠깐(CPU 0.19초, 내 선수 0.1초) 뒤로 갈 때는 몸을 돌리지 않고, 멈춰도 0.32초 뒤에 되돌림: 좌우로 빠르게 뒤집히던 것
       backRun[idx] = bk; if (bk) f = -f; }
     // 달리기 동작용 속도: 빠르게 따라가되(상승 0.08초) 멈춤은 천천히(0.2초), 0.3 m/s 아래는 0
     { const sp0 = st === 'run' ? Math.abs(pp[8] || 0) : 0, cur = runSpd[idx] || 0, k2 = 1 - Math.exp(-dt / (sp0 > cur ? 0.08 : 0.2));
@@ -3490,7 +3490,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
