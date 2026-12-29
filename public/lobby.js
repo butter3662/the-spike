@@ -217,7 +217,7 @@
     $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.hide && (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
     document.querySelectorAll('#pg-team .pc').forEach((el) => {
       const id = Number(el.dataset.id);
-      VB.drawPortrait(el.querySelector('canvas'), id, { pose: ['spikeUp', 'block', 'recv'][V.CHARS[id].role], team: 0, card: true, ball: V.CHARS[id].role === 0 }); // 스파이커는 스파이크, 블로커는 블로킹, 세터는 리시브 자세
+      VB.drawPortrait(el.querySelector('canvas'), id, { pose: ['spikeUp', 'block', 'recv'][V.CHARS[id].role], team: 0, card: true }); // 스파이커는 스파이크, 블로커는 블로킹, 세터는 리시브 자세
     });
   }
   // 왼쪽 자리를 누르면 교체 모드: 같은 포지션 선수만 밝게, 누르면 그 자리에 들어감

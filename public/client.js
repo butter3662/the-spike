@@ -3480,7 +3480,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.1';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.2';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3890,7 +3890,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
         else if (o.card) { // 선수 카드: 세 포지션 자세(스파이크·블로킹·리시브)가 모두 카드 안에 들어오는 한 가지 크기를 같이 써서, 자세가 달라도 몸 크기와 바닥 높이가 같음(키 차이만 남음)
           const span = (J) => { const P = Object.values(J).filter((q) => Array.isArray(q) && q.length === 2); return [Math.min(Math.min(...P.map((q) => q[0])) - 0.13, J.hd[0] - 0.3), Math.max(J.hF[0] + 0.1, J.hB[0] + (J.hB[1] > J.sh[1] ? 0.2 : 0.1), J.fF[0] + 0.17), Math.max(J.hd[1] + 0.17, Math.min(Math.max(J.hF[1], J.hB[1]) + 0.13, J.sh[1] + 0.56))]; };
-          const A = [POSE.spikeUp, POSE.block, POSE.recv].map(span), z = look.hs || 1, zm = Math.max(1.08, z), wd = Math.max(0.6 - A[0][0], ...A.map((q) => q[1] - q[0])), top = Math.max(2.17, ...A.map((q) => q[2])), t = h * 0.07, b = h * 0.93, [x0, x1] = o.ball ? [span(J)[0], 0.6] : span(J);
+          const A = [POSE.spikeUp, POSE.block, POSE.recv].map(span), z = look.hs || 1, zm = Math.max(1.08, z), wd = Math.max(...A.map((q) => q[1] - q[0])), top = Math.max(...A.map((q) => q[2])), t = h * 0.07, b = h * 0.93, [x0, x1] = span(J);
           m = Math.min((b - t) / top, w * 0.97 / wd) / zm; fx = w / 2 - (x0 + x1) / 2 * m * z; fy = b - Math.max(0, b - t - top * m * zm) * 0.4; }
         else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
         else if (o.stand) { m = h / 4.4; fx = w * 0.5; fy = h * 0.74; } // 선수 상세: 흐린 경기장 바닥 위에 작게 서 있는 전신
@@ -3900,7 +3900,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         if (!o.bust) { c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(fx, fy, m * 0.36, m * 0.06, 0, 0, TAU); c2.fill(); }
         drawFigure(J, fx, fy, m, 1, look, cid, 0);
         if (o.ball) { // 손에 든 공
-          const z = o.card ? look.hs || 1 : 1, bx = fx + (J.hF[0] + (o.card ? 0.18 : 0.12)) * m * z, by = fy - (J.hF[1] + (o.card ? 0.08 : 0.04)) * m * z, br = m * 0.11;
+          const bx = fx + (J.hF[0] + 0.12) * m, by = fy - (J.hF[1] + 0.04) * m, br = m * 0.11;
           c2.fillStyle = '#fdfdfd'; c2.strokeStyle = OUT; c2.lineWidth = LW * 1.5;
           c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.fill(); c2.stroke();
           c2.save(); c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.clip();
