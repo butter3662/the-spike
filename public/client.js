@@ -3480,7 +3480,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.14.4';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.0';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3888,6 +3888,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         const L1 = lookOf(null, o.team || 0, ch.role, cid), look = o.awk ? awkLook(L1) : dress(L1, cid, o.fit != null ? o.fit : fitKind(cid)); if (o.bust) look.hs = 1; // 상반신 그림은 키와 상관없이 같은 크기(머리 잘림 방지)
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
+        else if (o.card) { // 선수 카드: 자세가 달라도 손끝·발끝까지 카드 안에 들어오게 크기와 자리를 맞춤
+          const P = Object.values(J).filter((q) => Array.isArray(q) && q.length === 2), z = look.hs || 1, xs = P.map((q) => q[0]), x0 = Math.min(Math.min(...xs) - 0.13, J.hd[0] - 0.3), x1 = Math.max(J.hF[0] + 0.1, J.hB[0] + (J.hB[1] > J.sh[1] ? 0.2 : 0.1), J.fF[0] + 0.17), top = Math.max(J.hd[1] + 0.17, Math.min(Math.max(J.hF[1], J.hB[1]) + 0.13, J.sh[1] + 0.56)), t = h * 0.07, b = h * 0.93;
+          m = Math.min((b - t) / (top * z), w * 0.97 / ((x1 - x0) * z), h / 2.05); fx = w / 2 - (x0 + x1) / 2 * m * z; fy = b - Math.max(0, b - t - top * m * z) * 0.4; }
         else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
         else if (o.stand) { m = h / 4.4; fx = w * 0.5; fy = h * 0.74; } // 선수 상세: 흐린 경기장 바닥 위에 작게 서 있는 전신
         else if (o.big) { m = h / 2.25; fx = w * 0.5; fy = h * 0.94; } // 홈 화면: 조명 아래 서 있는 전신
@@ -3916,6 +3919,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   };
   // ---------- 스토리 컷신이 쓰는 그리기 도구(public/story.js) ----------
   Object.assign(POSE, { // 대화용 자세
+    spikeUp: { hip: [0.02, 0.96], sh: [-0.05, 1.48], hd: [0.03, 1.68], kF: [0.13, 0.57], fF: [-0.2, 0.3], kB: [-0.05, 0.56], fB: [-0.42, 0.42], eF: [-0.27, 1.64], hF: [-0.24, 1.86], eB: [0.17, 1.62], hB: [0.35, 1.74] }, // 선수 카드: 공중에서 몸을 젖히고 때릴 팔을 뒤로 당긴 순간
     talk: { ...POSE.stand, eF: [0.23, 1.15], hF: [0.45, 1.24], eB: [0.06, 1.1], hB: [0.16, 0.92] },
     talk2: { ...POSE.stand, eF: [0.24, 1.2], hF: [0.4, 1.38], eB: [0.16, 1.14], hB: [0.36, 1.2] },
     point: { ...POSE.stand, eF: [0.35, 1.36], hF: [0.6, 1.4], eB: [0.04, 1.1], hB: [0.06, 0.88] },
