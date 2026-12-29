@@ -1763,14 +1763,19 @@
   const shC = new Map(), shD = (c, f) => { const k = c + f; let v = shC.get(k); if (!v) { if (shC.size > 3000) shC.clear(); v = shade(c, f); shC.set(k, v); } return v; };
   const warmC = (c, a, b, d) => { const k = c + a + 'w'; let v = shC.get(k); if (!v) { const n = parseInt(c.slice(1, 7), 16), h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); v = '#' + h((n >> 16 & 255) * a) + h((n >> 8 & 255) * b) + h((n & 255) * d); shC.set(k, v); } return v; };
   const cloud = (k, B, t, w0, w1, col, z) => { const n = 4; for (let i = 0; i < n; i++) { const w = lerp(w0, w1, (i + 0.5) / n), h = (w1 - w0) / n / 2; k.line([B(t, w - h), B(t - z, w - h * 0.5), B(t - z, w + h * 0.5), B(t, w + h)], col, 0.007); } }; // 금빛 구름 테두리
-  // 관성으로 휘날리는 긴 머리·리본(CAST 공용). at: 묶은 곳. chain: 뿌리 → 중간 → 끝 순서로 늦게 따라오는 세 마디 / blow: 바람에 밀린 양 / keepLen: 마디 길이는 늘 같게(늘어나지 않고 휘기만 함) / strand: 등뼈 곡선에 폭을 준 가닥(바닥은 뚫지 않음)
+  // 관성으로 휘날리는 긴 머리·리본(CAST 공용). at: 묶은 곳. chain: 뿌리 → 중간 → 끝 순서로 늦게 따라오는 세 값을 매끈한 곡선으로 이음(직선으로 이으면 마디에서 꺾임) / also: 다른 가닥의 움직임을 섞음 / blow: 바람에 밀린 양 / fine: 점을 촘촘하게 / bend: 길이는 늘 같게 두고, 휘는 각도를 이웃끼리 고르게 나눠 한 점에서 꺾이지 않게 / strand: 등뼈 곡선에 폭을 준 가닥(바닥은 뚫지 않음)
   const hairKit = (k, at) => {
-    const { add, sub, mix, unit, len, fl, sf, wx, wy } = k, low = (p) => [p[0], Math.max(p[1], 0.035)];
-    return { low, strand: (pts, ws) => k.strand(pts.map(low), ws),
-      chain(key, hz, dr, g, lim) { if (!sf) return null; const a = sf(key + 1, at, hz * 1.9, 0.3, dr, g, lim * 0.35), b = sf(key + 2, add(at, a), hz * 1.3, 0.26, dr, g, lim * 0.7), e = sf(key + 3, add(at, b), hz, 0.22, dr, g, lim);
-        return (s) => { s = clamp(s, 0, 1.05); const u = s / 0.35, d = u < 1 ? mix([0, 0], a, u) : u < 2 ? mix(a, b, u - 1) : mix(b, e, u - 2), up = Math.max(0, d[1]); return [d[0] - up * 0.85, d[1] - up * 0.35]; }; }, // 떨어질 때는 구겨지지 않고 뒤로 떠오름
-      blow: (s, q) => (q ? add(q(s), [fl(300) * 0.012 * s * s, fl(230, 1) * 0.006 * s]) : [(wx + fl(300) * 0.012) * s * s * 1.1, (wy + Math.max(0, -wx - 0.08) * 0.5) * s * s + fl(230, 1) * 0.006 * s]),
-      keepLen(pts, rest) { for (let i = 1; i < pts.length; i++) pts[i] = low(add(pts[i - 1], unit(sub(pts[i], pts[i - 1])), len(sub(rest[i], rest[i - 1])))); return pts; } };
+    const { add, sub, mix, len, fl, sf, wx, wy } = k, low = (p) => [p[0], Math.max(p[1], 0.035)];
+    const fine = (v) => { const o = [], n = v.length, two = Array.isArray(v[0]), q = two ? v : v.map((w) => [w, 0]); for (let i = 0; i < n - 1; i++) { const a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(n - 1, i + 2)]; o.push(b, [0, 1].map((j) => (9 * (b[j] + c[j]) - a[j] - d[j]) / 16)); } o.push(q[n - 1]); return two ? o : o.map((p) => Math.max(0, p[0])); };
+    return { low, fine, strand: (pts, ws) => k.strand(pts.map(low), ws),
+      chain(key, hz, dr, g, lim) { if (!sf) return null; const a = sf(key + 1, at, hz * 1.9, 0.3, dr, g, lim * 0.35), b = sf(key + 2, add(at, a), hz * 1.3, 0.26, dr, g, lim * 0.7), e = sf(key + 3, add(at, b), hz, 0.22, dr, g, lim), K = [[0, 0], a, b, e], T = [mix([0, 0], a, 0.4), mix([0, 0], b, 0.5), mix([0, 0], sub(e, a), 0.5), sub(e, b)];
+        return (s) => { const u = clamp(s, 0, 1.05) / 0.35, i = Math.min(2, Math.floor(u)), t = u - i, t2 = t * t, t3 = t2 * t, d = [0, 1].map((j) => (2 * t3 - 3 * t2 + 1) * K[i][j] + (t3 - 2 * t2 + t) * T[i][j] + (3 * t2 - 2 * t3) * K[i + 1][j] + (t3 - t2) * T[i + 1][j]), up = Math.max(0, d[1]); return [d[0] - up * 0.85, d[1] - up * 0.35]; }; }, // 떨어질 때는 구겨지지 않고 뒤로 떠오름
+      also: (q, o, r) => (q && o ? (s) => mix(q(s), o(s), r) : q),
+      blow: (s, q) => (q ? add(q(s), [fl(300, -s * 2.4) * 0.012 * s * s, fl(230, 1 - s * 2) * 0.006 * s]) : [(wx + fl(300) * 0.012) * s * s * 1.1, (wy + Math.max(0, -wx - 0.08) * 0.5) * s * s + fl(230, 1) * 0.006 * s]),
+      bend(pts, rest) { const n = pts.length - 1, L = [], R = []; let A = [];
+        for (let i = 0; i < n; i++) { const r = sub(rest[i + 1], rest[i]), p = sub(pts[i + 1], pts[i]); L.push(len(r)); R.push(Math.atan2(r[1], r[0])); let d = Math.atan2(p[1], p[0]) - R[i]; const z = i ? A[i - 1] : 0; while (d - z > Math.PI) d -= TAU; while (d - z < -Math.PI) d += TAU; A.push(d); }
+        for (let t = 0; t < 5; t++) A = A.map((v, i) => ((i ? A[i - 1] : v * 0.6) + 2 * v + (i < n - 1 ? A[i + 1] : v)) / 4);
+        const o = [pts[0]]; for (let i = 0; i < n; i++) o.push(low(add(o[i], [Math.cos(R[i] + A[i]), Math.sin(R[i] + A[i])], L[i]))); return o; } };
   };
   // 각진 숫자(좌우를 뒤집어 그려도 글자는 바로 보임). 모양은 숫자 높이 단위
   const DIGIT = { 2: [[-0.34, 0.2], [-0.2, 0.42], [0.22, 0.42], [0.34, 0.24], [0.26, 0.02], [-0.3, -0.42], [0.4, -0.42]],
@@ -1866,15 +1871,15 @@
         for (const [x, y, x2, y2] of [[0.86, 0.2, 0.7, 0.86], [0.68, 0.24, 0.48, 0.9], [0.46, 0.2, 0.28, 0.85]]) line([H(x, y), H((x + x2) / 2 + 0.06, (y + y2) / 2), H(x2, y2)], c('hairD'), 0.005, 0.6);
         fill([H(0.9, 0.62), H(0.62, 0.78), H(0.2, 0.9), H(-0.35, 0.92), H(-0.3, 1.02), H(0.22, 1.06), H(0.68, 0.94)], c('hairHi'), 0.5); // 윤기 띠
         line([H(-0.3, 0.1), H(-0.62, 0.36), H(-0.86, 0.6)], c('hairHi'), 0.007, 0.35); },
-      tail(k, H) { const { add, line, grp, grad, fl, c } = k, tie = H(-0.86, 0.72), K = hairKit(k, tie), q0 = K.chain('t', 1.5, 3.4, 0.75, 0.36), r0 = K.chain('r', 2.1, 5, 0.7, 0.22); // 포니테일: 묶은 곳에서 뒤로 솟았다가 흘러내림
-        const tl = (off, l) => { const rest = [[0.01, 0.0], [-0.055, 0.035], [-0.115, -0.03], [-0.135, -0.15], [-0.115, -0.28], [-0.085, -0.4], [-0.1, -0.52]].map(([x, y], i) => add(tie, [x * (1 + off * 1.2) + off * 0.12 * i / 6, y * l])), p = rest.map((q, i) => K.low(add(q, K.blow(i / 6 * 1.05, q0)))); return q0 ? K.keepLen(p, rest) : p; };
-        const a = K.strand(tl(0.1, 1), [0.03, 0.044, 0.05, 0.052, 0.046, 0.03, 0]), b = K.strand(tl(-0.32, 0.86), [0.025, 0.035, 0.036, 0.036, 0.03, 0.018, 0]), d = K.strand(tl(0.42, 0.74), [0.015, 0.022, 0.026, 0.022, 0.017, 0.01, 0]), g = grad(tie, add(tie, [-0.08, -0.42]), [[0, c('hairT')], [0.35, c('hair')], [1, c('hairD')]]);
+      tail(k, H) { const { add, line, grp, grad, fl, c } = k, tie = H(-0.86, 0.72), K = hairKit(k, tie), q0 = K.chain('t', 1.5, 3.4, 0.75, 0.36), qb = K.also(q0, K.chain('u', 1.2, 3, 0.75, 0.36), 0.5), qd = K.also(q0, K.chain('v', 1.95, 4, 0.75, 0.32), 0.5), r0 = K.chain('r', 2.1, 5, 0.7, 0.22); // 포니테일: 묶은 곳에서 뒤로 솟았다가 흘러내림
+        const tl = (off, l, Q = q0) => { const rest = K.fine([[0.01, 0.0], [-0.055, 0.035], [-0.115, -0.03], [-0.135, -0.15], [-0.115, -0.28], [-0.085, -0.4], [-0.1, -0.52]].map(([x, y], i) => add(tie, [x * (1 + off * 1.2) + off * 0.12 * i / 6, y * l]))), n = rest.length - 1, p = rest.map((q, i) => K.low(add(q, K.blow(i / n * 1.05, Q)))); return Q ? K.bend(p, rest) : p; }; // 다발마다 늦게 따라오는 정도가 조금씩 다름
+        const a = K.strand(tl(0.1, 1), K.fine([0.03, 0.044, 0.05, 0.052, 0.046, 0.03, 0])), b = K.strand(tl(-0.32, 0.86, qb), K.fine([0.025, 0.035, 0.036, 0.036, 0.03, 0.018, 0])), d = K.strand(tl(0.42, 0.74, qd), K.fine([0.015, 0.022, 0.026, 0.022, 0.017, 0.01, 0])), g = grad(tie, add(tie, [-0.08, -0.42]), [[0, c('hairT')], [0.35, c('hair')], [1, c('hairD')]]);
         grp([[b, c('hairD')], [d, g], [a, g]]);
-        line(tl(0.02, 0.96), c('hairD'), 0.012, 0.85); line(tl(0.25, 0.92).slice(1, 6), c('hairHi'), 0.009, 0.55); line(tl(-0.12, 0.9).slice(1, 6), c('hairB'), 0.01, 0.55); // 가닥 사이 어둠 · 윤기 · 푸른 역광
+        line(tl(0.02, 0.96), c('hairD'), 0.012, 0.85); line(tl(0.25, 0.92, K.also(q0, qd, 0.5)).slice(2, 11), c('hairHi'), 0.009, 0.55); line(tl(-0.12, 0.9, K.also(q0, qb, 0.5)).slice(2, 11), c('hairB'), 0.01, 0.55); // 가닥 사이 어둠 · 윤기 · 푸른 역광
         for (const [l, x0, ph] of [[0.62, -0.05, 1.6], [1, 0.012, 0]]) { // 길게 나부끼는 리본 끈 두 가닥
-          const rest = [[0, 0], [-0.03, -0.07], [-0.04, -0.16], [-0.055, -0.25], [-0.045, -0.35]].map(([x, y], i) => add(tie, [x * 1.1 + x0 * i / 3, y * l]));
-          let pts = rest.map((q, i) => add(q, add(K.blow(i / 4 * (r0 ? 1 : 0.85), r0), [fl(170, ph + i) * 0.007 * i, 0]))); pts = r0 ? K.keepLen(pts, rest) : pts.map(K.low);
-          grp([[K.strand(pts, [0.008, 0.011, 0.012, 0.011, 0.009]), c(l === 1 ? 'rib' : 'ribD')]]); line(pts.slice(0, 4), c('ribHi'), 0.004, 0.8); } },
+          const rest = K.fine([[0, 0], [-0.03, -0.07], [-0.04, -0.16], [-0.055, -0.25], [-0.045, -0.35]].map(([x, y], i) => add(tie, [x * 1.1 + x0 * i / 3, y * l])));
+          let pts = rest.map((q, i) => add(q, add(K.blow(i / 8 * (r0 ? 1 : 0.85), r0), [fl(170, ph + i / 2) * 0.0035 * i, 0]))); pts = r0 ? K.bend(pts, rest) : pts.map(K.low);
+          grp([[K.strand(pts, K.fine([0.008, 0.011, 0.012, 0.011, 0.009])), c(l === 1 ? 'rib' : 'ribD')]]); line(pts.slice(0, 7), c('ribHi'), 0.004, 0.8); } },
       head(k, H) { const { add, sub, unit, mix, fill, line, grp, grad, fl, sf, wx, wy, c } = k, tie = H(-0.86, 0.72), hc = H(0, 0), r = 0.112;
         for (let i = 0; i < 5; i++) { const u = i / 4, q = H(-0.02 - u * 0.62, 0.3 + u * 0.27), d = unit(sub(H(-0.6, 0.57), H(0, 0.3))), n = [-d[1], d[0]], z = 0.0115 - u * 0.002; // 귀 위로 땋아 넘긴 머리
           fill([add(q, d, z * 1.1), add(q, n, z), add(q, d, -z * 1.1), add(q, n, -z)], c(i % 2 ? 'hairT' : 'hairM')); line([add(add(q, d, z), n, -z * 0.6), add(add(q, d, -z * 0.4), n, z)], c('hairD'), 0.003, 0.9); }
@@ -3485,7 +3490,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
