@@ -756,7 +756,7 @@
     const pl = [B.plus + g, B.plus + g, B.plus + Math.min(80, g * 0.6), B.plus + Math.min(60, g * 0.5)].map(Math.round), P = { up: 1, bt: V.BT_MAX, plus: pl }; // 스피드·점프력은 경기가 깨지지 않을 만큼만
     const st = opp.map((id) => V.autoAlloc(id, V.poolOf(id))), sub = subOf(tm, P); if (sub) sub.plus = twPlus(sub.cid, pl, P.bt, sub.st, twTop(f), twDef(f));
     const mod = bs ? Object.assign({}, bs.mod) : null; if (bs && bs.sy) mod.flat = bs.sy; if (bs && bs.swap) mod.subs = bs.swap.map((n, i) => { const id = idOf(n), s0 = V.autoAlloc(id, V.poolOf(id)); return { r: 0, at: (i + 1) * 3, cid: id, bt: P.bt, st: s0, plus: twPlus(id, pl, P.bt, s0, twTop(f), twDef(f)) }; });
-    return { tower: true, mod, shade: !!(bs && bs.shade), hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
+    return { tower: true, mod, shade: !!(bs && bs.shade), hmax: twTop(f), f, n, L: 0, m: 0, opp, lv: Math.min(2.6, B.ai + 0.005 * f), bt: [P.bt, P.bt, P.bt], st, plus: opp.map((id, r) => twPlus(id, pl, P.bt, st[r], twTop(f), twDef(f))), kUp: twKmh(f), blkTop: TW_BLK, blkQ: Math.min(1, 0.5 + 0.005 * f), skill: Math.min(1, f / 100) /* 판단력: 100층까지 고르게 오름(강타를 슬라이딩으로 받기, 폼 읽기, 막힐 공격 피하기) */, cap: null, boss: null, name: tm.name, win: 12, any: true, rule: null, sub };
   }
   // 층 고르기(allChars 표시가 있는 계정만): 고른 층은 앱을 끌 때까지. 기록(tf)은 낮아지지 않고, 이미 깬 층은 보상 없음. 기록보다 높은 층을 깨면 거기까지 깬 것으로
   const TW_PICK = true; // 층 고르기(allChars 계정만). false로 바꾸면 화면에서 사라짐

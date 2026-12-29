@@ -3490,7 +3490,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.3';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.4';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3581,7 +3581,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.lg);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     MV = null; game = V.createGame(cpuGame = { noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], siu: [!mine && window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : null, null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
+      anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, skill: cpuOpts && cpuOpts.skill ? [0, cpuOpts.skill] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], siu: [!mine && window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : null, null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
@@ -3835,7 +3835,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     if (st === 'air') { if ((b === 'j' || b === 'r') && !sp[3] && !sp[4] && !sp[7]) actPred = { k: 'swing', t0: now }; return; }
     if (st !== 'run' && st !== 'recv') return;
     if (b === 's' && !(sp[16] & 1)) { const f = mySide < 0 ? 1 : -1; actPred = { k: 'slide', t0: now, x0: ownX != null ? ownX : sp[0], d: dir || (Math.sign(S.b[0] - sp[0]) || f) }; return; }
-    if (b === 'r' && st === 'run') { const ourBall = S.ls === (mySide < 0 ? -1 : 1) && S.tc && S.tc[kk] >= 1; actPred = { k: Math.abs(sp[0]) < C.NEAR_NET && !ourBall && S.st === 'rally' ? 'block' : 'recv', t0: now }; }
+    if (b === 'r' && st === 'run') { const ourBall = S.ls === (mySide < 0 ? -1 : 1) && S.tc && S.tc[kk] >= 1; actPred = { k: Math.abs(sp[0]) < C.NEAR_NET && !ourBall && S.st === 'rally' && !(S.b[5] & 64 && S.ls === (mySide < 0 ? 1 : -1)) ? 'block' : 'recv', t0: now }; }
   }
   let lastSent = '', gzSeen = null, gzSeenAt = 0;
   function sendInput() {
@@ -4386,7 +4386,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const serving = v.st === 'serve' && v.srv === pIdx;
     const p = v.p[pIdx];
     const sideP = Math.sign(p[0]) || 1, bl = v.st === 'rally' && v.b[0] * sideP > 0.2 && v.b[1] < C.NET_H + 0.4 && (v.ls === sideP || v.b[4] < 0);
-    const near = Math.abs(p[0]) < C.NEAR_NET && p[1] < 0.01 && !bl;
+    const near = Math.abs(p[0]) < C.NEAR_NET && p[1] < 0.01 && !bl && !(v.st === 'rally' && v.b[5] & 64 && v.ls === -sideP); // 상대 서브가 오는 중엔 블로킹 불가
     const inAir = p[2] === 'air' && !p[3] && !p[7];
     const quickWin = v.st === 'rally' && v.ls === mySide && v.tc[k] === 1 && v.sf && v.sf[k] < 0 && p[2] === 'run';
     if (kbUI) { const h = serving && v.sst === 0 && !(v.svn >= 0) ? `${keyTx('s')} 기본 서브 · ${keyTx('v')} 스파이크 서브 · ${keyTx('j')} 플로터 서브` : hintTx; if ($('hint').textContent !== h) $('hint').textContent = h; } // 버튼 대신 키 안내
