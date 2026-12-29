@@ -2221,7 +2221,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const fl = (a, b = 0) => Math.sin(now / a + idx + b), dot = (p, z, col, al = 1, mn = 0.5) => { const q = PX(p); ctx.globalAlpha = GA * al; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(mn, z * m), 0, TAU); ctx.fill(); ctx.globalAlpha = GA; };
     const strand = (pts, ws) => { const L = [], Q = []; pts.forEach((p, i) => { const u = unit(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])); L.push(add(p, [-u[1], u[0]], ws[i])); Q.unshift(add(p, [-u[1], u[0]], -ws[i])); }); const t = pts[pts.length - 1]; L.pop(); Q.shift(); return [...L, [t[0], t[1], 1], ...Q]; };
     const k = { c, fl, dot, add, sub, len, unit, mix, fill, line, PX, grp, inside, grad, strand, sf, tor, f, wx, wy, m, bone, LF, LB, kitNum: look.X.kitNum }, B = bone(hip, sh, -1), aw = (fem ? 0.78 : 1) * (C.mus || 1), lw = fem && !S.th ? 0.93 : 1;
-    const bo = C.sway && sf ? sf('bust', B(0.65, 0.1), 3.6, 0.32, 0, 0.6, 0.032).map((v, i) => i ? v : v * 0.4) : [0, 0], SB = (p, w) => { const q = add(p, bo, w); return p[2] ? [q[0], q[1], 1] : q; }; k.bo = bo; // 상의 앞쪽의 관성 흔들림
+    const bo = C.sway && sf ? sf('bust', B(0.65, 0.1), 3.6, 0.32, 0, 0.9, 0.048).map((v, i) => i ? v : v * 0.4) : [0, 0], SB = (p, w) => { const q = add(p, bo, w); return p[2] ? [q[0], q[1], 1] : q; }; k.bo = bo; // 상의 앞쪽의 관성 흔들림
     const fold = (p0, p1, p2, z, al, base) => { if (m < 40) return; const n = unit(sub(p2, p0)), q = [-n[1], n[0]]; fill([[p0[0], p0[1], 1], add(p1, q, z), [p2[0], p2[1], 1], add(p1, q, -z * 0.4)], shD(base, 0.58), al); line([add(p0, q, -z * 0.6), add(p1, q, -z * 1.1), add(p2, q, -z * 0.6)], shD(base, 1.35), 0.004, al * 0.7); };
 
     const drawArm = (e, h, far) => {
