@@ -1831,6 +1831,7 @@
   };
   // bust: 가슴 앞쪽 최대 폭(m). 없으면 기본 윤곽. 무늬·번호도 이 볼륨에 맞춰 앞으로 늘어남
   // sway: 1이면 점프·착지 때 상의 앞쪽이 살짝 늦게 따라옴, 없거나 0이면 끔. CAST 선수 누구나 켤 수 있음(가슴 볼륨 bust가 없어도 됨). 온몸이 늦게 따라오는 soft와는 별개
+  // swayTop: 윤곽 표(tp)가 있는 옷도 안쪽 무늬·글씨·번호가 윤곽과 함께 흔들림
   // swayOwn: over가 k.bo를 직접 더해 이미 흔들림(공통 흔들림을 또 더하지 않음)
   // back: 등 쪽 두께 배율(앞쪽은 그대로) / hdx: 머리 앞뒤 위치(m, 음수면 뒤로)
   // fem: 체형 / sl: 소매 none·short·long·puff / E: 하의 길이(허벅지 비율) / bt: shorts·pants·skirt / hr: [앞, 위, 뒤]
@@ -2083,7 +2084,7 @@
       top(k, B) { k.line([B(-0.13, 0.13), B(-0.14, 0.0)], k.c('trim'), 0.012); }, over(k, B) { k.line([B(0.95, 0.03), B(0.72, 0.05), B(0.6, 0.044)], k.c('black'), 0.006); },
       head(k, H) { const o = [H(0.62, 1.16), H(0.9, 1.22), H(0.62, 1.52), H(0.0, 1.62), H(-0.66, 1.44), H(-1.16, 0.96), H(-1.34, 0.3), H(-1.24, -0.42), H(-1.02, -1.0), H(-0.5, -1.26), H(0.0, -1.16, 1), H(0.06, -0.7), H(0.0, -0.1), H(0.14, 0.62)]; k.grp([[o, k.c('a1')]]); k.inside([o], () => { k.fill([H(0.9, 1.3, 1), H(0.34, 1.12), H(0.0, 0.62), H(-0.14, -0.1), H(-0.08, -0.7), H(-0.14, -1.3, 1), H(0.3, -1.3, 1), H(0.3, 0.5, 1)], k.c('black'), 0.75); k.fill([H(-1.4, 0.6, 1), H(-0.9, 0.1), H(-0.7, -0.6), H(-0.5, -1.4, 1), H(-1.5, -1.4, 1)], k.c('a1', 0.62), 0.6); k.line([H(-0.4, 1.4), H(-0.8, 0.86), H(-0.9, 0.2)], k.c('a1', 1.35), 0.008, 0.6); }); } }, // 눌러쓴 후드
     // 아이리스(디자인팀 일러스트 기준): 끝이 하늘빛으로 번지는 은빛 중단발(가슴 길이) + 도르르 말린 더듬이 머리 + 은방울꽃 고리 머리핀 + 팔꿈치 위까지 오는 팔토시 + 허벅지까지 오는 긴 양말과 줄무늬 보호대. 유니폼은 서사라와 같고 번호만 8(look.kitNum)
-    iris: { ...WINDKIT, fem: 1, sway: 1, noEar: 1,
+    iris: { ...WINDKIT, fem: 1, sway: 1, swayTop: 1, noEar: 1,
       shp: { ...WINDKIT.shp,
         th: [[0.1, 0.05], [0.2, 0.09], [0.45, 0.087], [0.78, 0.066], [0.87, 0.06], [0.97, 0.034], [0.97, -0.024], [0.87, -0.051], [0.75, -0.062], [0.45, -0.084], [0.2, -0.096], [0.1, -0.05]],
         sn: [[0.03, 0.03], [0.14, 0.051], [0.4, 0.048], [0.75, 0.035], [1.04, 0.028], [1.04, -0.029], [0.78, -0.04], [0.5, -0.06], [0.25, -0.064], [0.14, -0.053], [0.03, -0.024]] },
@@ -2257,6 +2258,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const k = { c, fl, dot, add, sub, len, unit, mix, fill, line, PX, grp, inside, grad, strand, sf, tor, f, wx, wy, m, bone, LF, LB, kitNum: look.X.kitNum, glow: look.glow || 0, fit: !!look.X.fk }, B = bone(hip, sh, -1), aw = (fem ? 0.78 : 1) * (C.mus || 1), lw = fem && !S.th ? 0.93 : 1;
     const bo = C.sway && sf ? sf('bust', B(0.65, 0.1), 3.6, 0.32, 0, 0.9, 0.048).map((v, i) => i ? v : v * 0.4) : [0, 0], SB = (p, w) => { const q = add(p, bo, w); return p[2] ? [q[0], q[1], 1] : q; }; k.bo = bo; k.B = B; // 상의 앞쪽의 관성 흔들림
     const swG = (t, w) => (w > 0 ? Math.exp(-(((t - 0.665) / 0.17) ** 2)) * Math.min(1, w * 8) : 0), MB = C.sway && !S.tp ? (t, w, x) => SB(B(t, w, x), swG(t, w)) : B; // 상의 앞면 좌표(무늬·글자·겉옷·장식): 가슴 높이 앞쪽일수록 많이 흔들림. 윤곽 표(tp)가 있는 옷은 윤곽만 흔들림
+    const TB = C.sway && S.tp && C.swayTop ? Object.assign((t, w, x) => SB(B(t, w, x), clamp((t - 0.34) / 0.5, 0, 1) * clamp((1 - t) / 0.15, 0, 1) * clamp(w / 0.13, 0, 1)), { u: B.u, n: B.n }) : MB; // swayTop: 윤곽 표의 흔들림 비율에 맞춰 무늬·글씨·번호도 함께
     const fold = (p0, p1, p2, z, al, base) => { if (m < 40) return; const n = unit(sub(p2, p0)), q = [-n[1], n[0]]; fill([[p0[0], p0[1], 1], add(p1, q, z), [p2[0], p2[1], 1], add(p1, q, -z * 0.4)], shD(base, 0.58), al); line([add(p0, q, -z * 0.6), add(p1, q, -z * 1.1), add(p2, q, -z * 0.6)], shD(base, 1.35), 0.004, al * 0.7); };
 
     const drawArm = (e, h, far) => {
@@ -2353,7 +2355,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         if (C.bare) fill([B(1.2, -0.05, 1), B(0.6, -0.055), B(-0.2, -0.05, 1), B(-0.2, -0.2, 1), B(1.2, -0.2, 1)], sk(0, 1));
         if (C.raglanFill) fill([B(1.25, 0.02, 1), B(0.98, 0.02), B(0.66, -0.06, 1), B(0.66, -0.2, 1), B(1.25, -0.2, 1)], c(C.raglanFill)); if (C.raglan) line([B(1.06, 0.03), B(0.94, 0.03), B(0.7, -0.05), B(0.62, -0.12)], c(C.raglan), 0.01);
         // 가슴 볼륨이 있으면 무늬도 둥근 면을 따라 앞으로 늘어나고 앞쪽 끝이 살짝 내려감
-        const bq = C.bust ? C.bust / 0.112 - 1 : 0, BB = bq ? (t, w, x) => { const g = w > 0 ? Math.exp(-(((t - 0.665) / 0.17) ** 2)) : 0; return SB(B(t - g * (0.015 + 2.2 * w * w), w * (1 + bq * g), x), g * Math.min(1, w * 8)); } : MB;
+        const bq = C.bust ? C.bust / 0.112 - 1 : 0, BB = bq ? (t, w, x) => { const g = w > 0 ? Math.exp(-(((t - 0.665) / 0.17) ** 2)) : 0; return SB(B(t - g * (0.015 + 2.2 * w * w), w * (1 + bq * g), x), g * Math.min(1, w * 8)); } : TB;
         if (C.top) C.top(k, BB, { h1, h2 });
         if (C.bust) { const kz = (C.bust - 0.08) / 0.065, Z = (t, w, x) => SB(B(t, 0.08 + (w - 0.08) * (w > 0.08 ? kz : 1), x), 0.9), sc = C.swim ? c('shirt', 0.55) : shD(base, 0.52); // 가슴 아래 그늘: 옅고 넓게 + 아랫면을 따라 짙게
           fill([B(0.6185, 0.25, 1), Z(0.5785, 0.135), Z(0.5235, 0.095), B(0.5035, 0.05), B(0.5335, 0, 1), B(0.4485, 0.015), B(0.3785, 0.055), B(0.3485, 0.25, 1)], sc, 0.22);
@@ -3529,7 +3531,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.10';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.11';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
