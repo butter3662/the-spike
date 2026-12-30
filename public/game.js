@@ -1516,7 +1516,7 @@
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
   const fcEv = (g, p) => { if (!p.fcS && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
   // 봇 라울: 뛸 때 얼마나 채울지 정하고(실력이 높을수록 가득 채우는 일이 많음) 정점에 닿기 전에 거기까지 채움
-  const BOT_FULL = 0.7, BOT_BACK = 0.25, BK_EARLY = 0.12; // BOT_BACK: 프론트 차징이 아닌 스파이크 중 백차징을 하는 비율(CPU)
+  const BOT_FULL = 0.7, BOT_BACK = 0, BK_EARLY = 0.12; // BOT_BACK: CPU 라울이 백차징을 하는 비율. 실제 라울 유저는 거의 안 써서 0으로 끔(0.25면 프론트 차징이 아닌 스파이크의 25%)
   function botPlan(g, p) { const full = p.rw || rand() < clamp(BOT_FULL + 0.25 * (aiLv(g, p) - 1), 0.3, 0.95); p.bcT = full ? 1 : rnd(0.35, 0.85); return full; }
   const botCharge = (p, dt) => { const T = p.bcT || 0.6; return Math.min(T, (p.bc || 0) + dt * T / (0.75 * upT(p, p.R.jump))); };
   const FC_SND = 0.3; // 이만큼 이상 앞으로 차징하고 뛰면 소리를 빨아들임
