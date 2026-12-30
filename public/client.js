@@ -1972,7 +1972,7 @@
       head(k, H) { for (const l of [[[0.5, 0.92], [0.3, 1.08], [0.06, 1.1]], [[-0.2, 0.84], [-0.42, 0.9], [-0.66, 0.7]], [[-0.5, 0.62], [-0.8, 0.44], [-0.98, 0.1]]]) k.line(l.map((p) => H(...p)), k.c('white'), 0.007, 0.75); // 은빛 윤기
         const m = H(0.02, 0.62), z = 0.028; k.grp([[[[...k.add(m, [0.3 * z, z]), 1], k.add(m, [-0.75 * z, 0.72 * z]), k.add(m, [-1.02 * z, -0.1 * z]), k.add(m, [-0.55 * z, -0.85 * z]), [...k.add(m, [0.45 * z, -0.95 * z]), 1], k.add(m, [-0.2 * z, -0.5 * z]), k.add(m, [-0.38 * z, 0.1 * z]), k.add(m, [-0.12 * z, 0.62 * z])], k.c('a2')]]); } }, // 초승달 머리핀
     // 한철: 무술 도장 — 깃을 엇갈려 여민 상아색 도복(넓은 소매·통 넓은 바지) + 검은 띠 + 팔뚝 붕대 + 짧게 묶은 머리 + 턱수염
-    hancheol: { sway: 0, mus: 1.1, wide: 1.06, dogi: 1, sl: 'short', slCol: 'robe', cuff: 'robe2', bt: 'pants', guard: 2, wrist: 1, hr: ['back', 'smooth', 'tied'], ear: 1, collar: 'none', num: ['14', 'black', 1], tieAt: [-0.86, 0.62],
+    hancheol: { sway: 0, mus: 1.1, wide: 1.06, dogi: 1, sl: 'short', slCol: 'robe', cuff: 'robe2', bt: 'pants', guard: 2, wrist: 1, hr: ['back', 'smooth', 'tied'], ear: 1, collar: 'none', tieAt: [-0.86, 0.62],
       locks: [[[0.0, 0.02], [-0.07, 0.0], [-0.13, -0.07], [-0.17, -0.17]], [0.026, 0.044, 0.034, 0], 'hair', [[0.0, 0.0], [-0.05, -0.05], [-0.08, -0.13], [-0.1, -0.21]], [0.022, 0.034, 0.024, 0], 'h2'],
       over(k, B) {
         const sw = k.wx * 0.14 + k.fl(230) * 0.005, hem = (t, w, o) => { const a = B(t, w); return [a[0] + sw * 0.5, a[1], o]; };
@@ -3551,7 +3551,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.19';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.20';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
