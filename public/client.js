@@ -368,7 +368,7 @@
       ctx.stroke();
     }
     // 사냥 구역(라울): 공이 떨어질 1/3 구역 — 보라(공격력 높은 선수만 블로킹)·빨강(블로킹 불가)
-    { const zv = window.__v && window.__v.zn; if (zv && !(mode === 'cpu' && !MV && window.Story && Story.hideZone)) { // 각성한 라울이 상대면 구역을 숨김
+    { const zv = window.__v && window.__v.zn; if (zv && !(mode === 'cpu' && !MV && window.Story && Story.hideZone && !(cpuOpts && cpuOpts.raid && zv[0] === 1))) { // 레이드: 우리 라울의 구역(상대 코트)은 그대로 보임 · // 각성한 라울이 상대면 구역을 숨김
       const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
       const gy = window.Story && Story.gray && !MV ? Story.gray : 0, al = Math.min(0.85, (zv[3] ? pl * 0.6 : pl) * (1 + gy * 1.1)), zq = [P(x0, -4.5), P(x1, -4.5), P(x1, 4.5), P(x0, 4.5)];
       if (gy > 0.01) { ctx.save(); ctx.globalCompositeOperation = 'saturation'; poly(zq, `rgba(128,128,128,${gy})`); ctx.restore(); const m = ctx.getTransform(); const nd = Math.sign(zq[2][0] - zq[3][0]), nx = P(0, 4.5)[0] + nd * s * 0.2, nk = (q) => [nd > 0 ? Math.max(q[0], nx) : Math.min(q[0], nx), q[1]], zk = zi ? zq : [nk(zq[0]), zq[1], zq[2], nk(zq[3])]; /* 네트 기둥 자리는 빼고 */ Story.keep(zk.map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f])); } // 스토리에서 색이 바래도 구역 색은 그대로: 바닥만 먼저 바래게 하고, 나중에 화면을 바랠 때 이 자리는 비움
@@ -3558,7 +3558,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.31';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.32';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
