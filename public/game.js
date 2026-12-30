@@ -1473,7 +1473,7 @@
     return zoneOf(r, serve);
   }
   // 실제로 공을 맞힐 수 있는 자리(앞뒤 1.7 m, 시험으로 잼) 중 65%가 앞 구역(네트~3 m), 나머지 17.5%씩 가운데·뒤 구역이 되는 경계(손과 공의 앞뒤 거리, m)
-  const Z_F = 0.65, Z_A = -0.25, Z_B = -0.49;
+  const Z_F = 1 / 3 /* CPU 라울: 1·2·3번 자리를 똑같이 */, Z_A = -0.25, Z_B = -0.49;
   const zoneOf = (r, serve) => (serve ? (r > 0 ? 1 : 2) : r > Z_A ? 0 : r < Z_B ? 2 : 1);
   function relZone(g, p, serve) {
     if (p.zLock == null && p.state === 'air') p.zLock = lockZone(g, p, serve);
@@ -2610,7 +2610,7 @@
     if (b.noSlide && !teamHas(g, q.side, 'stillwater') && !(teamHas(g, q.side, 'insul') && !b.hp && !b.slideP)) return false;
     const sl = q.state === 'slide', left = sl ? q.t + 0.2 : q.t - 0.25; if (pr.t > left + 0.05) return false; // 공이 오기 전에 슬라이딩이 끝남
     const a = q.slideX0 != null ? q.slideX0 : q.x, u = sl ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = sl ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
-    return pr.x > Math.min(a, e) - 0.3 && pr.x < Math.max(a, e) + 0.3;
+    const c = e - q.slideDir * (SL_HAND + SL_BACK); return pr.x > Math.min(c, e) - 0.3 && pr.x < Math.max(c, e) + 0.3; // 그때 몸이 있을 곳
   }
   function yieldTo(g, p) {
     const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
@@ -2618,7 +2618,7 @@
     if (q.state === 'slide' || (q.state === 'down' && q.t > 0.25)) { // 슬라이딩이 리시브보다 우선: 공이 떨어질 때까지 손끝이 닿을 길 위면 동료는 손대지 않음(슬라이딩으로 못 받는 번개 서브는 제외)
       if (b.noSlide && !teamHas(g, p.side, 'stillwater') && !(teamHas(g, p.side, 'insul') && !b.hp && !b.slideP)) return false; // 절연 장갑(이오리)이 있으면 번개 서브도 슬라이딩으로 받으므로 양보
       const a = q.slideX0 != null ? q.slideX0 : q.x, u = q.state === 'slide' ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = q.state === 'slide' ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
-      return pr.x > Math.min(a, e) - 0.3 && pr.x < Math.max(a, e) + 0.3;
+      const c = e - q.slideDir * (SL_HAND + SL_BACK); return pr.x > Math.min(c, e) - 0.3 && pr.x < Math.max(c, e) + 0.3; // 그때 몸이 있을 곳
     }
     if (q.state === 'recv' && willRecv(b, q)) return true; // 사람이 리시브 자세로 받을 공이면 윙·미들도 비켜 줌(전엔 앞에 선 동료 몸에 먼저 맞았음)
     if (p.role !== 2) return false;
@@ -2636,14 +2636,16 @@
       const sl = q.state === 'slide' || q.state === 'down' && q.t > 0.25; if (!sl && q.state !== 'recv') continue;
       for (let i = 0; i <= SIM_N; i++) {
         const u = Math.min(v * TICK * i, SIM_D), bx = x + vx / v * u, by = y + vy / v * u; if (i && by < 0.05 || bx * st.side <= -0.25) break;
-        if (sl) { const px = q.x + q.slideDir * 1.1, x0 = q.slideX0 != null ? q.slideX0 : q.x;
-          if (vy < 2 && (g.human[k] === q.role && bx > Math.min(x0, px) && bx < Math.max(x0, px) && by < 0.5 || hyp(bx - px, by - 0.3) < 0.5)) return { p: q, q: g.time - q.act < 0.35 ? 0.65 : 0.4, low: true };
+        if (sl) {
+          if (vy < 2 && slideHit(q, bx, by)) return { p: q, q: g.time - q.act < 0.35 ? 0.65 : 0.4, low: true };
         } else { const d = hyp(bx - (q.x + front(q) * 0.36), (by - (q.y + clamp(by - q.y, 0.3, 1.1))) * 1.5);
           if (vy < 3 && d < (q.R0.T.flower ? 0.75 : 0.6)) return { p: q, q: clamp(1.05 - Math.max(0, d - 0.25) * 0.9 - Math.max(0, v - 22) * 0.02, 0.1, 1), low: false }; }
       }
     }
     return null;
   }
+  // 슬라이딩 판정: 지금 몸이 있는 곳(발 쪽 0.1 m 뒤 ~ 앞으로 뻗은 손끝 1.1 m)만. 지나온 길에는 판정이 남지 않음. 사람·CPU 똑같음
+  const SL_BACK = 0.1, SL_HAND = 1.1, slideHit = (p, x, y) => { const a = p.x - p.slideDir * SL_BACK, e = p.x + p.slideDir * SL_HAND; return hyp(x - clamp(x, Math.min(a, e), Math.max(a, e)), y - 0.3) < 0.5; };
   function contacts(g) {
     const b = g.ball; if (b.hang > 0) return; // 수비 실패한 그 틱
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
@@ -2799,12 +2801,7 @@
       }
       // 슬라이딩 디그: 낮은 공을 손끝으로
       if (p.state === 'slide' || (p.state === 'down' && p.t > 0.25)) {
-        // 처음 위치부터 지금 손끝까지 바닥 가까이 전부 커버
-        const px = p.x + p.slideDir * 1.1, x0 = p.slideX0 != null ? p.slideX0 : p.x;
-        const lo = Math.min(x0, px), hi = Math.max(x0, px);
-        // 지나온 길(몸·팔) 위 바닥 가까이 — 사람이 조작할 때만(CPU까지 넓히면 스파이크가 거의 다 잡힘)
-        const onPath = g.human[k] === p.role && b.x > lo && b.x < hi && b.y < 0.5;
-        if ((onPath || hyp(b.x - px, b.y - 0.3) < 0.5) && b.vy < 2) {
+        if (slideHit(p, b.x, b.y) && b.vy < 2) {
           const dt = g.time - p.act;
           const z = simTouch(g, p, b.x, b.y, b.vx, b.vy); if (z) { pass(g, z.p, z.q, z.low); return; }
           pass(g, p, dt < 0.35 ? 0.65 : 0.4, true); return;
