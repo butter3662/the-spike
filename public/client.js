@@ -838,7 +838,7 @@
       ctx.restore(); ctx.globalAlpha = 1; } } }
     if (awk) awakenAura(fx, fy, m, now, idx, false);
     drawFigure(J, fx, fy, m, f, look, idx, now, ik);
-    if (awk) awakenAura(fx, fy, m, now, idx, true); if (pp[34] > 0) voltAura(fx, fy, m, now, idx, pp[34]);
+    if (awk) awakenAura(fx, fy, m, now, idx, true); if (pp[34] > 0) voltAura(fx, fy, m, now, idx, pp[34]); if (shockFx[idx] && performance.now() - shockFx[idx] < 700) voltAura(fx, fy, m * 0.9, now, idx, 3, ['#ffc21a', '#ffe680', '#ffffff']); // 감전
     if (pp[16] & 2) { // 맹호 발톱 자국: 몸통에 크게 세 줄
       const mm = m * (look.hs || 1), sx = fx + J.sh[0] * f * mm, sy = fy - J.sh[1] * mm, hx = fx + J.hip[0] * f * mm, hy = fy - J.hip[1] * mm;
       const cx = (sx + hx) / 2, cy = (sy + hy) / 2, L = Math.hypot(sx - hx, sy - hy) * 0.62, ang = Math.atan2(hy - sy, hx - sx) + f * 0.55, ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux;
@@ -990,7 +990,7 @@
     }
     // 번개 점프 게이지(점프를 누르고 있는 동안 선수 옆에)
     if (pp[11] != null && pp[11] >= 0) {
-      const gv = pp[11] / 100, zc = (pp[13] >= 0 ? pp[13] : 50) / 100, zl = zc - V.TH_W / 2, zh = zc + V.TH_W / 2;
+      const gv = pp[11] / 100, zc = (pp[13] >= 0 ? pp[13] : 50) / 100, zw = V.TH_W * (v.cl && v.cl[idx < 3 ? 0 : 1] ? V.CLOUD_W : 1), zl = zc - zw / 2, zh = zc + zw / 2; // 뇌운(정소희): 구간이 넓어짐
       onTop(() => arcGauge(fx, gCy, gR, gBack, gv, [zl, zh], gv >= zl && gv <= zh ? '#fff27a' : gv > zh ? '#ff5a5a' : '#7fd3ff', 'rgba(255,230,90,.8)'));
     }
     // 서브 토스 포물선(점프를 누르고 있는 동안: 지금 떼면 공이 날아갈 길)
@@ -2787,6 +2787,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       ctx.restore();
     }
     if (ballFx & 4) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,110,.55)'; ctx.lineWidth = Math.max(1.5, r * 0.25); for (const ox of [-0.6, 0, 0.6]) { ctx.beginPath(); ctx.moveTo(x + ox * r, y - r * 1.4); ctx.lineTo(x + ox * r, y - r * 3.2); ctx.stroke(); } ctx.restore(); } // 스피드 토스: 위로 속도선
+    if (ballFx & 128) { // 뇌운(정소희): 공 뒤로 먹구름, 가끔 번개
+      const t = performance.now(); ctx.save(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t / 900, d = r * (1.15 + 0.15 * Math.sin(t / 170 + i)); ctx.globalAlpha = 0.72; ctx.fillStyle = i % 2 ? '#3c4258' : '#565d78'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.75, r * (0.8 + 0.12 * (i % 3)), 0, TAU); ctx.fill(); }
+      const k = Math.floor(t / 90); if (k % 3 !== 0) zap(x - r * 2.1, y - r * 0.7, x + r * 2, y + r * 0.9, r * 0.09, 0.95, k, ['#ffc21a', '#ffe680', '#ffffff']); ctx.restore(); }
     ballBody(x, y, r, ballRot);
   }
   function ballBody(x, y, r, ballRot) {
@@ -3072,7 +3075,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   const SFX = {
     spike: SFX0.spike, serve: SFX0.serve, bump: SFX0.bump, set: SFX0.set, toss: SFX0.toss, block: SFX0.block, floor: SFX0.floor, net: SFX0.net, body: SFX0.body, fail: SFX0.body, squeak: SFX0.squeak, // 공 때리는 소리·신발 소리는 원래 것
-    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', stable: 'water', spot: 'light', sunflower: 'light', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
+    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
     stomp() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.34, 0.6, 165, 58, 'sine', 0.12); tone(t, 0.16, 0.22, 330, 120, 'triangle', 0.1); nz(t, 0.05, 0.35, 'lowpass', 420, 0.7, 0.1); }, // 둥: 발 구르는 낮은 울림
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 1.17, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
@@ -3251,6 +3254,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       else if (type === 'chemBoom') { burst(x, y, '#ff7a12', 30, 6); burst(x, y, '#ffe14d', 14, 4); shake = 1; chemBall = false; }
       else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; if (q !== '' && q != null) ghostFx[q] = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now(), dur: 520 }; burst(y, 0.2, '#e8f6ff', 16, 3); } // 돌풍 순간이동: 잔상 + 연기
       else if (type === 'saraHit') { trailSara = true; saraBall = true; burst(x, y, '#c45cff', 34, 7); burst(x, y, '#ffffff', 14, 4); saraFlash = { x, y, t0: performance.now() }; zoomK = 1.16; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.09; shake = 1.2; }
+      else if (type === 'shock') { shockFx[extra] = performance.now(); burst(x, y + 1.0, '#ffe14d', 16, 4); burst(x, y + 1.0, '#ffffff', 8, 3); } // 뇌운: 받은 선수 감전
       else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
       else if (type === 'parry') { // 패링(이사벨): extra = [공 속도, 선수 번호]
         const kmh = Array.isArray(extra) ? extra[0] : 120, pi = Array.isArray(extra) ? extra[1] : 0, n = Math.round(clamp((kmh - 50) / 170, 0, 1) * 34) + 6; burst(x, y + 1.0, '#cfe4ff', 18, 4);
@@ -3490,7 +3494,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.8';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.15.9';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4149,8 +4153,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       P([[0, -0.64], [0.1, -0.5], [0.1, 0.2], [-0.1, 0.2], [-0.1, -0.5]], true); c.fill(); P([[-0.26, 0.22], [0.26, 0.22]]); c.stroke(); P([[0, 0.24], [0, 0.54]]); c.stroke(); P([[-0.46, -0.3], [-0.46, 0.46]]); c.stroke(); P([[0.46, -0.3], [0.46, 0.46]]); c.stroke();
     } else if (id === 'imperial') { // 임페리얼 오더: 나침반
       c.beginPath(); c.arc(0, 0, 0.54 * r, 0, TAU); c.stroke(); P([[0.34, -0.34], [0.09, 0.09], [-0.34, 0.34], [-0.09, -0.09]], true); c.fill();
-    } else if (id === 'stable') { // 스테이블 토스: 천천히 내려오는 공
-      c.beginPath(); c.arc(0, -0.2 * r, 0.24 * r, 0, TAU); c.stroke(); P([[-0.34, 0.2], [0, 0.38], [0.34, 0.2]]); c.stroke(); c.globalAlpha = 0.55; P([[-0.24, 0.44], [0, 0.58], [0.24, 0.44]]); c.stroke();
+    } else if (id === 'raincloud') { // 뇌운: 먹구름 + 번개
+      c.beginPath(); c.moveTo(-0.44 * r, 0.06 * r); c.arc(-0.3 * r, -0.1 * r, 0.2 * r, Math.PI * 0.75, Math.PI * 1.5); c.arc(0, -0.28 * r, 0.26 * r, Math.PI * 1.1, Math.PI * 1.85); c.arc(0.32 * r, -0.08 * r, 0.18 * r, Math.PI * 1.45, Math.PI * 0.4); c.closePath(); c.stroke();
+      P([[0.08, 0.04], [-0.16, 0.34], [0.02, 0.34], [-0.08, 0.62], [0.22, 0.24], [0.04, 0.24]], true); c.fill();
     } else { // 그 밖: 원 + 번개
       P([[0.08, -0.56], [-0.22, 0.04], [0.04, 0.04], [-0.1, 0.56], [0.26, -0.1], [0, -0.1]], true); c.fill();
     }
@@ -4234,10 +4239,11 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     for (const [c, z, k] of (cols ? [[cols[0], 4, 0.35], [cols[1], 2.2, 0.9], [cols[2], 1.1, 1]] : [['#a9cdf5', 3.6, 0.3], ['#eaf4ff', 2, 0.8], ['#ffffff', 1.1, 1]])) { ctx.strokeStyle = c; ctx.globalAlpha = al * k; ctx.lineWidth = Math.max(1.1, w) * z; ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); if (cols) continue; ctx.lineWidth *= 0.65; ctx.beginPath(); ctx.moveTo(j[0], j[1]); ctx.lineTo((j[0] + bx) / 2 + dy * 0.05 * sg, (j[1] + by) / 2 - dx * 0.05 * sg); ctx.lineTo(bx, by); ctx.stroke(); }
   }
   // 축전(이오리): 몸 둘레에 붉은 핑크색 전기가 모은 개수만큼 항상 보임(한 줄기 = 전기 하나). 모양만 계속 바뀌고, 천천히 몸을 돎
-  function voltAura(fx, fy, m, now, idx, n) {
+  const shockFx = []; // 감전된 시각(선수별)
+  function voltAura(fx, fy, m, now, idx, n, cols) {
     const h = (q) => { const k = Math.sin(q * 91.37 + idx * 17.9) * 43758.5453; return k - Math.floor(k); }; ctx.save();
     for (let i = 0; i < n; i++) { const T = 110 + i * 17, k = Math.floor(now / T), sd = k * 5 + i * 31, a = now / 1500 + i / n * TAU, L = m * (0.52 + h(sd) * 0.16), b = a + Math.PI / 2 + (h(sd + 1) - 0.5) * 0.5, x = fx + Math.cos(a) * m * 0.5, y = fy - m * (1.0 + Math.sin(a) * 0.72);
-      zap(x - Math.cos(b) * L * 0.5, y + Math.sin(b) * L * 0.5, x + Math.cos(b) * L * 0.5, y - Math.sin(b) * L * 0.5, m * 0.014, 0.88 + h(sd + 2) * 0.12, sd, ['#ff1450', '#ff3d78', '#ffb0c8']); }
+      zap(x - Math.cos(b) * L * 0.5, y + Math.sin(b) * L * 0.5, x + Math.cos(b) * L * 0.5, y - Math.sin(b) * L * 0.5, m * 0.014, 0.88 + h(sd + 2) * 0.12, sd, cols || ['#ff1450', '#ff3d78', '#ffb0c8']); }
     ctx.restore();
   }
   function awakenAura(fx, fy, m, now, idx, front) { // 각성한 백시우: 몸 가까이에서 흰 번개가 가끔 파직
