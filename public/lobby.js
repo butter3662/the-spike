@@ -88,7 +88,7 @@
       S.games++; if (won) { S.wins++; add('win', 1); add((lg && lg.mine ? lg.mine.main : S.main) === 1 ? 'winMB' : 'winWS', 1); }
       if (online) add('online', 1);
       S.coins += won ? 120 : 40; save(); renderTop();
-      return lg && lg.story ? '' : lg && lg.tower ? towerResult(lg, won) : lg && sc && !lg.mine ? leagueResult(lg, won, sc) : '';
+      return lg && lg.story ? '' : lg && lg.raid ? raidResult(lg, won, sc) : lg && lg.tower ? towerResult(lg, won) : lg && sc && !lg.mine ? leagueResult(lg, won, sc) : '';
     },
   };
 
@@ -111,7 +111,7 @@
   }
   function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
     $('trFt').textContent = '연습 경기 · S+ 튜토리얼';
-    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : '스토리를 모두 끝내면 열림'; $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
+    $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : '스토리 완료 시 열림'; $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
   // ---------- 훈련(튜토리얼) ----------
   const tutOf = () => S.tut || {};
   window.LOBBY.tutDone = (id) => { if (tutOf()[id]) return; S.tut = Object.assign({}, S.tut, { [id]: 1 }); save(); };
@@ -443,7 +443,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'story') { renderStory(); tutGive(); } else if (tab === 'league') { if (!lgFree()) return go('play'); renderLeague(); } else if (tab === 'gacha') renderGacha();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'raid') renderRaid(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'story') { renderStory(); tutGive(); } else if (tab === 'league') { if (!lgFree()) return go('play'); renderLeague(); } else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
     renderTop();
   }
@@ -768,6 +768,21 @@
     if (nw) { t.tf = o.f + 1; S.balls = (S.balls || 0) + TW_BALL; save(); renderTop(); }
     return `심연의 탑 ${o.f}층 돌파!` + (nw ? ` · 배구공 +${TW_BALL}` : ' · 이미 깬 층이라 보상 없음');
   }
+  // ---------- 레이드(테스트): 상대만 각성하는 보스전. 기록(최고 득점·격파 수)만 남고 보상은 없음 ----------
+  const RAIDS = { raul: { id: 'raul', name: '검은 사냥꾼', opp: [25, 168, 43], plus: [[25, 20, 15, 5], [15, 20, 15, 5], [5, 20, 15, 5]], tx: ['우리 점수가 오를수록 강해짐', '5점: 엘리오 각성', '7점: 라울 각성', '공 속도는 최고 300 km/h'] } };
+  const raidMatch = (k) => { const q = RAIDS[k]; return { raid: k, L: 0, m: 0, name: q.name, lv: 1.7, opp: q.opp.slice(), bt: [V.BT_MAX, V.BT_MAX, V.BT_MAX], st: q.opp.map((id) => V.autoAlloc(id, V.poolMax(id))), plus: q.plus, win: 12, any: true, skill: 0.6, blkQ: 0.5 }; };
+  function raidResult(o, won, sc) {
+    const d = S.raid = Object.assign({}, S.raid), z = d[o.raid] = Object.assign({ n: 0, w: 0, b: 0 }, d[o.raid]); z.n++; if (won) z.w++; z.b = Math.max(z.b, sc ? sc[0] : 0); save();
+    return won ? `레이드 격파! (${z.w}번째)` : `레이드 실패 · 최고 ${z.b}점`;
+  }
+  function renderRaid() {
+    const q = RAIDS.raul, z = (S.raid || {}).raul || { n: 0, w: 0, b: 0 }, col = { 25: 'black', 43: 'violet' };
+    $('rdBody').innerHTML = `<div class="tw-l rd-l"><div class="rd-t">RAID · 테스트</div><div class="tw-n">${q.name}</div>${q.tx.map((x) => `<div class="tw-r">${x}</div>`).join('')}<button class="lg-go tw-go" id="rdGo">도전</button><div class="tw-b">${z.w ? `격파 ${z.w}번 · ` : ''}도전 ${z.n}번 · 최고 ${z.b}점</div></div>` +
+      `<div class="tw-art">${q.opp.map((id) => `<div><canvas data-c="${id}"></canvas><b>${V.CHARS[id].name}</b><span>${V.CHARS[id].grade}</span></div>`).join('')}</div>`;
+    requestAnimationFrame(() => document.querySelectorAll('#rdBody canvas').forEach((c) => { const id = Number(c.dataset.c); VB.drawPortrait(c, id, { bust: true, team: 1, black: col[id] || '' }); }));
+    $('rdGo').onclick = () => pre(() => VB.startCpu(raidMatch('raul')));
+  }
+  window.LOBBY.raidMatch = raidMatch;
   function renderTower() {
     if (!twOpen()) { go('play'); return; }
     const f = twEd != null ? twEd : twNow(), o = towerMatch(f), can = twCan(), old = f < TW().tf;

@@ -1058,7 +1058,8 @@
   function blackLook(look, md) { const key = (md || '') + (look.X && look.X.rig || '') + JSON.stringify(look.hair) + look.num + (look.X && look.X.g ? look.X.g.id : '') + (look.X && look.X.fk || ''); let r = blackCache.get(key); if (r) return r; // 각성한 라울: 몸 전체가 검정(윤곽만 아주 희미하게)
     const w = (o, k) => Array.isArray(o) ? o.map((q) => w(q, k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k2, v2]) => [k2, w(v2, k2)])) : typeof o === 'string' && /^(#|rgb)/.test(o) ? (md === 'violet' ? (/line/i.test(k || '') ? '#b98cff' : '#3b1674') : md === 'white' ? (/line/i.test(k || '') ? '#a86a10' : whiteCol(o)) : /line/i.test(k || '') ? '#6a2a30' : '#08080b') : o;
     r = w(look, ''); if (blackCache.size > 40) blackCache.clear(); blackCache.set(key, r); return r; }
-  const awkColOf = (i) => (mode === 'cpu' && cpuOpts && cpuOpts.story && !MV && window.Story && Story.awkCol ? Story.awkCol(i) : '');
+  const RAID_COL = { 25: 'black', 43: 'violet', 52: 'white' }; // 레이드에서 각성한 선수의 몸 색
+  const awkColOf = (i) => (view && view.rw && view.rw >> i & 1 && view.lu ? RAID_COL[view.lu[i < 3 ? 0 : 1][i % 3]] || '' : mode === 'cpu' && cpuOpts && cpuOpts.story && !MV && window.Story && Story.awkCol ? Story.awkCol(i) : '');
   const shadeCache = new Map();
   function shadeCol(col) { // 그림자: 색을 거의 지우고 어두운 보랏빛으로(밝은 곳만 희미하게 남김)
     if (typeof col !== 'string' || !(col[0] === '#' || col.startsWith('rgb'))) return col;
@@ -3558,7 +3559,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.28';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.29';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3642,14 +3643,14 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function startCpu(o) {
     sendLog('restart'); TT = null; tutUI();
     mySide = -1; audio();
-    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : cpuOpts && cpuOpts.arena || (cpuOpts && cpuOpts.league !== false && cpuOpts.L > 0 && SCHOOLS.of(cpuOpts.name) ? 'gym:' + SCHOOLS.of(cpuOpts.name) : 'gym')); if (window.Story) Story.ready(cpuOpts);
+    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : cpuOpts && cpuOpts.raid ? 'tower:100' : cpuOpts && cpuOpts.arena || (cpuOpts && cpuOpts.league !== false && cpuOpts.L > 0 && SCHOOLS.of(cpuOpts.name) ? 'gym:' + SCHOOLS.of(cpuOpts.name) : 'gym')); if (window.Story) Story.ready(cpuOpts);
     const mine = cpuOpts && cpuOpts.mine, sv = Object.assign({}, window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' }, mine ? { lineup: mine.lineup, main: mine.main } : null); // mine: 연습 경기에서 고른 우리 팀
     myRole = sv.main;
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.lg);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     MV = null; game = V.createGame(cpuGame = { noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, skill: cpuOpts && cpuOpts.skill ? [0, cpuOpts.skill] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], siu: [!mine && window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : null, null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
+      anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, skill: cpuOpts && cpuOpts.skill ? [0, cpuOpts.skill] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, raid: cpuOpts && cpuOpts.raid ? cpuOpts.raid : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], siu: [!mine && window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : null, null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
@@ -3963,7 +3964,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       const keep = ctx, keepLW = LW; ctx = c2;
       try {
         const J = JSON.parse(JSON.stringify(POSE[!o.pose || o.pose === 'ready' ? 'stand' : o.pose]));
-        const L1 = lookOf(null, o.team || 0, ch.role, cid), look = o.awk ? awkLook(L1) : dress(L1, cid, o.fit != null ? o.fit : fitKind(cid)); if (o.bust) look.hs = 1; // 상반신 그림은 키와 상관없이 같은 크기(머리 잘림 방지)
+        const L1 = lookOf(null, o.team || 0, ch.role, cid), look = o.awk ? awkLook(L1) : (o.black ? (q) => blackLook(q, o.black) : (q) => q)(dress(L1, cid, o.fit != null ? o.fit : fitKind(cid))); if (o.bust) look.hs = 1; // 상반신 그림은 키와 상관없이 같은 크기(머리 잘림 방지)
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
         else if (o.card) { // 선수 카드: 세 포지션 자세(스파이크·블로킹·리시브)가 모두 카드 안에 들어오는 한 가지 크기를 같이 써서, 자세가 달라도 몸 크기와 바닥 높이가 같음(키 차이만 남음)
@@ -4112,7 +4113,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   let leagueNextO = null;
   const lgOf = () => (mode === 'cpu' && cpuOpts && cpuOpts.L ? cpuOpts.L : 0);
   $('btnNext').onclick = () => { const L = lgOf(); if (leagueNextO) startCpu(leagueNextO); else { toMenu(); if (L) setTimeout(() => LOBBY.openLeague(L), 10); } };
-  $('btnMenu').onclick = () => { const L = lgOf(), tw = mode === 'cpu' && cpuOpts && cpuOpts.tower, pr = mode === 'cpu' && cpuOpts && cpuOpts.mine; toMenu(); if (pr) setTimeout(() => LOBBY.go('prac'), 10); if (tw) setTimeout(() => LOBBY.go('tower'), 10); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
+  $('btnMenu').onclick = () => { const L = lgOf(), tw = mode === 'cpu' && cpuOpts && cpuOpts.tower, rd = mode === 'cpu' && cpuOpts && cpuOpts.raid, pr = mode === 'cpu' && cpuOpts && cpuOpts.mine; toMenu(); if (pr) setTimeout(() => LOBBY.go('prac'), 10); if (tw) setTimeout(() => LOBBY.go('tower'), 10); if (rd) setTimeout(() => LOBBY.go('raid'), 10); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
   if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 라즈베리파이 서버 주소로 접속하면 열립니다.</div>';
 
   // ---------- HUD ----------
@@ -4327,10 +4328,11 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   // 각성 컷신(경기는 멈춤): 한결이 부르고 → 백시우가 눈을 뜨고 → 빛이 터짐. 그림을 바꾸려면 awkFace()와 이 함수만 고치면 됨
   const awkCv = {}; let awkS = 0, awkEnd = 0;
-  function awkFace(cid, awk) { const n = cid + (awk ? 'A' : ''); if (!awkCv[n]) { const c = awkCv[n] = document.createElement('canvas'); c.width = 420; c.height = 420; VB.drawPortrait(c, cid, { bust: true, team: 0, awk }); } return awkCv[n]; }
+  function awkFace(cid, awk, black) { const n = cid + (awk ? 'A' : '') + (black || ''); if (!awkCv[n]) { const c = awkCv[n] = document.createElement('canvas'); c.width = 420; c.height = 420; VB.drawPortrait(c, cid, black ? { bust: true, team: 1, black } : { bust: true, team: 0, awk }); } return awkCv[n]; }
+  const RAID_LINE = { 43: '“이제부터 전부 떨어뜨려 줄게.”', 25: '“사냥은 지금부터다.”' };
   function drawAwaken(v, dt) {
     if (awkEnd > 0) { awkEnd -= dt; ctx.fillStyle = `rgba(240,247,255,${clamp(awkEnd / 0.45, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
-    const A = v.awk; if (!A) return; const t = A[0], T = V.AWK_T, ez = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3), t2 = 1.0;
+    const A = v.awk; if (!A) return; const rc = A[1] === A[2] ? v.lu[A[1] < 3 ? 0 : 1][A[1] % 3] : null; /* 레이드: 혼자 각성 */ const t = A[0], T = V.AWK_T, ez = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3), t2 = 1.0;
     if (awkS === 0) awkS = 1; if (awkS === 1 && t >= t2) { awkS = 2; SFX.fx('roar', 0.9); } if (awkS === 2 && t >= T - 0.12) { awkS = 3; awkEnd = 0.45; SFX.fx('impact', 1); shake = Math.max(shake, 1); }
     ctx.save(); ctx.fillStyle = `rgba(6,5,12,${0.72 * ez(t / 0.25)})`; ctx.fillRect(0, 0, W, H);
     const h = H * 0.56 * ez(t / 0.22), cyb = H * 0.5, sl = H * 0.07, gold = t >= t2, fs = Math.min(W * 0.05, H * 0.1);
@@ -4338,14 +4340,14 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const bg = ctx.createLinearGradient(0, 0, W, 0); if (gold) { bg.addColorStop(0, '#0b0e13'); bg.addColorStop(0.55, '#1b2430'); bg.addColorStop(1, '#46566e'); } else { bg.addColorStop(0, '#4a78c0'); bg.addColorStop(0.5, '#1c2f58'); bg.addColorStop(1, '#0c1226'); } ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 34; i++) { const sp = 2.2 + (i % 5) * 0.7, u = (t * sp + i * 0.173) % 1, len = W * (0.12 + (i % 4) * 0.07), y = cyb - H * 0.32 + (i * 61 % 100) / 100 * H * 0.64, x = gold ? W * 1.2 - u * W * 1.5 : u * W * 1.5 - W * 0.3; ctx.fillStyle = `rgba(255,255,255,${0.1 + (i % 3) * 0.08})`; ctx.fillRect(x, y, len, 1 + (i % 3)); }
     const sz = H * 0.74, tx = (s1, x, y, size, col, al) => { ctx.font = `900 ${size}px sans-serif`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(10,8,20,.85)'; ctx.strokeText(s1, x, y); ctx.fillStyle = col; ctx.fillText(s1, x, y); };
-    if (!gold) { const k = ez((t - 0.1) / 0.3), out = clamp((t - t2 + 0.12) / 0.12, 0, 1); ctx.globalAlpha = k * (1 - out); ctx.drawImage(awkFace(v.lu[A[1] < 3 ? 0 : 1][A[1] % 3]), W * 0.06 - (1 - k) * W * 0.3 + t * W * 0.02, cyb + h / 2 - sz + H * 0.03, sz, sz); if (t > 0.3) tx('“시우! 아직 안 떨어졌어!”', W * 0.92, cyb + H * 0.02, fs, '#fff', 'right'); }
+    if (!gold) { const k = ez((t - 0.1) / 0.3), out = clamp((t - t2 + 0.12) / 0.12, 0, 1); ctx.globalAlpha = k * (1 - out); ctx.drawImage(awkFace(v.lu[A[1] < 3 ? 0 : 1][A[1] % 3]), W * 0.06 - (1 - k) * W * 0.3 + t * W * 0.02, cyb + h / 2 - sz + H * 0.03, sz, sz); if (t > 0.3) tx(rc != null ? RAID_LINE[rc] || '“…재밌네.”' : '“시우! 아직 안 떨어졌어!”', W * 0.92, cyb + H * 0.02, fs, '#fff', 'right'); }
     else { const u = t - t2, k = ez(u / 0.28), z = sz * (1.12 + u * 0.1), x = W * 0.58 + (1 - k) * W * 0.4 - (z - sz) / 2, y = cyb + h / 2 - z + H * 0.15;
       ctx.globalCompositeOperation = 'lighter'; const gx = x + z * 0.5, gy = y + z * 0.5, rg = ctx.createRadialGradient(gx, gy, z * 0.05, gx, gy, z * 0.75); rg.addColorStop(0, 'rgba(225,240,255,.6)'); rg.addColorStop(1, 'rgba(120,180,255,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
       for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + u * 0.5, r0 = z * 0.36, r1 = z * (0.7 + 0.25 * Math.sin(i * 7 + t * 20)); ctx.strokeStyle = `rgba(210,232,255,${0.22 * k})`; ctx.lineWidth = 2 + (i % 3) * 2; ctx.beginPath(); ctx.moveTo(gx + Math.cos(a) * r0, gy + Math.sin(a) * r0); ctx.lineTo(gx + Math.cos(a) * r1, gy + Math.sin(a) * r1); ctx.stroke(); }
       ctx.globalCompositeOperation = 'source-over';
       for (let i = 0; i < 22; i++) { const a = i * 2.4, d = z * (0.3 + (i * 37 % 10) / 14) * (0.55 + 0.6 * ez(u / 0.5)) + u * z * 0.06, px = gx + Math.cos(a) * d * 1.35, py = gy + Math.sin(a) * d * 0.8, r0 = H * (0.012 + (i * 53 % 7) * 0.0045); ctx.save(); ctx.translate(px, py); ctx.rotate(i + u * (i % 2 ? 1.2 : -1)); ctx.fillStyle = `rgba(222,236,252,${(0.3 + (i % 3) * 0.25) * k})`; ctx.beginPath(); ctx.moveTo(-r0, -r0 * 0.7); ctx.lineTo(r0 * 0.9, -r0); ctx.lineTo(r0 * 0.6, r0 * 0.8); ctx.lineTo(-r0 * 0.5, r0); ctx.closePath(); ctx.fill(); ctx.restore(); } // 깨진 유리 조각
-      const f = awkFace(v.lu[A[2] < 3 ? 0 : 1][A[2] % 3], true); if (u < 0.32) { ctx.save(); ctx.filter = 'brightness(0)'; ctx.drawImage(f, x, y, z, z); ctx.restore(); } else { ctx.drawImage(f, x, y, z, z); if (u < 0.55) { ctx.save(); ctx.filter = 'brightness(3)'; ctx.globalAlpha = 1 - (u - 0.32) / 0.23; ctx.drawImage(f, x, y, z, z); ctx.restore(); } } // 그림자 → 번쩍 → 모습이 드러남
-      const q = ez((u - 0.3) / 0.25); if (q > 0) { ctx.globalAlpha = q; tx('각성', W * 0.08 + (1 - q) * W * 0.08, cyb - H * 0.02, fs * 2.3 * (1.35 - 0.35 * q), '#ffffff', 'left'); tx('백시우', W * 0.085, cyb + H * 0.16, fs * 0.8, '#e2bd68', 'left'); }
+      const f = awkFace(v.lu[A[2] < 3 ? 0 : 1][A[2] % 3], rc == null, rc != null ? RAID_COL[rc] || 'black' : ''); if (u < 0.32) { ctx.save(); ctx.filter = 'brightness(0)'; ctx.drawImage(f, x, y, z, z); ctx.restore(); } else { ctx.drawImage(f, x, y, z, z); if (u < 0.55) { ctx.save(); ctx.filter = 'brightness(3)'; ctx.globalAlpha = 1 - (u - 0.32) / 0.23; ctx.drawImage(f, x, y, z, z); ctx.restore(); } } // 그림자 → 번쩍 → 모습이 드러남
+      const q = ez((u - 0.3) / 0.25); if (q > 0) { ctx.globalAlpha = q; tx('각성', W * 0.08 + (1 - q) * W * 0.08, cyb - H * 0.02, fs * 2.3 * (1.35 - 0.35 * q), '#ffffff', 'left'); tx(rc != null ? V.CHARS[rc].name : '백시우', W * 0.085, cyb + H * 0.16, fs * 0.8, '#e2bd68', 'left'); }
       if (u > 0.32) for (let i = 0; i < 3; i++) { const n = Math.floor((t * 1000 + i * 70) / 210), p = ((t * 1000 + i * 70) % 210) / 130, q2 = (o) => { const w = Math.sin(n * 91.3 + i * 17.7 + o * 47.1) * 43758.5; return w - Math.floor(w); }; if (p < 1) { const a = q2(1) * TAU, x0 = gx + Math.cos(a) * z * 0.3, y0 = gy + Math.sin(a) * z * 0.26; ctx.save(); zap(x0, y0, x0 + (q2(2) - 0.5) * z * 0.5, y0 + (q2(3) - 0.5) * z * 0.5, H * 0.004, 1 - p * 0.7, n + i); ctx.restore(); } } }
     ctx.restore(); ctx.strokeStyle = gold ? '#e2bd68' : '#a8c8ff'; ctx.lineWidth = Math.max(2, H * 0.008); ctx.beginPath(); ctx.moveTo(0, cyb - h / 2 + sl); ctx.lineTo(W, cyb - h / 2 - sl); ctx.moveTo(0, cyb + h / 2 + sl); ctx.lineTo(W, cyb + h / 2 - sl); ctx.stroke(); ctx.restore();
   }
@@ -4786,6 +4788,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       $('btnNext').textContent = !lgO ? '' : !won && !lgClr ? '1경기부터 다시' : leagueNextO ? `다음 경기 (${leagueNextO.m + 1}/5)` : '리그 화면으로';
       $('btnAgain').style.display = lgO && !won && !lgClr ? 'none' : ''; // 이미 깬 리그는 져도 그대로라 다시 하기 가능. 못 깬 리그는 지면 리그가 초기화되니 같은 경기 다시 하기는 숨김
       $('btnMenu').textContent = lgO ? '리그 목록' : '메뉴';
+      if (mode === 'cpu' && cpuOpts && cpuOpts.raid) $('btnMenu').textContent = '레이드로';
       if (mode === 'cpu' && cpuOpts && cpuOpts.tower) { // 심연의 탑: 이기면 다음 층, 지면 같은 층 다시
         leagueNextO = won ? LOBBY.towerNext() : null; $('btnNext').style.display = won ? '' : 'none'; if (won) $('btnNext').textContent = `다음 층 (${leagueNextO.f}층)`;
         $('btnAgain').style.display = won ? 'none' : ''; $('btnMenu').textContent = '탑으로';
