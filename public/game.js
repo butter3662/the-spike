@@ -627,8 +627,8 @@
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다. [S+ 미들 공통] 블로킹 점프를 끝까지 모으면 0.25 m 더 높이 뛰고, 모으는 속도가 1.5배 빠르며, 꼭대기까지 솟는 시간이 18% 짧다.' },
       { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 루카스와 함께면 느려지지 않는다. 팀버프: 루카스·셀레네·리시아 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_selene', name: '달무리 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
-    ], bt: ['power', 'jump'], look: { hair: ['bob', '#d9deea'], skin: 0, jersey: '#1f2747', shortsCol: '#151a31', trimCol: '#e6dcae', rig: 'selene',
-      pal: { white: '#f4f5fa', black: '#12141f', line: '#141726', sock: '#1f2747', skin: '#f8e6de', hair: '#ccd3e3', h2: '#9fabc8', shirt: '#232c52', a1: '#1a2140', a2: '#e9dfb0', a3: '#4a5a94', trim: '#e9dfb0', gold: '#e9dfb0', bot: '#161b34', pad: '#f4f5fa', shoe: '#e8eaf2', sole: '#4a5a94', mark: '#4a5a94' } } });
+    ], bt: ['power', 'jump'], look: { hair: ['bob', '#d9deea'], skin: 0, jersey: '#f1eff6', shortsCol: '#e6e2ef', trimCol: '#e3c27a', rig: 'selene',
+      pal: { white: '#ffffff', black: '#24222f', line: '#23212e', sock: '#38354c', skin: '#f8e6de', hair: '#dfe2ee', h2: '#a9aecb', inner: '#7468a8', inner2: '#463d78', ink: '#2c2a3c', eclipse: '#fff3cf', veil: '#e9e4fa', veil2: '#8f83cc', shade: '#b9b3d0', shirt: '#f4f2f8', a1: '#2c2a3c', a2: '#e3c27a', a3: '#cfc6ea', trim: '#e3c27a', gold: '#e3c27a', bot: '#eeebf5', pad: '#f1eff6', shoe: '#f6f5fa', sole: '#e3c27a', mark: '#7468a8' } } });
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '스파이크는 오버헤드킥, 리시브와 토스는 발등으로 한다. 보기에만 다르고 위력은 능력치 그대로다.' }];
     const FUN = {
