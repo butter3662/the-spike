@@ -11,7 +11,7 @@
 
   // ---------- 화면·카메라 ----------
   var ctrl = null, applyCtrl = null; // 조작 설정(아래 '입력'에서 채움)
-  const VIEW_H = 7.0; // 항상 보여야 하는 높이(m)
+  const VIEW_H = 6.0; // 항상 보여야 하는 높이(m)
   const skR = () => Math.max(24, Math.min(40, H * 0.042)); // 스킬 버튼 반지름
   let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0, hq = true, showDiag = true, slowPc = false;
   const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
@@ -52,7 +52,7 @@
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     floorY = H * 0.75;
-    s = Math.min(W / 13.5, (floorY - 34) / (VIEW_H + C.BR * 1.7)); // px / m: 화면 비율이 어떻든 높이 VIEW_H(7.0m)에 뜬 공이 점수판(위 34px) 아래로 통째로 보이게
+    s = Math.min(W / 13.5, (floorY - 34) / (VIEW_H + C.BR * 1.7)); // px / m: 화면 비율이 어떻든 높이 VIEW_H(6.0m)에 뜬 공이 점수판(위 34px) 아래로 통째로 보이게
     ds = s * 0.16;                              // 깊이 1 m 당 화면 y
     cx = W / 2;
     buildWall();
@@ -77,6 +77,8 @@
   // 세계 좌표(x, 높이 y, 깊이 z: +가 화면 앞쪽) → 화면
   const kz = () => 1; // 선수·공은 2D
   const SX = (x, z = 0) => cx + (x * mir() - camX) * s * kz(z);
+  // 경기 중 카메라: 우리 진영(CAM_X)에 서서 고개만 돌림 — 원근(네트 기울기·바닥 선·벽)은 늘 그 자리에서 본 그대로이고, 보는 곳(camX)만 좌우로 바뀜. camO가 null이면(이야기 장면 등) 전처럼 카메라가 직접 움직임
+  const CAM_X = -1.7; let camO = null; const eyeX = () => (camO == null ? camX : camO);
   let camF = 0, camQ = 0; // 카메라의 정밀한 위치 · 화면 픽셀에 맞춘 위치
   let camYp = 0; // 카메라 위아래(공이 높이 뜨면 위로): 화면 px
   const SY = (y, z = 0) => floorY + camYp + z * ds - y * s * kz(z);
@@ -91,7 +93,7 @@
   function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
   // 심연의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
   function buildTower() {
-    const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(26 * u + W), T = base + EXT;
+    const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(29 * u + W), T = base + EXT;
     const wr = wallRes(wpx, T); wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T * wr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
     const b = wallCv.getContext('2d'); b.setTransform(wr, 0, 0, wr, 0, 0);
     let seed = 77; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -181,7 +183,7 @@
   function buildWall() {
     wallId++;
     if (inTower()) { buildTower(); return; }
-    const span = 26; // 벽 폭(m)
+    const span = 29; // 벽 폭(m)
     const base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2);
     const wpx = Math.ceil(span * s * 0.75 + W), T = base + EXT;
     wallCv = document.createElement('canvas');
@@ -309,7 +311,7 @@
     const hq = haloQ.length ? haloQ : null; haloQ = []; const net = () => { if (hq) { for (const a of hq) skillHalo(...a); drawNet2D(); } }; // 스킬 후광은 네트보다 뒤에(전엔 뒤쪽 반 그물만 후광에 덮여 네트가 둘로 나뉘어 보였음)
     const calm = shake <= 0 && tilt === 0 && zoomK === 1 && !inTower() && !(window.__v && window.__v.zn); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
     if (!calm) { bgKey = ''; all(); net(); return; }
-    const key = `${camX}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}${hq ? '|h' : ''}`;
+    const key = `${camX}|${camO}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}${hq ? '|h' : ''}`;
     if (key !== bgKey) { bgKey = key; bgSame = 0; } else bgSame++;
     if (bgSame < 2) all(); else { bakeL('bg', key, 0, 0, W, H, all); ctx.lineCap = 'round'; ctx.lineJoin = 'miter'; ctx.miterLimit = 10; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; } net(); // 뒤따르는 그림이 쓰는 선·글자 설정은 직접 그렸을 때와 같게
   }
@@ -327,7 +329,7 @@
   }
   function drawWall(v) {
     const par = 1 - 5.5 * 0.045; // 벽은 바닥 맨 뒤(z = -5.5 m)에 서 있으므로 그 자리의 원근과 똑같이 움직임(전엔 0.55라 카메라가 움직이면 코트와 미끄러졌음)
-    const ox = Math.round(((wallCv.w - W) / 2 + camX * s * par) * dpr) / dpr; // 화면 픽셀에 딱 맞춰서 번지지 않게
+    const ox = Math.round(((wallCv.w - W) / 2 + (camX - eyeX() * (1 - par)) * s) * dpr) / dpr; // 화면 픽셀에 딱 맞춰서 번지지 않게
     ctx.drawImage(wallCv, -ox, -WALL_EXT + camYp, wallCv.w, wallCv.h);
     // 뒤쪽 전광판: 실제 점수(왼쪽 = 화면 왼쪽 팀)
     if (v && v.sc && wallBoards.length) {
@@ -348,7 +350,7 @@
 
   // ---------- 바닥(원근 코트) ----------
   function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
-  const P = (x, z) => [cx + (x * mir() - camX) * s * (1 + z * 0.045), SY(0, z)]; // 바닥 라인만 원근
+  const P = (x, z) => [cx + ((x * mir() - eyeX()) * (1 + z * 0.045) + eyeX() - camX) * s, SY(0, z)]; // 바닥 라인만 원근
   function drawFloor() {
     const zF = -4.6 - 0.9, zN = (H - floorY - camYp) / ds + 1, tw = inTower(), sf = school() ? SCHOOLS.floor[school()] : null;
     // 바깥(파란 바닥)
@@ -434,7 +436,7 @@
   // 네트(원작 구도): 코트를 가로지르는 그물을 옆에서 비스듬히 본 모양. 바닥 라인과 같은 원근(P)을 써서
   // 앞쪽(z+) 기둥은 화면 아래·크게, 뒤쪽(z-) 기둥은 위·작게. 그물은 두 기둥 사이 NET_LOW~NET_H 높이 띠
   const NZ = 5.2; // 기둥 위치(사이드라인 4.5 m에서 0.7 m 바깥)
-  const NX = (z) => cx + (0 - camX) * s * (1 + z * 0.045);
+  const NX = (z) => cx + (-eyeX() * (1 + z * 0.045) + eyeX() - camX) * s;
   const NY = (h, z) => SY(0, z) - h * s * (1 + z * 0.045);
   function drawPost(z) {
     const k = 1 + z * 0.045, x = NX(z), base = NY(0, z), pw = Math.max(8, s * 0.2 * k);
@@ -3531,7 +3533,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.14';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.15';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4050,7 +4052,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     simGame: (seed) => V.createGame(Object.assign({}, cpuGame, { seed, human: [-1, -1], ready: 0, ailv: [0.85, cpuGame.ailv[1]] })),
     movie(q) { sendLog('over'); if (cpuOpts) cpuOpts.fin = 1; MV = q; mvNow = lastFrameAt || performance.now(); clearBallFx(); $('app').classList.add('story'); },
     movieEnd(o, sc) { MV = null; $('app').classList.remove('story'); clearBallFx(); Story.over(o, true, sc); },
-    env: () => ({ ctx, W, H, s, ds, floorY, cx, mode }), SX, SY, setCam: (x) => { camX = x; camYp = 0; mySide = -1; }, setArena, SFX,
+    env: () => ({ ctx, W, H, s, ds, floorY, cx, mode }), SX, SY, setCam: (x) => { camX = x; camO = null; camYp = 0; mySide = -1; }, setArena, SFX,
     begin() { mode = 'story'; mySide = -1; audio(); $('menu').style.display = 'none'; $('over').style.display = 'none'; $('app').classList.add('story'); crowdStop(); },
     end() { STS.amb(''); VB.fit = null; $('app').classList.remove('story'); toMenu(); }, off() { STS.amb(''); $('app').classList.remove('story'); },
     tx: (t) => (kbUI ? pcTx(t) : t), gym(net, wall) { drawWall(null); drawFloor(); if (net) drawNet2D(); if (wall) sideWall(wall); }, netFront() { drawNetPole(); }, vignette: () => drawVignette(),
@@ -4593,6 +4595,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     if (camX !== camQ) camF = camX; // 다른 곳에서 카메라를 옮겼으면 거기서부터
     camF += (tgt - camF) * (1 - Math.exp(-dt * camR));
     { const st = s * Math.max(2, dpr); camX = camQ = Math.round(camF * st) / st; } // 화면 픽셀 단위로 맞춤(눈에 안 보이는 미세 이동 때문에 배경을 매번 다시 그리지 않게)
+    camO = MV ? null : CAM_X;
     const mc = MV && MV.camera; if (mc) { const hv = halfView / mc[2]; camX = camQ = camF = clamp(mc[0] * mir(), -Math.max(0, 14 - hv), Math.max(0, 14 - hv)); }
     // 공이 높이 뜨면(토스·스파이크 서브·높은 공) 카메라가 위로 따라감(원작처럼 관중석이 보임). 바닥은 화면 안에 남게
     camYp = 0; // 위아래 카메라 이동 없음(원작처럼 고정)
