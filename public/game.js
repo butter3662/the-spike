@@ -2279,7 +2279,7 @@
   const BOT_TOOL = 0.22, BOT_OVER = 0.3;
   function botShot(g, p, gq) {
     const T = p.R0.T, b = g.ball;
-    if (T.thunder || T.beast || T.helios || T.dragon || T.zone || T.coldwind || T.lineshot || T.firstimpact || T.blitz || T.icarus || b.whirl || b.chemArm || b.cmp || b.x * p.side < 0.3) return false;
+    if (T.thunder || T.beast || T.helios || T.dragon || T.zone || T.coldwind || T.lineshot || T.firstimpact || T.blitz || T.icarus || b.whirl || b.chemArm || b.cmp || p.parry > 0 /* 이사벨: 모은 힘을 실어 때림(살살 넘기는 공엔 게이지가 안 써졌음) */ || b.x * p.side < 0.3) return false;
     let q = null; for (const o of g.players) if (o.side === -p.side && o.state === 'air' && o.blocking && Math.abs(o.x) < 1.2 && (!q || o.y > q.y)) q = o;
     if (!q) return false;
     const r = rand(), lv = clamp(aiLv(g, p), 0.6, 1.4) - 1, sk = willBlock(g, p, 8.6) ? 0.35 * skl(g, p) : 0, tool = r < BOT_TOOL + 0.1 * lv + sk, over = !tool && r < BOT_TOOL + BOT_OVER + 0.2 * lv + sk;
@@ -3116,6 +3116,7 @@
         let fp = p.R0.T.tiger ? (oppFront ? 0.25 : 0.38) : level > 0.9 && !oppFront ? 0.3 : 0.15;
         if ((p.feintRun || 0) >= 2) fp = 0.05; else if ((p.spikeRun || 0) >= 3 && p.R0.T.tiger) fp = 0.6;
         { const sk = skl(g, p); if (sk > 0 && g.state === 'rally' && willBlock(g, p, 6)) { const hard = absUp(g, -side); fp = Math.max(fp, sk * (hard ? 0.85 : willBlock(g, p, 8.6) ? 0.45 : 0.2)); if (!hard && (p.feintRun || 0) >= 2) fp = Math.min(fp, 0.15); } } // 판단력: 블로커에게 걸릴 공이면 넘겨 떨어뜨림
+        if (p.parry > 0) fp = 0; // 패링 게이지가 있으면 페인트로 버리지 않고 힘껏 때림(이사벨)
         if (g.state === 'rally' && rand() < fp && !g.noFeint) { inp.rp = 1; p.feintRun = (p.feintRun || 0) + 1; p.spikeRun = 0; } else { inp.jp = 1; p.spikeRun = (p.spikeRun || 0) + 1; p.feintRun = 0; }
         const r = rand();
         if (r < 0.35) { if (f > 0) inp.r = 1; else inp.l = 1; } else if (r < 0.6) { if (f > 0) inp.l = 1; else inp.r = 1; }
