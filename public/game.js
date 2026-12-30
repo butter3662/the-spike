@@ -156,7 +156,7 @@
         { id: 'firstimpact', name: '퍼스트 임팩트', desc: '경기에서 처음으로 게이지를 가득 채운 스파이크에 성공하면 순간적으로 공격력이 치솟아 340 km/h 안팎으로 때리고, 누구의 블로킹이든 뚫는다(절대 방어는 못 뚫음). 리시브로 받아도, 슬라이딩으로 받아도 무조건 수비 실패가 된다.' },
         { id: 'darknight', name: '암야', desc: '상대 팀 점수가 우리 팀보다 높으면 점수 차만큼 공격력과 스피드가 크게 오르고, 수비력과 점프력도 1점 차마다 3%씩 오른다(10점 차에서 최대). 돌파할수록 더 많이 오른다.' },
         { id: 'fang', name: '비스트 팽', desc: '스파이크가 닿는 범위가 넓어진다.' },
-        { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 네트 쪽으로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다.' },
+        { id: 'pounce', name: '와일드 파운스', desc: '공격할 때 네트 쪽으로 달리면 게이지가 찬다. 60%까지는 아주 느리게 움직이다가 그 뒤로 점점 더 빨라지고(최고 1.3배), 채운 만큼 가속을 받으며 점프한다. 방향 입력을 놓거나 바꾸면 바로 사라진다. 달려온 속도가 빠를 때 뛸수록 높이 뛰고, 너무 일찍 뛰면 낮아진다.' },
         { id: 'longtoss', name: '긴 서브 토스', desc: '서브 토스를 더 높이 올릴 수 있다.' },
         { id: 'lowstrike', name: '로우 스트라이크', desc: '손끝 타점이 낮을수록 스파이크 공 속도가 빨라진다. 2.6 m 이하에서 +10%, 0.1 m 높아질 때마다 0.75%씩 줄어 약 3.9 m부터는 효과가 없다.' },
         { id: 'sp_raul', name: '야수의 다리', desc: '[S+ 전용] 점프력이 20 높아진다.' },
@@ -167,7 +167,7 @@
       desc: '태풍 · 돌풍 이동 · 공중 정지', mul: { speed: 1.2, jump: 1.2, reach: 0.95, power: 1.1 }, def: 100,
       traits: [
         { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 12초(5돌파 15초) 동안 점프력이 9 오르고 공 속도가 25% 빨라진다(4 m 타점 보너스와는 겹치지 않음). 태풍 중 스파이크는 슬라이딩으로 받아도 자주(60%) 튕겨 나간다. 끝나면 12초(5돌파 7초) 뒤 다시 쓸 수 있다.' },
-        { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다.' },
+        { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다. 멀리서 돌진할수록 더 높이 뛴다(4.5 m에서 최대 +0.25 m).' },
         { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 이 선수만 20분의 1 속도로 천천히 떨어지고(주변 시간은 그대로), 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 모든 시간이 20분의 1로 느려지고, 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 20씩 오르지만, 다섯 번째 점부터는 코트 밖이다.' },
         { id: 'lash', name: '템페스트 래시', desc: '평소보다 넓은 범위에서 스파이크할 수 있다.' },
         { id: 'stormeve', name: '폭풍전야', desc: '돌풍으로 뛰어오른 직후, 상대 선수들이 잠시 느려진다. 돌파할수록 더 느려지고 오래간다(5돌파: 스피드 -72%, 0.85초).' },
@@ -1388,6 +1388,35 @@
   }
   // 토스가 올라간 공격수의 최적 타점 x
   const helBot = (g, p) => !!(p.R0.T.helios && g.human[ti(p.side)] !== p.role);
+  // ---------- 도움닫기: 네트 쪽으로 이어서 달린 거리만큼 공격 점프가 높아짐(4.5 m에서 최대 +0.25 m). 서사라는 돌풍으로 돌진한 거리, 라울만 뛰는 순간의 속도 ----------
+  const RUN_D = 4.5, RUN_H = 0.25, RUN_BEAST = [-0.15, 0.10];
+  const runBonus = (d) => RUN_H * clamp(d / RUN_D, 0, 1);
+  const beastRun = (c) => { const v = pounceMul(c), v6 = pounceMul(0.6), v9 = pounceMul(0.9), v1 = pounceMul(1); return v <= v9 ? RUN_BEAST[0] * (1 - clamp((v - v6) / (v9 - v6), 0, 1)) : RUN_BEAST[1] * (v - v9) / (v1 - v9); }; // 라울: 게이지 60% 이하 -0.15 · 90% 0 · 100% +0.10
+  function runTrack(p, dt) { // 이어서 달린 거리(멈추거나 뒤로 돌면 0)
+    if (p.state === 'run' && p.vx * front(p) > 1) { if (p.rx0 == null) p.rx0 = p.x - p.vx * dt; } else p.rx0 = null;
+  }
+  const runDist = (p) => (p.rx0 == null ? 0 : (p.x - p.rx0) * front(p));
+  function runEv(g, p, u) { if (u > 0.3) ev(g, 'runJ', p.x, 0, '', Math.round(u * 100) / 100); } // 먼지·발 구르는 소리(연출만)
+  // CPU: 토스마다 한 번, 얼마나 뒤에서 달려올지 정함(실력이 높을수록 제대로). rnT = 달려올 거리, rnH = 그때 더 뛰는 높이
+  function runPlan(g, p) {
+    if (p.rnSeq === g.ball.seq) return; p.rnSeq = g.ball.seq; p.rnT = 0; p.rnH = 0;
+    const lv = aiLv(g, p), good = rand() < clamp(0.35 + 0.5 * (lv - 0.6), 0.15, 0.85);
+    if (p.R0.T.beast) { p.rnH = good ? rnd(0, RUN_BEAST[1]) : rnd(RUN_BEAST[0], -0.03); return; }
+    const ax = attackX(g, p); if (!(ax.t > 0) || p.hOut) return;
+    const f = front(p), sp = p.R.speed; let d = good ? rnd(3.5, RUN_D) : rnd(0, 2); d = Math.min(d, 8.7 - Math.abs(ax.x));
+    if (d < 0.5) return;
+    const gu = botGust(g, p), T = ax.t - (gu ? 0.45 : upT(p, p.R.jump)), back = Math.max(0, (p.x - (ax.x - f * d)) * f); // 뒤로 물러날 거리
+    if ((back + (gu ? 0 : d)) / sp + 0.12 > T) { d = Math.min(d, (T - 0.12) * sp - back); if (d < 0.5) return; } // 시간이 모자라면 갈 수 있는 만큼만
+    p.rnT = d; p.rnH = runBonus(d);
+  }
+  function runGo(g, p, dt) { // 뒤에서 기다리다가, 뛸 때에 딱 도착하게 달려 들어옴
+    runPlan(g, p); const ax = attackX(g, p), f = front(p), tx = ownClamp(p.side, ax.x), gu = botGust(g, p);
+    if (!(p.rnT > 0) || !(ax.t > 0)) return steerTo(p, tx, dt);
+    const T = ax.t - upT(p, p.R.jump + p.rnH), dist = (tx - p.x) * f, st = ownClamp(p.side, ax.x - f * p.rnT);
+    if (gu || T > p.rnT / p.R.speed + 0.03) return steerTo(p, st, dt);
+    if (dist > 0.05 && T > dt) { p.vx = f * Math.min(p.R.speed, Math.max(1.2, dist / T)); return; }
+    steerTo(p, tx, dt);
+  }
   function attackX(g, p) {
     const R = p.R;
     if (helBot(g, p)) {
@@ -1396,7 +1425,7 @@
       for (let i = 0; i < 3; i++) { const L = (x0 - 0.55) / HELIOS_C; pr = predict(b, R.reach + R.jump + 0.05 - L / 2 * HELIOS_S); x0 = clamp(2 * Math.abs(pr.t > 0 ? pr.x : b.x) - 0.11 + nz * (p.hOut ? 0.6 : 1), lo, hi); }
       return { x: p.side * x0, t: pr.t };
     }
-    const pr = predict(g.ball, R.reach + R.jump - 0.05);
+    const pr = predict(g.ball, R.reach + R.jump + (p.rnSeq === g.ball.seq && g.human[ti(p.side)] !== p.role ? p.rnH || 0 : 0) - 0.05);
     return { x: (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22, t: pr.t };
   }
   function tickTimers(p, dt) {
@@ -1471,6 +1500,7 @@
   const fcReset = (p) => { p.fcg = 0; p.fcx = null; p.fcs = 0; };
   // 라울(사람) 공중 게이지: 땅에서와 똑같은 속도로, 방향키를 누르고 움직이는 동안 참. 놓으면 바로, 막혀서 0.3초 못 움직이면 끊기고, 방향을 바꾸면 처음부터
   function airCharge(p, dir, dt) {
+    if (p.rbUp > 0 && dir && dir !== front(p)) { if (p.vy > 0 && p.rbG) p.vy = Math.sqrt(Math.max(0, p.vy * p.vy - 2 * p.rbG * p.rbUp)); p.rbUp = 0; } // 라울: 앞으로 달려 높이 뛴 뒤 백차징으로 바꾸면 도움닫기 높이가 사라짐
     if (dir !== p.airD) { p.bc = 0; p.airD = dir; p.fcx = null; p.fcs = 0; }
     if (dir) { const mv = fcMove(p, dt); if (mv === 'cut') p.bc = 0; else if (mv === 'ok') p.bc = Math.min(1, (p.bc || 0) + dt / C.SPEED / 0.9 * (dir !== front(p) ? 1 + btx(p.cid, 'bs', p.R0.bt, 0) / 100 : 1)); }
     p.fwd = !!dir && dir === front(p) && p.bc >= 0.9; p.bwd = !!dir && dir !== front(p) && p.bc >= 0.9; p.runUp = p.bc >= 0.6 && dir === front(p); // 뒤로 채운 게이지(백차징)는 도움닫기가 아니라 보라 구역(블로킹 가능)
@@ -1503,11 +1533,11 @@
     const helF = p.R.helJ && p.lowG && Math.abs(p.x) <= 3; // 태양의 활주로(루카스): 백어택 전용 — 어택 라인을 넘어서 뛰면 약해짐
     p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); p.frontJ = !!helF; if (helF) p.lowG = false; // 어택 라인 앞에서 뜀: 저중력 없음, 착지까지 공격력 -40(높이는 뒤에서 뛸 때와 같음)
     // // 코트 밖에서 뜀: 착지까지 공격력 +10
-    const jH = (p.R.helJ && !p.lowG && !helF ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
+    const jH = (p.R.helJ && !p.lowG && !helF ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale + (p.runB || 0); p.runB = 0; p.rbUp = 0; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
     if (p.R0.T.painkiller) p.gMul = p.R.hvG || 1; // 페인 킬러(유리): 높이는 같고 빨리 오르내림
     p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * (p.R.hvG || 1) * jH); 
     p.jg = p.state !== 'blockCharge' && !ownJump(p); if (p.jg) { p.gMul = (p.R.hvG || 1) * JUMP_G; p.vy *= Math.sqrt(JUMP_G); }
-    p.state = 'air'; // 저중력이면 같은 높이를 천천히
+    p.rbG = p.vy * p.vy / (2 * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
     p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) p.kiR = rnd(BOT_KI, 1.1) / 0.5; // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
@@ -1543,7 +1573,7 @@
     // 블로킹 점프 뒤 내려오는 중·착지 중에 누른 블로킹은 기억해 뒀다가 착지하면 바로 차징
     if (inp.rp && ((p.state === 'air' && p.blocking) || p.state === 'land' || p.state === 'getup')) p.blockBuf = true;
     if (!inp.rh) p.blockBuf = false;
-    inp = thunderCharge(g, p, inp, dt);
+    runTrack(p, dt); inp = thunderCharge(g, p, inp, dt);
     switch (p.state) {
       case 'run': {
         // 충전(제니, 사람): 점프를 누르고 있으면 게이지가 차고 떼는 순간 뜀 — 게이지가 높이(55~100%)
@@ -1553,7 +1583,7 @@
           p.cgOn = false; p.cgScale = cgScaleOf(p); inp = Object.assign({}, inp, { jp: 1 });
         }
         if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0 && g.human[k] !== p.role) { // CPU만 자동 접근(사람은 직접)
-          steerTo(p, ownClamp(p.side, attackX(g, p).x), dt);
+          runGo(g, p, dt);
         } else if (p.R0.T.pounce && g.human[k] === p.role && g.state === 'rally' && ourBall(g, p) && dir !== 0 && dir === front(p)) { // 땅에서는 앞으로 달릴 때만 참(백차징은 뛴 뒤 공중에서만)
           if (p.fcd !== dir) { fcReset(p); p.fcd = dir; } // 앞으로 = 프론트 차징, 뒤로 = 백차징. 방향을 바꾸면 처음부터
           { const mv = fcMove(p, dt); if (mv === 'cut') p.fcg = 0; else if (mv === 'ok') p.fcg = Math.min(1, (p.fcg || 0) + dt / C.SPEED / 0.9); } accelTo(p, dir * R.speed * pounceMul(p.fcg), R.acc, dt); // 와일드 파운스(라울): 네트 쪽으로 달리면 게이지가 차며 점점 빨라짐
@@ -1577,7 +1607,7 @@
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
-          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0; jump(p, 1, 0); p.fcS = 0; p.vx = dir * R.spd0 * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
+          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0, rb = fw && g.state === 'rally' && ourBall(g, p) ? beastRun(fc) : 0; p.runB = rb; jump(p, 1, 0); p.rbUp = Math.max(0, rb); if (fw) runEv(g, p, (rb - RUN_BEAST[0]) / (RUN_BEAST[1] - RUN_BEAST[0])); p.fcS = 0; p.vx = dir * R.spd0 * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
           p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; if (fw && fc >= FC_SND) fcEv(g, p); /* 덜 채우고 떠도 공중에서 마저 채우므로 소리는 뛰는 순간에 */ p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
           break;
         }
@@ -1585,11 +1615,14 @@
           const gz = rand() < clamp(BOT_GUST + 0.25 * (aiLv(g, p) - 1), 0.2, 0.95) ? 0.81 : 0.5; if (g.freeze) { p.gustX0 = null; p.gz = gz; gustLeap(g, p); } else { gustStart(g, p); g.freeze.bot = gz; } break;
         }
         if (inp.jp) {
+          if (g.state === 'rally' && ourBall(g, p) && g.ball.lastT !== g.players.indexOf(p)) { // 도움닫기
+            if (!p.R0.T.beast) { p.runB = runBonus(runDist(p)); runEv(g, p, p.runB / RUN_H); } else if (p.rnSeq === g.ball.seq) p.runB = p.rnH || 0;
+          }
           jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
           p.bcT = 0; const fl = g.human[k] !== p.role && p.R0.T.beast ? botPlan(g, p) : false; p.fwd = fl && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; if (p.fwd) fcEv(g, p); p.bc = 0; p.bChg = false;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
-            const ax = attackX(g, p), tUp = upT(p, R.jump);
+            const ax = attackX(g, p), tUp = upT(p, R.jump + (p.rnSeq === g.ball.seq ? p.rnH || 0 : 0));
             if (ax.t > 0) p.vx = clamp((ax.x - p.x) / Math.max(0.25, Math.min(ax.t, tUp)), -4, 4);
           }
           break;
@@ -2045,6 +2078,7 @@
     if (bubbled) forceFail = false;
     const fiIn = !!b0.fiP && b0.lastSide === -p.side; // 퍼스트 임팩트
     const stillW = teamHas(g, p.side, 'stillwater') /* 잔잔한 수면(한정온): 슬라이딩 무시를 전부 없앰. 새 슬라이딩 무시 효과를 만들면 여기도 확인 */, hybridIn = !!b0.hybrid && incomingServe && !stillW && !bubbled; // 하이브리드 플로터 서브
+    const knockIn = !!b0.knock; // 백차징: 만지는 순간 표시가 지워지므로 먼저 적어 둠(전엔 지워진 뒤에 봐서 한 번도 발동하지 않았음)
     const pierceIn = !stillW && !bubbled && !(b0.noSlide && !b0.hp && !b0.slideP && teamHas(g, p.side, 'insul')) && !!(b0.hp || b0.slideP || b0.noSlide) /* 라울 프론트 차징은 블로킹만 뚫고 슬라이딩은 못 뚫음(원작) */ && b0.lastSide === -p.side && (!b0.hp || rand() < (b0.hp === 3 ? SARA_SLIDE : HP_SLIDE)); // 슬라이딩 관통(청룡 최대, 태풍, 번개 서브). 헬리오스는 블로킹을 뚫으므로 슬라이딩은 항상 통함
     if (p.R0.T.tire && !p.tireBroken && b0.lastSide === -p.side) { p.tireDmg = (p.tireDmg || 0) + spikeKmh; if (p.tireDmg >= TIRE_MAX) { p.tireBroken = true; ev(g, 'tire', p.x, p.y + 1); } } // 타이어(마이크)
     const vxIn = b0.vx, vyIn = b0.vy, tsIn = b0.ts || 0; // 받기 전 공 속도·회전
@@ -2109,7 +2143,7 @@
       if (tigerFail) { g.mark[k] = -1; L(g, 'E', 'unmark', p.side, p.role); }
       else if (hitP && hitP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
       g.firstR[k] = p.role;
-      if (b0.knock && oppAtk && !bubbled && !(slid && stillW)) { // 백차징: 받아도 공이 크게 튕겨 나감
+      if (knockIn && oppAtk && !bubbled && !(slid && stillW)) { // 백차징: 받아도 공이 크게 튕겨 나감
         b.vx = -front(p) * rnd(5, 9); b.vy = rnd(4, 7); b.spiked = false; g.attacker[k] = -1;
         ev(g, 'knock', b.x, b.y); return;
       }
@@ -3009,7 +3043,8 @@
   const GUST_BLK_QUICK = 0.5, GUST_BLK_NORM = 0.4, GUST_BLK_K = C.SPEED * 0.974; // 서사라가 뜬 뒤 블로커 이륙까지(실제 초): 속공 0.5, 일반 0.4. K = 실제→게임 시간
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
-    const h = p.R.jump * (perfect ? 1 : 0.88);
+    const dsh = !serve && p.gustX0 != null ? (p.x - p.gustX0) * front(p) : 0; if (!serve) runEv(g, p, dsh / RUN_D); // 돌진한 거리 = 도움닫기
+    const h = p.R.jump * (perfect ? 1 : 0.88) + runBonus(dsh);
     const pr = predict(g.ball, p.R.reach + h - 0.05);
     const gx0 = p.gustX0 != null ? p.gustX0 : p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), gx0);
     const x0 = p.x, y0 = p.y; p.gustX0 = null;
@@ -3138,7 +3173,7 @@
       if (Math.abs(dx) <= stop + (Math.abs(p.vx) < 0.05 ? 0.15 : 0)) return;
       if (turnOK(g, p, sgn(dx))) { if (dx > 0) inp.r = 1; else inp.l = 1; }
     };
-    const tUp = upT(p, R.jump);
+    const tUp = upT(p, R.jump + (p.rnSeq === b.seq && g.setFor[k] === p.role ? p.rnH || 0 : 0));
     const swing0 = () => {
       const la = 0.1, err = Math.max(0, (1 - level) * 0.5);
       const d = hyp(b.x + b.vx * la - (p.x + p.vx * la + f * 0.22), b.y + b.vy * la - (p.y + p.vy * la + R.reach + 0.05));
