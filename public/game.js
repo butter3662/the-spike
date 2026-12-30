@@ -1024,6 +1024,7 @@
     if (g.subEv != null) { ev(g, 'sub', 4, 2, g.subEv); g.subEv = null; }
     { const q = server(g); if (q.R0.T.pounce && g.human[ti(q.side)] === q.role) q.x = q.side * 13; } // 라울(사람): 엔드라인 앞까지 가속할 거리를 두고 더 뒤에서 서브
     holdBall(g);
+    if (g.raid) raidRally(g);
   }
   const HOLD_X = 0.3, HOLD_Y = 1.2, holdY = (p) => Math.min(HOLD_Y, p.R.reach * 0.8); /* 아주 작은 선수(박소인)는 낮게 듦 */ // 서브 전에 공을 든 손 위치(토스도 여기서 시작 — 공이 손에서 떠남)
   function holdBall(g) {
@@ -1124,7 +1125,7 @@
       if (bd && x * -b.lastSide >= bd.x) { const v = hyp(vx, vy), dy = C.BR - y, dx = -b.lastSide * -dy / bd.k, d = hyp(dx, dy) || 1; vx = dx / d * v; vy = dy / d * v; bd = null; }
       if (fl) ts = floatTs(-x * b.lastSide, b.flat);
       const sp = hyp(vx, vy);
-      vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
+      vx -= (C.DRAG * sp * vx - (b.wd || 0)) * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
       x += vx * dt; y += vy * dt; t += dt;
       if (vy < 0 && y <= h) return { t, x };
     }
@@ -1516,7 +1517,7 @@
   const fcEv = (g, p) => { if (!p.fcS && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
   // 봇 라울: 뛸 때 얼마나 채울지 정하고(실력이 높을수록 가득 채우는 일이 많음) 정점에 닿기 전에 거기까지 채움
   const BOT_FULL = 0.7, BOT_BACK = 0.025, BK_EARLY = 0.12; // BOT_BACK: CPU 라울이 공격할 때 백차징을 하는 비율(실제 라울 유저는 거의 안 써서 아주 가끔만)
-  function botPlan(g, p) { const full = p.rw || rand() < clamp(BOT_FULL + 0.25 * (aiLv(g, p) - 1), 0.3, 0.95); p.bcT = full ? 1 : rnd(0.35, 0.85); return full; }
+  function botPlan(g, p) { const full = p.rw && p.cid === 25 || rand() < clamp(BOT_FULL + 0.25 * (aiLv(g, p) - 1), 0.3, 0.95); p.bcT = full ? 1 : rnd(0.35, 0.85); return full; }
   const botCharge = (p, dt) => { const T = p.bcT || 0.6; return Math.min(T, (p.bc || 0) + dt * T / (0.75 * upT(p, p.R.jump))); };
   const FC_SND = 0.3; // 이만큼 이상 앞으로 차징하고 뛰면 소리를 빨아들임
   const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 블로킹을 뺀 모든 점프(공격·속공·서브·공 없이 뛰는 점프)에 '둥' 소리와 바닥 파형(연출만)
@@ -1547,7 +1548,8 @@
     p.rbG = p.vy * p.vy / (2 * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH - p.rbN; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false; p.bk = false;
-    p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) p.kiR = rnd(BOT_KI, 1.1) / 0.5; // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
+    p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) { p.kiR = rnd(BOT_KI, 1.1) / 0.5; p.kiC = 1; if (g0.raid === 'ryu' && p.side === 1 && p.cid === 46 && g0.state === 'rally') { const n = p.rw ? p.asc || 0 : 0; if (n >= 2) p.ki = 1; else { if (n) p.kiR *= 2; if (!n || rand() < 0.5) { let c = 1; while (c > 0.1 && kiF(p.cid, p.R0.bt, c) >= 0.9) c -= 0.05; p.kiC = c; } } } /* 레이드 류현(승천): 각성 전과 랠리의 첫 공격은 게이지를 90%까지만(슬라이딩으로 받을 수 있음), 두 번째는 2배 빨리·절반은 가득, 세 번째부터 바로 가득 */ } // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
+    if (g0 && g0.raid) boltMark(g0, p); // 레이드: 낙뢰 표시
   }
 
   const TICK = C.SPEED / 60, apexOf = (v, G) => v * v / (2 * G) - v * TICK / 2; // 한 틱씩 계산할 때 실제로 올라가는 최고 높이
@@ -1998,7 +2000,7 @@
     if (p.cwHold && !g.freeze) dt /= CW_SLOW; // 평소 칼바람: 서사라만 1/20 속도
     if (p.state === 'air') {
       if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
-      if (p.kiA && !p.blocking && !p.spiked) p.ki = Math.min(1, (p.ki || 0) + dt * p.kiR * (teamHas(g, p.side, 'innerflow') ? KI_FLOW : 1));
+      if (p.kiA && !p.blocking && !p.spiked) p.ki = Math.min(p.kiC || 1, (p.ki || 0) + dt * p.kiR * (teamHas(g, p.side, 'innerflow') ? KI_FLOW : 1));
       if (p.kiOn) { p.vy = Math.min(p.vy, 0) - C.G * 0.1 * dt; p.y += p.vy * dt; } // 청룡(류현): 게이지를 쓰는 동안 중력 1/10로 천천히 떨어짐(좌우는 땅의 1/4 속도)
       else if (p.hover && !p.cwHold) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.blocking && p.R0.T.seize && p.vy <= 0 && g.players.some((q) => q.side !== p.side && q.state === 'air' && !q.blocking && !q.spiked && (q.kiOn || q.cwHold))) { p.vy = 0; if (p.blkJ != null) p.blkJ += dt; } // 금나수(한철): 상대가 공중에 멈춘 동안 같이 멈춤(킬블록 타이밍도 함께 멈춤)
@@ -2039,7 +2041,7 @@
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi; b.tchT = g.time; p.tchd = true; huntTouch(p);
     if (g.spot && !g.inSpike) spotFail(g); // 스포트라이트 토스를 스파이크 말고 다른 걸로 만짐
-    b.cloud = false; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
+    b.cloud = false; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.sunF = 0; b.hp = false; b.slowY = 0; if (g.raid) { b.wd = g.wind && p.side === -1 && !g.inSpike ? g.wind * WIND_A : 0; if (p.side === -1) g.bolt = null; } b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
@@ -2078,7 +2080,7 @@
     const atkP = oppAtk ? P(g, atkSide, atkRole) : null;
     // 페인트도 공격: 맹호 자국을 남기고, 자국 있는 선수가 받으면 실패
     const oppHit = (incomingSpike || incomingFeint) && atkSide === -p.side && !b0.fromBlock, hitP = oppHit ? P(g, atkSide, atkRole) : null;
-    let forceFail = (oppAtk && (b0.whirlAtk || b0.pbFail)) || (hitP && hitP.R0.T.tiger && g.mark[ti(p.side)] === p.role);
+    let forceFail = (oppAtk && (b0.whirlAtk || b0.pbFail || b0.sunF && !slid)) || (hitP && hitP.R0.T.tiger && g.mark[ti(p.side)] === p.role);
     const lastOpp = b0.lastSide === -p.side && !b0.fromBlock && b0.lastRole >= 0 ? P(g, b0.lastSide, b0.lastRole) : null; // 마지막으로 공을 만진 상대
     const powIn = b0.lastSide === -p.side ? b0.pow || 0 : 0; // 받기 전 공의 위력(터치하면 지워짐)
     const chemHit = !!b0.chemHit && b0.lastSide === -p.side, skyBall = !!b0.sky && incomingServe, spikeKmh = hyp(b0.vx, b0.vy) * 3.6 * C.SPEED;
@@ -2369,11 +2371,13 @@
     return true;
   }
   function spike(g, p, d, dy) {
+    if (p.rw && sunHold(g, p, d, dy)) return; // 레이드 루카스
     const R = p.R;
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
     const b1 = g.ball, spdIn = b1.speedT ? Math.max(0, -b1.vy) : 0, abyss = b1.abyss || 0, cloudIn = !!b1.cloud, shockIn = cloudIn && !!p.R0.T.thunder && !!p.thFull && !p.feint, spotIn = g.spot && g.spot.side === p.side ? g.spot : null; // 터치하면 지워지는 토스 효과
     g.inSpike = true; let okT = false; try { okT = touch(g, p); } finally { g.inSpike = false; }
     if (!okT) return;
+    if (p.rw) { p.asc = (p.asc || 0) + 1; boltHit(g, p); } // 레이드 보스
     if (spotIn) g.spot = null;
     const b = g.ball;
     p.spiked = true; p.spikeT = 0; p.kiOn = false;
@@ -2517,7 +2521,7 @@
     b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = R.T.dragon && heliosPierce && gq !== 'BAD' && rand() < RYU_PIERCE || p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD' && rand() < AWK_PIERCE || !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE || helLv > 0 && gq !== 'BAD' && rand() < HEL_PIERCE * helLv; // 루카스: 헬리오스 레벨만큼 // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
     b.knock = !!(R.T.backcharge && gq !== 'BAD' && p.bwd);
-    b.slideP = !!fiK /* 퍼스트 임팩트: 슬라이딩으로도 못 받음 */ || !!(p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD'); // 각성한 백시우: 기본 스파이크를 슬라이딩으로 받을 수 없음. 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
+    b.slideP = !!fiK /* 퍼스트 임팩트: 슬라이딩으로도 못 받음 */ || !!(p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD' && (!p.rw || p.bor === 46) /* 레이드: 류현의 능력을 빌린 랠리에만 */); // 각성한 백시우: 기본 스파이크를 슬라이딩으로 받을 수 없음. 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
     if (R.T.blitz && gq !== 'BAD') { // 블릿츠 스핀(조민준): 남들과 똑같이 때리고, 타점에서 실제 떨어지는 곳까지 앞뒤 거리의 절반에서 아래로 확 꺾임
@@ -2631,7 +2635,7 @@
     const b = g.ball, k = ti(st.side); if (st.role !== 2 || b.lastSide === st.side && g.touches[k] > 0) return null;
     const v = hyp(vx, vy) || 1;
     for (const q of g.players) {
-      if (q === st || q.side !== st.side || q.hitCd > 0 || q.fell > 0 || q.out || q.blocking || b.noSave && !b.saveOK && g.human[k] !== q.role) continue;
+      if (q === st || q.side !== st.side || q.hitCd > 0 || q.fell > 0 || q.out || q.zap && q.stunT > 0 || q.blocking || b.noSave && !b.saveOK && g.human[k] !== q.role) continue;
       if (g.hole && q.side < 0 && q.role !== g.hole.role && Math.abs(x - g.hole.x) < g.hole.r) continue;
       const sl = q.state === 'slide' || q.state === 'down' && q.t > 0.25; if (!sl && q.state !== 'recv') continue;
       for (let i = 0; i <= SIM_N; i++) {
@@ -2647,7 +2651,7 @@
   // 슬라이딩 판정: 지금 몸이 있는 곳(발 쪽 0.1 m 뒤 ~ 앞으로 뻗은 손끝 1.1 m)만. 지나온 길에는 판정이 남지 않음. 사람·CPU 똑같음
   const SL_BACK = 0.1, SL_HAND = 1.1, slideHit = (p, x, y) => { const a = p.x - p.slideDir * SL_BACK, e = p.x + p.slideDir * SL_HAND; return hyp(x - clamp(x, Math.min(a, e), Math.max(a, e)), y - 0.3) < 0.5; };
   function contacts(g) {
-    const b = g.ball; if (b.hang > 0) return; // 수비 실패한 그 틱
+    const b = g.ball; if (b.hang > 0 || g.sun) return; // 수비 실패한 그 틱 · 멈춘 태양
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
     if (b.zone && g.zone && !g.zone[3] && g.zoneCatch != null && b.vy < 0 && b.y < 1.1 && b.lastSide === -g.players[g.zoneCatch].side) {
       const p = g.players[g.zoneCatch]; g.zoneCatch = null;
@@ -2657,7 +2661,7 @@
       return;
     }
     for (const p of g.players) {
-      if (p.hitCd > 0 || p.fell > 0 || p.out) continue;
+      if (p.hitCd > 0 || p.fell > 0 || p.out || p.zap && p.stunT > 0) continue;
       if (g.hole && p.side < 0 && p.role !== g.hole.role && p.state !== 'air' && Math.abs(b.x - g.hole.x) < g.hole.r) continue; // 스토리 빈자리: 그 위의 공은 조작하는 선수만 받을 수 있음(동료는 슬라이딩으로도 안 됨)
       const R = p.R, k = ti(p.side), f = front(p);
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
@@ -2777,7 +2781,7 @@
         const hgt = R.h, bvx = b.vx, bvy = b.vy, bx0 = b.x, by0 = b.y;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
           { const z = simTouch(g, p, bx0, by0, bvx, bvy); if (z) { b.x = bx0; b.y = by0; b.vx = bvx; b.vy = bvy; pass(g, z.p, z.q, z.low); return; } }
-          if (b.fiP || rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
+          if (b.fiP || b.sunF || rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
           if (touch(g, p)) {
             b.spiked = false;
             b.vy = rnd(3, 4.5); b.vx = -f * rnd(0.3, 1.5); // 위로 뜨며 뒤쪽으로
@@ -2850,7 +2854,7 @@
   function standFail(g, p) {
     const b = g.ball, k = ti(p.side); if (b.lastSide !== -p.side || b.fromBlock) return 0;
     const a = b.lastRole >= 0 ? P(g, -p.side, b.lastRole) : null;
-    if (b.fiP || b.chemHit || b.spiked && (b.whirlAtk || b.pbFail) || ((b.spiked || b.feint) && a && a.R0.T.tiger && g.mark[k] === p.role)) return 1;
+    if (b.fiP || b.sunF || b.chemHit || b.spiked && (b.whirlAtk || b.pbFail) || ((b.spiked || b.feint) && a && a.R0.T.tiger && g.mark[k] === p.role)) return 1;
     if (b.quickAtk || !(b.spiked || b.fromServe || b.feint)) return 0;
     const st = g.tstam[k], z = 1 - Math.min(1, st / 100); let pf = 0.75 * z * z;
     if (b.feint && st <= 50) pf = Math.max(pf, 0.8 * (50 - st) / 50);
@@ -2890,27 +2894,50 @@
     ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
   }
   // 각성(백시우+한결): 상대가 목표 점수의 절반(홀수면 +1의 절반)을 따면 게이지가 가득 차고, 다음 서브 준비 때 저절로 발동해서 경기가 끝날 때까지 유지
-  const awkAt = (g) => Math.ceil((g.win || C.WIN) / 2);
-  const awkG = (g, q) => clamp(g.score[ti(-q.side)] / awkAt(g), 0, 1);
+  const awkAt = (g, q) => (g.raid === 'siu' && q && q.side === 1 ? RAID.siu.at : Math.ceil((g.win || C.WIN) / 2));
+  const awkG = (g, q) => clamp(g.score[ti(-q.side)] / awkAt(g, q), 0, 1);
   const awkPair = (g, side) => { if (g.noAwk) return null; const q = g.players.find((z) => z.side === side && z.R0.T.awaken), s = q && g.players.find((z) => z.side === side && z.cid === MATE[q.cid]); return s ? [q, s] : null; };
   // ---------- 레이드(테스트): 상대 팀(오른쪽)만 각성하는 보스전. 우리 점수가 오를수록 강해지고, 11점에서 최대(듀스에서는 더 안 세짐) ----------
-  const RAID = {
-    raul: { awk: [[5, 25]], kmh: 450, fast: { 25: 0.3 }, // [우리 점수, 각성하는 선수] · 공 속도 상한(실제 계산 속도. 화면 표시로 300, 퍼스트 임팩트는 예외) · 각성한 선수의 스파이크 속도(11점에서 최대)
-      grow: [38, 34, 22, 12], ai: [1.7, 2.6], sk: [0.6, 1], // 0점 → 11점: 능력치 추가 · CPU 실력 · 판단력
-      up: { 25: [30, 15, 15, 12] }, team: { 25: [0, 25, 10, 0] } }, // 각성한 선수 본인 · 그 선수가 각성하면 팀 전체(라울: 수비 강화)
-  };
-  const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => clamp(0.45 + 0.55 * g.score[0] / 11, 0, 1); // 0점부터 45%에서 시작
+  // 순서: 류현 → 루카스 → 서사라 → 니시카와 → 라울 → 백시우. 뒤로 갈수록 시작 난이도(b)·CPU 실력(ai)·판단력(sk)이 오름
+  // 각성(우리 5점)한 윙의 능력(p.bor = 지금 쓰는 능력의 주인): 46 류현 승천 · 45 루카스 멈춘 태양 · 26 서사라 태풍 상시+강풍 · 6 니시카와 낙뢰 · 25 라울 떨어질 곳 숨김(화면) · 백시우는 랠리마다 하나씩 빌려 씀
+  const raidBoss = (k, cid, ex) => Object.assign({ cid, at: 5, kmh: 450, fast: {}, b: [0.65, 0.55, 0.55, 0.6, 0.65, 1][k], // kmh: 공 속도 상한(실제 계산 속도. 화면 표시로 300, 퍼스트 임팩트는 예외) · fast: 각성한 뒤 스파이크 속도(11점에서 최대)
+    grow: [38, 34, 22, 12], ai: [1.7 + 0.05 * k, 2.6 + 0.05 * k], sk: [0.6 + 0.04 * k, 1], up: [30, 15, 15, 12], team: [0, 25, 10, 0] }, ex); // 0점 → 11점: 능력치 추가 · CPU 실력 · 판단력 / 각성: 본인 · 팀 전체
+  const RAID = { ryu: raidBoss(0, 46), lucas: raidBoss(1, 45), sara: raidBoss(2, 26), nishi: raidBoss(3, 6), raul: raidBoss(4, 25, { fast: { 25: 0.3 } }), siu: raidBoss(5, 58) };
+  const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => { const b = RAID[g.raid].b; return clamp(b + (1 - b) * g.score[0] / 11, 0, 1); };
+  const WIND_A = 1.4, SUN_MIN = 0.3, SUN_MAX = 2.6, SUN_GLOW = 0.4, BOLT_R = 1, BOLT_T = 1; // 강풍 가속(m/s²) · 멈춘 태양(실제 초): 멈춤 0.3~2.6 + 빛남 0.4 · 낙뢰 반지름(m)·멈추는 시간(초)
+  const BOR = [46, 45, 26, 6, 25];
+  function raidRally(g) { // 랠리마다: 능력 상태를 처음으로
+    const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.bolt = null; g.wind = 0; if (!p || !p.rw) return;
+    p.asc = 0; if (p.cid === 58) { const L = BOR.filter((c) => c !== p.bor); p.bor = L[Math.floor(rand() * L.length)]; } else p.bor = p.cid;
+    if (p.bor === 26) g.wind = rand() < 0.5 ? -1 : 1;
+  }
+  // 루카스(멈춘 태양): 토스를 때리려는 순간 공과 함께 공중에 멈췄다가, 0.4초 동안 궤적까지 빛난 뒤 그 궤적대로 나감. 서서 받으면 무조건 수비 실패(b.sunF)
+  function sunHold(g, p, d, dy) {
+    if (g.sunGo || !(p.rw && p.bor === 45) || g.state !== 'rally' || g.ball.lastSide !== p.side || g.touches[ti(p.side)] !== 2) return false;
+    g.sun = { pi: g.players.indexOf(p), t: 0, T: rnd(SUN_MIN, SUN_MAX), d, dy: dy == null ? null : dy, on: 0, ev: [], path: [] }; g.ball.vx = g.ball.vy = 0; p.vx = p.vy = 0; p.feint = false; ev(g, 'sunHold', p.x, p.y); return true;
+  }
+  function sunStep(g, dt) {
+    const S = g.sun, p = g.players[S.pi], b = g.ball; S.t += dt / C.SPEED;
+    if (!S.on && S.t >= S.T) { S.on = 1; p.feint = false; const n = g.events.length; g.sunGo = true; try { spike(g, p, S.d, S.dy == null ? undefined : S.dy); } finally { g.sunGo = false; } S.ev = g.events.splice(n); // 때린 소리·표시는 공이 나갈 때 보냄
+      if (g.state !== 'rally') { g.events.push(...S.ev); g.sun = null; return; } b.sunF = 1;
+      { let x = b.x, y = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240; for (let i = 0; i < 240 && y > C.BR; i++) { if (i % 3 === 0) S.path.push([r2_(x), r2_(y)]); const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + (b.ts || 0) + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h; } S.path.push([r2_(x), C.BR]); }
+      ev(g, 'sunGlow', p.x, p.y); return; }
+    if (S.on && S.t >= S.T + SUN_GLOW) { g.events.push(...S.ev); g.sun = null; }
+  }
+  // 니시카와(낙뢰): 공격하러 뛰는 순간 조작하는 선수가 서 있는 자리에 표시, 때리는 순간 그 자리에 번개. 겹친 선수는 하던 동작을 멈추고 아무것도 못 함
+  function boltMark(g, p) { if (!(p.rw && p.bor === 6) || g.state !== 'rally' || p.blocking || g.setFor[ti(p.side)] !== p.role || g.ball.lastSide !== p.side) return; const h = g.human[ti(-p.side)], q = P(g, -p.side, h >= 0 ? h : 0); g.bolt = { x: r2_(q.x) }; ev(g, 'boltMark', q.x, 0); }
+  function boltHit(g, p) { if (!g.bolt || !p.rw) return; const x = g.bolt.x; g.bolt = null; ev(g, 'boltHit', x, 0);
+    for (const q of g.players) if (q.side !== p.side && q.y < 0.3 && Math.abs(q.x - x) <= BOLT_R) { q.stunT = Math.max(q.stunT || 0, BOLT_T); q.zap = 1; q.state = 'run'; q.vx = 0; q.y = 0; q.hX = null; q.cgOn = false; q.jChg = false; ev(g, 'zap', q.x, q.y, '', g.players.indexOf(q)); } }
   function raidStep(g) {
-    const Q = raidOf(g, 1); if (!Q || g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return false;
+    const Q = raidOf(g, 1); if (!Q) return; const p = g.players.find((z) => z.side === 1 && z.cid === Q.cid);
+    if (p && p.rw && p.cid === 26 && p.sk === 'typhoon') { p.skT = Math.max(p.skT, 9); p.cdT = 0; } // 서사라: 태풍이 꺼지지 않음
+    if (g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return;
     const t = raidT(g); g.ailv = [g.ailv ? g.ailv[0] : 0.85, Q.ai[0] + (Q.ai[1] - Q.ai[0]) * t]; g.skill = [0, Q.sk[0] + (Q.sk[1] - Q.sk[0]) * t]; g.blkQ = [0, 0.5 + 0.5 * t];
-    for (const [n, cid] of Q.awk) { const p = g.players.find((z) => z.side === 1 && z.cid === cid); if (!p || p.rw || g.score[0] < n) continue;
-      p.rw = true; if (cid === 43) p.fk3 = 1; } // 화면 연출·대사·가짜 공 그림·떨어질 곳 숨기기는 스토리 9-5와 같은 장치(lobby.js RAIDS의 on → story.js)가 맡음
-    return false;
+    if (p && !p.rw && g.score[0] >= Q.at) { p.rw = true; raidRally(g); if (p.cid === 26) { p.skT = 9; ev(g, 'skill', p.x, p.y, p.sk, g.players.indexOf(p)); } } // 화면 연출·대사는 스토리와 같은 장치(lobby.js RAIDS의 on → story.js)가 맡음
   }
   function raidAdd(g, p, add) {
     const Q = raidOf(g, p.side); if (!Q) return; const t = raidT(g); add(...Q.grow.map((v) => Math.round(v * t)));
-    if (p.rw && Q.up[p.cid]) add(...Q.up[p.cid]);
-    for (const c in Q.team) if (g.players.some((z) => z.side === 1 && z.cid === +c && z.rw)) add(...Q.team[c]);
+    if (p.rw) add(...Q.up); if (g.players.some((z) => z.side === 1 && z.rw)) add(...Q.team);
   }
   function awakenStep(g) {
     if (g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return false;
@@ -3017,7 +3044,7 @@
     for (let i = 0; i < C.SUB; i++) {
       const px = b.x, py = b.y; b.px = px; b.py = py; // 블로킹 판정용(지난 위치)
       const sp = hyp(b.vx, b.vy);
-      b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
+      b.vx -= (C.DRAG * sp * b.vx - (b.wd || 0)) * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h; // wd: 강풍(레이드 서사라)
       if (b.nearSet && b.vx * b.lastSide < 0 && b.x * b.lastSide < 0.24) b.vx = 0; // 네트 바로 앞 토스(엘리오·제로): 못 때려도 네트에 걸리지 않고 우리 코트로 곧게 떨어져서 동료가 살릴 수 있음
       if (b.slowY && b.vy < -SLOW_V && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -SLOW_V; // 친절한 독재자: 최고 타점에서 0.7초
       b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
@@ -3046,6 +3073,7 @@
         g.tstam = g.tstam.map((v, i) => Math.min(tmaxOf(g, i), v + 1.5 * (teamHas(g, i ? 1 : -1, 'recover') ? 1.25 : 1)));
       }
       if (scoring && g.state === 'rally') contacts(g);
+      if (g.sun) return;
       if (g.state !== 'rally' && scoring) return;
       // 바닥
       if (b.y <= C.BR) {
@@ -3174,7 +3202,7 @@
         const p = P(g, side, r);
         if (p.lockT > 0) p.lockT = Math.max(0, p.lockT - dt);
         if (p.calmT > 0) p.calmT = Math.max(0, p.calmT - dt);
-        if (p.fmT > 0) p.fmT -= dt / C.SPEED; if (p.crowT > 0) p.crowT -= dt / C.SPEED; if (p.stunT > 0) p.stunT -= dt / C.SPEED;
+        if (p.fmT > 0) p.fmT -= dt / C.SPEED; if (p.crowT > 0) p.crowT -= dt / C.SPEED; if (p.stunT > 0) p.stunT -= dt / C.SPEED; else p.zap = 0;
         const live = !(g.state === 'serve' && g.serveStage === 0); // 서브 대기 중엔 스킬·컨디션 시간이 흐르지 않음
         if (p.condT > 0 && live) { p.condT = Math.max(0, p.condT - dt / C.SPEED); if (p.condT <= 0) p.cond = 0; } // 컨디션 시간
         if (p.sk) { // 액티브 스킬 시간(실제 초): 지속 → 대기 → 사용 가능. CPU는 상황을 보고 발동(botSkill)
@@ -3188,10 +3216,13 @@
         refreshR(g, p);
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
+        if (g.sun && g.sun.pi === g.players.indexOf(p)) continue; // 멈춘 태양: 루카스는 공중에 멈춤
         if (g.mute && g.mute[g.players.indexOf(p)]) applyInput(g, p, EMPTY, dt); // 훈련(튜토리얼): 가만히 서 있는 선수
         else if (p.out && !isServerP) { const w = g.state === 'rally' && Math.abs(p.x) > 4.6 && p.state === 'run'; applyInput(g, p, w ? { l: side > 0 ? 1 : 0, r: side < 0 ? 1 : 0, sp: 0, rp: 0, rh: 0, jp: 0 } : EMPTY, dt); } // 스토리: 굳어서 아무것도 안 하는 동료. 서브를 넣은 뒤 코트에 들어올 때만 걸음
         else if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
+        else if (g.sun && r !== 2) applyInput(g, p, Object.assign(aiPlayer(g, p), { sp: 0 }), dt); // 멈춘 태양: 공이 나가기 전엔 몸을 날리지 않음
         else if (r !== 2 || isServerP || setterBlk(g, p) || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
+        else if (p.zap && p.stunT > 0) applyInput(g, p, EMPTY, dt);
         else autoMove(g, p, dt);
         integratePlayer(g, p, dt);
         if (p.thunder) { p.thunder = false; ev(g, 'thunder', p.x, p.y); }
@@ -3207,6 +3238,7 @@
       }
       return;
     }
+    if (g.sun) { sunStep(g, dt); return; } // 멈춘 태양: 공도 멈춤
     ballStep(g, dt, true);
   }
 
@@ -3337,7 +3369,7 @@
     // 판단력(심연의 탑 CPU): 서서 받으면 실패할 강타·서브는 사람처럼 슬라이딩으로 받음
     const sk = skl(g, p);
     if (sk > 0 && incoming && g.ctrl[k] === p.role && !wB && !inPath && !(p.lockT > 0) && (p.state === 'run' || p.state === 'recv') && b.lastSide === -side && (b.spiked || b.fromServe || b.feint)) {
-      if (p.skSeq !== b.seq) { p.skSeq = b.seq; const sf = standFail(g, p); p.skOK = sf > 0.15 && slideFail(g, p) < sf && rand() < 0.2 + 0.7 * sk; }
+      if (p.skSeq !== b.seq) { p.skSeq = b.seq; const sf = standFail(g, p); p.skOK = sf > 0.15 && slideFail(g, p) < sf && rand() < (b.sunF ? 0.8 : 0.2 + 0.7 * sk); }
       const ld = p.skOK ? predict(b, 0.35) : null;
       if (ld && ld.t > 0 && ld.x * side > 0.8 && Math.abs(ld.x) < C.HALF + 0.15 && Math.abs(ld.x - p.x) < 3.4) {
         const sn = ld.t < 0.42 ? slideNow(p, ld) : 0;

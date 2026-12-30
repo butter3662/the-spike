@@ -341,7 +341,7 @@
   function playEv(g, m, e) { const K = M.pl; if (!K) return; const [t, x] = e, b = g.ball, me = g.players[g.human[0]], mine = b.lastSide === -1 && b.lastRole === g.human[0], us = b.lastSide === -1;
     if (t === 'toss' || t === 'serve') { K.tri.clear(); K.hot = 0; K.rec = 0; if (K.six) { K.six = false; each(g, 1, (p) => setOff(p, off4(p).map((v, i) => v - SIX[i]))); } }
     const touch = ['receive', 'dig', 'set', 'quick', 'soft', 'body'].includes(t);
-    if (t === 'spike' || t === 'serve' || t === 'feint') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); K.hideL = !!(h && h.side > 0 && h.bz && h.cid === RAUL); } else if (touch || t === 'blk' || t === 'point' || t === 'toss') K.hideL = false; // 각성한 라울이 때린 공: 떨어질 곳을 숨김
+    if (t === 'spike' || t === 'serve' || t === 'feint') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); K.hideL = !!(h && h.side > 0 && h.bz && (h.cid === RAUL || h.bor === RAUL)); } else if (touch || t === 'blk' || t === 'point' || t === 'toss') K.hideL = false; // 각성한 라울이 때린 공: 떨어질 곳을 숨김
     if (t === 'set') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); if (h && h.fk3) fakeSet(g, K); } else if (K.fk && (touch || ['spike', 'feint', 'blk', 'block', 'point', 'toss'].includes(t))) { for (const q of K.fk) SC.pop(q.x, q.y); K.fk = null; } // 누가 때리면 가짜 공은 사라짐
     if (m.trio) { if (!us && ['receive', 'dig', 'set', 'spike', 'feint'].includes(t)) { K.tri.clear(); trioOff(g); } else if (us && touch) { K.tri.add(b.lastRole); if (K.tri.size === 2 && g.touches[0] === 2) { for (const p of g.players) if (p.side < 0 && !K.tri.has(p.role) && !p.tri) { p.tri = 1; setOff(p, off4(p).map((v, i) => v + TRI[i])); } } } else if (us && (t === 'spike' || t === 'feint')) { const p = g.players[b.lastRole]; if (p.tri) { K.hot = 1.1; SC.SFX.fx('light', 0.6); } trioOff(g); } }
     if (m.six && M.rally === 7 && !K.six) { K.six = true; each(g, 1, (p) => setOff(p, off4(p).map((v, i) => v + SIX[i]))); K.q.push(['바둑부원', K.seen.six ? '또 여섯 수를 넘었…!' : '여, 여섯 번째 수…! 안 읽힌다!']); K.seen.six = 1; }
@@ -350,6 +350,7 @@
     if (m.bolt && !us && (t === 'thHit' || t === 'serve' && (g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole) || {}).thunderFull)) { // 천둥은 니시카와가 번개 점프로 때렸을 때만
       K.flash = 0.9; SC.shake(0.5); SC.SFX.thunder(); }
     if (m.goal && m.goal[0] === 'wait' && (t === 'receive' || t === 'dig') && mine) { if (K.okT > 0) { K.ring = 1; SC.SFX.fx('light', 0.5); hit(); } K.okT = 0; }
+    if (t === 'boltHit') { K.bl = { x, t: g.time }; K.flash = 0.6; SC.shake(0.5); SC.SFX.thunder(); } if (t === 'boltMark') SC.SFX.fx('light', 0.5); if (t === 'sunGlow') { SC.SFX.fx('fire', 0.9); SC.shake(0.25); }
     if (t === 'point') { const w = g.serveSide, s = g.score; trioOff(g); K.call = 0; callOff(g);
       fire('pt' + (s[0] + s[1]), g); fire(w < 0 ? 'win1' : 'lose1', g); if (w < 0) fire('win' + s[0], g); fire('us' + s[0], g); fire('op' + s[1], g);
       if (m.lull) each(g, -1, (p) => { if (p.role === g.human[0]) return; if (w < 0) { p.cond = 3; p.condT = 60; p.condRally = false; } else if (p.cond === 3) { p.cond = 0; p.condT = 0; } });
@@ -385,7 +386,30 @@
   // 각성 연기 색: glow 몸 뒤 빛(안·중간·밖) · puff 연기 · tongue 불꽃 혀(여러 색이면 번갈아)
   const SMOKE = { 25: { glow: ['190,28,34,.5', '110,12,22,.36', '20,0,6,0'], puff: ['3,2,6'], tongue: ['3,2,6'] },
     43: { glow: ['190,120,255,.5', '110,50,200,.34', '40,10,90,0'], puff: ['74,26,150', '96,40,184'], tongue: ['112,48,214', '84,30,170'] },
-    52: { glow: ['255,236,170,.55', '255,200,80,.32', '255,190,60,0'], puff: ['255,252,240', '246,196,70'], tongue: ['255,255,250', '240,176,40'] } };
+    52: { glow: ['255,236,170,.55', '255,200,80,.32', '255,190,60,0'], puff: ['255,252,240', '246,196,70'], tongue: ['255,255,250', '240,176,40'] },
+    46: { glow: ['80,170,255,.5', '40,90,220,.32', '10,40,160,0'], puff: ['30,90,190', '70,150,235'], tongue: ['120,205,255', '40,120,230'] },
+    45: { glow: ['255,190,90,.55', '255,110,30,.34', '200,40,0,0'], puff: ['235,110,30', '255,180,70'], tongue: ['255,225,140', '255,120,30'] },
+    26: { glow: ['170,255,240,.5', '70,200,210,.32', '20,120,140,0'], puff: ['190,245,240', '90,200,205'], tongue: ['235,255,252', '120,225,225'] },
+    6: { glow: ['255,245,130,.5', '190,150,255,.32', '80,50,200,0'], puff: ['90,70,170', '240,220,90'], tongue: ['255,250,170', '190,160,255'] } };
+  const smkId = (p) => (p.rw && p.bor ? p.bor : p.cid); // 레이드 백시우: 빌려 쓰는 능력의 주인 색
+  // 레이드 류현(승천): 몸을 감고 오르는 용. 랠리에서 공격할수록 길어짐
+  function drawDragon(c, x, y, s, now, n) { const L = [0.35, 0.7, 1.25][Math.min(2, n)], N = Math.round(46 * L), at = (u) => [x + Math.sin(u * 9 - now / 260) * s * (0.5 + 0.12 * u), y - s * (0.1 + u * 1.55)];
+    c.save(); c.lineCap = 'round'; for (const [w, col] of [[0.2, 'rgba(20,70,190,.55)'], [0.12, 'rgba(90,180,255,.95)'], [0.04, 'rgba(230,248,255,.95)']]) { c.strokeStyle = col; for (let i = 1; i <= N; i++) { const a = at((i - 1) / 46), b = at(i / 46); c.lineWidth = Math.max(1, s * w * (0.35 + 0.65 * i / N)); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }
+    const h = at(N / 46), q = at((N - 2) / 46), a = Math.atan2(h[1] - q[1], h[0] - q[0]); c.translate(h[0], h[1]); c.rotate(a); c.fillStyle = '#bfe6ff'; c.beginPath(); c.moveTo(s * 0.24, 0); c.lineTo(-s * 0.02, -s * 0.13); c.lineTo(-s * 0.2, -s * 0.2); c.lineTo(-s * 0.1, 0); c.lineTo(-s * 0.2, s * 0.2); c.lineTo(-s * 0.02, s * 0.13); c.closePath(); c.fill(); c.fillStyle = n >= 2 ? '#ffd23a' : '#1c4fb8'; c.beginPath(); c.arc(s * 0.05, -s * 0.04, s * 0.028, 0, TAU); c.fill(); c.restore(); }
+  // 레이드 장치: 낙뢰 표시·번개, 강풍, 멈춘 태양
+  function raidBack(c, g, K, now, E, X, Y, s) {
+    if (g.wind) { c.save(); c.lineCap = 'round'; const w = g.wind; for (let i = 0; i < 26; i++) { const u = ((now / (1500 + (i % 5) * 260) + i * 0.137) % 1), xx = w * (-10 + 20 * u), yy = 0.35 + ((i * 0.617) % 1) * 4.6 + Math.sin(now / 400 + i) * 0.12, a = Math.min(1, u * 6, (1 - u) * 6); if (i % 3) { c.strokeStyle = `rgba(210,250,250,${0.3 * a})`; c.lineWidth = Math.max(1, s * 0.022); c.beginPath(); c.moveTo(X(xx), Y(yy)); c.lineTo(X(xx - w * 0.9), Y(yy)); c.stroke(); } else { c.save(); c.translate(X(xx), Y(yy)); c.rotate(now / 240 + i); c.fillStyle = `rgba(150,225,170,${0.85 * a})`; c.beginPath(); c.ellipse(0, 0, s * 0.1, s * 0.045, 0, 0, TAU); c.fill(); c.restore(); } } c.restore(); }
+    if (g.bolt) { const u = 0.5 + 0.5 * Math.sin(now / 55); c.beginPath(); c.ellipse(X(g.bolt.x), Y(0), s, s * 0.3, 0, 0, TAU); c.fillStyle = `rgba(255,235,90,${0.24 + 0.2 * u})`; c.fill(); c.strokeStyle = `rgba(255,250,190,${0.7 + 0.3 * u})`; c.lineWidth = Math.max(2, s * 0.05); c.stroke(); }
+  }
+  function raidFront(c, g, K, now, E, X, Y, s, v) {
+    if (K.bl) { const a = 1 - (g.time - K.bl.t) / 0.55; if (a <= 0) K.bl = null; else { const x = X(K.bl.x), y0 = Y(0), n = 9, top = Y(7.5); c.save(); c.globalCompositeOperation = 'lighter'; for (const [w, col] of [[0.5, `rgba(150,120,255,${0.3 * a})`], [0.2, `rgba(255,240,140,${0.75 * a})`], [0.07, `rgba(255,255,255,${a})`]]) { c.strokeStyle = col; c.lineWidth = Math.max(1.5, s * w); c.beginPath(); c.moveTo(x + s * 0.5, top); for (let i = 1; i <= n; i++) { const k = Math.sin(K.bl.x * 13 + i * 2.7 + K.bl.t * 31); c.lineTo(i === n ? x : x + k * s * 0.42 * (1 - i / n * 0.5), top + (y0 - top) * i / n); } c.stroke(); } const q = c.createRadialGradient(x, y0, 0, x, y0, s * 1.5); q.addColorStop(0, `rgba(255,250,200,${0.8 * a})`); q.addColorStop(1, 'rgba(180,150,255,0)'); c.fillStyle = q; c.fillRect(x - s * 1.5, y0 - s * 1.5, s * 3, s * 2); c.restore(); } }
+    g.players.forEach((p, i) => { if (p.zap && p.stunT > 0 && v.p[i]) { const x = X(v.p[i][0]), y = Y(v.p[i][1]); c.save(); c.strokeStyle = '#fff3a0'; c.lineWidth = Math.max(1.5, s * 0.035); for (let k = 0; k < 4; k++) { const a = Math.floor(now / 70) * 1.7 + k * 1.9; c.beginPath(); for (let m = 0; m < 4; m++) { const xx = x + Math.sin(a + m * 2.3) * s * 0.42, yy = y - s * (0.25 + k * 0.38 + m * 0.1); m ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); } c.restore(); } });
+    if (g.sun && v.b) { const S = g.sun, on = S.on, bx = X(v.b[0]), by = Y(v.b[1]), q = v.p[S.pi]; c.save(); c.globalCompositeOperation = 'lighter';
+      const orb = (x, y, r, a) => { const G = c.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, `rgba(255,252,220,${a})`); G.addColorStop(0.35, `rgba(255,190,70,${0.6 * a})`); G.addColorStop(1, 'rgba(255,90,0,0)'); c.fillStyle = G; c.fillRect(x - r, y - r, r * 2, r * 2); };
+      orb(bx, by, s * (on ? 1.5 : 0.6), on ? 1 : 0.5); if (on && q) orb(X(q[0]), Y(q[1] + 1), s * 2, 0.95);
+      if (on && S.path.length > 1) { c.lineCap = 'round'; for (const [w, col] of [[0.42, 'rgba(255,130,20,.4)'], [0.18, 'rgba(255,210,90,.85)'], [0.07, 'rgba(255,255,240,1)']]) { c.strokeStyle = col; c.lineWidth = s * w; c.beginPath(); S.path.forEach((z, i) => (i ? c.lineTo(X(z[0]), Y(z[1])) : c.moveTo(X(z[0]), Y(z[1])))); c.stroke(); } }
+      c.restore(); }
+  }
   const smkOf = {}, puffCv = (col) => { let q0 = smkOf[col]; if (!q0) { q0 = smkOf[col] = document.createElement('canvas'); q0.width = q0.height = 64; const q = q0.getContext('2d'), g = q.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.45, `rgba(${col},.75)`); g.addColorStop(1, `rgba(${col},0)`); q.fillStyle = g; q.fillRect(0, 0, 64, 64); } return q0; };
   function drawSmoke(c, x, y, s, now, sd, front, cid) { const K = SMOKE[cid] || SMOKE[25]; // 각성한 라울·엘리오·클레르: 몸에서 이글이글 피어오르는 연기(front: 몸 앞으로 지나가는 옅은 몇 줄기)
     c.save(); if (!front) { const g = c.createRadialGradient(x, y - s * 0.9, s * 0.1, x, y - s * 0.9, s * 1.35); g.addColorStop(0, `rgba(${K.glow[0]})`); g.addColorStop(0.55, `rgba(${K.glow[1]})`); g.addColorStop(1, `rgba(${K.glow[2]})`); c.fillStyle = g; c.fillRect(x - s * 1.4, y - s * 2.3, s * 2.8, s * 2.8); }
@@ -404,14 +428,16 @@
   function world(c, v, now, part) { const K = M && M.pl; if (!K || mv) return; const m = M.o.mod, E = SC.env(), s = E.s, X = SC.SX, Y = SC.SY, me = v.p[M.g.human[0]];
     const oval = (x, w, col, st) => { c.beginPath(); c.ellipse(X(x), Y(0), w * s, w * s * 0.3, 0, 0, TAU); if (col) { c.fillStyle = col; c.fill(); } if (st) { c.strokeStyle = st; c.stroke(); } };
     if (part === 'b') {
-      M.g.players.forEach((p, i) => { if (p.bz && v.p[i]) aura(c, p.cid, X(v.p[i][0]), Y(v.p[i][1]), s, now, i); });
+      M.g.players.forEach((p, i) => { if (p.bz && v.p[i]) aura(c, smkId(p), X(v.p[i][0]), Y(v.p[i][1]), s, now, i); });
+      if (M.o.raid) raidBack(c, M.g, K, now, E, X, Y, s);
       if (m.read && M.last != null) { const a = M.last ? M.last * 3 : 0.4, b2 = M.last * 3 + 3, u = 0.27 + 0.1 * Math.sin(now / 260) + (M.same ? 0.1 : 0), z = 1.5; c.fillStyle = `rgba(255,60,70,${u})`; c.beginPath(); c.moveTo(X(a, -z), Y(0, -z)); c.lineTo(X(b2, -z), Y(0, -z)); c.lineTo(X(b2, z), Y(0, z)); c.lineTo(X(a, z), Y(0, z)); c.fill(); } // 읽힌 코스
       if (m.hole) { const u = 0.5 + 0.5 * Math.sin(now / 420); c.save(); c.lineWidth = Math.max(1.5, s * 0.045); c.setLineDash([s * 0.16, s * 0.12]); c.lineDashOffset = -now / 60; oval(m.hole, 0.85, `rgba(130,170,255,${0.12 + 0.1 * u})`, `rgba(170,200,255,${0.5 + 0.35 * u})`); c.restore(); } // 빈자리
       if (m.goal && m.goal[0] === 'wait' && me) { const r = K.okT > 0 ? 1 : clamp(K.rdy / 0.22, 0, 1); c.lineWidth = Math.max(2, s * 0.06); oval(me[0], 0.62 + (K.ring || 0) * 0.6, null, K.okT > 0 || K.ring ? `rgba(255,214,90,${0.95 - (K.ring || 0) * 0.3})` : `rgba(150,210,255,${0.25 + 0.6 * r})`); }
       if (m.tire && K.tx != null) { const tx = X(K.tx), ty = Y(0) - s * 0.3; const r = K.rope && me; drawTire(c, tx, ty, r ? X(me[0]) : null, r ? Y(me[1] + 0.92) : 0, r ? Math.max(0, 1.1 - Math.abs(K.tx - me[0]) - me[1]) * s * 0.5 : 0, s, K.rot);
         if (K.drag > 0.2) { c.fillStyle = `rgba(210,205,190,${0.35 * K.drag})`; for (let i = 0; i < 4; i++) { const u = (now / 420 + i / 4) % 1; c.beginPath(); c.arc(tx + (i % 2 ? 1 : -1) * s * (0.25 + u * 0.35), Y(0) - s * u * 0.22, s * 0.09 * (1 - u) + 1, 0, TAU); c.fill(); } } }
     } else {
-      M.g.players.forEach((p, i) => { if (p.bz && SMOKE[p.cid] && v.p[i]) drawSmoke(c, X(v.p[i][0]), Y(v.p[i][1]), s, now, i, 1, p.cid); });
+      M.g.players.forEach((p, i) => { if (p.bz && SMOKE[smkId(p)] && v.p[i]) drawSmoke(c, X(v.p[i][0]), Y(v.p[i][1]), s, now, i, 1, smkId(p)); if (p.bz && p.rw && p.cid === 46 && v.p[i]) drawDragon(c, X(v.p[i][0]), Y(v.p[i][1]), s, now, p.asc || 0); });
+      if (M.o.raid) raidFront(c, M.g, K, now, E, X, Y, s, v);
       if (K.hot > 0 && v.b) { const x = X(v.b[0]), y = Y(v.b[1]), r = s * 0.8, g = c.createRadialGradient(x, y, 0, x, y, r), a = Math.min(1, K.hot * 1.6); g.addColorStop(0, `rgba(255,220,110,${0.85 * a})`); g.addColorStop(1, 'rgba(255,170,40,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); }
       if (m.trio && K.tri.size > 1 && K.hot <= 0) { c.save(); c.strokeStyle = 'rgba(255,214,90,.55)'; c.lineWidth = Math.max(1.5, s * 0.04); c.setLineDash([s * 0.12, s * 0.1]); c.beginPath(); [...K.tri].forEach((r, i) => { const p = v.p[r]; i ? c.lineTo(X(p[0]), Y(p[1] + 1)) : c.moveTo(X(p[0]), Y(p[1] + 1)); }); c.stroke(); c.restore(); }
       if (m.call && K.call && me) { const u = (now / 500) % 1; c.strokeStyle = `rgba(255,214,90,${0.7 * (1 - u)})`; c.lineWidth = Math.max(2, s * 0.05); c.beginPath(); c.arc(X(me[0]), Y(me[1] + 1.4), s * (0.3 + u * 1.4), 0, TAU); c.stroke(); }
