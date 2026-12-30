@@ -375,7 +375,7 @@
       quote: '"걱정 마, 멈춰 있는 공처럼 올려 줄게."', story: '어린 나이에 해외에서 팀의 대들보가 된 세터. 활달하고 배려심이 많지만, 겉보기와 달리 외로움을 많이 탄다.',
       desc: '뇌운', mul: { speed: 1.03, jump: 1.02, reach: 1.0, power: 1.02 }, def: 110,
       traits: [
-        { id: 'raincloud', active: true, name: '뇌운', desc: '발동하면 8초 동안 토스한 공이 먹구름을 두른다. 그동안 니시카와의 번개 점프 성공 구간이 1.5배로 넓어지고, 번개 점프로 이 토스를 때리면 공 속도가 15% 빨라지며 그 공을 받은 선수는 0.7초 동안 감전되어 움직이지 못한다. 번개 점프가 아닌 스파이크는 공 속도만 5% 빨라진다. 대기 20초.' },
+        { id: 'raincloud', active: true, name: '뇌운', desc: '발동하면 8초 동안 토스한 공이 먹구름을 두른다. 그동안 니시카와의 번개 점프 성공 구간이 1.5배로 넓어지고, 번개 점프로 이 토스를 때리면 공 속도가 30% 빨라지며 그 공을 받은 선수는 0.7초 동안 감전되어 움직이지 못한다. 번개 점프가 아닌 스파이크는 공 속도만 5% 빨라진다. 대기 20초.' },
         { id: 'passfeint', name: '허점을 노리는 패스 페인트', desc: '상대 선수 두 명 이상이 네트 앞에 몰려 있으면 가끔(35%) 토스하는 척하다가 뒤쪽 빈자리로 공을 빠르게 내리꽂는다. 이 공은 킬블록되지 않는다.' },
       ], bt: ['def', 'speed'], look: { hair: ['short', '#222'], skin: 0 } },
     { id: 57, name: '조민준', role: 0, grade: 'S-', cm: 192, pers: '긍정', num: 4, bday: '2월 29일', motto: '',
@@ -2371,7 +2371,7 @@
     if (gq !== 'BAD') {
       if (spdIn > 0) extra += v00 * 0.15 * clamp((spdIn - 5) / 8, 0, 1); // 스피드 토스: 빨리 떨어지는 공일수록
       if (abyss > 0) { abX = v00 * (0.06 + (abyss - 0.06) * clamp((hy / hyp(depth + Math.abs(hx), hy) - 0.42) / 0.45, 0, 1)); ev(g, 'abyssHit', hx, hy, Math.round(abX / v00 * 1000) / 10); } // 심연의 토스: 기본 +6%, 수직에 가깝게 내리꽂을수록 더(약 25도 아래 = +6% … 60도 = 최대)
-      if (cloudIn) extra += v00 * (shockIn ? 0.15 : 0.05); // 뇌운(정소희)
+      if (cloudIn) extra += v00 * (shockIn ? 0.3 : 0.05); // 뇌운(정소희)
       if (spotIn) { extra += v00 * 0.45; ev(g, 'spotHit', hx, hy); } // 스포트라이트 토스를 때림
       if (R.T.helios) { // 헬리오스(루카스): 노란 선의 어느 곳에서 맞혔냐로 공 속도(120~220 km/h)
         const w = p.dive ? heliosW(heliosU(p, b)) : g.human[ti(p.side)] !== p.role && rand() < BOT_HEL ? Math.sqrt(0.35 + 0.65 * rand()) : -1; // CPU: 가끔 씀
