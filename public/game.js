@@ -2625,6 +2625,25 @@
     if (q.state === 'recv') return Math.abs(q.x + front(q) * 0.36 - pr.x) < 0.7;
     return own && q.state === 'run' && Math.abs(q.x - pr.x) < 1.2;
   }
+  // 동시 터치: 세터가 첫 공에 닿는 순간 리시브·슬라이딩 중인 동료도 (3틱·1.2 m 안에) 닿을 공이면, 동료의 터치만 진짜로 치고 세터의 터치는 없던 것으로(세터는 그대로 토스할 수 있음)
+  const SIM_N = 3, SIM_D = 1.2;
+  function simTouch(g, st, x, y, vx, vy) {
+    const b = g.ball, k = ti(st.side); if (st.role !== 2 || b.lastSide === st.side && g.touches[k] > 0) return null;
+    const v = hyp(vx, vy) || 1;
+    for (const q of g.players) {
+      if (q === st || q.side !== st.side || q.hitCd > 0 || q.fell > 0 || q.out || q.blocking || b.noSave && !b.saveOK && g.human[k] !== q.role) continue;
+      if (g.hole && q.side < 0 && q.role !== g.hole.role && Math.abs(x - g.hole.x) < g.hole.r) continue;
+      const sl = q.state === 'slide' || q.state === 'down' && q.t > 0.25; if (!sl && q.state !== 'recv') continue;
+      for (let i = 0; i <= SIM_N; i++) {
+        const u = Math.min(v * TICK * i, SIM_D), bx = x + vx / v * u, by = y + vy / v * u; if (i && by < 0.05 || bx * st.side <= -0.25) break;
+        if (sl) { const px = q.x + q.slideDir * 1.1, x0 = q.slideX0 != null ? q.slideX0 : q.x;
+          if (vy < 2 && (g.human[k] === q.role && bx > Math.min(x0, px) && bx < Math.max(x0, px) && by < 0.5 || hyp(bx - px, by - 0.3) < 0.5)) return { p: q, q: g.time - q.act < 0.35 ? 0.65 : 0.4, low: true };
+        } else { const d = hyp(bx - (q.x + front(q) * 0.36), (by - (q.y + clamp(by - q.y, 0.3, 1.1))) * 1.5);
+          if (vy < 3 && d < (q.R0.T.flower ? 0.75 : 0.6)) return { p: q, q: clamp(1.05 - Math.max(0, d - 0.25) * 0.9 - Math.max(0, v - 22) * 0.02, 0.1, 1), low: false }; }
+      }
+    }
+    return null;
+  }
   function contacts(g) {
     const b = g.ball; if (b.hang > 0) return; // 수비 실패한 그 틱
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
@@ -2753,8 +2772,9 @@
       }
       // 상대 스파이크는 몸을 뚫지 못함: 몸에 맞으면 튕김(첫 터치로 계산)
       if (b.spiked && b.lastSide !== p.side && !(b.mirS && b.fromBlock && b.mirP === g.players.indexOf(p) && g.time - b.mirS < 0.5) && b.x * p.side > 0.6 && !p.blocking && p.state !== 'recv' && p.state !== 'slide') {
-        const hgt = R.h, bvx = b.vx, bvy = b.vy;
+        const hgt = R.h, bvx = b.vx, bvy = b.vy, bx0 = b.x, by0 = b.y;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
+          { const z = simTouch(g, p, bx0, by0, bvx, bvy); if (z) { b.x = bx0; b.y = by0; b.vx = bvx; b.vy = bvy; pass(g, z.p, z.q, z.low); return; } }
           if (b.fiP || rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
           if (touch(g, p)) {
             b.spiked = false;
@@ -2773,6 +2793,7 @@
         if (d < (p.R0.T.flower ? 0.75 : 0.6) && b.vy < 3) {
           const sp = hyp(b.vx, b.vy);
           let q = 1.05 - Math.max(0, d - 0.25) * 0.9 - Math.max(0, sp - 22) * 0.02;
+          const z = simTouch(g, p, b.x, b.y, b.vx, b.vy); if (z) { pass(g, z.p, z.q, z.low); return; }
           pass(g, p, clamp(q, 0.1, 1), false); return;
         }
       }
@@ -2785,6 +2806,7 @@
         const onPath = g.human[k] === p.role && b.x > lo && b.x < hi && b.y < 0.5;
         if ((onPath || hyp(b.x - px, b.y - 0.3) < 0.5) && b.vy < 2) {
           const dt = g.time - p.act;
+          const z = simTouch(g, p, b.x, b.y, b.vx, b.vy); if (z) { pass(g, z.p, z.q, z.low); return; }
           pass(g, p, dt < 0.35 ? 0.65 : 0.4, true); return;
         }
       }
