@@ -2032,6 +2032,7 @@
   function touch(g, p) {
     const b = g.ball, k = ti(p.side);
     if (b.lastSide !== p.side) { g.touches = [0, 0]; b.lastT = -1; g.tmask = [0, 0]; g.firstR = [-1, -1]; b.chemArm = false; if (b.keep && b.keep[0] === p.side) { g.touches[k] = b.keep[1]; g.tmask[k] = b.keep[2]; b.lastT = b.keep[3]; b.lastSide = p.side; } b.keep = null; }
+    if (b.keep && b.keep[0] !== p.side) b.keep = null; // 블로킹에 맞은 공을 막은 팀이 이어서 만졌으면, 공격한 팀의 이전 터치 수는 끝남(전엔 남아서 다음 수비 첫 터치가 포 히트)
     const pi = g.players.indexOf(p);
     if (ovrOf(b) && b.lastSide === p.side) { g.touches[k] = b.ovr[0]; g.tmask[k] = b.ovr[1]; } b.ovr = null;
     if (b.lastSide === p.side && g.touches[k] >= 1 && g.human[k] !== p.role && (b.lastT === pi || ((g.tmask[k] >> p.role) & 1 && g.setFor[k] !== p.role && !(g.touches[k] === 2 && g.rescueR && g.rescueR[k] === p.role)))) return false; // CPU는 이번 차례에 이미 만진 공을 다시 안 만짐(안전장치)
