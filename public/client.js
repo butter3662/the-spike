@@ -1934,13 +1934,18 @@
       head(k, H) { const q = H(-0.8, 0.34), w = k.fl(420) * 0.006; for (const [x, y, l] of [[-0.05, -0.17, 0.02], [-0.02, -0.21, -0.015]]) k.line([q, k.add(q, [x * 0.9 - l, y * 0.35]), k.add(q, [x + l + w, y * 0.7]), k.add(q, [x - l + w, y])], k.c('a2'), 0.011); // 가는 리본
         for (const [x, y] of [[-0.055, 0.036], [0.026, 0.062]]) k.grp([[[k.add(q, [0, 0]), k.add(q, [x * 0.5 - y * 0.35, y * 0.5 + x * 0.35]), k.add(q, [x, y]), k.add(q, [x * 0.5 + y * 0.35, y * 0.5 - x * 0.35])], k.c('a2')]]); k.dot(q, 0.012, k.c('a2'));
         const a = H(-0.14, -0.38), s = k.fl(420) * 0.004, b = k.add(a, [s, -0.016]); k.line([a, b], k.c('gold'), 0.004); k.grp([[[k.add(b, [-0.004, 0.0]), k.add(b, [0.004, 0.0]), k.add(b, [0.009, -0.014], 1), k.add(b, [-0.009, -0.014], 1)], k.c('gold')]]); k.line([k.add(b, [0, -0.014]), k.add(b, [s, -0.036])], k.c('gold'), 0.003); k.dot(k.add(b, [s, -0.039]), 0.0045, k.c('a2')); } }, // 풍경 귀걸이
-    // 셀레네: 은백색 단발 + 짙은 남색 긴소매 프로팀 유니폼, 가슴의 초승달과 별, 소매 끝·밑단의 달빛 띠, 초승달 머리핀
-    selene: { fem: 1, sl: 'long', bt: 'shorts', E: 0.44, pad: 1, sockL: 1, hr: ['part', 'smooth', 'bob'], collar: 'a2', slCol: 'a1', cuff: 'a2', hem: 'a2', num: ['29', 'a2', 1],
+    // 셀레네: 뒤로 모아 묶은 허리까지 오는 은백색 긴 머리(tail, 서사라와 같은 관성) + 짙은 남색 긴소매 프로팀 유니폼, 가슴의 초승달과 별, 소매 끝·밑단의 달빛 띠, 초승달 머리핀
+    selene: { fem: 1, sl: 'long', bt: 'shorts', E: 0.44, pad: 1, sockL: 1, hr: ['part', 'smooth', 'tied'], tieAt: [-0.8, 0.2], collar: 'a2', slCol: 'a1', cuff: 'a2', hem: 'a2', num: ['29', 'a2', 1],
+      tail(k, H) { const { add, line, grp, grad, c } = k, at = H(-0.6, 0.12), K = hairKit(k, at), q0 = K.chain('t', 1.3, 3.4, 0.7, 0.34), qb = K.also(q0, K.chain('u', 1.05, 3, 0.7, 0.34), 0.5), qd = K.also(q0, K.chain('v', 1.7, 4, 0.7, 0.3), 0.5); // 뒤로 모아 묶은 긴 머리: 뒤통수에서 등을 따라 허리까지
+        const tl = (x0, l, w, Q) => { const rest = K.fine([[0.02, 0.1], [-0.02, 0.0], [-0.055, -0.12], [-0.075, -0.25], [-0.08, -0.38], [-0.095, -0.5], [-0.12, -0.6]].map(([x, y], i) => add(at, [x * w + x0 * Math.min(1, i / 3), y * l]))), n = rest.length - 1, p = rest.map((q, i) => K.low(add(q, K.blow(i / n * 1.05, Q)))); return Q ? K.bend(p, rest) : p; };
+        const ws = (z) => K.fine([0.05, 0.072, 0.074, 0.068, 0.056, 0.036, 0].map((v) => v * z)), g = grad(at, add(at, [-0.06, -0.55]), [[0, c('hair')], [0.6, c('hair')], [1, c('h2')]]);
+        grp([[K.strand(tl(-0.05, 0.94, 1.15, qb), ws(0.85)), c('h2')], [K.strand(tl(0.05, 0.86, 0.7, qd), ws(0.75)), g], [K.strand(tl(0, 1, 1, q0), ws(1)), g]]);
+        line(tl(0.012, 0.95, 0.95, q0).slice(2, 12), c('h2'), 0.009, 0.8); line(tl(-0.028, 0.92, 1.05, K.also(q0, qb, 0.5)).slice(2, 11), c('white'), 0.008, 0.7); line(tl(0.036, 0.82, 0.8, K.also(q0, qd, 0.5)).slice(2, 11), c('h2'), 0.006, 0.6); },
       top(k, B) { k.fill([B(1.2, -0.25, 1), B(1.2, 0.25, 1), B(-0.3, 0.25, 1), B(-0.3, -0.25, 1)], k.grad(B(0.95, 0), B(-0.1, 0), [[0, k.c('a1')], [0.55, k.c('shirt')], [1, k.c('a3')]])); // 밤하늘: 위에서 아래로 밝아짐
         k.fill([B(1.1, -0.035, 1), B(0.8, -0.055), B(0.4, -0.03), B(-0.2, -0.06, 1), B(-0.2, -0.25, 1), B(1.1, -0.25, 1)], k.c('a1'), 0.45);
         for (const [t, w, z] of [[0.3, 0.05, 0.004], [0.2, -0.03, 0.005], [0.12, 0.06, 0.0035], [0.06, 0.0, 0.0045], [0.38, -0.05, 0.0035], [0.02, 0.085, 0.004]]) k.dot(B(t, w), z, k.c('a2'), 0.85); // 별
         const m = B(0.83, 0.022), z = 0.028; k.fill([[...k.add(m, [0.3 * z, z]), 1], k.add(m, [-0.75 * z, 0.72 * z]), k.add(m, [-1.02 * z, -0.1 * z]), k.add(m, [-0.55 * z, -0.85 * z]), [...k.add(m, [0.45 * z, -0.95 * z]), 1], k.add(m, [-0.2 * z, -0.5 * z]), k.add(m, [-0.38 * z, 0.1 * z]), k.add(m, [-0.12 * z, 0.62 * z])], k.c('a2')); }, // 왼쪽 가슴 위의 작은 초승달
-      head(k, H) { for (const l of [[[0.5, 0.92], [0.3, 1.08], [0.06, 1.1]], [[-0.2, 0.84], [-0.42, 0.9], [-0.66, 0.7]], [[-0.84, 0.3], [-0.96, 0.0], [-1.0, -0.34]]]) k.line(l.map((p) => H(...p)), k.c('white'), 0.007, 0.75); // 은빛 윤기
+      head(k, H) { for (const l of [[[0.5, 0.92], [0.3, 1.08], [0.06, 1.1]], [[-0.2, 0.84], [-0.42, 0.9], [-0.66, 0.7]], [[-0.5, 0.62], [-0.8, 0.44], [-0.98, 0.1]]]) k.line(l.map((p) => H(...p)), k.c('white'), 0.007, 0.75); // 은빛 윤기
         const m = H(0.02, 0.62), z = 0.026; k.grp([[[[...k.add(m, [0.3 * z, z]), 1], k.add(m, [-0.75 * z, 0.72 * z]), k.add(m, [-1.02 * z, -0.1 * z]), k.add(m, [-0.55 * z, -0.85 * z]), [...k.add(m, [0.45 * z, -0.95 * z]), 1], k.add(m, [-0.2 * z, -0.5 * z]), k.add(m, [-0.38 * z, 0.1 * z]), k.add(m, [-0.12 * z, 0.62 * z])], k.c('a2')]]); } }, // 초승달 머리핀
     // 서강혁: 사냥꾼 — 늑대 털 망토 + 가죽 조끼 + 어깨끈·주머니 + 송곳니 목걸이 + 끈 감은 가죽 팔 보호대 + 털 부츠
     kang: { mus: 1.1, wide: 1.03, sl: 'none', bt: 'pants', boots: 1, straps: 1, guard: 2, hr: ['part', 'tuft', 'spikyB'], ear: 1, collar: 'none', num: ['22', 'a1', 1], lockAt: [-0.62, -0.1],
@@ -2220,7 +2225,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   function drawCast(J, fx, fy, m0, f, look, idx, now, ik) {
     const C = castOf(look.X), S = C.shp || {}, HD = C.hd || {}, P = look.X.pal, fem = !!C.fem, keepShade = SHADE; SHADE = null; if (C.hdx) J = { ...J, hd: [J.hd[0] + C.hdx, J.hd[1] + 0.004] };
-    const sf = C.soft || C.sway || S.tp || C.hd ? softOf(idx, fx, fy, m0, f, now, ik) : null; if (C.soft && sf) J = softBody(J, sf);
+    const sf = C.soft || C.sway || S.tp || C.hd || C.tail ? softOf(idx, fx, fy, m0, f, now, ik) : null; if (C.soft && sf) J = softBody(J, sf);
     const at = (F, pts) => pts.map((q) => F(...q)); // 윤곽 표 → 뼈 좌표
     const R = rigKit(J, fx, fy, m0, f, look, idx, now, ik, fem ? { TH: 0.465, SHN: 0.435, UA: 0.295, FA: 0.285, up: 0.21 } : { TH: 0.47, SHN: 0.445, UA: 0.3, FA: 0.29, up: 0.2 });
     const { m, add, sub, len, unit, mix, fill, line, PX, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, wy, footG } = R;
@@ -3083,7 +3088,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   const SFX = {
     spike: SFX0.spike, serve: SFX0.serve, bump: SFX0.bump, set: SFX0.set, toss: SFX0.toss, block: SFX0.block, floor: SFX0.floor, net: SFX0.net, body: SFX0.body, fail: SFX0.body, squeak: SFX0.squeak, // 공 때리는 소리·신발 소리는 원래 것
-    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', eclipse: 'dark', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
+    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', fullmoon: 'light', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
     stomp() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.34, 0.6, 165, 58, 'sine', 0.12); tone(t, 0.16, 0.22, 330, 120, 'triangle', 0.1); nz(t, 0.05, 0.35, 'lowpass', 420, 0.7, 0.1); }, // 둥: 발 구르는 낮은 울림
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 1.17, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
@@ -3502,7 +3507,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.2';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.3';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4068,7 +4073,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
-  const SKFX = { awaken: ['#fff0b8', '#e8a020'], painkiller: ['#ff7a4a', '#b8231c'], farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], hunt: ['#8fe07a', '#2f7a3a'], eclipse: ['#f3e9b8', '#3b4a8c'], windless: ['#e0708c', '#7a1b33'], ground: ['#ffb070', '#b8642e'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
+  const SKFX = { awaken: ['#fff0b8', '#e8a020'], painkiller: ['#ff7a4a', '#b8231c'], farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], hunt: ['#8fe07a', '#2f7a3a'], fullmoon: ['#f3e9b8', '#3b4a8c'], windless: ['#e0708c', '#7a1b33'], ground: ['#ffb070', '#b8642e'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
   // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
   const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   // 액티브 스킬: 몸 뒤에서 비치는 부드러운 후광(선·고리·글씨 없음). 빛살 그림은 색마다 한 번만 만들어 두고 두 장을 천천히 엇갈려 돌림
@@ -4111,9 +4116,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       c.lineWidth *= 0.8; P([[-0.34, -0.12], [0.34, -0.12]]); c.stroke(); P([[-0.26, 0.16], [0.26, 0.16]]); c.stroke(); P([[0, -0.12], [0, 0.16]]); c.stroke(); P([[-0.14, 0.16], [-0.14, 0.38]]); c.stroke(); P([[0.14, 0.16], [0.14, 0.38]]); c.stroke(); P([[-0.18, -0.38], [-0.18, -0.12]]); c.stroke(); P([[0.18, -0.38], [0.18, -0.12]]); c.stroke();
     } else if (id === 'ground') { // 접지: 땅으로 내려오는 번개 + 접지 기호
       P([[0.12, -0.62], [-0.16, -0.2], [0.1, -0.16], [-0.04, 0.16]]); c.stroke(); for (const [y, w] of [[0.18, 0.44], [0.36, 0.28], [0.54, 0.12]]) { P([[-w, y], [w, y]]); c.stroke(); }
-    } else if (id === 'eclipse') { // 일식: 달에 가려진 해
-      c.beginPath(); c.arc(0, 0, 0.36 * r, Math.PI * 0.3, Math.PI * 1.7); c.arc(0.16 * r, 0, 0.3 * r, Math.PI * 1.6, Math.PI * 0.4, true); c.closePath(); c.fill(); c.beginPath(); c.arc(0, 0, 0.42 * r, 0, TAU); c.stroke();
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P([[Math.cos(a) * 0.52, Math.sin(a) * 0.52], [Math.cos(a) * 0.66, Math.sin(a) * 0.66]]); c.stroke(); }
+    } else if (id === 'fullmoon') { // 만월: 보름달과 분화구, 아래로 비친 물결
+      c.beginPath(); c.arc(0, -0.12 * r, 0.42 * r, 0, TAU); c.stroke(); for (const [x, y, z] of [[-0.14, -0.22, 0.1], [0.14, -0.02, 0.07], [0.12, -0.3, 0.05]]) { c.beginPath(); c.arc(x * r, y * r, z * r, 0, TAU); c.fill(); }
+      P([[-0.36, 0.46], [0.36, 0.46]]); c.stroke(); P([[-0.2, 0.6], [0.2, 0.6]]); c.stroke();
     } else if (id === 'windless') { // 무풍: 잔잔한 물결 세 겹 + 떨어진 한 방울
       for (const [y, w] of [[0.1, 0.24], [0.26, 0.42], [0.42, 0.6]]) { c.beginPath(); c.ellipse(0, y * r * 0.9, w * r, w * r * 0.3, 0, 0, TAU); c.stroke(); }
       c.beginPath(); c.moveTo(0, -0.62 * r); c.quadraticCurveTo(0.2 * r, -0.32 * r, 0, -0.2 * r); c.quadraticCurveTo(-0.2 * r, -0.32 * r, 0, -0.62 * r); c.fill();
@@ -4291,7 +4296,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     ctx.restore(); ctx.strokeStyle = gold ? '#e2bd68' : '#a8c8ff'; ctx.lineWidth = Math.max(2, H * 0.008); ctx.beginPath(); ctx.moveTo(0, cyb - h / 2 + sl); ctx.lineTo(W, cyb - h / 2 - sl); ctx.moveTo(0, cyb + h / 2 + sl); ctx.lineTo(W, cyb + h / 2 - sl); ctx.stroke(); ctx.restore();
   }
   // 스킬 발동 대사(원작처럼 왼쪽 위에 얼굴 + 한마디)
-  const LINES = { absdef: ['여긴 한 개도 못 지나가.', '벽을 넘어 보시든가.'], hunt: ['사냥 시작이다.', '이제 못 도망가.'], eclipse: ['잠깐, 해 좀 가릴게요.', '이제 어두워질 시간이에요.'], windless: ['바람이 멎었네요.', '조용히 해 주세요.'], ground: ['쿠와바라, 쿠와바라.', '전부 땅으로 흘려보낼게.'], fury: ['이제부터 진짜다!', '끝까지 때려 줄게.'], cheer: ['다들 힘내! 아직 안 끝났어!', '숨 고르고, 다시 가자!'], second: ['집중해. 한 공도 놓치지 마.', '흐름은 우리 거야.'] };
+  const LINES = { absdef: ['여긴 한 개도 못 지나가.', '벽을 넘어 보시든가.'], hunt: ['사냥 시작이다.', '이제 못 도망가.'], fullmoon: ['달이 떴네요. 천천히 해요.', '오늘 밤은 좀 가볍죠?'], windless: ['바람이 멎었네요.', '조용히 해 주세요.'], ground: ['쿠와바라, 쿠와바라.', '전부 땅으로 흘려보낼게.'], fury: ['이제부터 진짜다!', '끝까지 때려 줄게.'], cheer: ['다들 힘내! 아직 안 끝났어!', '숨 고르고, 다시 가자!'], second: ['집중해. 한 공도 놓치지 마.', '흐름은 우리 거야.'] };
   let talkNow = null; const faceCv = {};
   function talk(idx, sk) {
     const vv = view; if (!vv || !vv.lu || idx == null) return;
