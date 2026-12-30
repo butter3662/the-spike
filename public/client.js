@@ -749,6 +749,7 @@
     S.t0 = 0; if (st === 'run' && S.on && now - S.t < 300 && Math.abs(pp[8] || 0) < 1.5) return Object.assign([], pp, { 2: 'recv' });
     S.on = false; return pp;
   }
+  const glowT = []; // 만월의 빛 세기(선수별)
   function drawPlayer(pp, idx, v, now, dt, isMe, isResp) {
     pp = calmPose(pp, idx, v, now, isMe);
     const [x, y, st, blk, spk, chg, sdir] = pp;
@@ -798,6 +799,7 @@
     if (pp[16] & 2) look = tintLook(look); // 발톱 자국: 선수 전체를 검붉게
     if (pp[20] && COND_RGB[pp[20]]) look = condLook(look, COND_RGB[pp[20]]); // 컨디션: 몸 색(컨디션 동안 계속)
     { const ac = awkColOf(idx); if (ac) look = blackLook(look, ac); }
+    if (look.X && look.X.rig === 'selene') { const g = glowT[idx] = lerp(glowT[idx] || 0, pp[15] > 0 ? 1 : 0, 1 - Math.exp(-dt * 6)); if (g > 0.02) look = Object.assign({}, look, { glow: g }); } // 만월(셀레네): 등 뒤의 일식 고리가 서서히 떠오름
     // 그림자
     const shf = Math.max(0.25, 1 - y / 1.5) * (look.hs < 0.6 ? 0.5 : 1);
     ctx.fillStyle = `rgba(20,10,10,${0.28 * shf})`;
@@ -1764,6 +1766,8 @@
   const warmC = (c, a, b, d) => { const k = c + a + 'w'; let v = shC.get(k); if (!v) { const n = parseInt(c.slice(1, 7), 16), h = (x) => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0'); v = '#' + h((n >> 16 & 255) * a) + h((n >> 8 & 255) * b) + h((n & 255) * d); shC.set(k, v); } return v; };
   const cloud = (k, B, t, w0, w1, col, z) => { const n = 4; for (let i = 0; i < n; i++) { const w = lerp(w0, w1, (i + 0.5) / n), h = (w1 - w0) / n / 2; k.line([B(t, w - h), B(t - z, w - h * 0.5), B(t - z, w + h * 0.5), B(t, w + h)], col, 0.007); } }; // 금빛 구름 테두리
   // 관성으로 휘날리는 긴 머리·리본(CAST 공용). at: 묶은 곳. chain: 뿌리 → 중간 → 끝 순서로 늦게 따라오는 세 값을 매끈한 곡선으로 이음(직선으로 이으면 마디에서 꺾임) / also: 다른 가닥의 움직임을 섞음 / blow: 바람에 밀린 양 / fine: 점을 촘촘하게 / bend: 길이는 늘 같게 두고, 휘는 각도를 이웃끼리 고르게 나눠 한 점에서 꺾이지 않게 / strand: 등뼈 곡선에 폭을 준 가닥(바닥은 뚫지 않음)
+  const halo = (k, p, r0, r1, al) => { const q = k.PX(p), g = ctx.createRadialGradient(q[0], q[1], r0 * k.m, q[0], q[1], r1 * k.m), ga = ctx.globalAlpha; g.addColorStop(0, '#ffe0a0'); g.addColorStop(0.35, 'rgba(255,224,160,.38)'); g.addColorStop(1, 'rgba(255,224,160,0)'); // 번지는 빛(가운데 r0 안쪽은 비움)
+    ctx.globalAlpha = ga * al; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q[0], q[1], r1 * k.m, 0, TAU); if (r0) ctx.arc(q[0], q[1], r0 * k.m, 0, TAU, true); ctx.fill(); ctx.globalAlpha = ga; };
   const hairKit = (k, at) => {
     const { add, sub, mix, len, fl, sf, wx, wy } = k, low = (p) => [p[0], Math.max(p[1], 0.035)];
     const fine = (v) => { const o = [], n = v.length, two = Array.isArray(v[0]), q = two ? v : v.map((w) => [w, 0]); for (let i = 0; i < n - 1; i++) { const a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(n - 1, i + 2)]; o.push(b, [0, 1].map((j) => (9 * (b[j] + c[j]) - a[j] - d[j]) / 16)); } o.push(q[n - 1]); return two ? o : o.map((p) => Math.max(0, p[0])); };
@@ -1934,19 +1938,35 @@
       head(k, H) { const q = H(-0.8, 0.34), w = k.fl(420) * 0.006; for (const [x, y, l] of [[-0.05, -0.17, 0.02], [-0.02, -0.21, -0.015]]) k.line([q, k.add(q, [x * 0.9 - l, y * 0.35]), k.add(q, [x + l + w, y * 0.7]), k.add(q, [x - l + w, y])], k.c('a2'), 0.011); // 가는 리본
         for (const [x, y] of [[-0.055, 0.036], [0.026, 0.062]]) k.grp([[[k.add(q, [0, 0]), k.add(q, [x * 0.5 - y * 0.35, y * 0.5 + x * 0.35]), k.add(q, [x, y]), k.add(q, [x * 0.5 + y * 0.35, y * 0.5 - x * 0.35])], k.c('a2')]]); k.dot(q, 0.012, k.c('a2'));
         const a = H(-0.14, -0.38), s = k.fl(420) * 0.004, b = k.add(a, [s, -0.016]); k.line([a, b], k.c('gold'), 0.004); k.grp([[[k.add(b, [-0.004, 0.0]), k.add(b, [0.004, 0.0]), k.add(b, [0.009, -0.014], 1), k.add(b, [-0.009, -0.014], 1)], k.c('gold')]]); k.line([k.add(b, [0, -0.014]), k.add(b, [s, -0.036])], k.c('gold'), 0.003); k.dot(k.add(b, [s, -0.039]), 0.0045, k.c('a2')); } }, // 풍경 귀걸이
-    // 셀레네: 뒤로 모아 묶은 허리까지 오는 은백색 긴 머리(tail, 서사라와 같은 관성) + 짙은 남색 긴소매 프로팀 유니폼, 가슴의 초승달과 별, 소매 끝·밑단의 달빛 띠, 초승달 머리핀
-    selene: { fem: 1, bust: 0.14, slim: 1, sl: 'long', bt: 'shorts', E: 0.44, pad: 1, sockL: 1, hr: ['part', 'smooth', 'tied'], tieAt: [-0.8, 0.2], collar: 'a2', slCol: 'a1', cuff: 'a2', hem: 'a2', num: ['29', 'a2', 1],
-      tail(k, H) { const { add, line, grp, grad, c } = k, at = H(-0.6, 0.12), K = hairKit(k, at), q0 = K.chain('t', 1.3, 3.4, 0.7, 0.34), qb = K.also(q0, K.chain('u', 1.05, 3, 0.7, 0.34), 0.5), qd = K.also(q0, K.chain('v', 1.7, 4, 0.7, 0.3), 0.5); // 뒤로 모아 묶은 긴 머리: 뒤통수에서 등을 따라 허리까지
-        const tl = (x0, l, w, Q) => { const rest = K.fine([[0.02, 0.1], [-0.02, 0.0], [-0.055, -0.12], [-0.075, -0.25], [-0.08, -0.38], [-0.095, -0.5], [-0.12, -0.6]].map(([x, y], i) => add(at, [x * w + x0 * Math.min(1, i / 3), y * l]))), n = rest.length - 1, p = rest.map((q, i) => K.low(add(q, K.blow(i / n * 1.05, Q)))); return Q ? K.bend(p, rest) : p; };
-        const ws = (z) => K.fine([0.05, 0.072, 0.074, 0.068, 0.056, 0.036, 0].map((v) => v * z)), g = grad(at, add(at, [-0.06, -0.55]), [[0, c('hair')], [0.6, c('hair')], [1, c('h2')]]);
-        grp([[K.strand(tl(-0.05, 0.94, 1.15, qb), ws(0.85)), c('h2')], [K.strand(tl(0.05, 0.86, 0.7, qd), ws(0.75)), g], [K.strand(tl(0, 1, 1, q0), ws(1)), g]]);
-        line(tl(0.012, 0.95, 0.95, q0).slice(2, 12), c('h2'), 0.009, 0.8); line(tl(-0.028, 0.92, 1.05, K.also(q0, qb, 0.5)).slice(2, 11), c('white'), 0.008, 0.7); line(tl(0.036, 0.82, 0.8, K.also(q0, qd, 0.5)).slice(2, 11), c('h2'), 0.006, 0.6); },
-      top(k, B) { k.fill([B(1.2, -0.25, 1), B(1.2, 0.25, 1), B(-0.3, 0.25, 1), B(-0.3, -0.25, 1)], k.grad(B(0.95, 0), B(-0.1, 0), [[0, k.c('a1')], [0.55, k.c('shirt')], [1, k.c('a3')]])); // 밤하늘: 위에서 아래로 밝아짐
-        k.fill([B(1.1, -0.035, 1), B(0.8, -0.055), B(0.4, -0.03), B(-0.2, -0.06, 1), B(-0.2, -0.25, 1), B(1.1, -0.25, 1)], k.c('a1'), 0.45);
-        for (const [t, w, z] of [[0.3, 0.05, 0.004], [0.2, -0.03, 0.005], [0.12, 0.06, 0.0035], [0.06, 0.0, 0.0045], [0.38, -0.05, 0.0035], [0.02, 0.085, 0.004]]) k.dot(B(t, w), z, k.c('a2'), 0.85); // 별
-        const m = B(0.83, 0.022), z = 0.028; k.fill([[...k.add(m, [0.3 * z, z]), 1], k.add(m, [-0.75 * z, 0.72 * z]), k.add(m, [-1.02 * z, -0.1 * z]), k.add(m, [-0.55 * z, -0.85 * z]), [...k.add(m, [0.45 * z, -0.95 * z]), 1], k.add(m, [-0.2 * z, -0.5 * z]), k.add(m, [-0.38 * z, 0.1 * z]), k.add(m, [-0.12 * z, 0.62 * z])], k.c('a2')); }, // 왼쪽 가슴 위의 작은 초승달
+    // 셀레네: 등 중간까지 풀어 끝이 뻗친 은발(안쪽은 보랏빛) + 진주빛 유니폼과 먹색 소매 + 허리 뒤로 흐르는 비치는 천 두 장. k.glow(만월 발동 중 0~1): 머리를 중심으로 등 뒤에 커다란 일식 고리가 떠오름
+    selene: { fem: 1, bust: 0.14, slim: 1, sl: 'long', bt: 'shorts', E: 0.44, pad: 1, sockL: 1, hr: ['part', 'smooth', 'tied'], tieAt: [-0.8, 0.2], collar: 'ink', slCol: 'ink', cuffs: 'a2', num: ['29', 'ink', 1], longLock: 0.17,
+      aura(k, H) { const g = k.glow || 0; if (!g) return; const m = H(-0.03, 0.25), z = 0.5 * (0.7 + 0.3 * g), arc = (r, t0, t1, n) => { const o = []; for (let i = 0; i <= n; i++) { const t = t0 + (t1 - t0) * i / n; o.push(k.add(m, [Math.cos(t) * r, Math.sin(t) * r])); } return o; };
+        halo(k, m, z * 0.99, z * 1.4, 0.7 * g); // 가운데는 비워 둠(어둡게 채우면 구멍처럼 보임)
+        k.line(arc(z, 0, TAU, 48), k.c('a2'), 0.012, g); { const o = arc(z, -0.5, 2.6, 28), q = arc(z, -0.5, 2.6, 28).map((v, i) => k.mix(v, m, 0.09 * Math.sin(Math.PI * i / 28))); k.fill([[...o[0], 1], ...o.slice(1, 28), [...o[28], 1], ...q.slice(1, 28).reverse()], k.c('eclipse'), g); } // 빛 테두리: 앞 위쪽이 가장 밝음
+        for (let i = 0; i < 16; i++) { const t = i * TAU / 16 + k.fl(2600) * 0.12, l = z * (i % 4 ? 1.1 : 1.22) + k.fl(210, i * 1.7) * 0.012, d = [Math.cos(t), Math.sin(t)]; k.line([k.add(m, d, z * 1.045), k.add(m, d, l)], k.c('a2'), 0.007, 0.75 * g); } },
+      tail(k, H) { const { add, sub, line, grp, grad, c, B } = k, at = H(-0.42, 0.42), K = hairKit(k, at);
+        if (!k.fit) for (const [t, w, len, z, sg, hz] of [[0.06, -0.085, 0.72, 0.062, 1, 1.2], [0.08, -0.05, 0.54, 0.058, -1, 1.55]]) { // 허리 뒤의 비치는 천
+          const o = B(t, w), Q = k.sf ? K.also(K.chain('w' + sg, hz, 2.6, 0.6, 0.42), null, 0) : null, n = 12, p = []; for (let i = 0; i <= n; i++) { const v = i / n, d = Q ? Q(v) : [k.wx * v * v, 0]; p.push(K.low(add(add(o, [-0.02 - 0.17 * v - (sg < 0 ? 0.05 * v : 0) + Math.sin(v * 5 + sg) * 0.022 * v, -len * v]), [d[0] * 1.15 + k.fl(340, -v * 4 + sg) * 0.02 * v, d[1]]))); }
+          const L = [], R = []; p.forEach((q, i) => { const v = i / n, u = k.unit(sub(p[Math.min(n, i + 1)], p[Math.max(0, i - 1)])), x = [-u[1], u[0]], h = z * (0.4 + 1.35 * v) * (1 + 0.1 * k.fl(260, -v * 6 + sg)); L.push(add(q, x, h)); R.push(add(q, x, -h)); });
+          const e = p[n], u = k.unit(sub(e, p[n - 1])), hem = [K.low(L[n]), K.low(add(k.mix(L[n], R[n], 0.3), u, 0.035)), K.low(add(k.mix(L[n], R[n], 0.62), u, 0.05)), K.low(add(R[n], u, 0.13))], sh = [...L.slice(0, n).map(K.low), [...hem[0], 1], hem[1], hem[2], [...hem[3], 1], ...R.slice(0, n).reverse().map(K.low)];
+          k.fill(sh, grad(p[0], e, [[0, c('veil')], [0.5, c('veil')], [1, c('veil2')]]), 0.72);
+          k.fill([[...K.low(L[2]), 1], ...[5, 8, 10].map((i) => K.low(k.mix(L[i], R[i], 0.36))), [...hem[1], 1], [...hem[0], 1], ...L.slice(3, n).reverse().map(K.low)], c('veil2'), 0.3); // 접힌 그늘
+          line(p.map((q, i) => K.low(k.mix(L[i], R[i], 0.7))).slice(1), c('white'), 0.007, 0.6); line(hem, c('a2'), 0.009, 0.95); line(R.map(K.low), c('veil2', 0.85), 0.005, 0.8); }
+        const q0 = K.chain('t', 1.5, 3, 0.7, 0.26), qb = K.also(q0, K.chain('u', 1.25, 2.7, 0.7, 0.27), 0.6), qd = K.also(q0, K.chain('v', 1.9, 3.6, 0.7, 0.24), 0.6);
+        const S = (P, ws, Q) => { const rest = K.fine(P.map((d) => add(at, d))), n = rest.length - 1, p = rest.map((q, i) => K.low(add(q, K.blow(i / n * 1.05, Q)))); return [Q ? K.bend(p, rest) : p, K.fine(ws)]; };
+        const A = S([[0.0, 0.02], [-0.075, -0.05], [-0.115, -0.16], [-0.12, -0.28], [-0.15, -0.39], [-0.215, -0.46]], [0.05, 0.08, 0.084, 0.07, 0.042, 0], qb), // 바깥: 보랏빛 안쪽 머리
+          D = S([[0.03, 0.0], [-0.02, -0.1], [-0.04, -0.21], [-0.035, -0.33], [-0.06, -0.44], [-0.115, -0.52]], [0.05, 0.066, 0.07, 0.056, 0.034, 0], qd),
+          M = S([[0.0, 0.03], [-0.055, -0.05], [-0.085, -0.15], [-0.08, -0.27], [-0.105, -0.38], [-0.165, -0.46]], [0.05, 0.088, 0.092, 0.076, 0.045, 0], q0),
+          E = S([[-0.04, 0.02], [-0.105, -0.06], [-0.135, -0.15], [-0.15, -0.24], [-0.215, -0.31]], [0.02, 0.04, 0.042, 0.026, 0], qb),
+          G = (p, x, y, u) => grad(p[0], p[p.length - 1], [[0, c(x)], [u, c(x)], [1, c(y)]]);
+        grp([[K.strand(...A), G(A[0], 'inner', 'inner2', 0.4)], [K.strand(...D), G(D[0], 'inner', 'inner2', 0.4)], [K.strand(...M), G(M[0], 'hair', 'h2', 0.55)]]); grp([[K.strand(...E), G(E[0], 'hair', 'h2', 0.4)]]);
+        const off = (X, j, a, b) => X[0].map((q, i) => { const u = k.unit(sub(X[0][Math.min(X[0].length - 1, i + 1)], X[0][Math.max(0, i - 1)])); return add(q, [-u[1], u[0]], X[1][i] * j); }).slice(a, b);
+        for (const [j, col, w, al] of [[0.55, 'h2', 0.007, 0.9], [0.2, 'white', 0.013, 0.85], [-0.2, 'h2', 0.006, 0.8], [-0.55, 'white', 0.007, 0.7]]) line(off(M, j, 1, 9), c(col), w, al); line(off(A, 0.4, 3, 9), c('inner2'), 0.006, 0.8); line(off(E, 0.1, 1, 7), c('white'), 0.006, 0.8); },
+      top(k, B) { k.fill([B(1.2, -0.25, 1), B(1.2, 0.25, 1), B(-0.3, 0.25, 1), B(-0.3, -0.25, 1)], k.grad(B(0.5, 0), B(-0.14, 0), [[0, k.c('shirt')], [1, k.c('a3')]])); // 진주빛 → 밑단의 옅은 보라
+        k.fill([B(1.1, -0.045, 1), B(0.8, -0.062), B(0.4, -0.04), B(-0.2, -0.064, 1), B(-0.2, -0.25, 1), B(1.1, -0.25, 1)], k.c('shade'), 0.5);
+        k.fill([B(0.47, 0.2, 1), B(0.4, 0.09), B(0.24, 0.0), B(0.12, -0.14, 1), B(-0.02, -0.14, 1), B(0.14, 0.0), B(0.3, 0.09), B(0.36, 0.2, 1)], k.c('ink')); k.line([B(0.49, 0.2), B(0.42, 0.09), B(0.26, 0.0), B(0.14, -0.14)], k.c('a2'), 0.007); }, // 허리를 사선으로 감는 먹색 띠
       head(k, H) { for (const l of [[[0.5, 0.92], [0.3, 1.08], [0.06, 1.1]], [[-0.2, 0.84], [-0.42, 0.9], [-0.66, 0.7]], [[-0.5, 0.62], [-0.8, 0.44], [-0.98, 0.1]]]) k.line(l.map((p) => H(...p)), k.c('white'), 0.007, 0.75); // 은빛 윤기
-        const m = H(0.02, 0.62), z = 0.026; k.grp([[[[...k.add(m, [0.3 * z, z]), 1], k.add(m, [-0.75 * z, 0.72 * z]), k.add(m, [-1.02 * z, -0.1 * z]), k.add(m, [-0.55 * z, -0.85 * z]), [...k.add(m, [0.45 * z, -0.95 * z]), 1], k.add(m, [-0.2 * z, -0.5 * z]), k.add(m, [-0.38 * z, 0.1 * z]), k.add(m, [-0.12 * z, 0.62 * z])], k.c('a2')]]); } }, // 초승달 머리핀
+        const m = H(0.02, 0.62), z = 0.028; k.grp([[[[...k.add(m, [0.3 * z, z]), 1], k.add(m, [-0.75 * z, 0.72 * z]), k.add(m, [-1.02 * z, -0.1 * z]), k.add(m, [-0.55 * z, -0.85 * z]), [...k.add(m, [0.45 * z, -0.95 * z]), 1], k.add(m, [-0.2 * z, -0.5 * z]), k.add(m, [-0.38 * z, 0.1 * z]), k.add(m, [-0.12 * z, 0.62 * z])], k.c('a2')]]); } }, // 초승달 머리핀
     // 서강혁: 사냥꾼 — 늑대 털 망토 + 가죽 조끼 + 어깨끈·주머니 + 송곳니 목걸이 + 끈 감은 가죽 팔 보호대 + 털 부츠
     kang: { mus: 1.1, wide: 1.03, sl: 'none', bt: 'pants', boots: 1, straps: 1, guard: 2, hr: ['part', 'tuft', 'spikyB'], ear: 1, collar: 'none', num: ['22', 'a1', 1], lockAt: [-0.62, -0.1],
       locks: [[[0.0, 0.02], [-0.06, -0.05], [-0.1, -0.15], [-0.17, -0.24]], [0.034, 0.042, 0.03, 0], 'hair', [[0.05, 0.0], [0.0, -0.09], [-0.02, -0.18], [-0.08, -0.29]], [0.028, 0.034, 0.024, 0], 'hair'],
@@ -2183,7 +2203,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ===== 옷 갈아입히기: 얼굴·머리·몸은 그대로 두고 옷만 바꿈 =====
   // uni = 대지고 유니폼(백시우와 같은 옷, 등번호는 각자) · cas = 사복 · seo = 서명고 유니폼(한결과 같은 옷, 회상 속 백시우)
   const DAEJI = [58, 0, 1, 2, 3, 4, 5], UNUM = { 2: 2 }; // 옷을 통일할 대지고 7명(서사라는 자기 옷 그대로) · 대본에서 정해진 등번호(윤태오 2번)
-  const FITS = {}, KEEP = ['fem', 'mus', 'hr', 'tieAt', 'lockAt', 'tip', 'ear', 'bust', 'cap', 'curlM', 'pom', 'longLock', 'hairIn', 'wide', 'hd', 'tone', 'tail', 'noEar'], UNIPAL = ['shirt', 'a1', 'trim', 'bot', 'pad', 'shoe', 'sole', 'mark', 'sock'];
+  const FITS = {}, KEEP = ['fem', 'mus', 'hr', 'tieAt', 'lockAt', 'tip', 'ear', 'bust', 'cap', 'curlM', 'pom', 'longLock', 'hairIn', 'wide', 'hd', 'tone', 'tail', 'noEar', 'aura'], UNIPAL = ['shirt', 'a1', 'trim', 'bot', 'pad', 'shoe', 'sole', 'mark', 'sock'];
   const tee = (n) => (k, B) => { if (n) k.line([B(0.6, -0.2), B(0.6, 0.2)], k.c(n), 0.045, 1, 'butt'); };
   const hoodie = { sl: 'long', bt: 'pants', pad: 0, collar: 'shirt', hem: 'a1', cuffs: 'a1', top(k, B) { k.line([B(1.0, 0.02), B(0.86, 0.05), B(0.74, 0.056)], k.c('white'), 0.007); k.fill([B(0.34, 0.03, 1), B(0.34, 0.2, 1), B(0.04, 0.2, 1), B(0.08, 0.0, 1)], k.c('shirt', 0.86)); } }; // 후드티: 끈 + 앞주머니
   const zipUp = { sl: 'long', bt: 'pants', pad: 0, collar: 'none', jacket: 'jk', lining: 'a1', slCol: 'jk', cuffs: 'a1' }; // 겉옷 + 안에 티
@@ -2233,8 +2253,8 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const c = (n, k = 1) => { const v = n === 'skin2' ? warmC(P.skin, 0.8, 0.68, 0.64) : n === 'white' ? P.white || '#f5f5f8' : n === 'black' ? P.black || '#17161b' : P[n] || P.shirt; return k === 1 ? v : shD(v, k); };
     const fl = (a, b = 0) => Math.sin(now / a + idx + b), dot = (p, z, col, al = 1, mn = 0.5) => { const q = PX(p); ctx.globalAlpha = GA * al; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(mn, z * m), 0, TAU); ctx.fill(); ctx.globalAlpha = GA; };
     const strand = (pts, ws) => { const L = [], Q = []; pts.forEach((p, i) => { const u = unit(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)])); L.push(add(p, [-u[1], u[0]], ws[i])); Q.unshift(add(p, [-u[1], u[0]], -ws[i])); }); const t = pts[pts.length - 1]; L.pop(); Q.shift(); return [...L, [t[0], t[1], 1], ...Q]; };
-    const k = { c, fl, dot, add, sub, len, unit, mix, fill, line, PX, grp, inside, grad, strand, sf, tor, f, wx, wy, m, bone, LF, LB, kitNum: look.X.kitNum }, B = bone(hip, sh, -1), aw = (fem ? 0.78 : 1) * (C.mus || 1), lw = fem && !S.th ? 0.93 : 1;
-    const bo = C.sway && sf ? sf('bust', B(0.65, 0.1), 3.6, 0.32, 0, 0.9, 0.048).map((v, i) => i ? v : v * 0.4) : [0, 0], SB = (p, w) => { const q = add(p, bo, w); return p[2] ? [q[0], q[1], 1] : q; }; k.bo = bo; // 상의 앞쪽의 관성 흔들림
+    const k = { c, fl, dot, add, sub, len, unit, mix, fill, line, PX, grp, inside, grad, strand, sf, tor, f, wx, wy, m, bone, LF, LB, kitNum: look.X.kitNum, glow: look.glow || 0, fit: !!look.X.fk }, B = bone(hip, sh, -1), aw = (fem ? 0.78 : 1) * (C.mus || 1), lw = fem && !S.th ? 0.93 : 1;
+    const bo = C.sway && sf ? sf('bust', B(0.65, 0.1), 3.6, 0.32, 0, 0.9, 0.048).map((v, i) => i ? v : v * 0.4) : [0, 0], SB = (p, w) => { const q = add(p, bo, w); return p[2] ? [q[0], q[1], 1] : q; }; k.bo = bo; k.B = B; // 상의 앞쪽의 관성 흔들림
     const fold = (p0, p1, p2, z, al, base) => { if (m < 40) return; const n = unit(sub(p2, p0)), q = [-n[1], n[0]]; fill([[p0[0], p0[1], 1], add(p1, q, z), [p2[0], p2[1], 1], add(p1, q, -z * 0.4)], shD(base, 0.58), al); line([add(p0, q, -z * 0.6), add(p1, q, -z * 1.1), add(p2, q, -z * 0.6)], shD(base, 1.35), 0.004, al * 0.7); };
 
     const drawArm = (e, h, far) => {
@@ -2391,7 +2411,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       if (C.head) C.head(k, H);
     };
     const own = C.own && look.X.L0 ? (C.own === 'raul' ? drawRaul : drawHero) : null, ownG = (p) => own(J, fx, fy, m0, f, look.X.L0, idx, now, ik, p); // 전용 그림 선수는 머리만 원래 그림
-    drawArm(eB, hB, true); drawLocks(); if (own) { look.X.L0.hs = look.hs; ownG('b'); }
+    if (C.aura) C.aura(k, H); drawArm(eB, hB, true); drawLocks(); if (own) { look.X.L0.hs = look.hs; ownG('b'); }
     if (C.bt === 'skirt') { drawLeg(LB, true); drawLeg(LF, false); } else { drawLeg(LB, true); shortsLeg(LB, true); if (pants) { pelvis(); drawLeg(LF, false); } else { drawLeg(LF, false); shortsLeg(LF, false); } }
     if (!C.bare) drawNeck(); drawTorso(); if (own) ownG('h'); else drawHeadC(); if (C.jacket && C.lining && !C.noCol) { // 재킷 깃: 목을 감싸는 낮은 깃 + 안감이 보이는 윗테두리(선만 목 위에 떠 보이지 않게)
       const z = fem ? 0.93 : C.wide || 1, e = [B(1.135, -0.066 * z), B(1.085, -0.03 * z), B(1.03, 0.022 * z), B(0.955, 0.06 * z)], j = c(C.jacket), cl = [[...e[0], 1], e[1], e[2], [...e[3], 1], B(0.9, 0.04 * z), B(0.93, -0.02 * z), B(0.99, -0.088 * z * (C.back ? 0.85 : 1), 1)];
@@ -3507,7 +3527,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.6';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.7';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
