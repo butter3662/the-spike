@@ -2238,10 +2238,10 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   const fitKind = (cid) => { if (window.VB && VB.fit && (mode === 'story' || (mode === 'cpu' && ((cpuOpts && cpuOpts.story) || (TT && TT.st))))) return wearOf(VB.fit, cid); return DAEJI.includes(cid) ? 'uni' : ''; };
   const dress = (L, cid, kind) => (kind ? fitLook(L, cid, kind) : L);
   const isCast = (cid) => { const l = V.CHARS[cid] && V.CHARS[cid].look; return !!l && (l.rig === 'gen' || !!CAST[l.rig]); }; // CAST 틀로 그리는 선수인지
-  // 관성으로 늦게 따라오는 몸: 상체·고개·팔은 살짝 처졌다 돌아오고, 착지하면 골반이 내려앉으며 무릎이 굽음(발은 그대로, 공을 치는 손은 rigKit이 다시 공에 맞춤)
+  // 관성으로 늦게 따라오는 몸: 상체·팔은 살짝 처졌다 돌아오고, 착지하면 골반이 내려앉으며 무릎이 굽음(발은 그대로, 공을 치는 손은 rigKit이 다시 공에 맞춤)
   function softBody(J0, sf) {
-    const ad = (a, b) => [a[0] + b[0], a[1] + b[1]], dh = sf('hip', J0.hip, 3.6, 0.42, 0, 0.32, 0.045), ds = sf('sh', J0.sh, 4.2, 0.36, 0, 0.22, 0.032), dd = sf('hd', J0.hd, 3.4, 0.32, 0, 0.24, 0.045), low = [0, Math.min(0, dh[1])], up = ad(ds, low);
-    const J = Object.assign({}, J0, { hip: ad(J0.hip, low), sh: ad(J0.sh, up), hd: ad(J0.hd, ad(dd, low)) });
+    const ad = (a, b) => [a[0] + b[0], a[1] + b[1]], dh = sf('hip', J0.hip, 3.6, 0.42, 0, 0.32, 0.045), ds = sf('sh', J0.sh, 4.2, 0.36, 0, 0.22, 0.032), low = [0, Math.min(0, dh[1])], up = ad(ds, low);
+    const J = Object.assign({}, J0, { hip: ad(J0.hip, low), sh: ad(J0.sh, up), hd: ad(J0.hd, up) }); // 머리·목은 따로 늦게 따라오지 않고 어깨에 붙어 같이 움직임
     for (const [e, h] of [['eF', 'hF'], ['eB', 'hB']]) { J[e] = ad(J0[e], ad(up, sf(e, J0[e], 5, 0.34, 0, 0.2, 0.035))); J[h] = ad(J0[h], ad(up, sf(h, J0[h], 4.2, 0.3, 0, 0.22, 0.06))); }
     return J;
   }
@@ -3531,7 +3531,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.12';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.13';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
