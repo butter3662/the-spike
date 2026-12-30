@@ -576,7 +576,7 @@
       { id: 'snare', name: '덫', desc: '스파이크가 이 선수의 손끝에 스치면 빠르게 튕겨 나가지 않고, 속도가 죽어 우리 코트 안쪽(네트에서 3~6 m)에 높이 뜬다.' },
       { id: 'prey', name: '사냥감 표식', desc: '상대 스파이크가 이 선수의 블로킹에 닿을 때마다 그 공격수의 공격력이 경기가 끝날 때까지 3씩 줄어든다(최대 9).' },
       { id: 'counter', name: '역습', desc: '이 선수의 블로킹에 상대 스파이크가 닿으면 다음 스파이크의 공 속도가 15% 빨라진다. 점수가 나도 쓸 때까지 유지된다.' },
-      { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
+      { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다. [S+ 미들 공통] 블로킹 점프를 끝까지 모으면 0.25 m 더 높이 뛰고, 모으는 속도가 1.5배 빠르며, 꼭대기까지 솟는 시간이 18% 짧다.' },
       { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 라울과 함께면 느려지지 않는다. 팀버프: 라울·서강혁·엘리오 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_kang', name: '사냥꾼의 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['power', 'jump'], look: { hair: ['short', '#1d1b20'], skin: 1, bw: 1.12, jersey: '#24452f', shortsCol: '#1b1f1c', trimCol: '#d8c49a', rig: 'kang',
@@ -592,7 +592,7 @@
       { id: 'steady', name: '부동심', desc: '돌풍으로 순간이동해 때린 공은 손끝이 아니라 손에 제대로 맞기만 하면 타이밍과 상관없이 킬블록이 된다. 직접 조작하지 않을 때는 돌풍에 속지 않고 제때 블로킹을 뜬다.' },
       { id: 'stillwater', name: '잔잔한 수면', desc: '슬라이딩을 무시하는 모든 공격과 서브의 카운터. 태풍, 청룡, 퍼스트 임팩트, 백차징, 각성한 백시우의 스파이크, 번개 서브, 하이브리드 플로터 서브를 우리 팀 누가 슬라이딩으로 받아도 공이 튕겨 나가지 않는다.' },
       { id: 'serene', name: '평정', desc: '우리 팀 선수 전체가 기죽음과 흥분에 걸릴 확률이 절반으로 줄어든다.' },
-      { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
+      { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다. [S+ 미들 공통] 블로킹 점프를 끝까지 모으면 0.25 m 더 높이 뛰고, 모으는 속도가 1.5배 빠르며, 꼭대기까지 솟는 시간이 18% 짧다.' },
       { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 서사라와 함께면 느려지지 않는다. 팀버프: 서사라·한정온·아이리스 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_jung', name: '고요한 도약', desc: '[S+ 전용] 점프력이 20 높아진다.' },
     ], bt: ['def', 'jump'], look: { hair: ['pony', '#231c26'], skin: 0, jersey: '#f8f4f4', shortsCol: '#7a2440', trimCol: '#d8b56a', rig: 'jung',
@@ -608,7 +608,7 @@
       { id: 'rod', name: '피뢰침', desc: '상대가 타점 4 m 이상에서 스파이크하면 15% 확률로 공의 힘이 전부 빠져, 시속 24 km에 회전 없는 공이 되어 네트를 살짝 넘어온다(24 km로 네트를 못 넘는 먼 거리면 넘을 만큼만 빨라짐). 번개 점프 스파이크였다면 번개가 이 선수에게 꽂힌다. 터질 때마다 축전의 전기가 2개 모인다.' },
       { id: 'storage', name: '축전', desc: '타점 4 m 이상의 스파이크가 이 선수의 블로킹에 닿으면 전기가 하나, 피뢰침이 터지면 2개 모이고, 하나마다 공격력이 3씩 오른다(최대 3개). 3개를 다 모은 뒤 4 m 이상의 스파이크가 손에 제대로 맞으면(손끝은 제외) 타이밍이 빗나가도 킬블록이 되고 전기가 모두 사라진다. 랠리가 끝나면 처음으로 돌아간다.' },
       { id: 'insul', name: '절연 장갑', desc: '번개 점프 스파이크가 이 선수의 블로킹을 뚫지 못한다. 우리 팀이 번개 서브를 슬라이딩으로 받아도 튕겨 나가지 않는다.' },
-      { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다.' },
+      { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다. [S+ 미들 공통] 블로킹 점프를 끝까지 모으면 0.25 m 더 높이 뛰고, 모으는 속도가 1.5배 빠르며, 꼭대기까지 솟는 시간이 18% 짧다.' },
       { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 니시카와와 함께면 느려지지 않는다. 팀버프: 니시카와·쿠와바라·정소희 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_iori', name: '구름 위의 도약', desc: '[S+ 전용] 자신의 점프력이 20 높아진다.' },
     ], bt: ['power', 'jump'], look: { hair: ['bob', '#2a2228'], skin: 0, jersey: '#2b2b3d', shortsCol: '#17181d', trimCol: '#d8232f', rig: 'iori',
@@ -755,6 +755,7 @@
   const bossV = (p, gq) => (p.bs && p.bs.kmh ? p.bs.kmh * ({ PERFECT: 1, GREAT: 0.94, GOOD: 0.85, BAD: 0 })[gq] / 3.6 / C.SPEED : 0); // 리그 보스: 정해진 공 속도(m/s)
   const jumpV = (h) => Math.sqrt(2 * C.G * h);
   // 블로킹을 뺀 모든 점프는 오르내리는 중력만 JUMP_G배(높이는 그대로, 공 중력도 그대로). 특수 점프가 있는 선수(니시카와·라울·서사라·루카스·류현·제니)는 자기 점프 그대로
+  const SPB_H = 0.25, SPB_G = 1.5; // S+ 미들(spload) 블로킹 점프: 더 높이 뛰는 높이(m, 끝까지 모았을 때) / 솟을 때만 중력·속도를 키워 꼭대기까지 걸리는 시간이 1/√1.5(약 18% 짧음), 내려올 때는 보통
   const JUMP_G = 1.2, ownJump = (p) => { const T = p.R0.T; return !!(T.thunder || T.beast || T.gust || T.helios || T.dragon || T.charge); };
   const vyN = (p) => (p.jg ? p.vy / JUMP_G : p.vy); // 정점까지 남은 시간을 보통 중력 기준 속도로 바꾼 값(블로킹 타이밍용)
   const upT = (p, h) => Math.sqrt(2 * Math.max(0, h) / ((ownJump(p) ? 1 : JUMP_G) * C.G * (p.R.grav || 1) * (p.R.hvG || 1))); // 그 높이까지 올라가는 시간(저중력 반영)
@@ -967,7 +968,7 @@
       const slot = g.rot[ti(p.side)].indexOf(p.role);
       p.x = p.side * SLOT_X[slot];
       if (slot === 0 && p.side !== g.serveSide) p.x = p.side * 7.5; // 리시브 팀 맨 뒤는 코트 안
-      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, fell: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null, cwHold: false, hover: false, cwUsed: false, aimOn: false, aimN: 0, aimD: null, gMul: 1, hangT: 0, gustFly: false, gustX0: null, dive: false, kiOn: false, kiShot: null, kiA: false, lowG: false, outJ: false, frontJ: false, hOut: false }); // 공중에 있던 상태(칼바람 느려짐 등)가 다음 랠리로 이어지지 않게
+      Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, fell: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null, cwHold: false, hover: false, cwUsed: false, aimOn: false, aimN: 0, aimD: null, gMul: 1, bup: false, hangT: 0, gustFly: false, gustX0: null, dive: false, kiOn: false, kiShot: null, kiA: false, lowG: false, outJ: false, frontJ: false, hOut: false }); // 공중에 있던 상태(칼바람 느려짐 등)가 다음 랠리로 이어지지 않게
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { ovr: null, lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
@@ -1473,7 +1474,7 @@
 
   const TICK = C.SPEED / 60, apexOf = (v, G) => v * v / (2 * G) - v * TICK / 2; // 한 틱씩 계산할 때 실제로 올라가는 최고 높이
   // 블로킹을 끝까지 모아 뛰었을 때 발끝 높이(m, 경기 중 효과 제외)
-  const blkFootR = (R) => { const h = Math.max(0.3, R.jump - (R.helJ || 0)) * (R.reach < 1 ? 1 - 0.18 * 1.75 / Math.max(1.75, R.jump) : 0.82) + (R.T.gust ? 0.4 : 0); return apexOf(Math.sqrt(2 * C.G * h), C.G); };
+  const blkFootR = (R) => { const h = Math.max(0.3, R.jump - (R.helJ || 0)) * (R.reach < 1 ? 1 - 0.18 * 1.75 / Math.max(1.75, R.jump) : 0.82) + (R.T.gust ? 0.4 : R.T.spload ? SPB_H : 0); return apexOf(Math.sqrt(2 * C.G * h), C.G); };
   const blkFoot = (cid, bt, st) => blkFootR(charStats(cid, bt, st));
   // 센시티브 블로킹을 켜면: 네트에 맞추느라 깎인 점프 높이를 점프력 수치로 바꿔서, 그 절반을 공격력에 더함(발이 네트보다 높이 안 올라가는 선수는 0)
   const topInv = (m) => { let lo = -400, hi = 700; for (let i = 0; i < 40; i++) { const c = (lo + hi) / 2; if (TOP_OF(c) < m) lo = c; else hi = c; } return (lo + hi) / 2; };
@@ -1583,9 +1584,10 @@
         if (g.state === 'rally' && ourBall(g, p)) { p.state = inp.rh ? 'recv' : 'run'; p.t = 0.45; p.act = g.time; p.charge = 0; break; } // 차징 중에 우리 팀이 받으면 리시브로
         accelTo(p, 0, 50, dt);
         { const dx = p.side * 0.45 - p.x; p.x += sgn(dx) * Math.min(Math.abs(dx), 2.2 * dt); } // 네트 쪽으로 천천히 붙음
-        p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : 1) * (g.rule && g.rule.blkFast ? 1.7 : 1)); // 재빠른 준비
-        if (!inp.rh) { jump(p, (p.R.reach < 1 ? 1 - (0.45 - 0.6 * p.charge) * 1.75 / Math.max(1.75, p.R.jump) /* 박소인: 덜 모았을 때 낮아지는 높이(m)를 보통 선수와 같게 */ : 0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ p.blocking = true; p.blkJ = g.time; p.vx = 0; { const bt = g.blkTop && g.blkTop[k], hJ = bt ? bt - p.R.reach : 0; if (hJ > 0 && !(p.lockT > 0)) { p.vy = Math.max(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG ? p.R.grav : 1) * hJ)); p.jTop = Math.max(p.jTop, bt); } } if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } // 블로킹은 보통 중력
+        p.charge = Math.min(0.45, p.charge + dt * (p.R0.T.quickready ? 1.7 : p.R0.T.spload ? 1.5 : 1) * (g.rule && g.rule.blkFast ? 1.7 : 1)); // 재빠른 준비
+        if (!inp.rh) { jump(p, (p.R.reach < 1 ? 1 - (0.45 - 0.6 * p.charge) * 1.75 / Math.max(1.75, p.R.jump) /* 박소인: 덜 모았을 때 낮아지는 높이(m)를 보통 선수와 같게 */ : 0.55 + 0.6 * p.charge) * (g.rule && g.rule.blkHigh ? 1.2 : 1)); if (p.R0.T.gust) p.vy = Math.sqrt(p.vy * p.vy + 2 * C.G * 0.4 * Math.min(1, p.charge / 0.45)); /* 서사라: 블로킹 점프만 최대 0.4 m 더 높이 */ if (p.R0.T.spload && !(p.lockT > 0)) { const v0 = p.vy; p.vy = Math.sqrt(v0 * v0 + 2 * C.G * SPB_H * Math.min(1, p.charge / 0.45)); p.jTop += SPB_H * Math.min(1, p.charge / 0.45); } p.blocking = true; p.blkJ = g.time; p.vx = 0; { const bt = g.blkTop && g.blkTop[k], hJ = bt ? bt - p.R.reach : 0; if (hJ > 0 && !(p.lockT > 0)) { p.vy = Math.max(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG ? p.R.grav : 1) * hJ)); p.jTop = Math.max(p.jTop, bt); } } if (p.lowG) { p.vy /= Math.sqrt(p.R.grav); p.lowG = false; } // 블로킹은 보통 중력
           if (g.sens && g.sens[k] && g.sens[k][p.role]) { const G1 = C.G * (p.R.hvG || 1); if (apexOf(p.vy, G1) > C.NET_H) { const c = G1 * TICK / 2; p.vy = c + Math.sqrt(c * c + 2 * G1 * C.NET_H); p.jTop = p.R.reach + C.NET_H; } } } // 센시티브 블로킹: 발끝이 네트 위로 올라갈 만큼 뛰면, 발끝이 네트 끝에 딱 맞는 높이까지만
+        if (p.state === 'air' && p.blocking && p.R0.T.spload && !p.bup) { p.bup = true; p.vy *= Math.sqrt(SPB_G); p.gMul = SPB_G; } // S+ 미들: 같은 높이까지 더 빨리 솟음
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
@@ -1917,12 +1919,13 @@
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
       else { p.vy -= C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
       { const hm = g.hmax && g.hmax[ti(p.side)]; if (hm) { const up = Math.max(0, hm - p.R.reach - p.y); if (up <= 0) p.y = Math.min(p.y, hm - p.R.reach); if (p.vy > 0) p.vy = Math.min(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * up)); } } // 높이 상한
+      if (p.bup && p.vy <= 0) { p.bup = false; p.gMul = 1; } // S+ 미들 블로킹: 꼭대기부터는 보통 중력으로 내려옴
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
       if (p.y <= 0) {
         p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15; if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
-        p.blocking = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.hOut = false; p.zLock = null; p.kiA = false; p.cwUsed = false; p.aimN = 0;
+        p.blocking = false; p.bup = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.hOut = false; p.zLock = null; p.kiA = false; p.cwUsed = false; p.aimN = 0;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
     }
@@ -2092,11 +2095,9 @@
       // 다음 공격수: 받은 사람이 아닌 쪽(세터가 받았으면 윙)
       // 세터의 선택: 대부분 윙 오픈, 가끔 미들 속공(미들이 받았거나 세터가 받았으면 윙)
       const mb = P(g, p.side, 1);
-      const light = mb.R0.T.lightstep;
       const humanMB = g.human[k] === 1;
-      const mbReady = p.role !== 1 && !mb.out && (humanMB || (mb.state === 'run' && Math.abs(mb.x) < (light ? 5 : 3.5)));
-      // 사람이 미들이면 미들에게도 토스가 자주 감(50%). 세터가 받았을 때는 사람 미들 대신 윙(CPU)이 토스하고 미들이 공격
-      let atk = p.role !== 2 && mbReady && rand() < (humanMB ? 0.5 : light ? 0.45 : 0.25) ? 1 : 0;
+      // 미들은 속공(미리 뛰어 둠, placeSet의 quickReq)이거나 윙이 토스했을 때만 때림. 세터의 오픈 토스는 늘 윙에게. 세터가 받았고 미들이 사람이면 윙(CPU)이 토스하고 미들이 공격
+      let atk = 0;
       if (p.role === 2 && mb.out) { g.attacker[k] = 0; placeSet(g, p, true); ev(g, dig ? 'dig' : 'receive', b.x, b.y, grade(q)); return; } // 미들이 굳어 있으면(스토리) 세터가 받은 공을 바로 윙에게 올림
       if (p.role === 2 && humanMB) atk = 1;
       g.attacker[k] = atk; g.ctrl[k] = atk;
@@ -2106,8 +2107,7 @@
     } else {
       // 두 번째 터치: 상대에게 넘기지 않고 공격할 사람에게 언더로 올려 줌. 세 번째는 상대 코트로(높은 3단 처리: 높게)
       if (t === 2 && !(p.role === 0 && P(g, p.side, 1).out)) {
-        const h = g.human[k], can = (r) => r !== p.role && r !== 2, a0 = g.attacker[k];
-        g.attacker[k] = h >= 0 && can(h) ? h : a0 >= 0 && can(a0) ? a0 : p.role === 0 ? 1 : 0;
+        g.attacker[k] = p.role === 0 ? 1 : 0; // 윙이 올리면 미들, 세터·미들이 올리면 윙
         placeSet(g, p, true); return;
       }
       if (p.R0.T.high3rd && t >= 3) aimOver(b, -p.side * rnd(4, 7.5), 0, 2.3, 2.2);
