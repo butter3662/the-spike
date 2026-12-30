@@ -1935,7 +1935,7 @@
         for (const [x, y] of [[-0.055, 0.036], [0.026, 0.062]]) k.grp([[[k.add(q, [0, 0]), k.add(q, [x * 0.5 - y * 0.35, y * 0.5 + x * 0.35]), k.add(q, [x, y]), k.add(q, [x * 0.5 + y * 0.35, y * 0.5 - x * 0.35])], k.c('a2')]]); k.dot(q, 0.012, k.c('a2'));
         const a = H(-0.14, -0.38), s = k.fl(420) * 0.004, b = k.add(a, [s, -0.016]); k.line([a, b], k.c('gold'), 0.004); k.grp([[[k.add(b, [-0.004, 0.0]), k.add(b, [0.004, 0.0]), k.add(b, [0.009, -0.014], 1), k.add(b, [-0.009, -0.014], 1)], k.c('gold')]]); k.line([k.add(b, [0, -0.014]), k.add(b, [s, -0.036])], k.c('gold'), 0.003); k.dot(k.add(b, [s, -0.039]), 0.0045, k.c('a2')); } }, // 풍경 귀걸이
     // 셀레네: 뒤로 모아 묶은 허리까지 오는 은백색 긴 머리(tail, 서사라와 같은 관성) + 짙은 남색 긴소매 프로팀 유니폼, 가슴의 초승달과 별, 소매 끝·밑단의 달빛 띠, 초승달 머리핀
-    selene: { fem: 1, sl: 'long', bt: 'shorts', E: 0.44, pad: 1, sockL: 1, hr: ['part', 'smooth', 'tied'], tieAt: [-0.8, 0.2], collar: 'a2', slCol: 'a1', cuff: 'a2', hem: 'a2', num: ['29', 'a2', 1],
+    selene: { fem: 1, bust: 0.14, slim: 1, sl: 'long', bt: 'shorts', E: 0.44, pad: 1, sockL: 1, hr: ['part', 'smooth', 'tied'], tieAt: [-0.8, 0.2], collar: 'a2', slCol: 'a1', cuff: 'a2', hem: 'a2', num: ['29', 'a2', 1],
       tail(k, H) { const { add, line, grp, grad, c } = k, at = H(-0.6, 0.12), K = hairKit(k, at), q0 = K.chain('t', 1.3, 3.4, 0.7, 0.34), qb = K.also(q0, K.chain('u', 1.05, 3, 0.7, 0.34), 0.5), qd = K.also(q0, K.chain('v', 1.7, 4, 0.7, 0.3), 0.5); // 뒤로 모아 묶은 긴 머리: 뒤통수에서 등을 따라 허리까지
         const tl = (x0, l, w, Q) => { const rest = K.fine([[0.02, 0.1], [-0.02, 0.0], [-0.055, -0.12], [-0.075, -0.25], [-0.08, -0.38], [-0.095, -0.5], [-0.12, -0.6]].map(([x, y], i) => add(at, [x * w + x0 * Math.min(1, i / 3), y * l]))), n = rest.length - 1, p = rest.map((q, i) => K.low(add(q, K.blow(i / n * 1.05, Q)))); return Q ? K.bend(p, rest) : p; };
         const ws = (z) => K.fine([0.05, 0.072, 0.074, 0.068, 0.056, 0.036, 0].map((v) => v * z)), g = grad(at, add(at, [-0.06, -0.55]), [[0, c('hair')], [0.6, c('hair')], [1, c('h2')]]);
@@ -3507,7 +3507,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.5';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.6';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
