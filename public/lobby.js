@@ -769,7 +769,7 @@
     return `심연의 탑 ${o.f}층 돌파!` + (nw ? ` · 배구공 +${TW_BALL}` : ' · 이미 깬 층이라 보상 없음');
   }
   // ---------- 레이드(테스트): 상대만 각성하는 보스전. 기록(최고 득점·격파 수)만 남고 보상은 없음 ----------
-  // 순서대로 도전(앞 보스를 깨면 다음이 열림. 전에 한 번이라도 해 본 보스는 계속 열려 있음). 능력은 game.js RAID, 각성 대사·연기는 on(스토리 장치)
+  // 순서대로 도전(앞 보스를 모두 깨야 다음이 열림). 능력은 game.js RAID, 각성 대사·연기는 on(스토리 장치)
   const RP = [[25, 20, 15, 5], [15, 20, 15, 5], [5, 20, 15, 5]];
   const RAIDS = {
     ryu: { name: '새벽의 청룡', opp: [46, 172, 37], plus: [[30, 20, 15, 5], [20, 25, 15, 5], [10, 25, 15, 5]], on: 'blaze 류현; flash; shake; 류현: 해가 뜨는군. 끝까지 가 보자.', tx: ['승천: 한 랠리에서 공격할수록 청룡 게이지가 빨리 참', '세 번째 공격부터 바로 가득 — 슬라이딩하면 튕겨 나감'] },
@@ -778,17 +778,17 @@
     nishi: { name: '안경을 벗은 번개', opp: [6, 170, 56], plus: RP, on: 'blaze 니시카와; flash; shake; 니시카와: …안경을 벗은 건, 오랜만이야.', tx: ['낙뢰: 번개 점프를 뛰면 내가 서 있던 자리가 표시됨', '때리는 순간 그 자리에 번개 — 겹치면 1초 동안 멈춤'] },
     raul: { name: '검은 사냥꾼', opp: [25, 168, 43], plus: RP, on: 'blaze 라울; flash; shake; slow; 라울: 어디로 떨어질지, 맞혀 봐라. 꼬맹이!!', tx: ['사냥: 때린 공이 떨어질 곳이 안 보임'] }, // 스토리 9-5와 똑같은 장치·대사
     siu: { name: '그날의 백시우', opp: [58, 7, 133], plus: [[45, 30, 25, 15], [30, 40, 20, 10], [15, 35, 20, 10]], on: 'blaze 백시우; flash; shake; 백시우: 떨어지기 전까진, 안 끝났어.', tx: ['랠리마다 앞의 다섯 보스의 능력을 하나씩 빌려 씀', '연기 색으로 구분: 파랑 · 주황 · 하늘 · 노랑 · 검정'] } };
-  const RKEY = Object.keys(RAIDS), rdRec = (k) => (S.raid || {})[k] || { n: 0, w: 0, b: 0 }, rdOpen = (k) => { const i = RKEY.indexOf(k); return i === 0 || rdRec(RKEY[i - 1]).w > 0 || rdRec(k).n > 0; };
+  const RKEY = Object.keys(RAIDS), rdRec = (k) => (S.raid || {})[k] || { n: 0, w: 0, b: 0 }, rdWon = (k) => !!(k === 'raul' ? rdRec(k).c : rdRec(k).w) /* 라울: 여섯 보스가 되기 전(시험판)에 깬 기록은 순서에 안 침 */, rdOpen = (k) => RKEY.slice(0, RKEY.indexOf(k)).every(rdWon);
   let rdSel = null;
   const raidMatch = (k) => { const q = RAIDS[k]; return { raid: k, L: 0, m: 0, name: q.name, lv: 1.7, opp: q.opp.slice(), bt: [V.BT_MAX, V.BT_MAX, V.BT_MAX], st: q.opp.map((id) => V.autoAlloc(id, V.poolMax(id))), plus: q.plus, mod: { on: ['us5 | ' + q.on] }, win: 12, any: true, skill: 0.6, blkQ: 0.5 }; };
   function raidResult(o, won, sc) {
-    const d = S.raid = Object.assign({}, S.raid), z = d[o.raid] = Object.assign({ n: 0, w: 0, b: 0 }, d[o.raid]); z.n++; if (won) z.w++; z.b = Math.max(z.b, sc ? sc[0] : 0); save();
+    const d = S.raid = Object.assign({}, S.raid), z = d[o.raid] = Object.assign({ n: 0, w: 0, b: 0 }, d[o.raid]); z.n++; if (won) { z.w++; z.c = 1; } z.b = Math.max(z.b, sc ? sc[0] : 0); save();
     return won ? `레이드 격파! (${z.w}번째)` : `레이드 실패 · 최고 ${z.b}점`;
   }
   function renderRaid() {
-    if (!rdSel || !rdOpen(rdSel)) rdSel = RKEY.filter(rdOpen).find((k) => !rdRec(k).w) || RKEY[0];
+    if (!rdSel || !rdOpen(rdSel)) rdSel = RKEY.filter(rdOpen).find((k) => !rdWon(k)) || RKEY[0];
     const q = RAIDS[rdSel], z = rdRec(rdSel), col = { 25: 'black' };
-    $('rdBody').innerHTML = `<div class="rd-tabs">${RKEY.map((k, i) => `<button data-k="${k}" class="${k === rdSel ? 'on' : ''}${rdRec(k).w ? ' win' : ''}" ${rdOpen(k) ? '' : 'disabled'}><i>${i + 1}</i>${rdOpen(k) ? V.CHARS[RAIDS[k].opp[0]].name : '잠김'}</button>`).join('')}</div>` +
+    $('rdBody').innerHTML = `<div class="rd-tabs">${RKEY.map((k, i) => `<button data-k="${k}" class="${k === rdSel ? 'on' : ''}${rdWon(k) ? ' win' : ''}" ${rdOpen(k) ? '' : 'disabled'}><i>${i + 1}</i>${rdOpen(k) ? V.CHARS[RAIDS[k].opp[0]].name : '잠김'}</button>`).join('')}</div>` +
       `<div class="tw-l rd-l"><div class="rd-t">BEAST RAID ${RKEY.indexOf(rdSel) + 1}</div><div class="tw-n">${q.name}</div><div class="tw-r">12점 경기 · 우리가 5점을 내면 ${V.CHARS[q.opp[0]].name} 각성</div>${q.tx.map((x) => `<div class="tw-r">${x}</div>`).join('')}<button class="lg-go tw-go" id="rdGo">도전</button><div class="tw-b">${z.w ? `격파 ${z.w}번 · ` : ''}도전 ${z.n}번 · 최고 ${z.b}점</div></div>` +
       `<div class="tw-art">${q.opp.map((id) => `<div><canvas data-c="${id}"></canvas><b>${V.CHARS[id].name}</b><span>${V.CHARS[id].grade}</span></div>`).join('')}</div>`;
     requestAnimationFrame(() => document.querySelectorAll('#rdBody canvas').forEach((c) => { const id = Number(c.dataset.c); VB.drawPortrait(c, id, { bust: true, team: 1, black: col[id] || '' }); }));
