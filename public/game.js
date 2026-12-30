@@ -1500,7 +1500,7 @@
   const fcReset = (p) => { p.fcg = 0; p.fcx = null; p.fcs = 0; };
   // 라울(사람) 공중 게이지: 땅에서와 똑같은 속도로, 방향키를 누르고 움직이는 동안 참. 놓으면 바로, 막혀서 0.3초 못 움직이면 끊기고, 방향을 바꾸면 처음부터
   function airCharge(p, dir, dt) {
-    if (p.rbUp > 0 && dir && dir !== front(p)) { if (p.vy > 0 && p.rbG) p.vy = Math.sqrt(Math.max(0, p.vy * p.vy - 2 * p.rbG * p.rbUp)); p.rbUp = 0; } // 라울: 앞으로 달려 높이 뛴 뒤 백차징으로 바꾸면 도움닫기 높이가 사라짐
+    if (p.rbUp > 0 && dir && dir !== front(p)) { if (p.vy > 0 && p.rbG) p.vy = Math.sqrt(Math.max(0, p.vy * p.vy - 2 * p.rbG * p.rbUp)); p.rbUp = 0; p.rbN = 0; } // 라울: 앞으로 달려 높이 뛴 뒤 백차징으로 바꾸면 도움닫기 높이가 사라짐
     if (dir !== p.airD) { p.bc = 0; p.airD = dir; p.fcx = null; p.fcs = 0; }
     if (dir) { const mv = fcMove(p, dt); if (mv === 'cut') p.bc = 0; else if (mv === 'ok') p.bc = Math.min(1, (p.bc || 0) + dt / C.SPEED / 0.9 * (dir !== front(p) ? 1 + btx(p.cid, 'bs', p.R0.bt, 0) / 100 : 1)); }
     p.fwd = !!dir && dir === front(p) && p.bc >= 0.9; p.bwd = !!dir && dir !== front(p) && p.bc >= 0.9; p.runUp = p.bc >= 0.6 && dir === front(p); // 뒤로 채운 게이지(백차징)는 도움닫기가 아니라 보라 구역(블로킹 가능)
@@ -1533,12 +1533,12 @@
     const helF = p.R.helJ && p.lowG && Math.abs(p.x) <= 3; // 태양의 활주로(루카스): 백어택 전용 — 어택 라인을 넘어서 뛰면 약해짐
     p.outJ = !!(p.R0.T.sp_lucas && p.lowG && Math.abs(p.x) > C.HALF); p.frontJ = !!helF; if (helF) p.lowG = false; // 어택 라인 앞에서 뜀: 저중력 없음, 착지까지 공격력 -40(높이는 뒤에서 뛸 때와 같음)
     // // 코트 밖에서 뜀: 착지까지 공격력 +10
-    const jH = (p.R.helJ && !p.lowG && !helF ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale + (p.runB || 0); p.runB = 0; p.rbUp = 0; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
+    const jH = (p.R.helJ && !p.lowG && !helF ? Math.max(0.3, p.R.jump - p.R.helJ) : p.R.jump) * scale + (p.runB || 0); p.rbN = Math.max(0, p.runB || 0); p.runB = 0; p.rbUp = 0; // 루카스: 저중력 점프는 스파이크 점프만(블로킹 등은 보통 높이)
     if (p.R0.T.painkiller) p.gMul = p.R.hvG || 1; // 페인 킬러(유리): 높이는 같고 빨리 오르내림
     p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * (p.R.hvG || 1) * jH); 
     p.jg = p.state !== 'blockCharge' && !ownJump(p); if (p.jg) { p.gMul = (p.R.hvG || 1) * JUMP_G; p.vy *= Math.sqrt(JUMP_G); }
     p.rbG = p.vy * p.vy / (2 * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
-    p.jTop = p.R.reach + jH; // 이번 점프 손끝 최고 높이(라이토 공 속도)
+    p.jTop = p.R.reach + jH - p.rbN; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
     p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) p.kiR = rnd(BOT_KI, 1.1) / 0.5; // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
   }
@@ -2410,7 +2410,7 @@
     else if (R.T.helios) depth = b.y < C.NET_H ? rnd(9.4, 10.6) : clamp(3 + (b.y - 2.6) * 3.5, 3, 8.6) + rnd(-0.4, 0.4); // 헬리오스: 방향은 타점 높이로 자동(네트보다 낮으면 들려서 아웃)
     if (b.x * p.side < 0.13) b.x = p.side * 0.13; // 다이렉트: 네트 너머 공을 때림(궤적은 우리 쪽 네트 바로 위에서 시작)
     const hx = b.x, hy = b.y;
-    const hiMul = p.y + R.reach > 4.01 && gq !== 'BAD' && !R.typh ? 1.1 : 1; // 높은 타점(태풍 중엔 겹치지 않음): 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
+    const hiMul = p.y + R.reach - (p.rbN || 0) > 4.01 && gq !== 'BAD' && !R.typh ? 1.1 : 1; /* 도움닫기로 더 뛴 높이는 빼고 봄(도움닫기는 높이만 주고 공은 세지지 않게) */ // 높은 타점(태풍 중엔 겹치지 않음): 손끝 4 m 넘는 곳에서 때리면 공 속도 +10%(누구든)
     speed *= hiMul;
     b.ts = gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 탑스핀
     if (R.T.darkcrow && gq !== 'BAD') for (const q of g.players) if (q.side === -p.side) q.crowT = 6; // 다크 크로우
@@ -3049,7 +3049,7 @@
     const gx0 = p.gustX0 != null ? p.gustX0 : p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), gx0);
     const x0 = p.x, y0 = p.y; p.gustX0 = null;
     jump(p, 1, 0);
-    p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
+    p.rbN = runBonus(dsh); p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
     p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: teamHas(g, -p.side, 'steady') || g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? GUST_BLK_READ * GUST_BLK_K : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
