@@ -2532,8 +2532,8 @@
     // 접지(이오리): 켜져 있는 동안 상대의 타점 4 m 이상 스파이크는 위력 -20%(공 속도와 회전수를 모두 0.8배). 떨어질 곳은 그대로, 느려져서 네트에 걸리면 조금 더 깊게
     const gndOn = !rodOn && gq !== 'BAD' && hy >= 4 && skillOn(g, -p.side, 'ground');
     const spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side); // 접지 × 극상성
-    if (spdK !== 1) { const v1 = hyp(b.vx, b.vy) * spdK, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, 8.6), ox = b.vx, oy = b.vy; let ok = false;
-      for (let d = d0; !ok && d <= 8.9; d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
+    if (spdK !== 1) { const v1 = hyp(b.vx, b.vy) * spdK, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, (ld.t > 0 ? -p.side * ld.x : depth) > C.HALF ? 14 : 8.6), ox = b.vx, oy = b.vy; let ok = false;
+      /* 원래 아웃인 공(칼바람 5·6번째 점 등)은 코트 안으로 당겨 넣지 않음 */ for (let d = d0; !ok && d <= Math.max(8.9, d0 + 0.1); d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
       if (!ok) { b.x = hx; b.y = hy; b.vx = ox; b.vy = oy; } }
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts / (1 + cmpR), b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0);
