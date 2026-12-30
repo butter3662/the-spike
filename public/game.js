@@ -1911,7 +1911,7 @@
     if (p.R0.T.skyserve && gq !== 'BAD' && rand() < Math.max(0.1, 0.4 - 0.1 * (p.skyRun || 0))) { // 하늘 서브: 하늘 높이 솟구쳤다 떨어짐
       b.x = bx0; b.y = by0; b.ts = 35; b.float = false; aim(b, -s * rnd(2.7, 4.5), 0, 1.7); b.sky = true; p.skyRun = (p.skyRun || 0) + 1; ev(g, 'sky', b.x, b.y);
     } else if (p.R0.T.skyserve) p.skyRun = 0;
-    if (p.R0.T.hybrid && sv === 2 && gq !== 'BAD' && !b.sky && rand() < (p.rw ? 0.85 : 0.35)) { // 하이브리드 플로터 서브(엘리오): 스파이크 서브 자세에서 기습 플로터
+    if (p.R0.T.hybrid && sv === 2 && gq !== 'BAD' && !b.sky && rand() < 0.35) { // 하이브리드 플로터 서브(엘리오): 스파이크 서브 자세에서 기습 플로터
       b.x = bx0; b.y = by0; b.ts = 0; floatServe(b, s, Math.min(speed, p.R.maxKmh / 3.6 / C.SPEED) * 0.8, Math.min(8, Math.abs(tx)), 0.16); b.float = true; b.fT = 0; b.spiked = false; b.hybrid = true; ev(g, 'hybrid', b.x, b.y);
     }
     const icH = p.R0.T.icarus ? Math.min(by0, icTop(p)) : by0; // 제니: 타점은 지금 뛸 수 있는 최고 높이까지만
@@ -2511,7 +2511,7 @@
     b.hp = heliosPierce && gq !== 'BAD' ? 1 : R.typh && gq !== 'BAD' ? 3 : false; // 3: 서사라 태풍
     b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = R.T.dragon && heliosPierce && gq !== 'BAD' && rand() < RYU_PIERCE || p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD' && rand() < AWK_PIERCE || !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE || helLv > 0 && gq !== 'BAD' && rand() < HEL_PIERCE * helLv; // 루카스: 헬리오스 레벨만큼 // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
-    b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? !!p.bwd : !b.pierce && rand() < (p.rw ? 0.6 : 0.25)));
+    b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? !!p.bwd : !b.pierce && rand() < 0.25));
     b.slideP = !!fiK /* 퍼스트 임팩트: 슬라이딩으로도 못 받음 */ || !!(p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD'); // 각성한 백시우: 기본 스파이크를 슬라이딩으로 받을 수 없음. 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
@@ -2880,7 +2880,7 @@
     const Q = raidOf(g, 1); if (!Q || g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return false;
     const t = raidT(g); g.ailv = [g.ailv ? g.ailv[0] : 0.85, Q.ai[0] + (Q.ai[1] - Q.ai[0]) * t]; g.skill = [0, Q.sk[0] + (Q.sk[1] - Q.sk[0]) * t]; g.blkQ = [0, 0.5 + 0.5 * t];
     for (const [n, cid] of Q.awk) { const p = g.players.find((z) => z.side === 1 && z.cid === cid); if (!p || p.rw || g.score[0] < n) continue;
-      p.rw = true; if (cid === 25) p.fiDone = false; const i = g.players.indexOf(p); g.awk = { t: 0, a: i, b: i }; ev(g, 'awaken', p.x, p.y, '', i); return true; } // 라울: 퍼스트 임팩트를 한 번 더
+      p.rw = true; if (cid === 43) p.fk3 = 1; } // 화면 연출·대사·가짜 공 그림·떨어질 곳 숨기기는 스토리 9-5와 같은 장치(lobby.js RAIDS의 on → story.js)가 맡음
     return false;
   }
   function raidAdd(g, p, add) {
@@ -3130,7 +3130,7 @@
       if (g.stateT >= g.readyT) { g.state = 'serve'; g.stateT = 0; ev(g, 'start', 0, 0); }
       return;
     }
-    if (g.raid && raidStep(g)) return;
+    if (g.raid) raidStep(g);
     if (awakenStep(g)) return;
     catStep(g, dt);
     if (g.state === 'over' || g.state === 'point') {
@@ -3436,7 +3436,7 @@
         Math.round(p.charge * 100), p.slideDir, p.spiked ? 1 : 0, r2(p.vx), Math.round(p.stam), p.quickReq ? 1 : 0, p.jChg ? Math.round(p.jc * 100) : -1, p.tossChg ? Math.round(p.tc * 100) : -1,
         p.jChg ? Math.round(p.jz * 100) : -1, p.sk === 'awaken' ? Math.round(100 * awkG(g, p)) : p.sk ? (p.skT > 0 || !skillT(p.sk).cd ? 100 : Math.max(0, Math.round(1000 * (1 - p.cdT / cdOf(p))) / 10)) : -1, p.sk === 'awaken' ? (p.aw ? 1 : 0) : p.skT > 0 ? Math.round(p.skT * 10) / 10 : 0, (p.lockT > 0 ? 1 : 0) | (g.mark[ti(p.side)] === p.role ? 2 : 0) | (p.fwd ? 4 : 0) | (p.bwd ? 8 : 0) | (p.fm > 0 ? 32 : 0) | (p.stunT > 0 ? 64 : 0) | (p.R0.T.pounce && (p.y > 0 ? p.airD : p.fcd) === p.side ? 16 : 0), p.R0.T.beast && p.state === 'air' && !p.spiked && !p.blocking && (p.bChg || p.bc > 0) ? Math.round((p.bc || 0) * 100) : -1, p.aimOn ? r2(p.aimX) : null, p.hover ? 1 : 0, p.condT > 0 ? p.cond : 0, p.R0.T.icarus ? r2(p.icMax || 3.0) : null, p.cgOn ? Math.round(p.cg * 100) : -1, p.cgOn ? Math.round(p.cgz * 100) : -1,
         -1, p.kiOn || (p.kiA && p.state === 'air' && !p.blocking && !p.spiked) ? Math.round((p.ki || 0) * 100) : -1, p.R0.T.pushup ? (p.pu || 0) + (p.pushing ? 1000 : 0) : -1, p.R0.T.tire ? (p.tireBroken ? 2 : 1 + Math.min(0.99, Math.round((p.tireDmg || 0) / TIRE_MAX * 100) / 100)) : 0, p.dive ? 1 : 0, p.lowG || p.frontJ ? 1 : 0, p.R0.T.parry ? Math.round(p.parry || 0) : -1, p.R0.T.pounce && p.fcg > 0 && p.state === 'run' ? Math.round(p.fcg * 100) : -1, p.aimOn ? p.aimN || 0 : 0, p.aw ? 1 : p.sk === 'awaken' && awkG(g, p) >= 1 ? 2 : 0, p.volt || 0]), // 34: 축전 개수(이오리), 33: 각성 1 · 가득 차서 다음 서브를 기다림 2, 29: 스파이크 점프(루카스 저중력·가이드선), 30: 패링 스택, 31: 와일드 파운스 게이지, 32: 칼바람 목표 점 번호
-      awk: g.awk ? [r2(g.awk.t), g.awk.a, g.awk.b] : null, rw: g.raid ? g.players.reduce((m, q, i) => m | (q.rw ? 1 << i : 0), 0) : 0,
+      awk: g.awk ? [r2(g.awk.t), g.awk.a, g.awk.b] : null,
       cat: g.cat ? g.cat.map((c) => (c ? [r2(c.x), c.f, c.run ? 1 : 0] : null)) : null,
       ev: g.events.slice(),
     };
