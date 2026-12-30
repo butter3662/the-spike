@@ -769,8 +769,8 @@
     return `심연의 탑 ${o.f}층 돌파!` + (nw ? ` · 배구공 +${TW_BALL}` : ' · 이미 깬 층이라 보상 없음');
   }
   // ---------- 레이드(테스트): 상대만 각성하는 보스전. 기록(최고 득점·격파 수)만 남고 보상은 없음 ----------
-  const RAIDS = { raul: { id: 'raul', name: '검은 사냥꾼', opp: [25, 168, 43], plus: [[25, 20, 15, 5], [15, 20, 15, 5], [5, 20, 15, 5]], on: ['us5 | blaze 엘리오; flash; 엘리오: 자, 막이 오른다. 진짜는 어느 쪽일까?', 'us7 | blaze 라울; flash; shake; slow; 라울: 어디로 떨어질지, 맞혀 봐라. 꼬맹이!!'], // 각성: 스토리 9-5와 똑같은 장치·대사
-    tx: ['우리 점수가 오를수록 강해짐', '5점 엘리오 각성: 토스가 셋으로 갈라짐', '7점 라울 각성: 떨어질 곳이 안 보임', '공 속도 최고 300 km/h(퍼스트 임팩트 제외)'] } };
+  const RAIDS = { raul: { id: 'raul', name: '검은 사냥꾼', opp: [25, 168, 43], plus: [[25, 20, 15, 5], [15, 20, 15, 5], [5, 20, 15, 5]], on: ['us3 | blaze 엘리오; flash; 엘리오: 자, 막이 오른다. 진짜는 어느 쪽일까?', 'us5 | blaze 라울; flash; shake; slow; 라울: 어디로 떨어질지, 맞혀 봐라. 꼬맹이!!'], // 각성: 스토리 9-5와 똑같은 장치·대사
+    tx: ['우리 점수가 오를수록 강해짐', '3점 엘리오 각성: 토스가 셋으로 갈라짐', '5점 라울 각성: 떨어질 곳이 안 보임, 팀 수비 강화', '공 속도 최고 300 km/h(퍼스트 임팩트 제외)'] } };
   const raidMatch = (k) => { const q = RAIDS[k]; return { raid: k, L: 0, m: 0, name: q.name, lv: 1.7, opp: q.opp.slice(), bt: [V.BT_MAX, V.BT_MAX, V.BT_MAX], st: q.opp.map((id) => V.autoAlloc(id, V.poolMax(id))), plus: q.plus, mod: { on: q.on }, win: 12, any: true, skill: 0.6, blkQ: 0.5 }; };
   function raidResult(o, won, sc) {
     const d = S.raid = Object.assign({}, S.raid), z = d[o.raid] = Object.assign({ n: 0, w: 0, b: 0 }, d[o.raid]); z.n++; if (won) z.w++; z.b = Math.max(z.b, sc ? sc[0] : 0); save();

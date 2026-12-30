@@ -2876,11 +2876,11 @@
   const awkPair = (g, side) => { if (g.noAwk) return null; const q = g.players.find((z) => z.side === side && z.R0.T.awaken), s = q && g.players.find((z) => z.side === side && z.cid === MATE[q.cid]); return s ? [q, s] : null; };
   // ---------- 레이드(테스트): 상대 팀(오른쪽)만 각성하는 보스전. 우리 점수가 오를수록 강해지고, 11점에서 최대(듀스에서는 더 안 세짐) ----------
   const RAID = {
-    raul: { awk: [[5, 43], [7, 25]], kmh: 450, fast: { 25: 0.3 }, // [우리 점수, 각성하는 선수] · 공 속도 상한(실제 계산 속도. 화면 표시로 300, 퍼스트 임팩트는 예외) · 각성한 선수의 스파이크 속도(11점에서 최대)
+    raul: { awk: [[3, 43], [5, 25]], kmh: 450, fast: { 25: 0.3 }, // [우리 점수, 각성하는 선수] · 공 속도 상한(실제 계산 속도. 화면 표시로 300, 퍼스트 임팩트는 예외) · 각성한 선수의 스파이크 속도(11점에서 최대)
       grow: [38, 34, 22, 12], ai: [1.7, 2.6], sk: [0.6, 1], // 0점 → 11점: 능력치 추가 · CPU 실력 · 판단력
-      up: { 43: [20, 25, 20, 10], 25: [30, 15, 15, 12] }, team: { 43: [0, 12, 8, 0] } }, // 각성한 선수 본인 · 엘리오가 각성하면 팀 전체
+      up: { 43: [20, 25, 20, 10], 25: [30, 15, 15, 12] }, team: { 43: [0, 12, 8, 0], 25: [0, 25, 10, 0] } }, // 각성한 선수 본인 · 그 선수가 각성하면 팀 전체(라울: 수비 강화)
   };
-  const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => clamp(g.score[0] / 11, 0, 1);
+  const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => clamp(0.45 + 0.55 * g.score[0] / 11, 0, 1); // 0점부터 45%에서 시작
   function raidStep(g) {
     const Q = raidOf(g, 1); if (!Q || g.state !== 'serve' || g.serveStage !== 0 || g.stateT < 0.25) return false;
     const t = raidT(g); g.ailv = [g.ailv ? g.ailv[0] : 0.85, Q.ai[0] + (Q.ai[1] - Q.ai[0]) * t]; g.skill = [0, Q.sk[0] + (Q.sk[1] - Q.sk[0]) * t]; g.blkQ = [0, 0.5 + 0.5 * t];
