@@ -1404,6 +1404,11 @@
   function runPlan(g, p) {
     if (p.rnSeq === g.ball.seq) return; p.rnSeq = g.ball.seq; p.rnT = 0; p.rnH = 0;
     const lv = aiLv(g, p), good = rand() < clamp(0.35 + 0.5 * (lv - 0.6), 0.15, 0.85);
+    p.bkP = false;
+    if (p.R0.T.backcharge && g.setFor[ti(p.side)] === p.role && g.human[ti(p.side)] !== p.role) { // CPU 라울: 가끔 실제로 백차징(네트 가까이에서 떠서 뒤로 가며 채움). 뜨는 동안 90%까지 찰 수 있을 때만
+      const ful = p.rw ? 1 : clamp(BOT_FULL + 0.25 * (lv - 1), 0.3, 0.95);
+      if (rand() < BOT_BACK * (1 - ful * BOT_FRONT) && 0.81 * C.SPEED / (1 + btx(p.cid, 'bs', p.R0.bt, 0) / 100) < upT(p, p.R.jump)) { p.bkP = true; return; }
+    }
     if (p.R0.T.beast) { p.rnH = good ? rnd(0, RUN_BEAST[1]) : rnd(RUN_BEAST[0], -0.03); return; }
     const ax = attackX(g, p); if (!(ax.t > 0) || p.hOut) return;
     const f = front(p), sp = p.R.speed; let d = good ? rnd(3.5, RUN_D) : rnd(0, 2); d = Math.min(d, 8.7 - Math.abs(ax.x));
@@ -1413,7 +1418,7 @@
     p.rnT = d; p.rnH = runBonus(d);
   }
   function runGo(g, p, dt) { // 뒤에서 기다리다가, 뛸 때에 딱 도착하게 달려 들어옴
-    runPlan(g, p); const ax = attackX(g, p), f = front(p), tx = ownClamp(p.side, ax.x), gu = botGust(g, p);
+    runPlan(g, p); const ax = attackX(g, p), f = front(p), tx = p.bkP && g.setFor[ti(p.side)] === p.role ? p.side * Math.max(0.5, Math.abs(ax.x) - p.R.spd0 * AIR_MOVE * 0.5 * (upT(p, p.R.jump) + BK_EARLY)) : ownClamp(p.side, ax.x), gu = botGust(g, p); // 백차징: 뒤로 밀려날 만큼 네트 쪽에서 뜸
     if (!(p.rnT > 0) || !(ax.t > 0)) return steerTo(p, tx, dt);
     const T = ax.t - upT(p, p.R.jump + p.rnH), dist = (tx - p.x) * f, st = ownClamp(p.side, ax.x - f * p.rnT);
     if (gu || T > p.rnT / p.R.speed + 0.03) return steerTo(p, st, dt);
@@ -1511,7 +1516,7 @@
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
   const fcEv = (g, p) => { if (!p.fcS && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
   // 봇 라울: 뛸 때 얼마나 채울지 정하고(실력이 높을수록 가득 채우는 일이 많음) 정점에 닿기 전에 거기까지 채움
-  const BOT_FULL = 0.7;
+  const BOT_FULL = 0.7, BOT_BACK = 0.25, BK_EARLY = 0.12; // BOT_BACK: 프론트 차징이 아닌 스파이크 중 백차징을 하는 비율(CPU)
   function botPlan(g, p) { const full = p.rw || rand() < clamp(BOT_FULL + 0.25 * (aiLv(g, p) - 1), 0.3, 0.95); p.bcT = full ? 1 : rnd(0.35, 0.85); return full; }
   const botCharge = (p, dt) => { const T = p.bcT || 0.6; return Math.min(T, (p.bc || 0) + dt * T / (0.75 * upT(p, p.R.jump))); };
   const FC_SND = 0.3; // 이만큼 이상 앞으로 차징하고 뛰면 소리를 빨아들임
@@ -1542,7 +1547,7 @@
     p.jg = p.state !== 'blockCharge' && !ownJump(p); if (p.jg) { p.gMul = (p.R.hvG || 1) * JUMP_G; p.vy *= Math.sqrt(JUMP_G); }
     p.rbG = p.vy * p.vy / (2 * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH - p.rbN; // 이번 점프 손끝 최고 높이(라이토 공 속도)
-    p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false;
+    p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false; p.bk = false;
     p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) p.kiR = rnd(BOT_KI, 1.1) / 0.5; // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
   }
 
@@ -1622,11 +1627,11 @@
             if (!p.R0.T.beast) { p.runB = runBonus(runDist(p)); runEv(g, p, p.runB / RUN_H); } else if (p.rnSeq === g.ball.seq) p.runB = p.rnH || 0;
           }
           jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
-          p.bcT = 0; const fl = g.human[k] !== p.role && p.R0.T.beast ? botPlan(g, p) : false; p.fwd = fl && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; if (p.fwd) fcEv(g, p); p.bc = 0; p.bChg = false;
+          p.bcT = 0; p.bk = false; let fl = g.human[k] !== p.role && p.R0.T.beast ? botPlan(g, p) : false; if (p.bkP && p.rnSeq === g.ball.seq && g.setFor[k] === p.role && g.human[k] !== p.role && (attackX(g, p).x - p.x) * front(p) < -0.3) { p.bk = true; fl = false; } p.fwd = fl && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; if (p.fwd) fcEv(g, p); p.bc = 0; p.bChg = false;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
             const ax = attackX(g, p), tUp = upT(p, R.jump + (p.rnSeq === g.ball.seq ? p.rnH || 0 : 0));
-            if (ax.t > 0) p.vx = clamp((ax.x - p.x) / Math.max(0.25, Math.min(ax.t, tUp)), -4, 4);
+            if (ax.t > 0) p.vx = clamp((ax.x - p.x) / Math.max(0.25, Math.min(ax.t, tUp + (p.bk ? BK_EARLY : 0))), -4, 4);
           }
           break;
         }
@@ -1686,7 +1691,7 @@
         if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
         if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (g.human[k] === p.role && g.state === 'rally' && ourBall(g, p)) { airCharge(p, dir, dt); if (p.fwd) fcEv(g, p); }
-          if (g.human[k] !== p.role) { p.bc = botCharge(p, dt); zonePreview(g, p, 0); } // 자동 조작: 공중에서 자동 충전(천천히)
+          if (g.human[k] !== p.role) { if (p.bk) { airCharge(p, -front(p), dt); p.preRed = false; } else p.bc = botCharge(p, dt); zonePreview(g, p, 0); if (p.bk) { p.preRed = false; if (g.zone) g.zone[2] = 0; } } // 자동 조작: 공중에서 자동 충전(천천히)
           else if (g.state === 'rally' && ourBall(g, p)) zonePreview(g, p, dir); // 사람: 게이지는 땅에서 달려야만 참. 버튼을 누르면 바로 스윙
         }
         // 칼바람(사람): 공중에서 스파이크 버튼을 누르고 있으면 잠시 정지(최대 0.9초), 떼는 순간 스윙. 태풍 중엔 목표 지점 표시
@@ -2511,7 +2516,7 @@
     b.hp = heliosPierce && gq !== 'BAD' ? 1 : R.typh && gq !== 'BAD' ? 3 : false; // 3: 서사라 태풍
     b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = R.T.dragon && heliosPierce && gq !== 'BAD' && rand() < RYU_PIERCE || p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD' && rand() < AWK_PIERCE || !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE || helLv > 0 && gq !== 'BAD' && rand() < HEL_PIERCE * helLv; // 루카스: 헬리오스 레벨만큼 // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
-    b.knock = !!(R.T.backcharge && gq !== 'BAD' && (g.human[ti(p.side)] === p.role ? !!p.bwd : !b.pierce && rand() < 0.25));
+    b.knock = !!(R.T.backcharge && gq !== 'BAD' && p.bwd);
     b.slideP = !!fiK /* 퍼스트 임팩트: 슬라이딩으로도 못 받음 */ || !!(p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD'); // 각성한 백시우: 기본 스파이크를 슬라이딩으로 받을 수 없음. 니시카와: 스파이크는 슬라이딩으로 받을 수 있음(번개 서브만 관통 — serveHit의 noSlide)
     p.fwd = false; p.bwd = false;
     if (whirl && gq !== 'BAD') { b.ts += 5; b.whirlAtk = true; } else b.whirlAtk = false;
@@ -3256,7 +3261,7 @@
     if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
       if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
       const ax = attackX(g, p);
-      if (p.state === 'run' && b.lastT !== g.players.indexOf(p) && ax.t > 0 && ax.t <= (botGust(g, p) ? (p.sk === 'typhoon' && p.skT > 0 ? 0.2 : 0.45) : tUp + 0.03) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
+      if (p.state === 'run' && b.lastT !== g.players.indexOf(p) && ax.t > 0 && ax.t <= (botGust(g, p) ? (p.sk === 'typhoon' && p.skT > 0 ? 0.2 : 0.45) : tUp + 0.03 + (p.bkP && p.rnSeq === b.seq ? BK_EARLY : 0)) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0 && helBot(g, p) && !p.blocking && (p.lowG || p.frontJ)) { // 헬리오스: 공이 노란 선까지 내려오면 날아듦
         const gd = heliosGuide(p.cid, p.x, p.y, side), a = (b.x - gd.hx) * f / gd.cs, h = b.y + b.vy * Math.max(0, a) / HELIOS_V - (gd.hy - gd.sn * a);
         if (h < 0.12 && h > -0.6 && a > 0.1 && a < gd.L + 0.2) { inp.jp = 1; inp.hel = 1; return inp; }
