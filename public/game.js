@@ -1907,7 +1907,7 @@
     // (점프 토스는 하지 않음: 공중에서 공이 옆으로 흐르면 놓쳤음)
   }
 
-  const RAUL_BLK = 0.6, SLIDE_LATE = 0.006; // 봇: 라울 상대로 블로킹을 뜰 확률 / 빠른 공 슬라이딩 반응이 늦어지는 정도
+  const SLIDE_LATE = 0.006; // 봇: 빠른 공 슬라이딩 반응이 늦어지는 정도
   const BOT_AIM = 0.7, BOT_HEL = 0.9, BOT_OUT = 0.6, BOT_GUST_USE = 0.72, BOT_KI = 0.58, BOT_TH = 1, BOT_GUST = 0.45, BOT_FRONT = 0.85, BOT_RED = 0.85; // 봇: 서사라 돌풍 성공률 기준, 라울 프론트 차징·빨간 구역 확률
   const KI_T = 0.9; // 청룡 게이지가 다 줄어드는 시간(초)
   const HELIOS_ANG = 16 * Math.PI / 180, HELIOS_V = 60, HELIOS_C = Math.cos(HELIOS_ANG), HELIOS_S = Math.sin(HELIOS_ANG); // 헬리오스: 날아드는 각도·속도
@@ -3281,7 +3281,8 @@
       const opp = P(g, -side, g.setFor[ok]);
       // 블로커는 한 명: 로테이션 전위. 사람이 블로킹 준비 중이면 CPU는 수비
       const fcOpp = !!opp.R0.T.frontcharge; // 라울: 블로킹이 뚫리므로 뜰지 말지를 토스마다 미리 정함. 안 뜨면 셋 다 수비
-      if (fcOpp && (!g.rb || g.rb.seq !== b.seq || g.rb.side !== side)) g.rb = { seq: b.seq, side, blk: rand() < RAUL_BLK, read: rand() < clamp(0.3 + 0.2 * level, 0.3, 0.6) + 0.35 * skl(g, p) };
+      if (fcOpp && (!g.rb || g.rb.seq !== b.seq || g.rb.side !== side)) g.rb = { seq: b.seq, side, u: rand(), blk: false, read: rand() < clamp(0.35 + 0.4 * level, 0.4, 0.95) };
+      if (fcOpp) { const bq = blocker >= 0 ? P(g, side, blocker) : null, stop = absUp(g, side) || windUp(g, side) || !!bq && bq.R.sv[0] > opp.R.sv[0], sm = clamp((level - 0.5) / 0.6, 0, 1); g.rb.blk = g.rb.u < (stop ? 0.6 + 0.35 * sm : 0.6 - 0.5 * sm); } // 뚫릴 블로킹이면 안 뜨고 셋이 수비, 막을 수 있으면(라울보다 공격력이 높거나 절대 방어·무풍 중) 뜸. 실력이 낮은 CPU는 전처럼 구분을 못 함
       if (p.role === blocker && !humanAtNet && !(fcOpp && !g.rb.blk && p.state !== 'blockCharge')) {
         if (p.state === 'blockCharge') { inp.rh = p.charge < (R.reach < 1 ? 0.12 : 0.06) ? 1 : 0; return inp; }
         if (p.state === 'run') {
