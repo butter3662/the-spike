@@ -643,8 +643,8 @@
       { id: 'solid', name: '솔리드 블로킹', desc: '직접 조작하지 않을 때 블로킹 점프 타이밍이 더 정확하다. [S+ 미들 공통] 블로킹 점프를 끝까지 모으면 0.25 m 더 높이 뛰고, 모으는 속도가 1.5배 빠르며, 꼭대기까지 솟는 시간이 18% 짧다.' },
       { id: 'spload', name: '극상성', desc: '[S+ 미들 공통] S+ 스파이커와 같은 팀이면 팀 전체 스파이크의 공 속도가 15% 느려진다. 단, 류현과 함께면 느려지지 않는다. 팀버프: 류현·한철·무영 중 두 명이 한 팀이면 팀 전체 스파이크의 공 속도가 5%, 세 명이면 10% 빨라진다.' },
       { id: 'sp_hanc', name: '경공', desc: '[S+ 전용] 점프력이 20 높아진다.' },
-    ], bt: ['power', 'jump'], look: { hair: ['short', '#1b1c22'], skin: 1, bw: 1.12, jersey: '#23262d', shortsCol: '#1a1c21', trimCol: '#9fb0c0', rig: 'hancheol',
-      pal: { white: '#f2f3f5', black: '#14151a', line: '#111217', sock: '#23262d', skin: '#e2b592', hair: '#22242c', h2: '#4a5262', shirt: '#2a2e37', a1: '#9fb0c0', a2: '#5f6f80', steel: '#c4d0da', robe: '#1a1c22', trim: '#9fb0c0', gold: '#b9c6d1', guard: '#ece6d8', wrist: '#ece6d8', bot: '#1c1f25', pad: '#14151a', shoe: '#2a2e37', sole: '#9fb0c0', mark: '#5f6f80' } } });
+    ], bt: ['power', 'jump'], look: { hair: ['short', '#1b1c22'], skin: 1, bw: 1.12, jersey: '#efe9dc', shortsCol: '#e9e3d5', trimCol: '#14151a', rig: 'hancheol',
+      pal: { white: '#f2f3f5', black: '#14151a', line: '#111217', sock: '#23262d', skin: '#e2b592', hair: '#22242c', h2: '#4a5262', shirt: '#efe9dc', a1: '#9fb0c0', a2: '#5f6f80', steel: '#c4d0da', robe: '#efe9dc', robe2: '#cfc6b4', fold: '#a89e8a', trim: '#9fb0c0', gold: '#b9c6d1', guard: '#ece6d8', wrist: '#ece6d8', bot: '#e9e3d5', pad: '#14151a', shoe: '#23262d', sole: '#9fb0c0', mark: '#5f6f80' } } });
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '스파이크는 오버헤드킥, 리시브와 토스는 발등으로 한다. 보기에만 다르고 위력은 능력치 그대로다.' }];
     const FUN = {
