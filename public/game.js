@@ -167,7 +167,7 @@
       desc: '태풍 · 돌풍 이동 · 공중 정지', mul: { speed: 1.2, jump: 1.2, reach: 0.95, power: 1.1 }, def: 100,
       traits: [
         { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 12초(5돌파 15초) 동안 점프력이 9 오르고 공 속도가 25% 빨라진다(4 m 타점 보너스와는 겹치지 않음). 태풍 중 스파이크는 슬라이딩으로 받아도 자주(60%) 튕겨 나간다. 끝나면 12초(5돌파 7초) 뒤 다시 쓸 수 있다.' },
-        { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다. 멀리서 돌진할수록 더 높이 뛴다(4.5 m에서 최대 +0.25 m).' },
+        { id: 'gust', name: '돌풍', desc: '공격할 때 스파이크(점프) 버튼을 누르고 있으면 공을 때릴 지점으로 빠르게 달려가고, 떼는 순간 최고 타점으로 빠르게 뛰어오른다. 멀리서 돌진할수록 더 높이 뛴다(4.5 m에서 최대 +0.4 m).' },
         { id: 'coldwind', name: '칼바람', desc: '공중에서 스파이크 버튼을 누르고 있으면 최대 0.8초 동안 이 선수만 20분의 1 속도로 천천히 떨어지고(주변 시간은 그대로), 떼는 순간 스윙한다(한 번 뛸 때 한 번). 태풍 중에는 모든 시간이 20분의 1로 느려지고, 네트와 어택 라인 가운데부터 목표 점 6개가 아주 빠르게(500 bpm) 하나씩 멀어지고, 떼는 순간의 점으로 스파이크한다. 점이 하나 나아갈 때마다 그 스파이크의 공격력이 20씩 오르지만, 다섯 번째 점부터는 코트 밖이다.' },
         { id: 'lash', name: '템페스트 래시', desc: '평소보다 넓은 범위에서 스파이크할 수 있다.' },
         { id: 'stormeve', name: '폭풍전야', desc: '돌풍으로 뛰어오른 직후, 상대 선수들이 잠시 느려진다. 돌파할수록 더 느려지고 오래간다(5돌파: 스피드 -72%, 0.85초).' },
@@ -1390,8 +1390,8 @@
   // 토스가 올라간 공격수의 최적 타점 x
   const helBot = (g, p) => !!(p.R0.T.helios && g.human[ti(p.side)] !== p.role);
   // ---------- 도움닫기: 네트 쪽으로 이어서 달린 거리만큼 공격 점프가 높아짐(4.5 m에서 최대 +0.25 m). 서사라는 돌풍으로 돌진한 거리, 라울만 뛰는 순간의 속도 ----------
-  const RUN_D = 4.5, RUN_H = 0.25, RUN_BEAST = [-0.15, 0.10];
-  const runBonus = (d) => RUN_H * clamp(d / RUN_D, 0, 1);
+  const RUN_D = 4.5, RUN_H = 0.25, RUN_GUST = 0.4 /* 서사라: 정점에서 바로 떨어지기 시작해 때릴 땐 많이 낮아지므로 더 크게 */, RUN_BEAST = [-0.15, 0.10];
+  const runBonus = (d, m) => (m || RUN_H) * clamp(d / RUN_D, 0, 1);
   const beastRun = (c) => { const v = pounceMul(c), v6 = pounceMul(0.6), v9 = pounceMul(0.9), v1 = pounceMul(1); return v <= v9 ? RUN_BEAST[0] * (1 - clamp((v - v6) / (v9 - v6), 0, 1)) : RUN_BEAST[1] * (v - v9) / (v1 - v9); }; // 라울: 게이지 60% 이하 -0.15 · 90% 0 · 100% +0.10
   function runTrack(p, dt) { // 이어서 달린 거리(멈추거나 뒤로 돌면 0)
     if (p.state === 'run' && p.vx * front(p) > 1) { if (p.rx0 == null) p.rx0 = p.x - p.vx * dt; } else p.rx0 = null;
@@ -3045,12 +3045,12 @@
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const dsh = !serve && p.gustX0 != null ? (p.x - p.gustX0) * front(p) : 0; if (!serve) runEv(g, p, dsh / RUN_D); // 돌진한 거리 = 도움닫기
-    const h = p.R.jump * (perfect ? 1 : 0.88) + runBonus(dsh);
+    const h = p.R.jump * (perfect ? 1 : 0.88) + runBonus(dsh, RUN_GUST);
     const pr = predict(g.ball, p.R.reach + h - 0.05);
     const gx0 = p.gustX0 != null ? p.gustX0 : p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), gx0);
     const x0 = p.x, y0 = p.y; p.gustX0 = null;
     jump(p, 1, 0);
-    p.rbN = runBonus(dsh); p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
+    p.rbN = runBonus(dsh, RUN_GUST); p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
     p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: teamHas(g, -p.side, 'steady') || g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? GUST_BLK_READ * GUST_BLK_K : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
