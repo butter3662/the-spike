@@ -1282,7 +1282,7 @@
     const pr0 = predict(b, 0.8), lx = pr0.x, tt = Math.max(0, pr0.t);
     const free = (q) => !q.out && (q.state === 'run' || q.state === 'recv' || q.state === 'land');
     const cur = P(g, side, g.ctrl[k]);
-    if (cur.state === 'slide' || cur.state === 'down') return; // 이미 몸 날린 중
+    if ((cur.state === 'slide' || cur.state === 'down') && (g.human[k] !== cur.role || slideGets(g, cur))) return; // 이미 몸 날린 중. 단 사람의 슬라이딩이 공에 닿지 않을 것 같으면(너무 일찍·엉뚱한 곳) 동료가 바로 이어받음
     // 제때 갈 수 있는지(달리기 + 슬라이딩 약 2.5 m). 못 가는 사람은 맡지 않음
     const late = (q) => Math.abs(q.x - lx) > q.R.speed * tt + 2.5;
     const anyOther = [0, 1].some((r) => free(P(g, side, r)) && !late(P(g, side, r)));
@@ -2536,6 +2536,14 @@
     let x = b.x, y = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240, ts = b.ts || 0;
     for (let i = 0; i < 144 && y > C.BR; i++) { if (vy < 3 && hyp(x - px, (y - q.y - clamp(y - q.y, 0.3, 1.1)) * 1.5) < rr) return true; const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h; }
     return false;
+  }
+  // 사람이 날린 슬라이딩이 공에 닿을지: 공이 손 높이로 올 때까지 몸을 뻗고 있고, 그 길 위에 떨어짐
+  function slideGets(g, q) {
+    const b = g.ball, pr = predict(b, 0.3); if (!(pr.t > 0)) return true;
+    if (b.noSlide && !teamHas(g, q.side, 'stillwater') && !(teamHas(g, q.side, 'insul') && !b.hp && !b.slideP)) return false;
+    const sl = q.state === 'slide', left = sl ? q.t + 0.2 : q.t - 0.25; if (pr.t > left + 0.05) return false; // 공이 오기 전에 슬라이딩이 끝남
+    const a = q.slideX0 != null ? q.slideX0 : q.x, u = sl ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = sl ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
+    return pr.x > Math.min(a, e) - 0.3 && pr.x < Math.max(a, e) + 0.3;
   }
   function yieldTo(g, p) {
     const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
