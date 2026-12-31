@@ -2917,6 +2917,12 @@
     if (g.sunGo || !(p.rw && p.bor === 45) || g.state !== 'rally' || g.ball.lastSide !== p.side || g.touches[ti(p.side)] !== 2) return false;
     g.sun = { pi: g.players.indexOf(p), t: 0, T: rnd(SUN_MIN, SUN_MAX), d, dy: dy == null ? null : dy, on: 0, ev: [], path: [] }; g.ball.vx = g.ball.vy = 0; p.vx = p.vy = 0; p.feint = false; ev(g, 'sunHold', p.x, p.y); return true;
   }
+  // 멈춘 태양이 떨어질 자리: 2번(3~6 m)·3번(6~9 m) 반반. 때린 속도는 그대로 두고 각도만 맞춤(네트를 넘지 못하면 회전으로 더 휘게)
+  function sunAim(g, p) {
+    const b = g.ball, v = hyp(b.vx, b.vy), L = rand() < 0.5 ? rnd(3.9, 5.7) : rnd(6.4, 8.4), f = front(p), ts0 = b.ts || 0;
+    const fly = (a, ts) => { let x = Math.abs(b.x), y = b.y, vx = v * Math.cos(a), vy = v * Math.sin(a), net = 9; const h = 1 / 480; for (let i = 0; i < 960 && y > C.BR; i++) { const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; const x1 = x - vx * h; if (x > 0 && x1 <= 0) net = y; x = x1; y += vy * h; } return [-x, net]; };
+    for (let k = 0; k < 16; k++) { const ts = ts0 + k * 6; let lo = -1.3, hi = 0.35; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (fly(m, ts)[0] < L) lo = m; else hi = m; } const q = fly(lo, ts); if (Math.abs(q[0] - L) < 0.3 && q[1] > C.NET_H + 0.2) { b.vx = f * v * Math.cos(lo); b.vy = v * Math.sin(lo); b.ts = ts; return; } }
+  }
   function sunStep(g, dt) {
     const S = g.sun, p = g.players[S.pi], b = g.ball; S.t += dt / C.SPEED;
     if (!S.on && S.t >= S.T) { S.on = 1; p.feint = false; const n = g.events.length, x0 = p.x, y0 = p.y, hel = p.R0.T.helios && p.lowG && !p.dive;
@@ -2924,7 +2930,7 @@
       g.sunGo = true; try { spike(g, p, S.d, S.dy == null ? undefined : S.dy); } finally { g.sunGo = false; }
       if (hel) { S.fly = [x0, y0, p.x, p.y, p.vx, p.vy, p.spikeT]; p.x = x0; p.y = y0; p.spiked = false; p.dive = true; } // 빛나는 동안 뛴 자리에서 공까지 날아듦
       S.ev = g.events.splice(n); // 때린 소리·표시는 공이 나갈 때 보냄
-      if (g.state !== 'rally') { g.events.push(...S.ev); g.sun = null; return; } b.sunF = 1;
+      if (g.state !== 'rally') { g.events.push(...S.ev); g.sun = null; return; } b.sunF = 1; sunAim(g, p);
       { let x = b.x, y = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240; for (let i = 0; i < 240 && y > C.BR; i++) { if (i % 3 === 0) S.path.push([r2_(x), r2_(y)]); const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + (b.ts || 0) + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h; } S.path.push([r2_(x), C.BR]); }
       ev(g, 'sunGlow', p.x, p.y); return; }
     const F = S.fly; if (F) { const u = clamp((S.t - S.T) / SUN_GLOW, 0, 1), e = u * u; p.x = F[0] + (F[2] - F[0]) * e; p.y = F[1] + (F[3] - F[1]) * e; p.spikeT = 0.2; }
