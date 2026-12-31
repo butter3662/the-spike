@@ -2027,7 +2027,7 @@
       top(k, B) { const c = k.c('skin2'); k.line([B(0.62, 0.115), B(0.6, 0.06), B(0.66, 0.0), B(0.76, -0.02)], c, 0.009); for (const t of [0.5, 0.38, 0.26]) k.line([B(t, 0.095), B(t - 0.012, 0.065), B(t, 0.03)], c, 0.007); k.line([B(0.56, 0.05), B(0.36, 0.028), B(0.16, 0.04)], c, 0.007); k.line([B(0.5, -0.02), B(0.4, 0.004)], c, 0.007); k.line([B(0.44, -0.024), B(0.34, 0.0)], c, 0.007); k.line([B(0.14, -0.05), B(0.06, 0.02), B(0.0, 0.06)], c, 0.007); k.fill([B(0.88, 0.1), B(0.8, 0.095), B(0.72, 0.06), B(0.8, 0.045)], k.c('skin', 1.16), 0.5); },
       waist: 'a1', over(k, B) { for (const w of [0.075, 0.05]) k.line([B(0.0, w), B(-0.08, w + 0.006), B(-0.16, w)], k.c('white'), 0.006); },
       head(k, H) { k.line([H(-0.36, 0.52), H(0.3, 0.68), H(0.6, 0.76)], k.c('black'), 0.008); for (const [u, v] of [[0.42, 0.8], [0.88, 0.76]]) { const e = [H(u - 0.22, v + 0.14), H(u + 0.2, v + 0.16), H(u + 0.17, v - 0.16), H(u - 0.12, v - 0.2)]; k.grp([[e, k.c('black')]]); k.fill(e.map((q) => k.mix(q, H(u, v), 0.26)), k.c('a2')); k.line([H(u - 0.08, v + 0.05), H(u + 0.04, v + 0.08)], k.c('white'), 0.006, 0.8); } } },
-    lysia: { fem: 1, bust: 0.153, slim: 1, thin: 0.82, wst: 0.96, back: 0.72, hdx: -0.02, sway: 1, bare: 1, swim: 1, sl: 'short', slA: 0.72, bt: 'shorts', E: 0.46, hr: ['bangs', 'smooth', 'bob'], tip: [-0.1, -1.0], collar: 'none', // 보라 수영복 위에 앞을 묶은 반투명 흰 크롭 티(비치 발리볼 차림)
+    lysia: { fem: 1, bust: 0.153, slim: 1, thin: 0.84, wst: 1.24, back: 0.8, hdx: -0.02, sway: 1, bare: 1, swim: 1, sl: 'short', slA: 0.72, bt: 'shorts', E: 0.46, hr: ['bangs', 'smooth', 'bob'], tip: [-0.1, -1.0], collar: 'none', // 보라 수영복 위에 앞을 묶은 반투명 흰 크롭 티(비치 발리볼 차림)
       top(k, B) {
         k.fill([B(0.9, 0.05, 1), B(0.78, 0.01), B(0.66, -0.05), B(0.64, -0.25, 1), B(0.53, -0.25, 1), B(0.5, -0.02), B(0.47, 0.09), B(0.46, 0.25, 1), B(0.86, 0.25, 1)], k.c('bot')); k.line([B(0.84, 0.05), B(0.97, 0.012), B(1.06, -0.035)], k.c('bot'), 0.013); // 수영복 상의 + 목 끈
         const tee = [B(1.2, -0.3, 1), B(1.02, -0.05, 1), B(0.93, 0.0), B(0.86, 0.05), B(0.85, 0.25, 1), B(0.4, 0.25, 1), B(0.4, 0.09), B(0.36, 0.0), B(0.38, -0.25, 1)]; k.fill(tee, k.c('shirt'), 0.7); // 반투명: 수영복이 은은하게 비침
@@ -3566,7 +3566,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.54';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.55';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
