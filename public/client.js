@@ -1458,7 +1458,7 @@
   }
   // 서사라 동작(시안의 플레이 장면 기준): 크게 내딛는 달리기, 몸을 활처럼 젖히고 다리를 뒤로 접는 스파이크 점프
   const saraGait = []; // 선수별 걸음 위상(0~1). 이동한 거리만큼만 나아가서 속도가 바뀌어도 다리가 튀지 않음
-  function saraPose(o, name, setting, holdBall, speed, y, now, idx, dir) {
+  function saraPose(o, name, setting, holdBall, speed, y, now, idx, dir, cid) {
     const gt = saraGait[idx] || (saraGait[idx] = { p: 0, t: now }), gdt = clamp((now - gt.t) / 1000, 0, 0.05); gt.t = now;
     if (setting) return;
     const to = (j, p, k) => { o[j] = [lerp(o[j][0], p[0], k), lerp(o[j][1], p[1], k)]; };
@@ -1481,6 +1481,11 @@
     } else if (name === 'jump') { const k = clamp(y / 0.45, 0, 1); // 이륙 직후·착지 직전에는 다리를 폄
       to('hip', [0.07, 1.0], 1); to('sh', [-0.1, 1.48], 1); to('hd', [-0.15, 1.685], 1); to('fF', [-0.6, 0.9], k); to('fB', [-0.44, 0.58], k);
       to('eF', [-0.4, 1.38], 1); to('hF', [-0.18, 1.555], 1); to('eB', [0.15, 1.64], 1); to('hB', [0.39, 1.84], 1);
+    } else if (cid === 26 && y > 0.05 && (name === 'swing' || name === 'follow')) { // 서사라: 몸통과 허벅지가 일직선이 되면 허리가 길어 보여서, 골반을 뒤로 빼고 상체를 숙이고 앞무릎을 듦
+      const k = clamp(y / 0.45, 0, 1), sw = name === 'swing';
+      to('hip', sw ? [-0.03, 1.0] : [-0.08, 1.0], k); to('sh', sw ? [0.08, 1.475] : [0.17, 1.42], k); to('hd', sw ? [0.12, 1.69] : [0.25, 1.62], k);
+      to('fF', sw ? [0.02, 0.4] : [0.14, 0.3], k); to('fB', sw ? [-0.5, 0.56] : [-0.46, 0.42], k);
+      if (sw) { to('eB', [0.2, 1.26], 1); to('hB', [0.12, 1.0], 1); }
     } else if (name === 'swing' && y > 0.05) { const k = clamp(y / 0.45, 0, 1); to('fF', [-0.3, 0.42], k); to('fB', [-0.42, 0.5], k); to('eB', [0.2, 1.26], 1); to('hB', [0.12, 1.0], 1);
     } else if (name === 'follow') { const k = clamp(y / 0.45, 0, 1); to('fF', [-0.1, 0.24], k); to('fB', [-0.34, 0.36], k); }
   }
@@ -2287,7 +2292,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   function drawCast(J, fx, fy, m0, f, look, idx, now, ik) {
     const C = castOf(look.X), S = C.shp || {}, HD = C.hd || {}, P = look.X.pal, fem = !!C.fem, keepShade = SHADE; SHADE = null; if (C.hdx) J = { ...J, hd: [J.hd[0] + C.hdx, J.hd[1] + 0.004] };
-    const sf = C.soft || C.sway || S.tp || C.hd || C.tail ? softOf(idx, fx, fy, m0, f, now, ik) : null; if (C.soft && sf) J = softBody(J, sf);
+    const sf = C.soft || C.sway || S.tp || C.hd || C.tail ? softOf(idx, fx, fy, m0, f, now, ik) : null; if (C.soft && sf) { const l0 = Math.hypot(J.sh[0] - J.hip[0], J.sh[1] - J.hip[1]); J = softBody(J, sf); const dx = J.sh[0] - J.hip[0], dy = J.sh[1] - J.hip[1], q = l0 / Math.hypot(dx, dy) - 1; if (q < 0) for (const n of ['sh', 'hd', 'eF', 'hF', 'eB', 'hB']) J[n] = [J[n][0] + dx * q, J[n][1] + dy * q]; } // 몸통이 자세 길이보다 늘어나지 않게
     const at = (F, pts) => pts.map((q) => F(...q)); // 윤곽 표 → 뼈 좌표
     const R = rigKit(J, fx, fy, m0, f, look, idx, now, ik, fem ? { TH: 0.465, SHN: 0.435, UA: 0.295, FA: 0.285, up: 0.21 } : { TH: 0.47, SHN: 0.445, UA: 0.3, FA: 0.29, up: 0.2 });
     const { m, add, sub, len, unit, mix, fill, line, PX, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, wy, footG } = R;
@@ -3586,7 +3591,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.64';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.65';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

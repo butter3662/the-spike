@@ -2938,7 +2938,7 @@
   function raidRally(g) { // 랠리마다: 능력 상태를 처음으로
     const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.bolt = null; g.wind = 0; if (!p || !p.rw) return;
     p.asc = 0; if (p.cid === 58) { const L = BOR.filter((c) => c !== p.bor); p.bor = L[Math.floor(rand() * L.length)]; } else p.bor = p.cid;
-    if (p.bor === 26) g.wind = rand() < 0.5 ? -1 : 1;
+    if (p.bor === 26) g.wind = -1; // 강풍은 늘 동→서(상대 코트에서 우리 코트 쪽): 우리 토스가 상대 코트로 넘어가지 않게
   }
   // 루카스(멈춘 태양): 토스를 받아 뛴 자리에서 공과 함께 공중에 멈췄다가, 타점이 높을수록 오래(sunGlowT) 궤적까지 빛나며 공으로 날아들어 그 궤적대로 때림. 서서 받으면 무조건 수비 실패(b.sunF)
   const sunGlowT = (y) => Math.max(0.2, SUN_GLOW + (y - SUN_GY) * SUN_GK);
@@ -3168,7 +3168,9 @@
     const gx0 = p.gustX0 != null ? p.gustX0 : p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), gx0);
     const x0 = p.x, y0 = p.y; p.gustX0 = null;
     jump(p, 1, 0);
-    p.rbN = runBonus(dsh, RUN_GUST); p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
+    p.rbN = runBonus(dsh, RUN_GUST);
+    if (!serve && g.ball.slowY && g.human[ti(p.side)] === p.role) g.ball.slowY = Math.max(g.ball.slowY, h + p.R.reach + 0.05 - 0.3); // 직접 조작: 친절한 독재자 토스가 실제로 뜬 손 높이(돌진 보너스 포함)에서 느려지게. 전엔 3.82 m에 고정이라 높이 떠도 타점이 그대로였음
+    p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
     p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: teamHas(g, -p.side, 'steady') || g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? GUST_BLK_READ * GUST_BLK_K : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
