@@ -2849,6 +2849,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       ctx.restore();
     }
     if (ballFx & 4) { ctx.save(); ctx.strokeStyle = 'rgba(255,90,110,.55)'; ctx.lineWidth = Math.max(1.5, r * 0.25); for (const ox of [-0.6, 0, 0.6]) { ctx.beginPath(); ctx.moveTo(x + ox * r, y - r * 1.4); ctx.lineTo(x + ox * r, y - r * 3.2); ctx.stroke(); } ctx.restore(); } // 스피드 토스: 위로 속도선
+    if (ballFx & 512) { // 해 토스(리시아): 공 뒤로 햇살
+      const t = performance.now(), pl = 0.75 + 0.2 * Math.sin(t / 90); ctx.save(); ctx.globalCompositeOperation = 'lighter'; const rg = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3.4); rg.addColorStop(0, `rgba(255,214,90,${pl})`); rg.addColorStop(0.5, `rgba(255,150,40,${pl * 0.4})`); rg.addColorStop(1, 'rgba(255,120,0,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x, y, r * 3.4, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,226,120,.85)'; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t / 700, l = r * (i % 2 ? 2.3 : 2.9); ctx.beginPath(); ctx.moveTo(x + Math.cos(a - 0.14) * r * 1.25, y + Math.sin(a - 0.14) * r * 1.25); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.lineTo(x + Math.cos(a + 0.14) * r * 1.25, y + Math.sin(a + 0.14) * r * 1.25); ctx.fill(); } ctx.restore(); }
     if (ballFx & 128) { // 뇌운(정소희): 공 뒤로 먹구름, 가끔 번개
       const t = performance.now(); ctx.save(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + t / 900, d = r * (1.15 + 0.15 * Math.sin(t / 170 + i)); ctx.globalAlpha = 0.72; ctx.fillStyle = i % 2 ? '#3c4258' : '#565d78'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.75, r * (0.8 + 0.12 * (i % 3)), 0, TAU); ctx.fill(); }
       const k = Math.floor(t / 90); if (k % 3 !== 0) zap(x - r * 2.1, y - r * 0.7, x + r * 2, y + r * 0.9, r * 0.09, 0.95, k, ['#ffc21a', '#ffe680', '#ffffff']); ctx.restore(); }
@@ -3137,7 +3140,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   const SFX = {
     spike: SFX0.spike, serve: SFX0.serve, bump: SFX0.bump, set: SFX0.set, toss: SFX0.toss, block: SFX0.block, floor: SFX0.floor, net: SFX0.net, body: SFX0.body, fail: SFX0.body, squeak: SFX0.squeak, // 공 때리는 소리·신발 소리는 원래 것
-    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', fullmoon: 'light', heavy: 'dark', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
+    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', suntoss: 'light', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', fullmoon: 'light', heavy: 'dark', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
     runJ(u) { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.13, 0.12 + 0.3 * u, 150, 70, 'sine', 0.05); nz(t, 0.07, 0.1 + 0.28 * u, 'lowpass', 700, 0.7, 0.05); },
     stomp() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.34, 0.6, 165, 58, 'sine', 0.12); tone(t, 0.16, 0.22, 330, 120, 'triangle', 0.1); nz(t, 0.05, 0.35, 'lowpass', 420, 0.7, 0.1); }, // 둥: 발 구르는 낮은 울림
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 1.17, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
@@ -3286,6 +3289,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       else if (type === 'skill') { skillFx[e[4]] = performance.now(); SFX.skill(q); }
       else if (type === 'impact') { glint(x, y, '#ff4a3a', true); burst(x, y, '#ffffff', 30, 7); shake = Math.max(shake, 1); SFX.fx('impact', 1); }
       else if (type === 'knock') { burst(x, y, '#ff7a2a', 16, 4); SFX.body(); }
+      else if (type === 'skyReady') skyCam = { t: 0, side: x < 0 ? -1 : 1, wait: 1 };
+      else if (type === 'sky') { skyCam = Object.assign(skyCam || {}, { t: 0, side: x < 0 ? -1 : 1, wait: 0 }); burst(x, y, '#ffffff', 26, 7); burst(x, y, '#ffd36a', 26, 9); shake = Math.max(shake, 0.8); snd('gust', 0.9); } // 하늘 서브(리시아): skyStep이 카메라를 움직임
+      else if (type === 'sunHeal') { burst(x, y + 1, '#ffe27a', 30, 4); burst(x, y + 1.6, '#ffffff', 10, 3); }
       else if (type === 'helios') { burst(x, y, '#fff27a', 40, 9); burst(x, y, '#ffb020', 24, 6); if (q) burst(x, y, '#ffffff', 16, 5); glint(x, y, '#ffe066', true); shake = Math.max(shake, 1.2); }
       else if (type === 'sunspot') { burst(x, y, '#111114', 30, 7); burst(x, y, '#ffcc33', 20, 5); glint(x, y, '#ffcc33', true); shake = Math.max(shake, 1.4); }
       else if (type === 'dragon') { burst(x, y, '#4ab0ff', q ? 36 : 22, q ? 8 : 5); if (q) glint(x, y, '#bfe8ff', true); shake = Math.max(shake, q ? 1.1 : 0.6); }
@@ -3558,7 +3564,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.50';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.51';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4123,9 +4129,20 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   const ghostFx = {}; // 서사라 잔상: 실제 몸 모양을 경로를 따라 여러 개, 흰빛으로
   let landS = null, abyBall = false, abySide = 0, parryFx = [], tirePos = [], cwN = 0;
   let chemBall = false, chemSide = 0, chemFl = []; // 화학반응이 걸린 공(주황색 플레어)
+  // 하늘 서브 카메라: 리시아를 크게 → 받는 쪽 코트로 옮겨 기다림 → 공이 떨어지는 순간 확 멀어짐. 돌려줌: [x, 높이, 배율]
+  let skyCam = null;
+  function skyStep(v, dt, hv) {
+    const q = skyCam; if (!q) return null; q.t += dt; const b = v.b, live = q.wait ? v.st === 'serve' && q.t < 5 : v.st === 'rally' && v.ls === q.side && q.t < 4;
+    if (q.x == null) { q.x = camX * mir(); q.y = 1.5; q.z = zoomK; }
+    if (!q.end && (!live || (!q.wait && q.t > 0.4 && b[4] < 0 && b[1] < 9))) { q.end = q.t; if (live) { shake = Math.max(shake, 1.1); } } // 떨어지기 시작
+    const p1 = q.wait || q.t < 0.5, me = v.p.slice(q.side < 0 ? 0 : 3, q.side < 0 ? 3 : 6).reduce((a, z) => (Math.abs(z[0]) > Math.abs(a[0]) ? z : a)) /* 서브한 리시아 */, tz = q.end ? 1 : p1 ? (q.wait ? 1.9 : 2.1) : clamp(hv / 5, 1.08, 1.7), tx = q.end ? clamp(b[0] * 0.7, -2.5, 2.5) : p1 ? me[0] : -q.side * 4.4, ty = q.end ? 1.5 : p1 ? me[1] + (q.wait ? 1.5 : 2.1) : 1.7, k = 1 - Math.exp(-dt * (q.end ? 11 : q.wait ? 5 : p1 ? 12 : 13));
+    q.x += (tx - q.x) * k; q.y += (ty - q.y) * k; q.z += (tz - q.z) * k;
+    if (q.end && Math.abs(q.z - 1) < 0.015) { skyCam = null; zoomK = 1; return null; }
+    return [q.x, q.y, q.z];
+  }
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
   // 액티브 스킬 이펙트(양 팀 모두 보임): 스킬마다 색·모양
-  const SKFX = { awaken: ['#fff0b8', '#e8a020'], painkiller: ['#ff7a4a', '#b8231c'], farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], hunt: ['#8fe07a', '#2f7a3a'], fullmoon: ['#f3e9b8', '#3b4a8c'], heavy: ['#c4d0da', '#3c4a58'], windless: ['#e0708c', '#7a1b33'], ground: ['#ffb070', '#b8642e'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
+  const SKFX = { awaken: ['#fff0b8', '#e8a020'], painkiller: ['#ff7a4a', '#b8231c'], farset: ['#ffb6e6', '#c2409a'], absdef: ['#6ec8ff', '#1d5fd0'], hunt: ['#8fe07a', '#2f7a3a'], fullmoon: ['#f3e9b8', '#3b4a8c'], heavy: ['#c4d0da', '#3c4a58'], windless: ['#e0708c', '#7a1b33'], ground: ['#ffb070', '#b8642e'], fury: ['#ff6a3a', '#c4140c'], second: ['#ffe07a', '#e0a020'], cheer: ['#7dff9a', '#1fae4a'], typhoon: ['#9ff4ff', '#21a6c8'], ambush: ['#c7a6ff', '#5b2fb8'], highlight: ['#fff3a0', '#f0a020'], suntoss: ['#fff0a0', '#ff9a30'], flare: ['#fff27a', '#ff9a20'], sunflower: ['#ffe066', '#e09a10'], spot: ['#fffbe0', '#c8a040'] };
   // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
   const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   // 액티브 스킬: 몸 뒤에서 비치는 부드러운 후광(선·고리·글씨 없음). 빛살 그림은 색마다 한 번만 만들어 두고 두 장을 천천히 엇갈려 돌림
@@ -4224,6 +4241,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       P([[0, -0.64], [0.1, -0.5], [0.1, 0.2], [-0.1, 0.2], [-0.1, -0.5]], true); c.fill(); P([[-0.26, 0.22], [0.26, 0.22]]); c.stroke(); P([[0, 0.24], [0, 0.54]]); c.stroke(); P([[-0.46, -0.3], [-0.46, 0.46]]); c.stroke(); P([[0.46, -0.3], [0.46, 0.46]]); c.stroke();
     } else if (id === 'imperial') { // 임페리얼 오더: 나침반
       c.beginPath(); c.arc(0, 0, 0.54 * r, 0, TAU); c.stroke(); P([[0.34, -0.34], [0.09, 0.09], [-0.34, 0.34], [-0.09, -0.09]], true); c.fill();
+    } else if (id === 'suntoss' || id === 'sunheal') { // 해 토스: 해, 햇살 충전: 해 + 더하기
+      c.beginPath(); c.arc(0, 0, 0.26 * r, 0, TAU); if (id === 'suntoss') c.fill(); else { c.stroke(); P([[-0.13, 0], [0.13, 0]]); c.stroke(); P([[0, -0.13], [0, 0.13]]); c.stroke(); }
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8; P([[Math.cos(a) * 0.38, Math.sin(a) * 0.38], [Math.cos(a) * 0.58, Math.sin(a) * 0.58]]); c.stroke(); }
     } else if (id === 'raincloud') { // 뇌운: 먹구름 + 번개
       c.beginPath(); c.moveTo(-0.44 * r, 0.06 * r); c.arc(-0.3 * r, -0.1 * r, 0.2 * r, Math.PI * 0.75, Math.PI * 1.5); c.arc(0, -0.28 * r, 0.26 * r, Math.PI * 1.1, Math.PI * 1.85); c.arc(0.32 * r, -0.08 * r, 0.18 * r, Math.PI * 1.45, Math.PI * 0.4); c.closePath(); c.stroke();
       P([[0.08, 0.04], [-0.16, 0.34], [0.02, 0.34], [-0.08, 0.62], [0.22, 0.24], [0.04, 0.24]], true); c.fill();
@@ -4625,7 +4645,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     camF += (tgt - camF) * (1 - Math.exp(-dt * camR));
     { const st = s * Math.max(2, dpr); camX = camQ = Math.round(camF * st) / st; } // 화면 픽셀 단위로 맞춤(눈에 안 보이는 미세 이동 때문에 배경을 매번 다시 그리지 않게)
     camO = MV ? null : CAM_X;
-    const mc = MV && MV.camera; if (mc) { const hv = halfView / mc[2]; camX = camQ = camF = clamp(mc[0] * mir(), -Math.max(0, 14 - hv), Math.max(0, 14 - hv)); }
+    if (MV || mode === 'menu') skyCam = null; const mc = MV ? MV.camera : skyStep(v, dt, halfView); if (mc) { const hv = halfView / mc[2]; camX = camQ = camF = clamp(mc[0] * mir(), -Math.max(0, 14 - hv), Math.max(0, 14 - hv)); }
     // 공이 높이 뜨면(토스·스파이크 서브·높은 공) 카메라가 위로 따라감(원작처럼 관중석이 보임). 바닥은 화면 안에 남게
     camYp = 0; // 위아래 카메라 이동 없음(원작처럼 고정)
     shake = Math.max(0, shake - dt * 2.2);

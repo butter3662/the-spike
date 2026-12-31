@@ -107,7 +107,7 @@
     const mainId = S.lineup[S.main];
     COMIC.home($('homeArt'), $('pg-home'), mainId);
   }
-  function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
+  function renderPlay() { raidGift(); document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
     $('trFt').textContent = '연습 경기 · S+ 튜토리얼';
     $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : '스토리 완료 시 열림'; $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
   // ---------- 훈련(튜토리얼) ----------
@@ -792,16 +792,23 @@
     siu: { name: '그날의 백시우', opp: [58, 7, 133], plus: [[45, 30, 25, 15], [30, 40, 20, 10], [15, 35, 20, 10]], on: 'blaze 백시우; flash; shake; 백시우: 떨어지기 전까진, 안 끝났어.', tx: ['랠리마다 앞의 다섯 보스의 능력을 하나씩 빌려 씀', '연기 색으로 구분: 파랑 · 주황 · 하늘 · 노랑 · 검정'] } };
   const RKEY = Object.keys(RAIDS), rdRec = (k) => (S.raid || {})[k] || { n: 0, w: 0, b: 0 }, rdWon = (k) => !!(k === 'raul' ? rdRec(k).c : rdRec(k).w) /* 라울: 여섯 보스가 되기 전(시험판)에 깬 기록은 순서에 안 침 */, rdOpen = (k) => RKEY.slice(0, RKEY.indexOf(k)).every(rdWon);
   let rdSel = null;
+  // 레이드 첫 격파 보상: 보스마다 한 번 배구공 2,000개. 보상이 생기기 전에 깬 보스도 경기·레이드 화면을 열 때 줌
+  const RD_BALL = 2000;
+  function raidGift() {
+    if (syncing || (user && !pulled)) return; const L = RKEY.filter((k) => rdWon(k) && !rdRec(k).g); if (!L.length) return;
+    S.raid = Object.assign({}, S.raid); for (const k of L) { S.raid[k] = Object.assign({}, S.raid[k], { g: 1 }); S.balls = (S.balls || 0) + RD_BALL; } save(); renderTop();
+  }
   const raidMatch = (k) => { const q = RAIDS[k]; return { raid: k, L: 0, m: 0, name: q.name, lv: 1.7, opp: q.opp.slice(), bt: [V.BT_MAX, V.BT_MAX, V.BT_MAX], st: q.opp.map((id) => V.autoAlloc(id, V.poolMax(id))), plus: q.plus, mod: { on: ['us5 | ' + q.on] }, win: 12, any: true, skill: 0.6, blkQ: 0.5 }; };
   function raidResult(o, won, sc) {
-    const d = S.raid = Object.assign({}, S.raid), z = d[o.raid] = Object.assign({ n: 0, w: 0, b: 0 }, d[o.raid]); z.n++; if (won) { z.w++; z.c = 1; } z.b = Math.max(z.b, sc ? sc[0] : 0); save();
-    return won ? `레이드 격파! (${z.w}번째)` : `레이드 실패 · 최고 ${z.b}점`;
+    const d = S.raid = Object.assign({}, S.raid), z = d[o.raid] = Object.assign({ n: 0, w: 0, b: 0 }, d[o.raid]); z.n++; let gf = 0; if (won) { z.w++; z.c = 1; if (!z.g) { z.g = 1; gf = 1; S.balls = (S.balls || 0) + RD_BALL; } } z.b = Math.max(z.b, sc ? sc[0] : 0); save(); renderTop();
+    return won ? `레이드 격파! (${z.w}번째)${gf ? ` · 첫 격파 보상 배구공 ${RD_BALL.toLocaleString()}개` : ''}` : `레이드 실패 · 최고 ${z.b}점`;
   }
   function renderRaid() {
+    raidGift();
     if (!rdSel || !rdOpen(rdSel)) rdSel = RKEY.filter(rdOpen).find((k) => !rdWon(k)) || RKEY[0];
     const q = RAIDS[rdSel], z = rdRec(rdSel), col = { 25: 'black' };
     $('rdBody').innerHTML = `<div class="rd-tabs">${RKEY.map((k, i) => `<button data-k="${k}" class="${k === rdSel ? 'on' : ''}${rdWon(k) ? ' win' : ''}" ${rdOpen(k) ? '' : 'disabled'}><i>${i + 1}</i>${rdOpen(k) ? V.CHARS[RAIDS[k].opp[0]].name : '잠김'}</button>`).join('')}</div>` +
-      `<div class="tw-l rd-l"><div class="rd-t">BEAST RAID ${RKEY.indexOf(rdSel) + 1}</div><div class="tw-n">${q.name}</div><div class="tw-r">12점 경기 · 우리가 5점을 내면 ${V.CHARS[q.opp[0]].name} 각성</div>${q.tx.map((x) => `<div class="tw-r">${x}</div>`).join('')}<button class="lg-go tw-go" id="rdGo">도전</button><div class="tw-b">${z.w ? `격파 ${z.w}번 · ` : ''}도전 ${z.n}번 · 최고 ${z.b}점</div></div>` +
+      `<div class="tw-l rd-l"><div class="rd-t">BEAST RAID ${RKEY.indexOf(rdSel) + 1}</div><div class="tw-n">${q.name}</div><div class="tw-r">12점 경기 · 우리가 5점을 내면 ${V.CHARS[q.opp[0]].name} 각성</div>${q.tx.map((x) => `<div class="tw-r">${x}</div>`).join('')}<button class="lg-go tw-go" id="rdGo">도전</button><div class="tw-b">${z.w ? `격파 ${z.w}번 · ` : ''}도전 ${z.n}번 · 최고 ${z.b}점<br>첫 격파 보상 배구공 ${RD_BALL.toLocaleString()}개${z.g ? ' · 받음' : ''}</div></div>` +
       `<div class="tw-art">${q.opp.map((id) => `<div><canvas data-c="${id}"></canvas><b>${V.CHARS[id].name}</b><span>${V.CHARS[id].grade}</span></div>`).join('')}</div>`;
     requestAnimationFrame(() => document.querySelectorAll('#rdBody canvas').forEach((c) => { const id = Number(c.dataset.c); VB.drawPortrait(c, id, { bust: true, team: 1, black: col[id] || '' }); }));
     document.querySelectorAll('#rdBody .rd-tabs button').forEach((b) => (b.onclick = () => { rdSel = b.dataset.k; renderRaid(); }));

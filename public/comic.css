@@ -31,8 +31,8 @@
 #menu .mcard2:active { transform: skewX(-5deg) scale(.97); } #menu .mcard2 > * { transform: skewX(5deg); }
 #menu .mcard2 .mt { font-style: normal; font-size: 18px; padding: 12px 6px 4px 18px; }
 #menu .mcard2 .mft { background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 0; font-weight: 900; padding: 6px 4px; margin: 0 10px 10px 4px; }
-#menu .c-story { --c1: #ff9a3c; --c2: #ff6a2b; } #menu .c-league { --c1: #3f66d6; --c2: #2a4bb0; } #menu .c-raid { --c1: #1b2a6b; --c2: #0b1236; } #menu .c-train { --c1: #3f66d6; --c2: #2a4bb0; }
-#menu .c-room { --c1: #ff9a3c; --c2: #ff6a2b; } #menu .c-tower { --c1: #1b2a6b; --c2: #0f1a4a; }
+#menu .c-story { --c1: #f57f9f; --c2: #b0305f; } #menu .c-league { --c1: #f5b83c; --c2: #c2721a; } #menu .c-raid { --c1: #8a1f2e; --c2: #3a1020; } #menu .c-train { --c1: #a070f0; --c2: #5a32c0; }
+#menu .c-room { --c1: #45a5f5; --c2: #2a5bd7; } #menu .c-tower { --c1: #2fb096; --c2: #1c5f78; }
 #menu .mcard2.lock { filter: grayscale(1) brightness(1.12) contrast(.8); opacity: .75; }
 #menu .mart.join button { border: 3px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); box-shadow: none; } #menu .mart.join .mk { background: var(--navy); color: #fff; } #menu .mart.join input { font-weight: 900; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 0; } #menu .mart.join input::placeholder { color: rgba(11,18,54,.5); font-size: 13px; } #menu .mart.join .or { opacity: 1; font-weight: 900; }
 
@@ -156,3 +156,4 @@
 /* 태블릿·PC처럼 세로로 긴 칸은 덜 기울임(인물이 잘리지 않게) */
 #app:not(.short) #menu .mcard2 { transform: skewX(-2.5deg); } #app:not(.short) #menu .mcard2:active { transform: skewX(-2.5deg) scale(.97); } #app:not(.short) #menu .mcard2 > * { transform: skewX(2.5deg); }
 #app:not(.short) #menu .mcard2 .mart canvas { top: auto; bottom: 0; height: 76%; }
+#app.short #menu .tw-l { gap: 3px; } #app.short #menu .tw-go { margin: 3px 0; padding: 8px 44px !important; }
