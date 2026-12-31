@@ -3366,7 +3366,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       else if (type === 'runJ') { const u = Math.min(1, +extra || 0); burst(x, 0.1, '#efe6d2', Math.round(6 + 20 * u), 1.6 + 2.2 * u); SFX.runJ(u); } // 도움닫기: 많이 달릴수록 먼지와 발 구르는 소리가 큼
       else if (type === 'thunder') {
         bolts.push({ x, y, t: 0, seed: Array.from({ length: 9 }, (_, i) => (i === 8 ? 0 : (Math.random() - 0.5) * 1.6)) });
-        burst(x, y + 0.3, '#ffe75a', 30, 6); shake = Math.max(shake, 0.7); SFX.thunder();
+        burst(x, y + 0.3, '#ffe75a', 30, 6); shake = Math.max(shake, 0.7); if (!(mode === 'cpu' && game && game.raid && game.players.some((q) => q.side > 0 && q.rw && q.bor === 6))) SFX.thunder(); /* 레이드 니시카와: 천둥 소리는 세는 천둥에만(뛸 때는 발 구르는 소리만) */
       }
       else if (type === 'point') { serveHitCrowd(); setTimeout(() => SFX.whistle(false), 120); const big = /스파이크|블로킹|에이스|페인트|득점/.test(q || ''); setTimeout(() => bigCheer(big), 200); }
     }
@@ -3594,7 +3594,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.74';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.75';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

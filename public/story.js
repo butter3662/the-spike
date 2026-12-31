@@ -352,7 +352,7 @@
     if (m.goal && m.goal[0] === 'wait' && (t === 'receive' || t === 'dig') && mine) { if (K.okT > 0) { K.ring = 1; SC.SFX.fx('light', 0.5); hit(); } K.okT = 0; }
     if (t === 'stormMark') { K.bl = { x, t: g.time, d: 0.32 }; K.hideL = true; SC.SFX.fx('light', 0.75, 1 + 0.12 * e[4]); SC.shake(0.25); }
     if (t === 'stormBeat') { K.beat = 1; SC.SFX.stomp(); SC.SFX.fx('thunder', 0.6, 1.5); SC.shake(0.35); }
-    if (t === 'spike' && b.eye === 2) { K.flash = 0.35; SC.SFX.thunder(); } if (t === 'sunGlow') { SC.SFX.fx('fire', 0.9); SC.shake(0.25); }
+    /* 천둥 따라가기: 공이 나갈 때는 때리는 소리만. 천둥 소리·번쩍임을 넣으면 한 번 더 울린 것으로 세게 됨 */ if (t === 'sunGlow') { SC.SFX.fx('fire', 0.9); SC.shake(0.25); }
     if (t === 'point') { const w = g.serveSide, s = g.score; trioOff(g); K.call = 0; callOff(g);
       fire('pt' + (s[0] + s[1]), g); fire(w < 0 ? 'win1' : 'lose1', g); if (w < 0) fire('win' + s[0], g); fire('us' + s[0], g); fire('op' + s[1], g);
       if (m.lull) each(g, -1, (p) => { if (p.role === g.human[0]) return; if (w < 0) { p.cond = 3; p.condT = 60; p.condRally = false; } else if (p.cond === 3) { p.cond = 0; p.condT = 0; } });
