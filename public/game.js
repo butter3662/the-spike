@@ -2077,6 +2077,14 @@
     const v = hyp(vx, vy) * 0.92, a = clamp(Math.abs(vy) / (Math.abs(vx) + 1e-6), 0.3, 0.8), n = Math.sqrt(1 + a * a); // 위로 튀는 각도 약 17~39도
     b.vx = p.side * v / n; b.vy = v * a / n; b.spiked = false; b.noSave = false;
   }
+  const spdCost = (v) => (v <= 110 ? 33 * v / 110 : 33 + 67 * (v - 110) / 100); // 110 km/h = 33, 210 km/h = 100
+  // 상대 스파이크·서브가 몸에 맞고 튕겼을 때 깎일 팀 체력(서서 리시브했을 때와 같은 기준). 공을 만지기 전에 불러야 함
+  function bodyCost(g, p) {
+    const b = g.ball, k = ti(p.side), mx = tmaxOf(g, k), full = b.fromServe && g.tstam[k] >= mx - 0.1, dk = defK(p); if (b.lastSide !== -p.side) return 0;
+    if (g.bubble && g.bubble[k] && !p.R0.T.guardian) return 0; // 물방울이 있으면 안 깎임
+    const pc = Math.max(33 * (b.pow || P_REF) / P_REF, spdCost(b.kmh || 0)), c = (b.chemHit ? 25 : 0) + (b.whirlAtk && !b.fromServe ? 90 : full ? Math.max(60 * Math.min(1, mx / 100), pc) : b.fromServe ? Math.max(20, pc) : pc);
+    return (solo(g, p) ? HL_COST : 1) * (b.whirlAtk && !b.fromServe ? c : full ? Math.max(60, c * p.R.recvCost * (1 - dk)) : c * p.R.recvCost * (1 - dk));
+  }
   function pass(g, p, q, dig) {
     const b0 = g.ball, k0 = ti(p.side);
     const st = g.tstam[k0];
@@ -2141,7 +2149,6 @@
         // 슬라이딩으로 받으면 어떤 경우에도 체력이 줄지 않음
         // 져서 꽉 찬 상태에서 서브를 슬라이딩 없이 받으면 크게(-60) 깎임
         // 위력 기준과 속도 기준 중 더 많이 깎는 쪽. 속도: 110 km/h = 33, 210 km/h = 100(가득 찬 체력이 0)
-        const spdCost = (v) => (v <= 110 ? 33 * v / 110 : 33 + 67 * (v - 110) / 100);
         const powCost = Math.max(33 * ((grazeK ? grazeP : powIn) || P_REF) / P_REF, spdCost(grazeK || kmhIn));
         const fullSv = incomingServe && !slid && st >= tmaxOf(g, k) - 0.1;
         const cost = (chemHit ? 25 : 0) + (b0.whirlAtk && oppAtk ? 90 : incomingServe && st >= tmaxOf(g, k) - 0.1 ? Math.max(60 * Math.min(1, tmaxOf(g, k) / 100), powCost) : incomingSpike || grazeK ? powCost : incomingServe ? Math.max(20, powCost) : 10); // 화학 반응 공은 +25
@@ -2799,8 +2806,9 @@
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
           { const z = simTouch(g, p, bx0, by0, bvx, bvy); if (z) { b.x = bx0; b.y = by0; b.vx = bvx; b.vy = bvy; pass(g, z.p, z.q, z.low); return; } }
           if (b.fiP || b.sunF || rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
+          const bc = bodyCost(g, p);
           if (touch(g, p)) {
-            b.spiked = false;
+            g.tstam[k] = Math.max(0, g.tstam[k] - bc); b.spiked = false;
             b.vy = rnd(3, 4.5); b.vx = -f * rnd(0.3, 1.5); // 위로 뜨며 뒤쪽으로
             g.attacker[k] = -1;
             ev(g, 'body', b.x, b.y);
