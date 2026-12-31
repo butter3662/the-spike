@@ -13,6 +13,8 @@
   var ctrl = null, applyCtrl = null; // 조작 설정(아래 '입력'에서 채움)
   const VIEW_H = 6.0; // 항상 보여야 하는 높이(m)
   const skR = () => Math.max(24, Math.min(40, H * 0.042)); // 스킬 버튼 반지름
+  const WIDE_HV = 10.9; // 멀리 볼 때 화면 가운데에서 끝까지(m)
+  let sN = 1, sW = 1, wideOn = false, wallK = 1; // sN 평소 배율, sW 멀리 볼 때 배율, wallK 벽 폭 비율(두 벽의 무늬 자리를 맞춤)
   let W, H, s, ds, cx, floorY, dpr, wallCv, camX = 0, shake = 0, rotated = false, hudTop = 0, hq = true, showDiag = true, slowPc = false;
   const gx = (e) => (rotated ? e.clientY : e.clientX); // 돌린 화면에서 게임 가로 좌표
   function resize() {
@@ -54,6 +56,7 @@
     floorY = H * 0.75;
     s = Math.min(W / 13.5, (floorY - 34) / (VIEW_H + C.BR * 1.7)); // px / m: 화면 비율이 어떻든 높이 VIEW_H(6.0m)에 뜬 공이 점수판(위 34px) 아래로 통째로 보이게
     ds = s * 0.16;                              // 깊이 1 m 당 화면 y
+    sN = s; sW = Math.min(s, W / (2 * WIDE_HV)); wideOn = false;
     cx = W / 2;
     buildWall();
     if (applyCtrl) applyCtrl();
@@ -73,6 +76,10 @@
   }, 500);
 
   let mySide = -1, zoomK = 1, tilt = 0;
+  // 서브 때 멀리서 보기: 코트 전체(끝에서 끝 + 서버)가 들어오는 배율 sW로 벽을 하나 더 만들어 두고, 멀리 볼 때만 그 배율로 그림(배율 1보다 작게 줄여 그리면 화면 가장자리가 비므로)
+  let wzoom = 1, svWide = false, svSide = -1, svCam = 0, svBack = 0, wallV = [null, null];
+  const saveWall = () => ({ cv: wallCv, bd: wallBoards, tc: wallTorch, ex: WALL_EXT, id: wallId });
+  function useWide(on) { if (on === wideOn || !wallV[on ? 1 : 0]) return; wideOn = on; const q = wallV[on ? 1 : 0]; s = on ? sW : sN; ds = s * 0.16; wallCv = q.cv; wallBoards = q.bd; wallTorch = q.tc; WALL_EXT = q.ex; wallId = q.id; }
   const mir = () => (mySide === 1 ? -1 : 1);
   // 세계 좌표(x, 높이 y, 깊이 z: +가 화면 앞쪽) → 화면
   const kz = () => 1; // 선수·공은 2D
@@ -80,6 +87,7 @@
   // 경기 중 카메라: 우리 진영(CAM_X)에 서서 고개만 돌림 — 원근(네트 기울기·바닥 선·벽)은 늘 그 자리에서 본 그대로이고, 보는 곳(camX)만 좌우로 바뀜. camO가 null이면(이야기 장면 등) 전처럼 카메라가 직접 움직임
   const CAM_X = -1.7; let camO = null; const eyeX = () => (camO == null ? camX : camO);
   let camF = 0, camQ = 0; // 카메라의 정밀한 위치 · 화면 픽셀에 맞춘 위치
+  let wideScale = 1; // 멀리 보기에서 돌아오는 동안 덧붙는 확대
   let camYp = 0; // 카메라 위아래(공이 높이 뜨면 위로): 화면 px
   const SY = (y, z = 0) => floorY + camYp + z * ds - y * s * kz(z);
 
@@ -93,7 +101,7 @@
   function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
   // 심연의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
   function buildTower() {
-    const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(29 * u + W), T = base + EXT;
+    const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(29 * u + W * wallK), T = base + EXT;
     const wr = wallRes(wpx, T); wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T * wr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
     const b = wallCv.getContext('2d'); b.setTransform(wr, 0, 0, wr, 0, 0);
     let seed = 77; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -181,11 +189,16 @@
   // 벽 그림의 배율: 화면과 같게(1:1이라 선명). 너무 크면 기기가 못 그리므로 제한
   const wallRes = (w, h) => Math.min(dpr, 8192 / w, Math.sqrt(16e6 / (w * h)));
   function buildWall() {
-    wallId++;
+    s = sN; ds = s * 0.16; wideOn = false; wallK = 1; buildWall1(); wallV = [saveWall(), null];
+    if (sW < sN * 0.995) { const n = wallV[0]; s = sW; ds = s * 0.16; wallK = sW / sN; try { buildWall1(); wallV[1] = saveWall(); } catch (e) {} wallK = 1; s = sN; ds = s * 0.16; wallCv = n.cv; wallBoards = n.bd; wallTorch = n.tc; WALL_EXT = n.ex; wallId = n.id; }
+  }
+  let wallSeq = 0;
+  function buildWall1() {
+    wallId = ++wallSeq;
     if (inTower()) { buildTower(); return; }
     const span = 29; // 벽 폭(m)
     const base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2);
-    const wpx = Math.ceil(span * s * 0.75 + W), T = base + EXT;
+    const wpx = Math.ceil(span * s * 0.75 + W * wallK), T = base + EXT;
     wallCv = document.createElement('canvas');
     const wr = wallRes(wpx, T); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T * wr);
     const b = wallCv.getContext('2d');
@@ -309,7 +322,7 @@
   function drawBack(v) {
     const all = () => { ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40); drawWall(v); drawFloor(); if (!hq) drawNet2D(); };
     const hq = haloQ.length ? haloQ : null; haloQ = []; const net = () => { if (hq) { for (const a of hq) skillHalo(...a); drawNet2D(); } }; // 스킬 후광은 네트보다 뒤에(전엔 뒤쪽 반 그물만 후광에 덮여 네트가 둘로 나뉘어 보였음)
-    const calm = shake <= 0 && tilt === 0 && zoomK === 1 && !inTower() && !(window.__v && window.__v.zn); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
+    const calm = shake <= 0 && tilt === 0 && zoomK === 1 && wideScale === 1 && !inTower() && !(window.__v && window.__v.zn); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
     if (!calm) { bgKey = ''; all(); net(); return; }
     const key = `${camX}|${camO}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}${hq ? '|h' : ''}`;
     if (key !== bgKey) { bgKey = key; bgSame = 0; } else bgSame++;
@@ -2883,15 +2896,17 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 효과 ----------
   const parts = [], pops = [];
   function burst(wx, wy, color, n, power) {
-    const x = SX(wx), y = SY(wy);
+    const x = pxN(wx), y = pyN(wy);
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * TAU, sp = (0.3 + Math.random()) * power * s;
-      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - power * s * 0.3, life: 0.45 + Math.random() * 0.3, t: 0, color, size: (0.03 + Math.random() * 0.05) * s });
+      const a = Math.random() * TAU, sp = (0.3 + Math.random()) * power * sN;
+      parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - power * sN * 0.3, life: 0.45 + Math.random() * 0.3, t: 0, color, size: (0.03 + Math.random() * 0.05) * sN });
     }
-    parts.push({ ring: true, x, y, t: 0, life: 0.35, color, size: s * 0.15 });
+    parts.push({ ring: true, x, y, t: 0, life: 0.35, color, size: sN * 0.15 });
   }
   // 글씨 대신 뜨는 간단한 빛: 그 자리에서 은은하게 퍼졌다 사라짐
-  function glint(wx, wy, color, big) { pops.push({ x: SX(wx), y: SY(wy), t: 0, color, big }); }
+  // 이펙트 자리는 늘 평소 배율(sN)의 화면 좌표로 기억하고, 멀리 볼 때는 drawEffects가 통째로 줄여 그림
+  const pxN = (x) => cx + (x * mir() - camX) * sN, pyN = (y) => floorY + camYp - y * sN;
+  function glint(wx, wy, color, big) { pops.push({ x: pxN(wx), y: pyN(wy), t: 0, color, big }); }
   // 번개 효과: 하늘에서 선수에게 내리꽂는 지그재그 + 화면 번쩍
   const bolts = [];
   function drawBolts(dt) {
@@ -2966,9 +2981,13 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   // 때린 순간 흰 세로 타원 고리(원작 타격감)
   const rings = [];
-  function hitRing(wx, wy, big) { rings.push({ x: SX(wx), y: SY(wy), t: 0, big }); }
+  function hitRing(wx, wy, big) { rings.push({ x: pxN(wx), y: pyN(wy), t: 0, big }); }
   let blockFx = null;
   function drawEffects(dt) {
+    if (!wideOn) { drawEffects1(dt); return; }
+    const k = sW / sN, d0 = ds; ctx.save(); ctx.translate(cx, floorY); ctx.scale(k, k); ctx.translate(-cx, -floorY); s = sN; ds = s * 0.16; try { drawEffects1(dt); } finally { s = sW; ds = d0; ctx.restore(); }
+  }
+  function drawEffects1(dt) {
     drawRods(view, dt); drawBolts(dt);
     for (let i = rings.length - 1; i >= 0; i--) {
       const R2 = rings[i]; R2.t += dt; const life = 0.32; if (R2.t > life) { rings.splice(i, 1); continue; }
@@ -3320,7 +3339,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       else if (type === 'cmpHit') { if (q === 'PERFECT') { burst(x, y, '#ffd24a', 30, 6); glint(x, y, '#ffe69a', true); } else if (q === 'GOOD') burst(x, y, '#7fe0d0', 18, 4); else if (q === 'BAD') burst(x, y, '#8a8a96', 8, 1.5); }
       else if (type === 'mirror') { ballKind = 'hit'; chemBall = false; abyBall = false; trailSara = false; if (thS && !thS.end) thS.end = performance.now(); burst(x, y, '#ffffff', 26, 7); burst(x, y, '#ffc94a', 20, 5); hitRing(x, y, true); glint(x, y, '#fff3c4', true); shake = 0.9; SFX.block(true); SFX.spike(1); oooh(); } // 각성한 클레르: 되돌려주기
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
-      else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); if (q > 0) pops.push({ num: `+${Math.round(q * 10) / 10}%`, x: SX(x), y: SY(y + 0.7), t: 0 }); abyBall = true; abySide = Math.sign(x) || abySide; }
+      else if (type === 'abyssHit') { burst(x, y, '#8a2aff', 30, 6); if (q > 0) pops.push({ num: `+${Math.round(q * 10) / 10}%`, x: pxN(x), y: pyN(y + 0.7), t: 0 }); abyBall = true; abySide = Math.sign(x) || abySide; }
       else if (type === 'chem') { burst(x, y, '#ff8a1e', 30, 6); chemBall = true; chemSide = Math.sign(x) || chemSide; }
       else if (type === 'chemOn') { burst(x, y + 1.0, '#ffa040', 18, 3); chemBall = true; chemSide = Math.sign(x); }
       else if (type === 'chemBoom') { burst(x, y, '#ff7a12', 30, 6); burst(x, y, '#ffe14d', 14, 4); shake = 1; chemBall = false; }
@@ -3567,7 +3586,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.60';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.61';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4154,11 +4173,11 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   let skyCam = null;
   function skyStep(v, dt, hv) {
     const q = skyCam; if (!q) return null; q.t += dt; const b = v.b, live = q.wait ? v.st === 'serve' && q.t < 5 : v.st === 'rally' && v.ls === q.side && q.t < 4;
-    if (q.x == null) { q.x = camX * mir(); q.y = 1.5; q.z = zoomK; }
+    if (q.x == null) { q.x = camX * mir(); q.y = 1.5; q.z = wzoom < 1 ? wzoom : zoomK; }
     if (!q.end && (!live || (!q.wait && q.t > 0.4 && b[4] < 0 && b[1] < 9))) { q.end = q.t; if (live) { shake = Math.max(shake, 1.1); } } // 떨어지기 시작
-    const p1 = q.wait || q.t < 0.5, me = v.p.slice(q.side < 0 ? 0 : 3, q.side < 0 ? 3 : 6).reduce((a, z) => (Math.abs(z[0]) > Math.abs(a[0]) ? z : a)) /* 서브한 리시아 */, tz = q.end ? 1 : p1 ? (q.wait ? 1.9 : 2.1) : clamp(hv / 5, 1.08, 1.7), tx = q.end ? clamp(b[0] * 0.7, -2.5, 2.5) : p1 ? me[0] : -q.side * 4.4, ty = q.end ? 1.5 : p1 ? me[1] + (q.wait ? 1.5 : 2.1) : 1.7, k = 1 - Math.exp(-dt * (q.end ? 11 : q.wait ? 5 : p1 ? 12 : 13));
+    const p1 = q.wait || q.t < 0.5, me = v.p.slice(q.side < 0 ? 0 : 3, q.side < 0 ? 3 : 6).reduce((a, z) => (Math.abs(z[0]) > Math.abs(a[0]) ? z : a)) /* 서브한 리시아 */, zE = svWide ? sW / sN : 1, tz = q.end ? zE : p1 ? (q.wait ? 1.9 : 2.1) : clamp(hv / 5, 1.08, 1.7), tx = q.end ? (svWide ? svCam * mir() : clamp(b[0] * 0.7, -2.5, 2.5)) : p1 ? me[0] : -q.side * 4.4, ty = q.end ? 1.5 : p1 ? me[1] + (q.wait ? 1.5 : 2.1) : 1.7, k = 1 - Math.exp(-dt * (q.end ? 11 : q.wait ? 5 : p1 ? 12 : 13));
     q.x += (tx - q.x) * k; q.y += (ty - q.y) * k; q.z += (tz - q.z) * k;
-    if (q.end && Math.abs(q.z - 1) < 0.015) { skyCam = null; zoomK = 1; return null; }
+    if (q.end && (Math.abs(q.z - zE) < 0.015 || !live)) { skyCam = null; if (!live && q.z > 1) zoomK = q.z; else zoomK = 1; wzoom = Math.min(1, q.z); return null; }
     return [q.x, q.y, q.z];
   }
   let dashFx = null, trailSara = false, saraFlash = null, saraBall = false, saraLand = null, saraRings = [], ringClock = 0;
@@ -4648,7 +4667,13 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     }
     // 카메라: 공을 따라가되 코트 밖은 덜 보이게
     // 카메라: 공을 바짝 따라감(서브 땐 서버 쪽), 스파이크 때 확대·기울임
-    const halfView = W / (2 * s);
+    useWide(false);
+    { // 서브 준비부터 상대가 공을 만질 때까지는 코트 전체를 보여 주고, 만지는 순간 공 쪽으로 확대
+      const ok = !MV && !TT && mode !== 'menu' && sW < sN * 0.995;
+      if (ok && v.st === 'serve' && v.srv >= 0) { svWide = true; svSide = v.srv < 3 ? -1 : 1; } else if (!(ok && v.st === 'rally' && v.ls === svSide)) { if (svWide) svBack = 0.6; svWide = false; }
+      const zt = svWide ? sW / sN : 1; if (!ok) wzoom = 1; else if (!skyCam) { wzoom += (zt - wzoom) * (1 - Math.exp(-dt * (svWide ? 4 : 7))); if (Math.abs(wzoom - zt) < 0.003) wzoom = zt; } svBack = Math.max(0, svBack - dt);
+    }
+    const halfView = W / (2 * s * wzoom);
     let lim = Math.max(0, 12.5 - halfView);
     let focus = v.b[0];
     if (v.st === 'serve' && v.srv >= 0) focus = v.p[v.srv][0] * 0.8;
@@ -4662,18 +4687,24 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       if (Math.abs(need) > Math.abs(tgt) && Math.sign(need) === Math.sign(sx)) tgt = clamp(need, -lim, lim);
     }
     if (TT && TT.hero && v.st !== 'serve' && v.p[0]) { const need = v.p[0][0] * mir() + (halfView - 1.6); if (need < tgt) tgt = Math.max(need, -Math.max(lim, 14.5 - halfView)); } // S+ 튜토리얼: 뒤에서 달려오는 내 선수도 화면 안에
+    if (svWide) { // 멀리 볼 때: 가운데를 서버 쪽으로 조금만 옮겨 서버와 반대쪽 끝이 함께 들어오게
+      const sx = v.p[v.srv >= 0 ? v.srv : 0][0] * mir(), sg = svSide * mir(); if (v.st === 'serve') { svCam = sg * Math.max(1, Math.min(3.2, Math.abs(sx) - (WIDE_HV - 0.9))); } tgt = svCam; camR = 4;
+    } else if (svBack > 0) camR = 7;
     if (camX !== camQ) camF = camX; // 다른 곳에서 카메라를 옮겼으면 거기서부터
     camF += (tgt - camF) * (1 - Math.exp(-dt * camR));
     { const st = s * Math.max(2, dpr); camX = camQ = Math.round(camF * st) / st; } // 화면 픽셀 단위로 맞춤(눈에 안 보이는 미세 이동 때문에 배경을 매번 다시 그리지 않게)
     camO = MV ? null : CAM_X;
-    if (MV || mode === 'menu') skyCam = null; const mc = MV ? MV.camera : skyStep(v, dt, halfView); if (mc) { const hv = halfView / mc[2]; camX = camQ = camF = clamp(mc[0] * mir(), -Math.max(0, 14 - hv), Math.max(0, 14 - hv)); }
+    if (MV || mode === 'menu') skyCam = null; const mc = MV ? MV.camera : skyStep(v, dt, W / (2 * s)); if (mc) { const hv = W / (2 * s) / mc[2]; if (!MV) wzoom = Math.min(1, mc[2]); camX = camQ = camF = clamp(mc[0] * mir(), -Math.max(0, 14 - hv), Math.max(0, 14 - hv)); }
     // 공이 높이 뜨면(토스·스파이크 서브·높은 공) 카메라가 위로 따라감(원작처럼 관중석이 보임). 바닥은 화면 안에 남게
     camYp = 0; // 위아래 카메라 이동 없음(원작처럼 고정)
     shake = Math.max(0, shake - dt * 2.2);
     zoomK += (1 - zoomK) * (1 - Math.exp(-dt * 3)); tilt += (0 - tilt) * (1 - Math.exp(-dt * 3)); if (Math.abs(zoomK - 1) < 4e-4) zoomK = 1; if (Math.abs(tilt) < 2e-4) tilt = 0;
-    ctx.save();
+    const wOn = !MV && wzoom < 1 && !!wallV[1]; let wS = 1; if (wOn) { useWide(true); wS = wzoom * sN / sW; if (Math.abs(wS - 1) < 0.004) wS = 1; if (wS === 1 && !mc) { const st = s * Math.max(2, dpr); camX = camQ = Math.round(camF * st) / st; } }
+    wideScale = wS; ctx.save();
     if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * s * 0.18, (Math.random() - 0.5) * shake * s * 0.18);
-    if (mc) { zoomK = mc[2]; tilt = 0; const py = SY(mc[1]), ty = clamp(lerp(py, H * 0.46, clamp((zoomK - 1) / 0.5, 0, 1)), H - zoomK * (H - py), zoomK * py); ctx.translate(cx, ty); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -py); }
+    if (wOn && wS !== 1) { ctx.translate(cx, floorY); ctx.scale(wS, wS); ctx.translate(-cx, -floorY); }
+    if (mc && wOn) { zoomK = 1; tilt = 0; }
+    else if (mc) { zoomK = mc[2]; tilt = 0; const py = SY(mc[1]), ty = clamp(lerp(py, H * 0.46, clamp((zoomK - 1) / 0.5, 0, 1)), H - zoomK * (H - py), zoomK * py); ctx.translate(cx, ty); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -py); }
     else { ctx.translate(cx, floorY - s * 1.5); ctx.rotate(tilt); ctx.scale(zoomK, zoomK); ctx.translate(-cx, -(floorY - s * 1.5)); }
     drawBack(v);
     window.__v = v;
@@ -4730,10 +4761,10 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       arcGauge(gx, gy, R, back, gv, [z0, z1], hit ? '#eef5ff' : fg, hit ? 'rgba(130,185,255,1)' : 'rgba(70,110,230,.95)', '255,58,84', true); });
     }
     if (trailSara && v.b) { // 서사라 공: 빛줄기를 따라 흰 바람 고리
-      ringClock += dt; if (ringClock > 0.07) { ringClock = 0; saraRings.push({ x: SX(v.b[0]), y: SY(v.b[1]), a: Math.atan2(-v.b[4], v.b[3] * mir()), t0: performance.now() }); }
+      ringClock += dt; if (ringClock > 0.07) { ringClock = 0; saraRings.push({ x: pxN(v.b[0]), y: pyN(v.b[1]), a: Math.atan2(-v.b[4], v.b[3] * mir()), t0: performance.now() }); }
     }
     saraRings = saraRings.filter((r2) => performance.now() - r2.t0 < 500);
-    for (const r2 of saraRings) { const u = (performance.now() - r2.t0) / 500; ctx.save(); ctx.translate(r2.x, r2.y); ctx.rotate(r2.a); ctx.strokeStyle = `rgba(240,225,255,${0.8 * (1 - u)})`; ctx.lineWidth = Math.max(1.5, s * 0.04); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.12, s * (0.35 + u * 0.5), 0, 0, TAU); ctx.stroke(); ctx.restore(); }
+    for (const r2 of saraRings) { const u = (performance.now() - r2.t0) / 500; ctx.save(); ctx.translate(cx + (r2.x - cx) * s / sN, floorY + (r2.y - floorY) * s / sN); ctx.rotate(r2.a); ctx.strokeStyle = `rgba(240,225,255,${0.8 * (1 - u)})`; ctx.lineWidth = Math.max(1.5, s * 0.04); ctx.beginPath(); ctx.ellipse(0, 0, s * 0.12, s * (0.35 + u * 0.5), 0, 0, TAU); ctx.stroke(); ctx.restore(); }
     if (saraLand) { const u = (performance.now() - saraLand.t0) / 900; if (u > 1) saraLand = null; else { // 서사라 공 착지: 충격파 고리 + 연기
       const lx = SX(saraLand.x), ly = SY(0); ctx.save();
       ctx.strokeStyle = `rgba(255,255,255,${0.9 * (1 - u)})`; ctx.lineWidth = Math.max(2, s * 0.08 * (1 - u));
@@ -4748,7 +4779,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     drawNetPole();
     drawEffects(dt);
     flushTop();
-    ctx.restore();
+    ctx.restore(); useWide(false);
     if (blockFx) { blockFx.t += dt; if (blockFx.t > 0.6) blockFx = null; }
     if (cpuOpts && cpuOpts.mod && mode === 'cpu' && window.Story) Story.veil(ctx, W, H, now, v);
     drawVignette();

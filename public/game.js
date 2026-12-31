@@ -3262,7 +3262,7 @@
         else if (g.sun && r !== 2) applyInput(g, p, Object.assign(aiPlayer(g, p), { sp: 0 }), dt); // 멈춘 태양: 공이 나가기 전엔 몸을 날리지 않음
         else if (r !== 2 || isServerP || setterBlk(g, p) || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else if (p.zap && p.stunT > 0) applyInput(g, p, EMPTY, dt);
-        else { const q = bodyReflex(g, p, { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 }); if (q.rp) applyInput(g, p, q, dt); else autoMove(g, p, dt); }
+        else { const q = bodyReflex(g, p, readyStance(g, p, { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 })); if (q.rp || q.rh) applyInput(g, p, q, dt); else autoMove(g, p, dt); }
         integratePlayer(g, p, dt);
         if (p.thunder) { p.thunder = false; ev(g, 'thunder', p.x, p.y); }
       }
@@ -3282,17 +3282,26 @@
   }
 
   // ---------- CPU(선수 한 명씩) ----------
+  const RF_MIN = 0.15; // 이 시간(실제 초)보다 빨리 닿는 스파이크는 보고 나서 자세를 잡을 수 없음(서서 맞고 받은 것처럼 보이던 문제)
+  // 상대가 공격하러 떠 있는 동안 미리 자세를 낮춤(공마다 한 번 정함). 담당이 아니어서 서 있기만 하던 세터 등
+  function readyStance(g, p, inp) {
+    const b = g.ball, o = -p.side; if (inp.sp || inp.jp || g.state !== 'rally' || p.y > 0 || p.lockT > 0 || (p.state !== 'run' && p.state !== 'recv') || Math.abs(p.x) < C.NEAR_NET || b.lastSide !== o || b.spiked || g.touches[ti(o)] < 2 || b.x * o < 0 || blkWait(g, p.side, p)) return inp;
+    const a = g.players.find((q) => q.side === o && q.state === 'air' && !q.blocking && q.y > 0.3 && Math.abs(q.x - b.x) < 3); if (!a) return inp;
+    if (p.rsSeq !== b.seq) { p.rsSeq = b.seq; p.rsOK = rand() < clamp(0.55 + 0.1 * (aiLv(g, p) - 1), 0.4, 0.75); }
+    if (p.rsOK) { inp.l = inp.r = 0; if (p.state === 'run') inp.rp = 1; inp.rh = 1; }
+    return inp;
+  }
   // 몸으로 날아오는 상대 스파이크·서브: 담당이 아니어도 자세를 낮춰 팔을 내밂(서서 맞으면 공이 날아가므로). 머리 높이 공은 그대로 지나가 뒤 선수가 받음. 빠를수록 늦음: 공마다 한 번 정함
   function bodyReflex(g, p, inp) {
     const b = g.ball, side = p.side, f = -side;
-    if (inp.sp || !b.spiked || b.lastSide !== -side || b.vx * side <= 3 || (p.state !== 'run' && !(p.state === 'recv' && p.rfSeq === b.seq && p.rfOK)) || p.lockT > 0 || (!b.fromServe && Math.abs(p.x) < C.NEAR_NET) || (b.noSave && !b.saveOK) || blkWait(g, side, p)) return inp;
+    if (inp.sp || !b.spiked || b.lastSide !== -side || b.vx * side <= 3 || (p.state !== 'run' && !(p.state === 'recv' && ((p.rfSeq === b.seq && p.rfOK) || (p.rfSeq !== b.seq && p.rsOK)))) || p.lockT > 0 || (!b.fromServe && Math.abs(p.x) < C.NEAR_NET) || (b.noSave && !b.saveOK) || blkWait(g, side, p)) return inp;
     const t = (p.x + f * 0.1 - b.x) / b.vx, y = b.y + b.vy * t - 0.5 * (C.G + (b.ts || 0)) * t * t;
     if (t <= 0 || t > 0.3 || y < p.y - 0.1 || y > p.y + p.R.h + 0.4) return inp;
-    if (p.rfSeq !== b.seq) { p.rfSeq = b.seq; p.rfOK = rand() < clamp(BODY_RF - Math.max(0, (b.kmh || 0) - 180) * 0.0025 + 0.06 * (aiLv(g, p) - 1), 0.5, 0.97); }
+    if (p.rfSeq !== b.seq) { p.rfSeq = b.seq; p.rfOK = (p.state === 'recv' || b.fromServe || t > RF_MIN * C.SPEED) && rand() < clamp(BODY_RF - Math.max(0, (b.kmh || 0) - 180) * 0.0025 + 0.06 * (aiLv(g, p) - 1), 0.5, 0.97); }
     if (p.rfOK) { inp.l = inp.r = inp.jp = 0; inp.rp = 1; inp.rh = 1; }
     return inp;
   }
-  function aiPlayer(g, p, level) { return bodyReflex(g, p, aiMove(g, p, level)); }
+  function aiPlayer(g, p, level) { return bodyReflex(g, p, readyStance(g, p, aiMove(g, p, level))); }
   function aiMove(g, p, level) {
     level = level == null ? (g.ailv ? g.ailv[ti(p.side)] : 0.8) : level; // 리그: 팀별 CPU 실력
     const side = p.side, k = ti(side), b = g.ball, R = p.R, f = front(p);
