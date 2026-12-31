@@ -3591,7 +3591,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.65';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.66';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4149,6 +4149,17 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       ctx.fillStyle = `rgba(20,10,10,${0.3 * shf})`; ctx.beginPath(); ctx.ellipse(fx + lie * a.f * m, SY(0, a.z), m * (0.34 + Math.abs(lie) * 0.4) * shf, m * 0.07 * shf, 0, 0, TAU); ctx.fill();
       if (a.awk) awakenAura(fx, fy, m, now, a.idx, false); drawFigure(a.j, fx, fy, m, a.f, look, a.idx, now, null); if (a.awk) awakenAura(fx, fy, m, now, a.idx, true);
       return { hx: fx + a.j.hd[0] * a.f * m * (look.hs || 1), hy: fy - a.j.hd[1] * m * (look.hs || 1), hand: [fx + (a.j.hF[0] + 0.1) * a.f * m, fy - (a.j.hF[1] + 0.02) * m], m };
+    },
+    // 다른 캔버스(뽑기 연출)에 움직이는 인물 하나. a: { cid, f, y(발 높이), pose, spd, idx, awk }, m1: 1 m가 몇 px인지
+    fig(c2, a, fx, fy, m1, now, dt) {
+      const ch = V.CHARS[a.cid], keep = ctx, kl = LW; ctx = c2;
+      try {
+        const nm = POSE[a.pose] ? a.pose : 'ready', out = {}; for (const j of JOINTS) out[j] = POSE[nm][j].slice();
+        (FEMALE.has(a.cid) ? saraPose : heroPose)(out, nm, false, false, a.spd || 0, a.y || 0, now, a.idx, 1, a.cid);
+        if (!a.j) a.j = out; else { const k = 1 - Math.exp(-dt * (a.q || 26)); for (const j of JOINTS) { a.j[j][0] = lerp(a.j[j][0], out[j][0], k); a.j[j][1] = lerp(a.j[j][1], out[j][1], k); } }
+        const m = m1 * ROLES[ch.role].h / 1.9; LW = Math.max(0.7, m * 0.0085); let look = lookOf(null, 0, ch.role, a.cid); look = a.awk ? awkLook(look) : dress(look, a.cid, a.fit || fitKind(a.cid));
+        if (a.awk) awakenAura(fx, fy, m, now, a.idx, false); drawFigure(a.j, fx, fy, m, a.f, look, a.idx, now, null); if (a.awk) awakenAura(fx, fy, m, now, a.idx, true);
+      } finally { ctx = keep; LW = kl; }
     },
     ball(x, y, r, rot, glow) {
       ctx.save(); ctx.translate(x, y); if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = r * 2; } ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = '#fbfbf6'; ctx.fill(); ctx.shadowBlur = 0; ctx.clip(); ctx.rotate(rot);

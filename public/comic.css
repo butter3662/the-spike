@@ -84,7 +84,7 @@
 #menu .gx-rate span { background: #fff; border: 2px solid var(--ink); border-radius: 0; font-weight: 700; } #menu .gx-rate b { color: var(--gc, #e8531a); background: var(--ink); padding: 0 5px; }
 #menu .gx-it { background: #fff; border: 3px solid var(--ink); border-radius: 0; } #menu .gx-it canvas { background: #dfe7fb; border-radius: 0; } #menu .gx-it button { background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 0; } #menu .gx-it button.sure { background: var(--org); } #menu .gx-it button:disabled { opacity: .4; }
 #menu .gt { background: var(--ink); padding: 0 5px; } #gaOv { color: #fff; } #gaOv .gt { background: none; padding: 0; }
-#gaOv .gc-back, #gaOv .gc-front { border-radius: 0; border-width: 4px; } #gaOv .gc-back::after { background: var(--ball); box-shadow: none; border-radius: 0; } #gaOv .go-ball { background: var(--ball); } #gaOv .go-ball i { display: none; } #gaOv .gc-coin { background: var(--coin); box-shadow: none; border-radius: 0; }
+#gaOv .gc-back, #gaOv .gc-front { border-radius: 0; border-width: 4px; } #gaOv .gc-back::after { background: var(--ball); box-shadow: none; border-radius: 0; } #gaOv .gc-coin { background: var(--coin); box-shadow: none; border-radius: 0; }
 
 /* 미션 */
 #menu .ms-tabs { gap: 9px; padding-left: 26px; } #menu .ms-tabs button { background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 0; font-weight: 900; padding: 5px 24px; } #menu .ms-tabs button.on { background: var(--org); border-color: var(--ink); }

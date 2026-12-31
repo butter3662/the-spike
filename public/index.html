@@ -497,17 +497,12 @@
   #gaOv { position: fixed; inset: 0; z-index: 80; display: none; overflow: hidden; background: radial-gradient(circle at 50% 60%, #1c1440, #05060f 70%); }
   #gaOv.on { display: block; }
   .go-rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 35%, transparent) 0 6deg, transparent 6deg 18deg); animation: goSpin 9s linear infinite; transition: opacity .6s; }
-  #gaOv.stage1 .go-rays { opacity: .5; } #gaOv.stage2 .go-rays, #gaOv.stage3 .go-rays { opacity: .8; }
+  #gaOv.stage2 .go-rays, #gaOv.stage3 .go-rays { opacity: .8; }
   @keyframes goSpin { to { transform: rotate(360deg); } }
-  .go-ball { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #eef0f6 45%, #b9bccb); box-shadow: 0 0 40px 8px var(--c), 0 0 120px 30px color-mix(in srgb, var(--c) 50%, transparent); animation: goRise 1.6s cubic-bezier(.2,.8,.3,1) both; }
-  .go-ball i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, #2a5bd7 0 60deg, transparent 60deg 120deg, #ffd23a 120deg 180deg, transparent 180deg 240deg, #2a5bd7 240deg 300deg, transparent 300deg); mask: radial-gradient(circle, transparent 0 28%, #000 29%); -webkit-mask: radial-gradient(circle, transparent 0 28%, #000 29%); animation: goRot .5s linear infinite; }
-  @keyframes goRot { to { transform: rotate(360deg); } }
-  @keyframes goRise { 0% { transform: translateY(60vh) scale(.4); } 55% { transform: translateY(0) scale(1); } 70% { transform: translate(-4px, 0) scale(1.05); } 78% { transform: translate(4px, 0) scale(1.08); } 86% { transform: translate(-3px, 0) scale(1.12); } 100% { transform: translate(0, 0) scale(1.16); } }
-  #gaOv.gold .go-ball { animation-duration: 1.9s; }
+  .go-cv { position: absolute; inset: 0; width: 100%; height: 100%; } #gaOv.stage3 .go-cv { display: none; }
   .go-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
   #gaOv.stage2 .go-flash { animation: goFlash .55s ease-out both; }
   @keyframes goFlash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
-  #gaOv.stage2 .go-ball, #gaOv.stage3 .go-ball { transform: scale(3); opacity: 0; transition: transform .35s, opacity .35s; animation: none; }
   .go-cards { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 12px; padding: 30px; opacity: 0; pointer-events: none; }
   .go-cards.many { margin: 0 auto; }
   #gaOv.stage3 .go-cards { opacity: 1; }
@@ -524,7 +519,8 @@
   .gc-front { background: linear-gradient(170deg, #2a3366, #121630); border: 2px solid rgba(255,255,255,.25); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 10px; }
   .go-card.r2 .gc-front { background: linear-gradient(170deg, #6a3fd0, #1e1240); border-color: #c38bff; }
   .go-card.r3 .gc-front { background: linear-gradient(170deg, #ffcf5a, #8a3a10); border-color: #fff1b0; box-shadow: 0 0 40px #ffd36a; }
-  .go-card.r3 .gc-front::after { content: ''; position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: goShine 2.2s ease-in-out infinite; }
+  .go-card.r4 .gc-back { box-shadow: 0 0 38px #ff2430; border-color: #ff5a60; } .go-card.r4 .gc-front { background: linear-gradient(170deg, #ff4a4a, #5a0612); border-color: #ffc0b8; box-shadow: 0 0 44px #ff2430; }
+  .go-card.r3 .gc-front::after, .go-card.r4 .gc-front::after { content: ''; position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); animation: goShine 2.2s ease-in-out infinite; }
   @keyframes goShine { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
   .gc-front canvas { position: absolute; left: 0; top: 0; width: 100%; height: 75%; }
   .gc-gr { position: absolute; left: 8px; top: 8px; font-weight: 900; font-size: 15px; background: rgba(0,0,0,.45); border-radius: 99px; padding: 2px 9px; }
@@ -534,6 +530,7 @@
   .go-cards.many .gc-sub { font-size: clamp(8px, calc(var(--cw) * 0.075), 11px); } .go-cards.many .gc-gr { font-size: clamp(10px, calc(var(--cw) * 0.1), 15px); padding: 1px 7px; }
   .gc-sub { position: relative; z-index: 1; font-size: 11px; font-weight: 800; color: #ffd36a; }
   .gc-coin { width: calc(var(--cw) * 0.45); height: calc(var(--cw) * 0.45); border-radius: 50%; margin-bottom: calc(var(--cw) * 0.25); background: radial-gradient(circle at 35% 30%, #fff3b0, #f2b632 55%, #b77a10); box-shadow: 0 0 20px rgba(255,190,60,.7); }
+  #gaOv.stage1 .go-tip { font-size: 17px; font-weight: 900; opacity: 1; bottom: 14px; text-shadow: 0 0 6px #0b1236, 0 2px 0 #0b1236; animation: goTip .9s ease-in-out infinite alternate; } @keyframes goTip { to { opacity: .45; } }
   .go-tip { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: .55; }
   .vols { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 8px 16px; display: flex; flex-direction: column; gap: 4px; }
   .vol { display: grid; grid-template-columns: 82px 1fr 34px; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; }
@@ -776,7 +773,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v1.16.65</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.16.66</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트<br>도움닫기: 네트 쪽으로 멈추지 않고 달리다가 뛰면 더 높이 뜹니다(4.5 m 이상 달리면 최대 +0.25 m).</div>
    </details>
@@ -815,6 +812,7 @@
 <script src="schools.js"></script>
 <script src="client.js"></script>
 <script src="comic.js"></script>
+<script src="gachafx.js"></script>
 <script src="storydata.js"></script>
 <script src="storyplay.js"></script>
 <script src="story.js"></script>

@@ -921,18 +921,19 @@
   $('ga1').addEventListener('click', () => doPull(1));
   $('ga10').addEventListener('click', () => doPull(10));
 
-  // 뽑기 연출: 배구공이 솟아오르며 빛남(가장 좋은 결과 색) → 빛 터짐 → 카드가 한 장씩 뒤집힘
+  // 뽑기 연출(gachafx.js): 서사라 토스 → 누르면 백시우 스파이크 → 가장 좋은 결과의 등급에 따라 갈림 → 공으로 줌인 → 카드(등급이 높은 것부터, 코인은 맨 뒤)가 뒤집힘
+  const GRK = ['C-', 'C', 'C+', 'B-', 'B', 'B+', 'A-', 'A', 'A+', 'S-', 'S', 'S+'], gaRank = (r) => (r.id != null ? GRK.indexOf(V.CHARS[r.id].grade) : -1), gaTier = (k) => (k >= 11 ? 3 : k >= 9 ? 2 : k >= 6 ? 1 : 0);
   function playGacha(res) {
     gaBusy = true;
-    const best = Math.max(...res.map((r) => r.rare));
-    const col = ['#7fd3ff', '#7fd3ff', '#c38bff', '#ffd36a'][best];
+    res = res.slice().sort((a, b) => gaRank(b) - gaRank(a) || (b.n || 0) - (a.n || 0));
+    const best = gaTier(gaRank(res[0])), col = GachaFx.COL[best];
     const ov = $('gaOv'); if (ov.parentNode === $('pg-gacha')) $('app').appendChild(ov); // 다른 탭·경기 화면(튜토리얼 끝)에서도 보이게
-    ov.innerHTML = `<div class="go-rays" style="--c:${col}"></div><div class="go-ball" style="--c:${col}"><i></i></div><div class="go-flash"></div><div class="go-cards ${res.length > 1 ? 'many' : ''}"></div><div class="go-tip">화면을 누르면 넘어갑니다</div>`;
-    ov.className = 'on stage1'; if (best >= 3) ov.classList.add('gold');
+    ov.innerHTML = `<div class="go-rays" style="--c:${col}"></div><canvas class="go-cv"></canvas><div class="go-flash" style="background:${col}"></div><div class="go-cards ${res.length > 1 ? 'many' : ''}"></div><div class="go-tip">화면을 눌러 때리기!</div>`;
+    ov.className = 'on stage1'; if (best >= 2) ov.classList.add('gold');
     const cards = ov.querySelector('.go-cards');
     res.forEach((r, i) => {
       const c = r.id != null ? V.CHARS[r.id] : null;
-      const el = document.createElement('div'); el.className = `go-card r${r.rare}`; el.style.setProperty('--d', (i * 0.12) + 's');
+      const el = document.createElement('div'); el.className = `go-card r${c && c.grade === 'S+' ? 4 : r.rare}`; el.style.setProperty('--d', (i * 0.12) + 's');
       el.innerHTML = `<div class="gc-in"><div class="gc-back"></div><div class="gc-front">` +
         (c ? `<canvas></canvas><div class="gc-gr ${gk(c.grade)}">${c.grade}</div><div class="gc-nm">${c.name}</div><div class="gc-sub">${r.kind === 'shard' ? `노력의 조각 ×${r.n}` : r.isNew ? 'NEW!' : '중복 → 노력의 조각'}</div>`
           : `<div class="gc-coin"></div><div class="gc-nm">코인 ${r.n}</div>`) + `</div></div>`;
@@ -947,19 +948,19 @@
       cards.style.margin = '0 auto'; cards.style.maxWidth = (cols * cw + gap * (cols - 1) + pad * 2 + 2) + 'px';
     };
     fit(); const onRs = () => { if (ov.classList.contains('on')) fit(); else removeEventListener('resize', onRs); }; addEventListener('resize', onRs);
-    let stage = 1;
+    let stage = 1, fx = null; const tip = ov.querySelector('.go-tip');
     const set = (s) => { ov.classList.remove('stage1', 'stage2', 'stage3'); ov.classList.add('stage' + Math.min(3, s)); if (s >= 4) ov.classList.add('done'); };
     const to = (s) => {
-      if (s <= stage) return; stage = s; set(s);
-      if (s === 2) setTimeout(() => to(3), 450);
+      if (s <= stage) return; stage = s; set(s); tip.textContent = '화면을 누르면 넘어갑니다';
+      if (s === 2) setTimeout(() => { if (fx) fx.stop(); to(3); }, 260);
       if (s === 3) setTimeout(() => to(4), 500);
     };
     const next = () => {
-      if (stage < 4) { to(stage === 1 ? 2 : 4); return; }
+      if (stage === 1) { if (fx) { fx.tap(); if (fx.struck || fx.waiting) tip.textContent = ''; } else to(2); return; } if (stage < 4) { to(4); return; }
       ov.className = ''; ov.innerHTML = ''; gaBusy = false; renderGacha();
     };
     ov.onclick = next;
-    setTimeout(() => to(2), 1700);
+    try { fx = GachaFx.play(ov.querySelector('.go-cv'), best, () => to(2)); } catch (e) { console.log('gacha fx', e); to(2); }
   }
 
   // ---------- 계정 (Supabase) ----------
