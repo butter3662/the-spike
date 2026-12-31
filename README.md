@@ -42,6 +42,8 @@ tailscale funnel status
 sudo tailscale funnel --bg --https=8443 3000
 ```
 접속 주소: `https://<파이이름>.<tailnet>.ts.net:8443`
+
+짧은 주소: `https://volleyace.pages.dev` (Cloudflare Pages가 파이로 이어 줌 — `cloudflare/pages-worker.js`)
 → 사파리에서 열고 공유 → **홈 화면에 추가**하면 아이콘이 생기고 전체 화면으로 실행된다.
 
 ### 업데이트
