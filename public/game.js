@@ -1293,6 +1293,7 @@
     });
   }
   // 한라를 직접 조작하지 않을 때(CPU): 뒤를 혼자 책임지는 수비수. 체력 소모·수비 실패가 줄고, 리시브가 정확하고, 몸을 날린 뒤 빨리 일어남
+  const BODY_RF = 0.93; // CPU가 몸으로 오는 공에 팔을 내밀 확률(180 km/h까지)
   const HL_COST = 0.7, HL_FAIL = 0.65, HL_Q = 0.75, HL_UP = 0.75;
   // 블로킹 담당: 로테이션에서 가장 앞(전위)에 있는 선수. 그 자리가 사람이면 사람 몫(-1). 사람이 블로킹 준비 중이면 CPU는 빠짐
   const blockerOf = (g, side) => { const k = ti(side), r = g.rot[k][2]; return r === g.human[k] ? -1 : r; };
@@ -2805,11 +2806,11 @@
         const hgt = R.h, bvx = b.vx, bvy = b.vy, bx0 = b.x, by0 = b.y;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
           { const z = simTouch(g, p, bx0, by0, bvx, bvy); if (z) { b.x = bx0; b.y = by0; b.vx = bvx; b.vy = bvy; pass(g, z.p, z.q, z.low); return; } }
-          if (b.fiP || b.sunF || rand() < 0.5) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; } // 몸으로 받아냄
+          // 리시브·슬라이딩 없이 서 있다가 맞음: 못 받고 공이 그대로 튕겨 날아감(체력도 깎임). 슬라이딩 직후이거나 물방울(무영)이 있으면 받아 냄. 반드시 실패하는 공(퍼스트 임팩트·멈춘 태양)은 전과 같이 실패 처리
+          if (b.fiP || b.sunF || (p.slideAt != null && g.time - p.slideAt < 0.9) || (g.bubble && g.bubble[k] && !p.R0.T.guardian)) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; }
           const bc = bodyCost(g, p);
           if (touch(g, p)) {
-            g.tstam[k] = Math.max(0, g.tstam[k] - bc); b.spiked = false;
-            b.vy = rnd(3, 4.5); b.vx = -f * rnd(0.3, 1.5); // 위로 뜨며 뒤쪽으로
+            g.tstam[k] = Math.max(0, g.tstam[k] - bc); slipOff(b, p, bvx, bvy); p.hitCd = Math.max(p.hitCd, 0.6);
             g.attacker[k] = -1;
             ev(g, 'body', b.x, b.y);
           }
@@ -3261,7 +3262,7 @@
         else if (g.sun && r !== 2) applyInput(g, p, Object.assign(aiPlayer(g, p), { sp: 0 }), dt); // 멈춘 태양: 공이 나가기 전엔 몸을 날리지 않음
         else if (r !== 2 || isServerP || setterBlk(g, p) || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else if (p.zap && p.stunT > 0) applyInput(g, p, EMPTY, dt);
-        else autoMove(g, p, dt);
+        else { const q = bodyReflex(g, p, { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 }); if (q.rp) applyInput(g, p, q, dt); else autoMove(g, p, dt); }
         integratePlayer(g, p, dt);
         if (p.thunder) { p.thunder = false; ev(g, 'thunder', p.x, p.y); }
       }
@@ -3281,7 +3282,18 @@
   }
 
   // ---------- CPU(선수 한 명씩) ----------
-  function aiPlayer(g, p, level) {
+  // 몸으로 날아오는 상대 스파이크·서브: 담당이 아니어도 자세를 낮춰 팔을 내밂(서서 맞으면 공이 날아가므로). 머리 높이 공은 그대로 지나가 뒤 선수가 받음. 빠를수록 늦음: 공마다 한 번 정함
+  function bodyReflex(g, p, inp) {
+    const b = g.ball, side = p.side, f = -side;
+    if (inp.sp || !b.spiked || b.lastSide !== -side || b.vx * side <= 3 || (p.state !== 'run' && !(p.state === 'recv' && p.rfSeq === b.seq && p.rfOK)) || p.lockT > 0 || (!b.fromServe && Math.abs(p.x) < C.NEAR_NET) || (b.noSave && !b.saveOK) || blkWait(g, side, p)) return inp;
+    const t = (p.x + f * 0.1 - b.x) / b.vx, y = b.y + b.vy * t - 0.5 * (C.G + (b.ts || 0)) * t * t;
+    if (t <= 0 || t > 0.3 || y < p.y - 0.1 || y > p.y + p.R.h + 0.4) return inp;
+    if (p.rfSeq !== b.seq) { p.rfSeq = b.seq; p.rfOK = rand() < clamp(BODY_RF - Math.max(0, (b.kmh || 0) - 180) * 0.0025 + 0.06 * (aiLv(g, p) - 1), 0.5, 0.97); }
+    if (p.rfOK) { inp.l = inp.r = inp.jp = 0; inp.rp = 1; inp.rh = 1; }
+    return inp;
+  }
+  function aiPlayer(g, p, level) { return bodyReflex(g, p, aiMove(g, p, level)); }
+  function aiMove(g, p, level) {
     level = level == null ? (g.ailv ? g.ailv[ti(p.side)] : 0.8) : level; // 리그: 팀별 CPU 실력
     const side = p.side, k = ti(side), b = g.ball, R = p.R, f = front(p);
     const inp = { l: 0, r: 0, sp: 0, rp: 0, rh: 0, jp: 0 };
