@@ -2342,6 +2342,7 @@
     aim(b, p.side * (nearSet ? clamp(hx + err * 0.15, C.BR + 0.12, 0.42) : hx + err), ty, Tset); // 공격수 타점에 맞춰 토스 높이
     b.nearSet = nearSet;
     b.slowY = p.R0.T.dictator && atk !== 1 ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0;
+    if (b.wd) windSet(b, p.side, b.slowY ? b.slowY + 0.3 : ty, hx);
     if (p.R0.T.compass) { g.cmpN = g.cmpN || [0, 0]; b.cmp = { t: 0, w: CMP_W * (1 + 0.12 * Math.min(8, g.cmpN[k])), t0: peakT(b, ty + 0.22), a: Math.atan2(ty, hx + 5.4), n: p.sk === 'imperial' && p.skT > 0 ? 3 : 1 }; } // 나침반(아이리스)
     g.setFor[k] = atk; g.attacker[k] = atk; // 토스 받는 사람 = 공격수(어긋나면 CPU가 제자리에서 떨었음)
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
@@ -2571,7 +2572,7 @@
     // 접지(이오리): 켜져 있는 동안 상대의 타점 4 m 이상 스파이크는 위력 -20%(공 속도와 회전수를 모두 0.8배). 떨어질 곳은 그대로, 느려져서 네트에 걸리면 조금 더 깊게
     const gndOn = !rodOn && gq !== 'BAD' && hy >= 4 && skillOn(g, -p.side, 'ground');
     let spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side); // 접지 × 극상성
-    { const Q = raidOf(g, p.side), v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; if (Q && !fiK && gq !== 'BAD') { if (p.rw && Q.fast[p.cid]) spdK *= 1 + Q.fast[p.cid] * raidT(g); if (v * spdK > Q.kmh) spdK = Q.kmh / v; } } // 레이드 보스: 각성하면 점수에 따라 빨라지고, 퍼스트 임팩트만 빼고 상한(화면 300)까지만
+    { const Q = raidOf(g, p.side), v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; if (Q && !fiK && gq !== 'BAD') { if (p.rw && Q.fast[p.cid]) spdK *= 1 + Q.fast[p.cid] * raidT(g); if (p.rw && p.bor === 26 && g.wind) spdK *= 1 + WIND_F * raidT(g); /* 순풍 */ if (v * spdK > Q.kmh) spdK = Q.kmh / v; } } // 레이드 보스: 각성하면 점수에 따라 빨라지고, 퍼스트 임팩트만 빼고 상한(화면 300)까지만
     if (spdK !== 1) { const v1 = hyp(b.vx, b.vy) * spdK, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, (ld.t > 0 ? -p.side * ld.x : depth) > C.HALF ? 14 : 8.6), ox = b.vx, oy = b.vy; let ok = false;
       /* 원래 아웃인 공(칼바람 5·6번째 점 등)은 코트 안으로 당겨 넣지 않음 */ for (let d = d0; !ok && d <= Math.max(8.9, d0 + 0.1); d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
       if (!ok) { b.x = hx; b.y = hy; b.vx = ox; b.vy = oy; } }
@@ -2932,9 +2933,14 @@
     grow: [38, 34, 22, 12], ai: [1.7 + 0.05 * k, 2.6 + 0.05 * k], sk: [0.6 + 0.04 * k, 1], up: [30, 15, 15, 12], team: [0, 25, 10, 0] }, ex); // 0점 → 11점: 능력치 추가 · CPU 실력 · 판단력 / 각성: 본인 · 팀 전체
   const RAID = { ryu: raidBoss(0, 46, { fast: { 46: 0.3 } }), lucas: raidBoss(1, 45), sara: raidBoss(2, 26), nishi: raidBoss(3, 6), raul: raidBoss(4, 25, { fast: { 25: 0.3 } }), siu: raidBoss(5, 58) };
   const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => { const b = RAID[g.raid].b; return clamp(b + (1 - b) * g.score[0] / 11, 0, 1); };
-  const WIND_A = 1.4, SUN_MIN = 0.3, SUN_MAX = 2.6, SUN_GLOW = 0.4, SUN_GY = 4.2, SUN_GK = 0.25, BOLT_R = 1, BOLT_T = 1; // 강풍 가속(m/s²) · 멈춘 태양(실제 초): 멈춤 0.3~2.6 + 빛남(타점 4.2 m에서 0.4, 1 m 높을 때마다 +0.25로 이어짐, 최소 0.2) · 낙뢰 반지름(m)·멈추는 시간(초)
+  const WIND_A = 1.4, WIND_X = 6, WIND_F = 0.15, SUN_MIN = 0.3, SUN_MAX = 2.6, SUN_GLOW = 0.4, SUN_GY = 4.2, SUN_GK = 0.25, BOLT_R = 1, BOLT_T = 1; // 강풍: 리시브한 공의 가속(m/s²) · 토스가 타점 높이에서 밀려와 있을 자리(네트에서 m, 어택 라인과 끝선의 중간) · 순풍으로 빨라지는 스파이크(11점에서 최대) · 멈춘 태양(실제 초): 멈춤 0.3~2.6 + 빛남(타점 4.2 m에서 0.4, 1 m 높을 때마다 +0.25로 이어짐, 최소 0.2) · 낙뢰 반지름(m)·멈추는 시간(초)
   const RAID_DEF = 220; // 레이드 상대 팀의 수비력 상한
   const BOR = [46, 45, 26, 6, 25];
+  // 강풍 속 토스: 올린 자리와 상관없이 타점 높이로 내려올 때 WIND_X까지 밀려오도록 바람 세기를 맞춤(처음부터 뒤로 올린 토스는 조금 더 뒤, 7.5 m까지)
+  function windSet(b, side, y, hx) {
+    const X = Math.min(7.5, Math.max(WIND_X, hx + 1.5)), at = (a) => { let x = b.x, py = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240; for (let i = 0; i < 960 && !(vy < 0 && py <= y); i++) { const sp = hyp(vx, vy); vx -= (C.DRAG * sp * vx - side * a) * h; vy -= (C.G + (b.ts || 0) + C.DRAG * sp * vy) * h; x += vx * h; py += vy * h; } return x * side; };
+    let lo = 0, hi = 16; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (at(m) < X) lo = m; else hi = m; } b.wd = side * lo;
+  }
   function raidRally(g) { // 랠리마다: 능력 상태를 처음으로
     const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.bolt = null; g.wind = 0; if (!p || !p.rw) return;
     p.asc = 0; if (p.cid === 58) { const L = BOR.filter((c) => c !== p.bor); p.bor = L[Math.floor(rand() * L.length)]; } else p.bor = p.cid;
@@ -3089,7 +3095,7 @@
       const sp = hyp(b.vx, b.vy);
       b.vx -= (C.DRAG * sp * b.vx - (b.wd || 0)) * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h; // wd: 강풍(레이드 서사라)
       if (b.nearSet && b.vx * b.lastSide < 0 && b.x * b.lastSide < 0.24) b.vx = 0; // 네트 바로 앞 토스(엘리오·제로): 못 때려도 네트에 걸리지 않고 우리 코트로 곧게 떨어져서 동료가 살릴 수 있음
-      if (b.slowY && b.vy < -SLOW_V && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -SLOW_V; // 친절한 독재자: 최고 타점에서 0.7초
+      if (b.slowY && b.vy < -SLOW_V && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) { b.vy = -SLOW_V; if (b.wd) b.vx *= Math.exp(-12 * h); } // 친절한 독재자: 최고 타점에서 0.7초(강풍에 밀리던 공도 여기서 거의 멈춤)
       b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
       if (b.bend && !b.bend.on && b.x * -b.lastSide >= b.bend.x) { // 블릿츠 스핀: 여기서 꺾임(속도는 그대로, 방향만 바닥으로)
         if (b.fromBlock || !b.spiked) b.bend = null;
