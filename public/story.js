@@ -181,7 +181,7 @@
         if (c === '=') { put(n, +p[1], /^[LR]$/.test(p[2]) ? p[2] : '', /^[LR]$/.test(p[2]) ? p[3] : p[2]); }
         else if (c === '>') { const two = p.length > 2; if (two) put(n, +p[1]); const a = A(n); if (a) walk(a, +p[two ? 2 : 1], fast ? 6 : 0); else console.warn('없는 인물 이동', l); }
         else if (c === '<') { const a = A(n); if (a) walk(a, +p[1], fast ? 6 : 0, true); else console.warn('없는 인물 퇴장', l); }
-        else { const a = A(n); if (a) { if (/^[LR]$/.test(p[1])) { a.f = p[1] === 'L' ? -1 : 1; a.lock = true; } else if (p[1] === 'tire') { a.tire = a.x - a.f * 1.0; a.tr = 0; } else if (p[1] === 'untire') a.tire = null; else if (p[1] === 'blaze') { a.blaze = 1; SC.SFX.fx('fire', 0.7); } else pose(a, p[1]); } else console.warn('없는 인물 동작', l); } }
+        else { const a = A(n); if (a) { if (/^[LR]$/.test(p[1])) { a.f = p[1] === 'L' ? -1 : 1; a.lock = true; } else if (p[1] === 'tire') { a.tire = a.x - a.f * 1.0; a.tr = 0; } else if (p[1] === 'untire') a.tire = null; else if (p[1] === 'blaze') { a.blaze = 1; SC.SFX.fx('awaken', 0.9); } else pose(a, p[1]); } else console.warn('없는 인물 동작', l); } }
     }
     else if (c === '!') { m = l.slice(1).trim().split(/\s+/); if (!A(m[0])) console.warn('없는 인물 표정', l); emote(m[0], m[1]); later(0.35); }
     else if (c === '^') (FX[l.slice(1)] || (() => console.warn('효과', l)))();
@@ -330,12 +330,12 @@
     if ((m2 = d.match(/^(me|team|mate|opp|ace|@\S+?)(\+?)=?(-?[\d.]+(?:,-?[\d.]+){3})$/))) { const [, who2, add, v] = m2, v4 = v.split(',').map(Number), me = g.human[0], id = who2[0] === '@' ? ID[who2.slice(1)] : null; for (const p of g.players) if (who2 === 'me' ? p.side < 0 && p.role === me : who2 === 'team' ? p.side < 0 : who2 === 'mate' ? p.side < 0 && p.role !== me : who2 === 'opp' ? p.side > 0 : who2 === 'ace' ? p.side > 0 && p.role === ((M.o.aceAt) || 0) : p.cid === id) setOff(p, add ? off4(p).map((x, i) => x + v4[i]) : v4); return; }
     const [c, a] = d.split(/\s+/), me = g.players[g.human[0]];
     if (c === 'fly') { for (const p of g.players) if (p.R0.T.icarus) p.icStep = +a; return; } // 제니: 한 번에 높아지는 정도(m)
-    if (c === 'blaze') { SC.SFX.fx('fire', 0.8); for (const p of g.players) if (a === 'me' ? p === me : a === 'mate' ? p.side < 0 && p !== me : a === 'opp' ? p.side > 0 : p.cid === ID[a] && (!M.o.raid || p.side > 0)) { /* 레이드: 우리 팀에 같은 선수가 있어도 상대만 각성 */ p.bz = 1; if (p.cid === ELIO && p.side > 0) p.fk3 = 1; if (p.cid === CLAIRE) p.mir = 1; } return; }
+    if (c === 'blaze') { SC.SFX.fx('awaken', 1); K.bz = performance.now(); for (const p of g.players) if (a === 'me' ? p === me : a === 'mate' ? p.side < 0 && p !== me : a === 'opp' ? p.side > 0 : p.cid === ID[a] && (!M.o.raid || p.side > 0)) { /* 레이드: 우리 팀에 같은 선수가 있어도 상대만 각성 */ p.bz = 1; if (p.cid === ELIO && p.side > 0) p.fk3 = 1; if (p.cid === CLAIRE) p.mir = 1; } return; }
     if (c === 'root') { for (const p of g.players) if (p.side < 0 && p.cid === ID[a]) p.out = 1; return; } // 굳어서 아무것도 안 하는 동료(달리기·리시브·슬라이딩·속공·블로킹 모두 안 함)
     if (c === 'wt') { me.wt = +a; return; } if (c === 'free') { me.wt = 0; if (K.rope && M.o.mod.tire) { K.rope = 0; K.free = 1; K.tv = me.vx * 0.4 - 2.2; } return; }
     if (c === 'dark') { K.darkT = +a; return; } if (c === 'gray') { K.grayT = +a; return; } if (c === 'spot') { K.spotT = +a; return; }
     if (c === 'stam') { g.tmax[0] = 100 * a; g.tstam[0] = Math.min(g.tmax[0], a >= 1 ? 100 : g.tstam[0]); return; }
-    if (c === 'flash') { K.flash = 1; return; } if (c === 'shake') { SC.shake(0.8); SC.S.rumble(); return; } if (c === 'slow') { SC.slow(0.9); K.q = []; K.t = 0; return; } if (c === 'sfx') { SC.SFX.fx(a, 0.8); return; } if (c === 'name') { g.teamNames = [a, g.teamNames[1]]; return; }
+    if (c === 'flash') { K.flash = 1; return; } if (c === 'shake') { SC.shake(0.8); if (!(performance.now() - K.bz < 1500)) SC.S.rumble(); /* 각성 직후엔 땅울림을 겹치지 않음 */ return; } if (c === 'slow') { SC.slow(0.9); K.q = []; K.t = 0; return; } if (c === 'sfx') { SC.SFX.fx(a, 0.8); return; } if (c === 'name') { g.teamNames = [a, g.teamNames[1]]; return; }
     const i = d.indexOf(':'); if (i > 0) { K.q.push([d.slice(0, i).trim(), d.slice(i + 1).trim()]); if (K.q.length > 2) K.q.shift(); return; } console.warn('장치', d); }
   // 엔진 이벤트마다
   function playEv(g, m, e) { const K = M.pl; if (!K) return; const [t, x] = e, b = g.ball, me = g.players[g.human[0]], mine = b.lastSide === -1 && b.lastRole === g.human[0], us = b.lastSide === -1;
@@ -507,7 +507,7 @@
       if (t === 'point') { const w = g.serveSide, s = g.score;
         if (w === -1 && gk === 'spike' && M.sp) hit();
         if (w === -1 && (gk === 'feint' && M.fe || PTOK.includes(gk))) hit(); /* 득점도 목표로 쳐서 경기가 늘어지지 않게 */ if (gk === 'pts' && s[0] >= m.goal[1] && !M.done) ok();
-        if (m.serious && s[0] >= m.serious[0] && !M.ser) { M.ser = 1; each(g, 1, (p) => { if (p.role === 0) addSy(p, m.serious[1]); }); if (m.serious[2]) { SC.banner(m.serious[2], '#ff8a5a'); SC.SFX.fx('roar', 0.8); } } // 문구가 없으면 조용히 강해짐
+        if (m.serious && s[0] >= m.serious[0] && !M.ser) { M.ser = 1; each(g, 1, (p) => { if (p.role === 0) addSy(p, m.serious[1]); }); if (m.serious[2]) { SC.banner(m.serious[2], '#ff8a5a'); SC.SFX.fx('awaken', 0.8); } } // 문구가 없으면 조용히 강해짐
         if (m.grow) each(g, 1, (p) => { if (p.role === 0) addSy(p, Math.min(m.grow * 6, m.grow * s[1])); });
         if (m.fade) each(g, -1, (p) => { if (p.role !== g.human[0]) { const v = -m.fade * (s[0] + s[1]); addSyV(p, [v, v, v * 2, v].map((z) => Math.max(-95, z))); } });
         if (m.fadeOpp) each(g, 1, (p) => { if (p.role !== 0) { const v = Math.max(-70, -m.fadeOpp * s[1]); addSy(p, v); } });

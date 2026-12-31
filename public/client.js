@@ -3140,7 +3140,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   const SFX = {
     spike: SFX0.spike, serve: SFX0.serve, bump: SFX0.bump, set: SFX0.set, toss: SFX0.toss, block: SFX0.block, floor: SFX0.floor, net: SFX0.net, body: SFX0.body, fail: SFX0.body, squeak: SFX0.squeak, // 공 때리는 소리·신발 소리는 원래 것
-    skill(id) { snd({ painkiller: 'roar', typhoon: 'typhoon', suntoss: 'light', flare: 'fire', myeol: 'fire', fury: 'roar', overdrive: 'roar', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', fullmoon: 'light', heavy: 'dark', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
+    skill(id) { snd({ painkiller: 'surge', typhoon: 'typhoon', suntoss: 'light', flare: 'fire', myeol: 'fire', fury: 'surge', overdrive: 'charge', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', fullmoon: 'light', heavy: 'dark', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
     runJ(u) { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.13, 0.12 + 0.3 * u, 150, 70, 'sine', 0.05); nz(t, 0.07, 0.1 + 0.28 * u, 'lowpass', 700, 0.7, 0.05); },
     stomp() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.34, 0.6, 165, 58, 'sine', 0.12); tone(t, 0.16, 0.22, 330, 120, 'triangle', 0.1); nz(t, 0.05, 0.35, 'lowpass', 420, 0.7, 0.1); }, // 둥: 발 구르는 낮은 울림
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 1.17, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
@@ -3247,7 +3247,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       if (duckOn && (type === 'spike' || type === 'serve' || type === 'feint' || type === 'point')) duckEnd(type === 'point' ? 0.25 : 0); // 때리는 순간 소리가 돌아옴
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = (extra + Math.random() * 0.99) * V.SHOW_KMH; /* 보이는 속도만 2/3 */ lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
-      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'roar', saraHit: 'gust', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
+      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'surge', saraHit: 'gust', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
       if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, gust: 0.7, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
       if (thS && !thS.end && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint', 'floor', 'point'].includes(type)) thS.end = performance.now();
       if (type === 'thHit') { thS = { p: [[x, y]], end: 0 }; burst(x, y, '#ffe14d', 26, 6); burst(x, y, '#ffffff', 10, 4); }
@@ -3564,7 +3564,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.51';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.52';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4352,7 +4352,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function drawAwaken(v, dt) {
     if (awkEnd > 0) { awkEnd -= dt; ctx.fillStyle = `rgba(240,247,255,${clamp(awkEnd / 0.45, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
     const A = v.awk; if (!A) return; const t = A[0], T = V.AWK_T, ez = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3), t2 = 1.0;
-    if (awkS === 0) awkS = 1; if (awkS === 1 && t >= t2) { awkS = 2; SFX.fx('roar', 0.9); } if (awkS === 2 && t >= T - 0.12) { awkS = 3; awkEnd = 0.45; SFX.fx('impact', 1); shake = Math.max(shake, 1); }
+    if (awkS === 0) awkS = 1; if (awkS === 1 && t >= t2) { awkS = 2; SFX.fx('awaken', 0.9); } if (awkS === 2 && t >= T - 0.12) { awkS = 3; awkEnd = 0.45; SFX.fx('impact', 1); shake = Math.max(shake, 1); }
     ctx.save(); ctx.fillStyle = `rgba(6,5,12,${0.72 * ez(t / 0.25)})`; ctx.fillRect(0, 0, W, H);
     const h = H * 0.56 * ez(t / 0.22), cyb = H * 0.5, sl = H * 0.07, gold = t >= t2, fs = Math.min(W * 0.05, H * 0.1);
     ctx.beginPath(); ctx.moveTo(0, cyb - h / 2 + sl); ctx.lineTo(W, cyb - h / 2 - sl); ctx.lineTo(W, cyb + h / 2 - sl); ctx.lineTo(0, cyb + h / 2 + sl); ctx.closePath(); ctx.save(); ctx.clip();
