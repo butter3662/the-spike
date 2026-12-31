@@ -1548,7 +1548,7 @@
     p.rbG = p.vy * p.vy / (2 * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH - p.rbN; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false; p.bk = false;
-    p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) { p.kiR = rnd(BOT_KI, 1.1) / 0.5; p.kiC = 1; if (g0.raid === 'ryu' && p.side === 1 && p.cid === 46 && g0.state === 'rally') { const n = p.rw ? p.asc || 0 : 0; if (n >= 2) p.ki = 1; else { if (n) p.kiR *= 2; if (!n || rand() < 0.5) { let c = 1; while (c > 0.1 && kiF(p.cid, p.R0.bt, c) >= 0.9) c -= 0.05; p.kiC = c; } } } /* 레이드 류현(승천): 각성 전과 랠리의 첫 공격은 게이지를 90%까지만(슬라이딩으로 받을 수 있음), 두 번째는 2배 빨리·절반은 가득, 세 번째부터 바로 가득 */ } // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
+    p.ki = 0; p.kiShot = null; p.kiA = !!(p.R0.T.dragon && g0 && g0.human[ti(p.side)] !== p.role); if (p.kiA) { p.kiR = rnd(BOT_KI, 1.1) / 0.5; p.kiC = 1; if (g0.raid === 'ryu' && p.side === 1 && p.cid === 46 && g0.state === 'rally') { const n = p.rw ? (p.asc || 0) + 1 : 0; if (n >= 2) p.ki = 1; else { if (n) p.kiR *= 2; if (!n || rand() < 0.5) { let c = 1; while (c > 0.1 && kiF(p.cid, p.R0.bt, c) >= 0.9) c -= 0.05; p.kiC = c; } } } /* 레이드 류현(승천): 각성 전은 게이지를 90%까지만(슬라이딩으로 받을 수 있음), 각성하면 랠리의 첫 공격은 2배 빨리·절반은 가득, 두 번째부터 바로 가득 */ } // CPU 류현: 뜨면서 기를 모음(게이지가 보임)
     if (g0 && g0.raid) boltMark(g0, p); // 레이드: 낙뢰 표시
   }
 
@@ -1679,6 +1679,7 @@
         if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const back = p.R0.T.beast && dir !== front(p), vm = R.spd0 * AIR_MOVE * (p.R0.T.soar ? 2 * btx(p.cid, 'air', p.R0.bt, 100) / 100 : 1) * (back ? 0.5 : 1); if (back && p.vx * dir > vm) p.vx = dir * vm; /* 라울: 공중에서 뒤로는 절반 속도 */ if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
         // 헬리오스(루카스, 사람): 스파이크를 누르면 앞으로 몸을 던져 빠르게 내리꽂히며 떨어지는 동안 내내 때릴 수 있음
         if (p.R0.T.helios && (p.lowG || p.frontJ) && (g.human[k] === p.role || inp.hel) && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
+          if (p.rw && sunHold(g, p, 0.1)) break; // 레이드 루카스: 날아들기 전에 뛴 자리에서 멈춤
           heliosStart(g, p); p.feint = false; break;
         }
         // 청룡(류현, 사람): 공중에서 스파이크를 누르고 있으면 게이지로 기를 모으고, 떼는 순간 스윙
@@ -2902,7 +2903,7 @@
   // 각성(우리 5점)한 윙의 능력(p.bor = 지금 쓰는 능력의 주인): 46 류현 승천 · 45 루카스 멈춘 태양 · 26 서사라 태풍 상시+강풍 · 6 니시카와 낙뢰 · 25 라울 떨어질 곳 숨김(화면) · 백시우는 랠리마다 하나씩 빌려 씀
   const raidBoss = (k, cid, ex) => Object.assign({ cid, at: 5, kmh: 450, fast: {}, b: [0.65, 0.55, 0.55, 0.6, 0.65, 1][k], // kmh: 공 속도 상한(실제 계산 속도. 화면 표시로 300, 퍼스트 임팩트는 예외) · fast: 각성한 뒤 스파이크 속도(11점에서 최대)
     grow: [38, 34, 22, 12], ai: [1.7 + 0.05 * k, 2.6 + 0.05 * k], sk: [0.6 + 0.04 * k, 1], up: [30, 15, 15, 12], team: [0, 25, 10, 0] }, ex); // 0점 → 11점: 능력치 추가 · CPU 실력 · 판단력 / 각성: 본인 · 팀 전체
-  const RAID = { ryu: raidBoss(0, 46), lucas: raidBoss(1, 45), sara: raidBoss(2, 26), nishi: raidBoss(3, 6), raul: raidBoss(4, 25, { fast: { 25: 0.3 } }), siu: raidBoss(5, 58) };
+  const RAID = { ryu: raidBoss(0, 46, { fast: { 46: 0.3 } }), lucas: raidBoss(1, 45), sara: raidBoss(2, 26), nishi: raidBoss(3, 6), raul: raidBoss(4, 25, { fast: { 25: 0.3 } }), siu: raidBoss(5, 58) };
   const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => { const b = RAID[g.raid].b; return clamp(b + (1 - b) * g.score[0] / 11, 0, 1); };
   const WIND_A = 1.4, SUN_MIN = 0.3, SUN_MAX = 2.6, SUN_GLOW = 0.4, BOLT_R = 1, BOLT_T = 1; // 강풍 가속(m/s²) · 멈춘 태양(실제 초): 멈춤 0.3~2.6 + 빛남 0.4 · 낙뢰 반지름(m)·멈추는 시간(초)
   const BOR = [46, 45, 26, 6, 25];
@@ -2911,18 +2912,23 @@
     p.asc = 0; if (p.cid === 58) { const L = BOR.filter((c) => c !== p.bor); p.bor = L[Math.floor(rand() * L.length)]; } else p.bor = p.cid;
     if (p.bor === 26) g.wind = rand() < 0.5 ? -1 : 1;
   }
-  // 루카스(멈춘 태양): 토스를 때리려는 순간 공과 함께 공중에 멈췄다가, 0.4초 동안 궤적까지 빛난 뒤 그 궤적대로 나감. 서서 받으면 무조건 수비 실패(b.sunF)
+  // 루카스(멈춘 태양): 토스를 받아 뛴 자리에서 공과 함께 공중에 멈췄다가, 0.4초 동안 궤적까지 빛나며 공으로 날아들어 그 궤적대로 때림. 서서 받으면 무조건 수비 실패(b.sunF)
   function sunHold(g, p, d, dy) {
     if (g.sunGo || !(p.rw && p.bor === 45) || g.state !== 'rally' || g.ball.lastSide !== p.side || g.touches[ti(p.side)] !== 2) return false;
     g.sun = { pi: g.players.indexOf(p), t: 0, T: rnd(SUN_MIN, SUN_MAX), d, dy: dy == null ? null : dy, on: 0, ev: [], path: [] }; g.ball.vx = g.ball.vy = 0; p.vx = p.vy = 0; p.feint = false; ev(g, 'sunHold', p.x, p.y); return true;
   }
   function sunStep(g, dt) {
     const S = g.sun, p = g.players[S.pi], b = g.ball; S.t += dt / C.SPEED;
-    if (!S.on && S.t >= S.T) { S.on = 1; p.feint = false; const n = g.events.length; g.sunGo = true; try { spike(g, p, S.d, S.dy == null ? undefined : S.dy); } finally { g.sunGo = false; } S.ev = g.events.splice(n); // 때린 소리·표시는 공이 나갈 때 보냄
+    if (!S.on && S.t >= S.T) { S.on = 1; p.feint = false; const n = g.events.length, x0 = p.x, y0 = p.y, hel = p.R0.T.helios && p.lowG && !p.dive;
+      if (hel) { heliosStart(g, p); p.x = p.side * Math.max(0.55, Math.abs(b.x - front(p) * 0.22)); p.y = Math.max(0, b.y - p.R.reach - 0.05); } // 공에 닿을 자리에서 미리 때려 궤적을 정함
+      g.sunGo = true; try { spike(g, p, S.d, S.dy == null ? undefined : S.dy); } finally { g.sunGo = false; }
+      if (hel) { S.fly = [x0, y0, p.x, p.y, p.vx, p.vy, p.spikeT]; p.x = x0; p.y = y0; p.spiked = false; p.dive = true; } // 빛나는 동안 뛴 자리에서 공까지 날아듦
+      S.ev = g.events.splice(n); // 때린 소리·표시는 공이 나갈 때 보냄
       if (g.state !== 'rally') { g.events.push(...S.ev); g.sun = null; return; } b.sunF = 1;
       { let x = b.x, y = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240; for (let i = 0; i < 240 && y > C.BR; i++) { if (i % 3 === 0) S.path.push([r2_(x), r2_(y)]); const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + (b.ts || 0) + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h; } S.path.push([r2_(x), C.BR]); }
       ev(g, 'sunGlow', p.x, p.y); return; }
-    if (S.on && S.t >= S.T + SUN_GLOW) { g.events.push(...S.ev); g.sun = null; }
+    const F = S.fly; if (F) { const u = clamp((S.t - S.T) / SUN_GLOW, 0, 1), e = u * u; p.x = F[0] + (F[2] - F[0]) * e; p.y = F[1] + (F[3] - F[1]) * e; p.spikeT = 0.2; }
+    if (S.on && S.t >= S.T + SUN_GLOW) { if (F) { p.x = F[2]; p.y = F[3]; p.vx = F[4]; p.vy = F[5]; p.spikeT = F[6]; p.spiked = true; p.dive = false; } g.events.push(...S.ev); g.sun = null; }
   }
   // 니시카와(낙뢰): 공격하러 뛰는 순간 조작하는 선수가 서 있는 자리에 표시, 때리는 순간 그 자리에 번개. 겹친 선수는 하던 동작을 멈추고 아무것도 못 함
   function boltMark(g, p) { if (!(p.rw && p.bor === 6) || g.state !== 'rally' || p.blocking || g.setFor[ti(p.side)] !== p.role || g.ball.lastSide !== p.side) return; const h = g.human[ti(-p.side)], q = P(g, -p.side, h >= 0 ? h : 0); g.bolt = { x: r2_(q.x) }; ev(g, 'boltMark', q.x, 0); }
