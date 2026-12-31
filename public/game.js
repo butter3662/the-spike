@@ -2974,7 +2974,10 @@
   // 니시카와(낙뢰): 공격하러 뛰는 순간 조작하는 선수가 서 있는 자리에 표시, 때리는 순간 그 자리에 번개. 겹친 선수는 하던 동작을 멈추고 아무것도 못 함
   function boltMark(g, p) { if (!(p.rw && p.bor === 6) || g.state !== 'rally' || p.blocking || g.setFor[ti(p.side)] !== p.role || g.ball.lastSide !== p.side) return; const h = g.human[ti(-p.side)], q = P(g, -p.side, h >= 0 ? h : 0); g.bolt = { x: r2_(q.x) }; ev(g, 'boltMark', q.x, 0); }
   function boltHit(g, p) { if (!g.bolt || !p.rw) return; const x = g.bolt.x; g.bolt = null; ev(g, 'boltHit', x, 0);
-    for (const q of g.players) if (q.side !== p.side && q.y < 0.3 && Math.abs(q.x - x) <= BOLT_R) { q.stunT = Math.max(q.stunT || 0, BOLT_T); q.zap = 1; q.state = 'run'; q.vx = 0; q.y = 0; q.hX = null; q.cgOn = false; q.jChg = false; ev(g, 'zap', q.x, q.y, '', g.players.indexOf(q)); } }
+    for (const q of g.players) if (q.side !== p.side && Math.abs(q.x - x) <= BOLT_R) { // 하늘에서 바닥까지: 블로킹하러 떠 있어도 맞음(전엔 공중이면 안 맞아서, 네트 앞에서 블로킹만 뜨면 늘 피했음)
+      q.stunT = Math.max(q.stunT || 0, BOLT_T); q.zap = 1; q.vx = 0; q.hX = null; q.cgOn = false; q.jChg = false; q.charge = 0;
+      if (q.y > 0.05) { q.state = 'air'; q.blocking = false; q.bup = false; q.gMul = 1; q.hangT = 0; q.spiked = true; q.spikeT = 0; q.vy = Math.min(q.vy, 0); } else { q.state = 'run'; q.y = 0; } // 손을 내리고 그대로 떨어짐
+      ev(g, 'zap', q.x, q.y, '', g.players.indexOf(q)); } }
   function raidStep(g) {
     const Q = raidOf(g, 1); if (!Q) return; const p = g.players.find((z) => z.side === 1 && z.cid === Q.cid);
     if (p && p.rw && p.cid === 26 && p.sk === 'typhoon') { p.skT = Math.max(p.skT, 9); p.cdT = 0; } // 서사라: 태풍이 꺼지지 않음
