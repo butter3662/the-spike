@@ -1,4 +1,4 @@
-// SKYBREAK 서버 — 정적 파일 + WebSocket(/ws), 서버가 공 물리를 계산(60Hz), 상태를 30Hz로 전송
+// VOLLEY ACE 서버 — 정적 파일 + WebSocket(/ws), 서버가 공 물리를 계산(60Hz), 상태를 30Hz로 전송
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
