@@ -1458,7 +1458,7 @@
   }
   // 서사라 동작(시안의 플레이 장면 기준): 크게 내딛는 달리기, 몸을 활처럼 젖히고 다리를 뒤로 접는 스파이크 점프
   const saraGait = []; // 선수별 걸음 위상(0~1). 이동한 거리만큼만 나아가서 속도가 바뀌어도 다리가 튀지 않음
-  function saraPose(o, name, setting, holdBall, speed, y, now, idx, dir, cid) {
+  function saraPose(o, name, setting, holdBall, speed, y, now, idx, dir) {
     const gt = saraGait[idx] || (saraGait[idx] = { p: 0, t: now }), gdt = clamp((now - gt.t) / 1000, 0, 0.05); gt.t = now;
     if (setting) return;
     const to = (j, p, k) => { o[j] = [lerp(o[j][0], p[0], k), lerp(o[j][1], p[1], k)]; };
@@ -1481,13 +1481,12 @@
     } else if (name === 'jump') { const k = clamp(y / 0.45, 0, 1); // 이륙 직후·착지 직전에는 다리를 폄
       to('hip', [0.07, 1.0], 1); to('sh', [-0.1, 1.48], 1); to('hd', [-0.15, 1.685], 1); to('fF', [-0.6, 0.9], k); to('fB', [-0.44, 0.58], k);
       to('eF', [-0.4, 1.38], 1); to('hF', [-0.18, 1.555], 1); to('eB', [0.15, 1.64], 1); to('hB', [0.39, 1.84], 1);
-    } else if (cid === 26 && y > 0.05 && (name === 'swing' || name === 'follow')) { // 서사라: 몸통과 허벅지가 일직선이 되면 허리가 길어 보여서, 골반을 뒤로 빼고 상체를 숙이고 앞무릎을 듦
+    } else if (y > 0.05 && (name === 'swing' || name === 'follow')) { // 모든 선수(축구부 발차기·루카스 헬리오스 제외): 몸통과 허벅지가 일직선이 되면 허리가 길어 보여서, 골반을 뒤로 빼고 상체를 숙이고 앞무릎을 듦
       const k = clamp(y / 0.45, 0, 1), sw = name === 'swing';
       to('hip', sw ? [-0.03, 1.0] : [-0.08, 1.0], k); to('sh', sw ? [0.08, 1.475] : [0.17, 1.42], k); to('hd', sw ? [0.12, 1.69] : [0.25, 1.62], k);
       to('fF', sw ? [0.02, 0.4] : [0.14, 0.3], k); to('fB', sw ? [-0.5, 0.56] : [-0.46, 0.42], k);
       if (sw) { to('eB', [0.2, 1.26], 1); to('hB', [0.12, 1.0], 1); }
-    } else if (name === 'swing' && y > 0.05) { const k = clamp(y / 0.45, 0, 1); to('fF', [-0.3, 0.42], k); to('fB', [-0.42, 0.5], k); to('eB', [0.2, 1.26], 1); to('hB', [0.12, 1.0], 1);
-    } else if (name === 'follow') { const k = clamp(y / 0.45, 0, 1); to('fF', [-0.1, 0.24], k); to('fB', [-0.34, 0.36], k); }
+    }
   }
 
   // ===== 라울 전용 그림(디자인팀 시안 기준): 뒤로 넘긴 뻗친 은발(살구색 브릿지), 회색 어깨판의 검은 반소매(번호 없음), 통 좁은 검은 긴 바지, 회색 밑창의 검은 운동화 =====
@@ -3591,7 +3590,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.67';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.68';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
