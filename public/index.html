@@ -29,6 +29,11 @@
   #load .ld-go { display: none; font-size: 17px; font-weight: 900; animation: ldGo 1.5s ease-in-out infinite; }
   @keyframes ldGo { 50% { opacity: .35; } }
   #load.ready .ld-go { display: block; } #load.ready .ld-bar, #load.ready .ld-pc, #load.ready .ld-tx { display: none; }
+  #load .ld-au { display: none; gap: 9px; } #load .ld-au button { background: #fff; color: #0b1236; border: 0; font-size: 15px; font-weight: 900; padding: 6px 18px; transform: skewX(-10deg); } #load .ld-au #ldIn { background: linear-gradient(135deg, #ffb84a, #ff6a2b); padding: 6px 28px; } #load .ld-au #ldGuest { background: none; color: #fff; opacity: .8; font-size: 12px; padding: 6px 4px; text-decoration: underline; transform: none; }
+  #load.ready.login .ld-au { display: flex; } #load.ready.login .ld-go { display: none; } #load.ready.sync .ld-go { display: none; } #load.ready.sync .ld-tx { display: block; }
+  #ldForm { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(400px, 90%); box-sizing: border-box; display: none; flex-direction: column; gap: 9px; padding: 14px 18px; background: #fff; color: #0b1236; border: 5px solid #0b1236; } #ldForm.on { display: flex; }
+  #ldForm b { font-size: 20px; font-weight: 900; } #ldForm input { flex: none; width: 100%; box-sizing: border-box; background: #fff; color: #0b1236; border: 3px solid #0b1236; border-radius: 0; font-weight: 700; } #ldForm input::placeholder { color: rgba(11,18,54,.5); } #ldForm p { margin: 0; font-size: 13px; font-weight: 700; color: #d43a10; } #ldForm p:empty { display: none; }
+  #ldForm div { display: flex; gap: 8px; } #ldForm button { flex: 1; padding: 9px; background: #fff; color: #0b1236; border: 3px solid #0b1236; font-size: 15px; font-weight: 900; } #ldForm #ldOk { flex: 2; background: linear-gradient(135deg, #ffb84a, #ff6a2b); } #ldForm button:disabled { opacity: .5; }
   @media (prefers-reduced-motion: reduce) { #load .ld-go { animation: none; } }
   button, input { touch-action: manipulation; }
   .ui { position: fixed; z-index: 2; }
@@ -608,13 +613,15 @@
   .ch-ring.gC b, .ch-ring.gC small, .ch-ring.gB b, .ch-ring.gB small, .ch-ring.gA b, .ch-ring.gA small, .ch-ring.gSm b, .ch-ring.gSm small, .ch-ring.gS b, .ch-ring.gS small, .ch-ring.gSp b, .ch-ring.gSp small { color: var(--gc); }
   .ch-ring.gC .rf, .ch-ring.gB .rf, .ch-ring.gA .rf, .ch-ring.gSm .rf, .ch-ring.gS .rf, .ch-ring.gSp .rf { stroke: var(--gc); }
 </style>
+<link rel="stylesheet" href="comic.css">
 </head>
 <body>
 <div id="safeProbe" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 <div id="app">
 <div id="load"><canvas id="ldArt"></canvas>
  <h1 aria-label="VOLLEY ACE" data-x="34" data-y="284"><svg viewBox="0 -870 4214 880" width="392" height="82" aria-hidden="true"><path d="M117 0 11 -860H175L238 -275L294 -860H458L352 0ZM712 8Q609 8 555 -54Q500 -117 500 -234V-643Q500 -753 554 -810Q608 -867 712 -867Q816 -867 870 -810Q924 -753 924 -643V-234Q924 -117 870 -54Q815 8 712 8ZM714 -150Q753 -150 753 -226V-646Q753 -709 715 -709Q672 -709 672 -644V-225Q672 -185 682 -168Q691 -150 714 -150ZM994 0V-859H1166V-146H1342V0ZM1391 0V-859H1563V-146H1740V0ZM1789 0V-859H2132V-693H1963V-526H2125V-364H1963V-167H2144V0ZM2304 0V-283L2167 -859H2337L2385 -568L2433 -859H2603L2466 -283V0Z" fill="#fff"/><path d="M2857 0 2940 -859H3232L3313 0H3151L3139 -139H3035L3024 0ZM3047 -276H3125L3088 -713H3080ZM3566 8Q3473 8 3416 -50Q3359 -108 3359 -213V-609Q3359 -734 3409 -801Q3458 -867 3570 -867Q3631 -867 3679 -845Q3727 -822 3754 -778Q3781 -733 3781 -665V-517H3610V-644Q3610 -682 3601 -696Q3591 -709 3570 -709Q3546 -709 3538 -692Q3530 -674 3530 -646V-215Q3530 -180 3540 -165Q3551 -150 3570 -150Q3592 -150 3601 -168Q3610 -187 3610 -215V-370H3783V-208Q3783 -94 3726 -43Q3669 8 3566 8ZM3840 0V-859H4184V-693H4015V-526H4177V-364H4015V-167H4195V0Z" fill="#ffab3d"/></svg></h1>
- <div class="ld-row" data-x="36" data-y="380"><span class="ld-go">화면을 터치해 시작</span><div class="ld-bar"><i id="ldBar"></i></div><span class="ld-pc" id="ldPc">0%</span><span class="ld-tx" id="ldTx">불러오는 중</span><span class="ld-v" id="ldVer"></span></div></div>
+ <div class="ld-row" data-x="36" data-y="380"><span class="ld-go">화면을 터치해 시작</span><div class="ld-bar"><i id="ldBar"></i></div><span class="ld-pc" id="ldPc">0%</span><span class="ld-tx" id="ldTx">불러오는 중</span><div class="ld-au"><button id="ldIn">로그인</button><button id="ldUp">가입</button><button id="ldGuest">로그인 없이 시작</button></div><span class="ld-v" id="ldVer"></span></div>
+ <form id="ldForm"><b id="ldFT">로그인</b><input id="ldEmail" type="email" placeholder="이메일" autocomplete="username" required><input id="ldPw" type="password" placeholder="비밀번호" autocomplete="current-password" required><p id="ldMsg"></p><div><button type="button" id="ldNo">닫기</button><button id="ldOk">로그인</button></div></form></div>
 <canvas id="cv"></canvas>
 
 <div id="stick" class="ui"><div id="knob"></div></div>
@@ -769,7 +776,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v1.16.48</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.16.49</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트<br>도움닫기: 네트 쪽으로 멈추지 않고 달리다가 뛰면 더 높이 뜹니다(4.5 m 이상 달리면 최대 +0.25 m).</div>
    </details>

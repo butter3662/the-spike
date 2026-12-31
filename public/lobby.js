@@ -468,16 +468,30 @@
     const p = 0.1 + Object.keys(LDW).reduce((a, k) => a + LDW[k] * LD[k], 0), late = Date.now() - ldT0 > LD_MAX;
     ldShown = Math.max(ldShown, late ? 1 : p); $('ldBar').style.width = ldShown * 100 + '%'; $('ldPc').textContent = Math.round(ldShown * 100) + '%';
     $('ldTx').textContent = LD.bgm < 1 ? '음악을 불러오는 중' : LD.sfx < 1 ? '효과음을 불러오는 중' : '내 기록을 불러오는 중';
-    if (!ldReady && ldShown > 0.995) { ldReady = true; setTimeout(() => { $('load').classList.add('ready'); ldArt(); }, 260); return; }
+    if (!ldReady && ldShown > 0.995) { ldReady = true; setTimeout(() => { $('load').classList.add('ready'); ldAuth(); ldArt(); }, 260); return; }
     if (!ldReady) setTimeout(ldTick, 80);
   }
   const ldArt = () => { if (!$('load').classList.contains('out')) COMIC.load($('ldArt'), $('load')); }; addEventListener('resize', () => setTimeout(ldArt, 60));
   function begin() {
-    if (started || !$('load').classList.contains('ready')) return;
+    if (started || !$('load').classList.contains('ready') || syncing) return;
+    if (needLogin()) { ldOpen(false); return; }
     started = true; updateBgm(); setTimeout(() => fetch('match.mp3?m=1').then((r) => r.arrayBuffer()).catch(() => {}), 3000); /* 경기 음악을 미리 받아 둠 */ $('load').classList.add('out'); window.LOBBY.refresh(); setTimeout(() => $('load').remove(), 800);
   }
+  // 시작 화면 로그인: 로그인이 안 돼 있으면 로그인·가입·로그인 없이 시작 중에서 고르고, 로그인하면 「터치해 시작」으로 바뀜
+  let guest = false, sesOk = false, ldSign = false; // sesOk: 이 기기의 로그인 상태를 확인했는지(서버가 안 열리면 기기 기록으로 시작)
+  const needLogin = () => !!sb && !user && !guest && (sesOk || !hasLogin());
+  function ldAuth() { if (started || !$('load')) return; const n = needLogin(); $('load').classList.toggle('login', n && !syncing); $('load').classList.toggle('sync', syncing); if (syncing && ldReady) $('ldTx').textContent = '내 기록을 불러오는 중'; if (!n) $('ldForm').classList.remove('on'); }
+  function ldOpen(up) { ldSign = up; $('ldFT').textContent = up ? '가입' : '로그인'; $('ldOk').textContent = up ? '가입하기' : '로그인'; $('ldPw').autocomplete = up ? 'new-password' : 'current-password'; $('ldMsg').textContent = ''; $('ldForm').classList.add('on'); $('ldEmail').focus(); }
+  $('ldForm').addEventListener('click', (e) => e.stopPropagation());
+  $('ldForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('ldOk').disabled = true; $('ldMsg').textContent = ldSign ? '가입 중…' : '로그인 중…';
+    const m = await signIn($('ldEmail').value, $('ldPw').value, ldSign); $('ldOk').disabled = false; $('ldMsg').textContent = m; if (!m) $('ldPw').value = '';
+  });
+  $('ldNo').addEventListener('click', () => $('ldForm').classList.remove('on'));
+  $('ldIn').addEventListener('click', (e) => { e.stopPropagation(); ldOpen(false); }); $('ldUp').addEventListener('click', (e) => { e.stopPropagation(); ldOpen(true); });
+  $('ldGuest').addEventListener('click', (e) => { e.stopPropagation(); guest = true; ldAuth(); begin(); });
   $('load').addEventListener('click', begin);
-  addEventListener('keydown', (e) => { if (started) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) begin(); }, true);
+  addEventListener('keydown', (e) => { if (started || (ldReady && needLogin())) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) begin(); }, true);
   // ---------- 메뉴 배경음악(경기 중에는 경기 음악) ----------
   // <audio> 태그를 쓰면 아이폰·아이패드 잠금화면에 재생기가 뜸 → 웹 오디오(버퍼)로만 재생해서 재생기가 안 뜨게
   let bgmGain = null, bgmAC = null, bgmBuf = null, bgmSrc = null, bgmOn = false;
@@ -1068,7 +1082,7 @@
   $('acAdd').addEventListener('click', () => { adding = true; $('acEmail').value = ''; $('acPw').value = ''; renderAcct(); acMsg('추가할 계정으로 로그인하세요'); });
   $('acCancel').addEventListener('click', () => { adding = false; renderAcct(); });
   function renderAcct() {
-    renderAccts();
+    renderAccts(); ldAuth();
     $('acForm').style.display = user && !adding ? 'none' : ''; $('acIn').style.display = user && !adding ? '' : 'none';
     $('acCancel').style.display = user && adding ? '' : 'none';
     if (user && !adding) acMsg(`${user.email}${tester ? '<span class="tester-tag">테스트 계정 · 재화 무한</span>' : ''}`);
@@ -1083,7 +1097,7 @@
   }
   async function onUser(u) {
     if ((u ? u.id : null) === (user ? user.id : null)) { renderAcct(); return; }
-    syncing = true; tester = false;
+    syncing = true; tester = false; ldAuth();
     let had = false;
     if (u) {
       try { const r = await sb.rpc('spike_is_tester'); tester = r.data === true; } catch (e) {}
@@ -1106,13 +1120,21 @@
     renderAcct();
   }
   if (sb) {
-    sb.auth.getSession().then(({ data }) => { if (data.session) lastTok = data.session.access_token; onUser(data.session ? data.session.user : null); });
+    sb.auth.getSession().then(({ data }) => { if (data.session) lastTok = data.session.access_token; sesOk = true; onUser(data.session ? data.session.user : null); });
     sb.auth.onAuthStateChange((ev, ses) => {
       if (ses) { rememberSes(ses); lastTok = ses.access_token; }
       if (ev === 'SIGNED_IN' && (!user || user.id !== ses.user.id)) { adding = false; onUser(ses.user); }
       if (ev === 'SIGNED_OUT') onUser(null);
     });
   } else acMsg('계정 서버에 연결할 수 없습니다');
+  async function signIn(email, pw, up) { // 돌려줌: 알릴 말('' = 성공)
+    if (!sb) return '계정 서버에 연결할 수 없습니다';
+    try {
+      const q = { email: email.trim(), password: pw }, { data, error } = up ? await sb.auth.signUp(q) : await sb.auth.signInWithPassword(q);
+      if (error) return (up ? '가입 실패: ' : '로그인 실패: ') + (error.message === 'Invalid login credentials' ? '이메일 또는 비밀번호가 틀립니다' : error.message);
+      return up && !data.session ? '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요' : '';
+    } catch (e) { return '인터넷 연결을 확인해 주세요'; }
+  }
   $('acLogin').addEventListener('click', async () => {
     if (!sb) return; acMsg('로그인 중…'); await flushSave(); // 계정 추가 시 지금 계정 기록 먼저 저장
     const { error } = await sb.auth.signInWithPassword({ email: $('acEmail').value.trim(), password: $('acPw').value });
