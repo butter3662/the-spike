@@ -1249,6 +1249,7 @@
     if (R0.T.pushup && p.pu) { const v = Math.round(p.pu <= 100 ? p.pu * 0.16 : 16 + (p.pu - 100) * 0.05); add(v, v, v, v); } // 몸풀기(데이브)
     if (p.cond && p.condT > 0 && COND_EX[p.cond]) { const c = COND_EX[p.cond], cm = g.rule && g.rule.cond ? 1.5 : 1; add(Math.round(c[0] * cm), Math.round(c[1] * cm), Math.round(c[2] * cm), Math.round(c[3] * cm)); } // 컨디션
     if (R0.T.icarus && p.icMax > 3.2) { const v = Math.round((Math.min(p.icMax, 4.2) - 3.2) * 20); add(v, 0, 0, 0); } // 이카로스의 날개: 공격력(점프는 아래 refreshR에서 최고 타점으로)
+    const rdCap = !!(g.raid && p.side === 1); if (rdCap) ex[1] -= Math.max(0, R0.sv[1] + Math.round(ex[1]) - RAID_DEF); // 레이드 상대: 수비력은 무슨 효과를 받아도 RAID_DEF까지
     const hasEx = ex.some((v) => v !== 0);
     const tyK = typh ? (noWind(g, p) ? 1.1 : 1.25) : 1; pw *= tyK;
     if (!hasEx && sp === 1 && jp === 1 && pw === 1 && df === 1) { p.R = R0; return; }
@@ -1257,7 +1258,7 @@
       const key = ex.map((v) => Math.round(v)).join(','); p.xc = p.xc || {};
       B = p.xc[key] || (p.xc[key] = charStats(p.cid, R0.bt, p.alloc, ex.map((v, i) => Math.round(v) + (p.plus ? p.plus[i] : 0)))); // 리그 CPU 추가 능력치(R0엔 이미 들어 있음)도 함께
     }
-    p.R = Object.assign({}, B, { speed: B.speed * sp, spd0: B.spd0 * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: B.def * df, maxKmh: Math.round(B.maxKmh * tyK * (p.aw && p.cid === 58 && !g.noAwk ? AWK_KMH : 1)), typh, hvG: pkOn(p) ? PK_G : 0 });
+    p.R = Object.assign({}, B, { speed: B.speed * sp, spd0: B.spd0 * sp, jump: Math.min(B.jump * jp, Math.max(B.jump, B.top - B.reach)), thunderJ: B.thunderJ, power: B.power * pw, def: rdCap ? Math.min(B.def * df, DEF_OF(RAID_DEF)) : B.def * df, maxKmh: Math.round(B.maxKmh * tyK * (p.aw && p.cid === 58 && !g.noAwk ? AWK_KMH : 1)), typh, hvG: pkOn(p) ? PK_G : 0 });
   }
   // 자리: 서브 받을 때(리시브) 코트 전체에 고르게 — 윙 7.0 m, 미들 4.2 m, 세터 1.8 m(네트에서)
   // 로테이션 자리(0 맨 뒤 · 1 가운데 · 2 네트 앞)에 따라 서는 곳이 바뀜(세터가 뒤에 있으면 리시브도 함 — 아연 같은 첫 터치 특성이 살아남)
@@ -2932,6 +2933,7 @@
   const RAID = { ryu: raidBoss(0, 46, { fast: { 46: 0.3 } }), lucas: raidBoss(1, 45), sara: raidBoss(2, 26), nishi: raidBoss(3, 6), raul: raidBoss(4, 25, { fast: { 25: 0.3 } }), siu: raidBoss(5, 58) };
   const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => { const b = RAID[g.raid].b; return clamp(b + (1 - b) * g.score[0] / 11, 0, 1); };
   const WIND_A = 1.4, SUN_MIN = 0.3, SUN_MAX = 2.6, SUN_GLOW = 0.4, SUN_GY = 4.2, SUN_GK = 0.25, BOLT_R = 1, BOLT_T = 1; // 강풍 가속(m/s²) · 멈춘 태양(실제 초): 멈춤 0.3~2.6 + 빛남(타점 4.2 m에서 0.4, 1 m 높을 때마다 +0.25로 이어짐, 최소 0.2) · 낙뢰 반지름(m)·멈추는 시간(초)
+  const RAID_DEF = 220; // 레이드 상대 팀의 수비력 상한
   const BOR = [46, 45, 26, 6, 25];
   function raidRally(g) { // 랠리마다: 능력 상태를 처음으로
     const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.bolt = null; g.wind = 0; if (!p || !p.rw) return;
