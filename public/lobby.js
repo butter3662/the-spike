@@ -213,7 +213,7 @@
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(grOf(c.id));
     $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.hide && (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
-    const pose = (id) => ['spikeUp', 'block', 'recv'][V.CHARS[id].role]; // 스파이커는 스파이크, 블로커는 블로킹, 세터는 리시브 자세
+    const pose = (id) => ['spikeCard', 'blockCard', 'recv'][V.CHARS[id].role]; // 스파이커는 스파이크, 블로커는 블로킹, 세터는 리시브 자세
     // 인물을 칸에 꽉 차게 가운데로: 내 팀은 전신(셋의 크기 차이는 1.3배까지), 목록은 조금 더 키우고 발목 쪽을 자름
     const L = [...document.querySelectorAll('#tmSlots .pc')].map((el) => [el.querySelector('canvas'), Number(el.dataset.id), { pose: pose(Number(el.dataset.id)), team: 0, area: { t: 34, b: 10, s: 9, ground: true } }]), cap = L[0] && L[0][0].offsetWidth ? VB.areaCap(L, 1.3) : 0;
     for (const [c, id, o] of L) { o.area.cap = cap; VB.drawPortrait(c, id, o); }

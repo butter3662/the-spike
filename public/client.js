@@ -3590,7 +3590,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.68';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.69';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4023,7 +4023,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
         else if (o.card && !o.abs) { // 선수 카드: 세 포지션 자세(스파이크·블로킹·리시브)가 모두 카드 안에 들어오는 한 가지 크기를 같이 써서, 자세가 달라도 몸 크기와 바닥 높이가 같음(키 차이만 남음)
           const span = (J) => { const P = Object.values(J).filter((q) => Array.isArray(q) && q.length === 2); return [Math.min(Math.min(...P.map((q) => q[0])) - 0.13, J.hd[0] - 0.3), Math.max(J.hF[0] + 0.1, J.hB[0] + (J.hB[1] > J.sh[1] ? 0.2 : 0.1), J.fF[0] + 0.17), Math.max(J.hd[1] + 0.17, Math.min(Math.max(J.hF[1], J.hB[1]) + 0.13, J.sh[1] + 0.56))]; };
-          const A = [POSE.spikeUp, POSE.block, POSE.recv].map(span), z = look.hs || 1, zm = Math.max(1.08, z), wd = Math.max(...A.map((q) => q[1] - q[0])), top = Math.max(...A.map((q) => q[2])), t = h * 0.07, b = h * 0.93, [x0, x1] = span(J);
+          const A = [POSE.spikeCard, POSE.blockCard, POSE.recv].map(span), z = look.hs || 1, zm = Math.max(1.08, z), wd = Math.max(...A.map((q) => q[1] - q[0])), top = Math.max(...A.map((q) => q[2])), t = h * 0.07, b = h * 0.93, [x0, x1] = span(J);
           m = Math.min((b - t) / top, w * 0.97 / wd) / zm; fx = w / 2 - (x0 + x1) / 2 * m * z; fy = b - Math.max(0, b - t - top * m * zm) * 0.4; }
         else if (o.abs) { m = o.abs.m; fx = o.abs.x; fy = o.abs.y; } // 만화 컷(comic.js): 크기·발 위치를 직접 정함
         else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
@@ -4049,6 +4049,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   };
   // ---------- 스토리 컷신이 쓰는 그리기 도구(public/story.js) ----------
   Object.assign(POSE, { // 대화용 자세
+    // 선수 관리 카드: 경기 중 새 공중 자세처럼 앞무릎을 들고 다리를 앞뒤로 벌림(길쭉해서 칸 옆이 비던 것). 만화 컷은 spikeUp 그대로
+    spikeCard: { hip: [-0.05, 0.99], sh: [0.1, 1.47], hd: [0.18, 1.665], kF: [0.2, 0.6], fF: [0.05, 0.4], kB: [-0.12, 0.55], fB: [-0.54, 0.55], eF: [0.2, 1.73], hF: [0.33, 1.96], eB: [0.24, 1.26], hB: [0.2, 1.05] },
+    blockCard: { hip: [-0.03, 1.0], sh: [0.05, 1.5], hd: [0.06, 1.72], kF: [0.14, 0.6], fF: [0.02, 0.4], kB: [-0.1, 0.56], fB: [-0.46, 0.5], eF: [0.18, 1.98], hF: [0.32, 2.45], eB: [0.12, 1.98], hB: [0.26, 2.45] },
     spikeUp: { hip: [-0.02, 0.96], sh: [0.07, 1.48], hd: [0.15, 1.67], kF: [0.05, 0.55], fF: [-0.28, 0.36], kB: [-0.1, 0.55], fB: [-0.46, 0.5], eF: [0.17, 1.74], hF: [0.3, 1.97], eB: [0.2, 1.27], hB: [0.14, 1.08] }, // 선수 카드: 공중에서 팔을 쭉 뻗어 공을 때리는 순간(반대 팔은 배 쪽으로 당기고 두 다리는 뒤로)
     talk: { ...POSE.stand, eF: [0.23, 1.15], hF: [0.45, 1.24], eB: [0.06, 1.1], hB: [0.16, 0.92] },
     talk2: { ...POSE.stand, eF: [0.24, 1.2], hF: [0.4, 1.38], eB: [0.16, 1.14], hB: [0.36, 1.2] },
