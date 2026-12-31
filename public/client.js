@@ -2292,7 +2292,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   function drawCast(J, fx, fy, m0, f, look, idx, now, ik) {
     const C = castOf(look.X), S = C.shp || {}, HD = C.hd || {}, P = look.X.pal, fem = !!C.fem, keepShade = SHADE; SHADE = null; if (C.hdx) J = { ...J, hd: [J.hd[0] + C.hdx, J.hd[1] + 0.004] };
-    const sf = C.soft || C.sway || S.tp || C.hd || C.tail ? softOf(idx, fx, fy, m0, f, now, ik) : null; if (C.soft && sf) { const l0 = Math.hypot(J.sh[0] - J.hip[0], J.sh[1] - J.hip[1]); J = softBody(J, sf); const dx = J.sh[0] - J.hip[0], dy = J.sh[1] - J.hip[1], q = l0 / Math.hypot(dx, dy) - 1; if (q < 0) for (const n of ['sh', 'hd', 'eF', 'hF', 'eB', 'hB']) J[n] = [J[n][0] + dx * q, J[n][1] + dy * q]; } // 몸통이 자세 길이보다 늘어나지 않게
+    const sf = C.soft || C.sway || S.tp || C.hd || C.tail ? softOf(idx, fx, fy, m0, f, now, ik) : null; if (C.soft && sf) { const l0 = Math.hypot(J.sh[0] - J.hip[0], J.sh[1] - J.hip[1]); J = softBody(J, sf); const dx = J.sh[0] - J.hip[0], dy = J.sh[1] - J.hip[1], q = l0 / Math.hypot(dx, dy) - 1; for (const n of ['sh', 'hd', 'eF', 'hF', 'eB', 'hB']) J[n] = [J[n][0] + dx * q, J[n][1] + dy * q]; } // 몸통 길이는 늘 자세 그대로(관성으로 늘어났다 줄었다 하지 않게)
     const at = (F, pts) => pts.map((q) => F(...q)); // 윤곽 표 → 뼈 좌표
     const R = rigKit(J, fx, fy, m0, f, look, idx, now, ik, fem ? { TH: 0.465, SHN: 0.435, UA: 0.295, FA: 0.285, up: 0.21 } : { TH: 0.47, SHN: 0.445, UA: 0.3, FA: 0.29, up: 0.2 });
     const { m, add, sub, len, unit, mix, fill, line, PX, GA, grp, inside, grad, bone, LF, LB, sh, hip, tor, S0, eF, hF, eB, hB, wx, wy, footG } = R;
@@ -3591,7 +3591,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.66';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.67';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
