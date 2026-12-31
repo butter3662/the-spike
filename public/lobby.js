@@ -107,7 +107,7 @@
     const mainId = S.lineup[S.main];
     COMIC.home($('homeArt'), $('pg-home'), mainId);
   }
-  function renderPlay() { raidGift(); document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
+  function renderPlay() { raidGift(); document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0, area: { t: 4, b: 6, s: 6, ground: true } }); });
     $('trFt').textContent = '연습 경기 · S+ 튜토리얼';
     $('btnTower').classList.toggle('lock', !twOpen()); $('twFt').textContent = twOpen() ? `${TW().tf}층 도전 중` : '스토리 완료 시 열림'; $('cdLeague').classList.toggle('lock', !lgFree()); $('lgFt').textContent = lgFree() ? `리그 ${LG_N}개 · 승점 보상` : '스토리 3-1을 끝내면 열림'; { const n = Story.EP.find((e) => !stOf()[e.id]); $('stFt').textContent = n ? `${n.id} ${n.t}` : '모두 완료'; } }
   // ---------- 훈련(튜토리얼) ----------
@@ -213,10 +213,11 @@
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(grOf(c.id));
     $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.hide && (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
-    document.querySelectorAll('#pg-team .pc').forEach((el) => {
-      const id = Number(el.dataset.id);
-      VB.drawPortrait(el.querySelector('canvas'), id, { pose: ['spikeUp', 'block', 'recv'][V.CHARS[id].role], team: 0, card: true }); // 스파이커는 스파이크, 블로커는 블로킹, 세터는 리시브 자세
-    });
+    const pose = (id) => ['spikeUp', 'block', 'recv'][V.CHARS[id].role]; // 스파이커는 스파이크, 블로커는 블로킹, 세터는 리시브 자세
+    // 인물을 칸에 꽉 차게 가운데로: 내 팀은 전신(셋의 크기 차이는 1.3배까지), 목록은 조금 더 키우고 발목 쪽을 자름
+    const L = [...document.querySelectorAll('#tmSlots .pc')].map((el) => [el.querySelector('canvas'), Number(el.dataset.id), { pose: pose(Number(el.dataset.id)), team: 0, area: { t: 34, b: 10, s: 9, ground: true } }]), cap = L[0] && L[0][0].offsetWidth ? VB.areaCap(L, 1.3) : 0;
+    for (const [c, id, o] of L) { o.area.cap = cap; VB.drawPortrait(c, id, o); }
+    document.querySelectorAll('#tmGrid .pc').forEach((el) => { const id = Number(el.dataset.id); VB.drawPortrait(el.querySelector('canvas'), id, { pose: pose(id), team: 0, area: { t: 6, b: 0, s: 6, over: 1.22 } }); });
   }
   // 왼쪽 자리를 누르면 교체 모드: 같은 포지션 선수만 밝게, 누르면 그 자리에 들어감
   $('tmSlots').addEventListener('click', (e) => {
@@ -342,7 +343,7 @@
       }
     }
     $('chBody').innerHTML = h;
-    requestAnimationFrame(() => { $('chBody').querySelectorAll('canvas[data-sk]').forEach((c) => VB.drawSkillIcon && VB.drawSkillIcon(c, c.dataset.sk)); VB.drawGymBg && VB.drawGymBg($('chBg')); VB.drawPortrait($('chArt'), chId, { pose: 'ready', team: 0, stand: true }); });
+    requestAnimationFrame(() => { $('chBody').querySelectorAll('canvas[data-sk]').forEach((c) => VB.drawSkillIcon && VB.drawSkillIcon(c, c.dataset.sk)); VB.drawGymBg && VB.drawGymBg($('chBg')); VB.drawPortrait($('chArt'), chId, { pose: 'ready', team: 0, area: { t: 26, b: 22, s: 44, ground: true } }); });
   }
   function refundAll(cid, used) { let t = 0; for (let u = 0; u < used; u++) t += V.upCost(cid, u); return t; } // 성장에 쓴 코인 합
   document.querySelectorAll('.ch-tabs button').forEach((b) => b.addEventListener('click', () => { chTab = b.dataset.ct; renderChar(); }));

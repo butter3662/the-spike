@@ -151,9 +151,9 @@
 #menu .tm-filter button.on::before, #menu .ms-tabs button.on::before, #menu .rd-tabs button.on::before { background: var(--org); } #menu .rd-tabs button.win:not(.on)::before { background: linear-gradient(#fff 80%, #ff8a35 80%); }
 #menu .tm-filter button { padding: 6px 16px; } #menu .ms-tabs button { padding: 8px 26px; } #menu .rd-tabs { gap: 8px; }
 #menu .lb-cards .mt { font-size: 16px; padding: 12px 0 4px 16px; gap: 5px; letter-spacing: -.4px; } #menu .lb-cards .mt svg { flex: none; width: 18px; height: 18px; } #menu .lb-cards .mft { font-size: 10.5px; letter-spacing: -.4px; margin: 0 8px 10px 3px; padding: 6px 2px; }
-#app.short #menu .tm-grid .pc { border-radius: 0; } #menu .tm-slots .pc canvas { height: calc(100% - 100px); }
+#app.short #menu .tm-grid .pc { border-radius: 0; } #menu .tm-slots .pc canvas { height: calc(100% - 96px); } #menu .tm-grid .pc canvas { height: calc(100% - 31px); } #app.short #menu .tm-grid .pc canvas { height: calc(100% - 21px); }
 #app #menu #pg-char { top: 0; } #menu .ch-ring small { bottom: -11px; left: 50%; right: auto; transform: translateX(-50%); background: var(--ink); padding: 1px 7px; white-space: nowrap; }
 /* 태블릿·PC처럼 세로로 긴 칸은 덜 기울임(인물이 잘리지 않게) */
 #app:not(.short) #menu .mcard2 { transform: skewX(-2.5deg); } #app:not(.short) #menu .mcard2:active { transform: skewX(-2.5deg) scale(.97); } #app:not(.short) #menu .mcard2 > * { transform: skewX(2.5deg); }
-#app:not(.short) #menu .mcard2 .mart canvas { top: auto; bottom: 0; height: 76%; }
+#app:not(.short) #menu .mcard2 .mart canvas { height: 100%; }
 #app.short #menu .tw-l { gap: 3px; } #app.short #menu .tw-go { margin: 3px 0; padding: 8px 44px !important; }

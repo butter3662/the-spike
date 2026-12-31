@@ -3567,7 +3567,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.58';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.59';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3942,6 +3942,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   $('btnCreate').onclick = () => pre(() => connect(myMsg('create')));
   $('btnJoin').onclick = () => { const code = $('code').value.trim(); pre(() => connect(myMsg('join', { code }))); };
   // 메뉴에서 쓰는 기능
+  const figBoxes = {};
   window.VB = { ver: VER,
     drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
     inTower: () => mode !== 'menu' && mode !== 'story' && inTower(), neroGame: () => mode !== 'menu' && mode !== 'story' && mode !== 'online' && !!cpuOpts && SCHOOLS.of(cpuOpts.name) === '인페르노 네로', inStory: () => mode === 'story',
@@ -3967,20 +3968,37 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       c2.save(); c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.clip(); c2.fillStyle = '#2a63d6'; c2.beginPath(); c2.ellipse(bx - br * 0.4, by, br * 0.45, br * 1.1, 0.5, 0, TAU); c2.fill(); c2.fillStyle = '#f2c230'; c2.beginPath(); c2.ellipse(bx + br * 0.55, by - br * 0.2, br * 0.35, br * 1.1, -0.4, 0, TAU); c2.fill(); c2.restore();
       c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.stroke(); c2.restore();
     },
+    // 인물이 실제로 그려지는 범위(머리카락·팔 포함)를 m(키 단위)로 잼: [왼쪽, 오른쪽, 아래, 위]. 한 번 재면 기억
+    figBox(cid, o) {
+      const key = [cid, o.pose, o.team || 0, o.fit != null ? o.fit : fitKind(cid)].join('/'); if (figBoxes[key]) return figBoxes[key];
+      const c = document.createElement('canvas'), W0 = 260, H0 = 200, M = 62, X0 = 130, Y0 = 180; c.width = W0; c.height = H0;
+      VB.drawPortrait(c, cid, Object.assign({}, o, { area: null, ball: false, noSh: true, dpr: 1, abs: { m: M, x: X0, y: Y0 } }));
+      const a = c.getContext('2d').getImageData(0, 0, W0, H0).data; let x0 = W0, x1 = 0, y0 = H0, y1 = 0;
+      for (let y = 0, i = 3; y < H0; y++) for (let x = 0; x < W0; x++, i += 4) if (a[i] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      return (figBoxes[key] = x1 > x0 ? [(x0 - X0) / M, (x1 + 1 - X0) / M, (Y0 - y1 - 1) / M, (Y0 - y0) / M] : [-0.5, 0.5, 0, 2]);
+    },
+    // 여러 칸을 나란히 그릴 때: 가장 작은 그림의 r배보다 커지지 않게 상한(cap)을 구함. L: [[canvas, 선수, 옵션], …]
+    areaCap(L, r) {
+      return r * Math.min(...L.map(([c, cid, o]) => { const A = o.area, B = VB.figBox(cid, o); return Math.min((c.offsetHeight - A.t - A.b) / (B[3] - (A.ground ? Math.min(B[2], -0.07) : B[2])), (c.offsetWidth - 2 * A.s) / (B[1] - B[0])); }));
+    },
     drawPortrait(cnv, cid, o) {
       o = o || {};
       const w = Math.max(10, Math.round(cnv.offsetWidth || cnv.width)), h = Math.max(10, Math.round(cnv.offsetHeight || cnv.height)); // getBoundingClientRect는 화면을 돌리면 가로세로가 바뀌어 그림이 옆으로 늘어났음
-      const d = Math.min(3, window.devicePixelRatio || 1);
+      const d = o.dpr || Math.min(3, window.devicePixelRatio || 1);
       cnv.width = Math.round(w * d); cnv.height = Math.round(h * d);
       const c2 = cnv.getContext('2d'); c2.setTransform(d, 0, 0, d, 0, 0); c2.clearRect(0, 0, w, h);
       const ch = V.CHARS[cid]; if (!ch) return;
+      if (o.area) { // 칸에 맞춤: { t, b, s } 위·아래·옆 여백(px), over 1보다 크면 그만큼 키우고 아래를 자름, ground 바닥 그림자까지 넣음
+        const A = o.area, B = VB.figBox(cid, o), lo = A.ground ? Math.min(B[2], -0.07) : B[2], ah = h - A.t - A.b, k = Math.min(A.cap || 1e9, ah * (A.over || 1) / (B[3] - lo), (w - 2 * A.s) / (B[1] - B[0])), hh = (B[3] - lo) * k;
+        o = Object.assign({}, o, { abs: { m: k, x: w / 2 - (B[0] + B[1]) / 2 * k, y: (hh > ah ? A.t : A.t + (ah - hh) / 2) + B[3] * k }, noSh: !A.ground, gsh: A.ground });
+      }
       const keep = ctx, keepLW = LW; ctx = c2;
       try {
         const J = JSON.parse(JSON.stringify(POSE[!o.pose || o.pose === 'ready' ? 'stand' : o.pose]));
         const L1 = lookOf(null, o.team || 0, ch.role, cid), look = o.awk ? awkLook(L1) : (o.black ? (q) => blackLook(q, o.black) : (q) => q)(dress(L1, cid, o.fit != null ? o.fit : fitKind(cid))); if (o.bust) look.hs = 1; // 상반신 그림은 키와 상관없이 같은 크기(머리 잘림 방지)
         let m, fx, fy;
         if (o.bust) { m = h * 1.25; fx = w / 2 - m * 0.05; fy = h + m * 1.02; }
-        else if (o.card) { // 선수 카드: 세 포지션 자세(스파이크·블로킹·리시브)가 모두 카드 안에 들어오는 한 가지 크기를 같이 써서, 자세가 달라도 몸 크기와 바닥 높이가 같음(키 차이만 남음)
+        else if (o.card && !o.abs) { // 선수 카드: 세 포지션 자세(스파이크·블로킹·리시브)가 모두 카드 안에 들어오는 한 가지 크기를 같이 써서, 자세가 달라도 몸 크기와 바닥 높이가 같음(키 차이만 남음)
           const span = (J) => { const P = Object.values(J).filter((q) => Array.isArray(q) && q.length === 2); return [Math.min(Math.min(...P.map((q) => q[0])) - 0.13, J.hd[0] - 0.3), Math.max(J.hF[0] + 0.1, J.hB[0] + (J.hB[1] > J.sh[1] ? 0.2 : 0.1), J.fF[0] + 0.17), Math.max(J.hd[1] + 0.17, Math.min(Math.max(J.hF[1], J.hB[1]) + 0.13, J.sh[1] + 0.56))]; };
           const A = [POSE.spikeUp, POSE.block, POSE.recv].map(span), z = look.hs || 1, zm = Math.max(1.08, z), wd = Math.max(...A.map((q) => q[1] - q[0])), top = Math.max(...A.map((q) => q[2])), t = h * 0.07, b = h * 0.93, [x0, x1] = span(J);
           m = Math.min((b - t) / top, w * 0.97 / wd) / zm; fx = w / 2 - (x0 + x1) / 2 * m * z; fy = b - Math.max(0, b - t - top * m * zm) * 0.4; }
@@ -3990,7 +4008,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         else if (o.big) { m = h / 2.25; fx = w * 0.5; fy = h * 0.94; } // 홈 화면: 조명 아래 서 있는 전신
         else { m = h / 2.05; fx = w * 0.52; fy = h * 0.93; }
         LW = Math.max(0.8, m * 0.0085);
-        if (!o.bust && !(o.abs && o.pose !== 'recv')) { c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(fx, fy, m * 0.36, m * 0.06, 0, 0, TAU); c2.fill(); }
+        if (!o.bust && !o.noSh && (o.gsh || !(o.abs && o.pose !== 'recv'))) { c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(fx, fy, m * 0.36, m * 0.06, 0, 0, TAU); c2.fill(); }
         drawFigure(J, fx, fy, m, 1, look, cid, 0);
         if (o.ball) { // 손에 든 공
           VB.drawBall(c2, fx + (J.hF[0] + 0.12) * m, fy - (J.hF[1] + 0.04) * m, m * 0.11, LW * 1.5);
