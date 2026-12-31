@@ -105,6 +105,8 @@
 #menu .pc .pn { left: 0; right: 0; bottom: 0; background: #fff; color: var(--ink); text-shadow: none; font-style: normal; border-top: 3px solid var(--ink); padding: 3px 8px; } #app.short #menu .tm-grid .pc .pn { left: 0; right: 0; bottom: 0; padding: 1px 5px; }
 #menu .pc .pr { background: var(--ink); border-radius: 0; right: 0; top: 0; padding: 3px 7px; } #app.short #menu .tm-grid .pc .pr { right: 0; top: 0; } #menu .pc .pr .gt { background: none; padding: 0; }
 #menu .pc .pm { left: 0; top: 0; border-radius: 0; background: #fff; color: #e8531a; border: solid var(--ink); border-width: 0 3px 3px 0; }
+/* 휴대폰: 칸이 좁아 주전 표시가 등급·돌파 칸을 가리던 것 → 그 칸 바로 아래로 */
+#app.short #menu .tm-slots .pc .pm { left: auto; right: 0; top: 20px; padding: 1px 7px; border-width: 0 0 3px 3px; }
 #menu .pc .stats { left: 0; right: 0; bottom: 31px; padding: 5px 8px; background: var(--ink); color: #fff; } #menu .pc .stats i, #menu .pc .stats i b { border-radius: 0; } #menu .pc .stats i b { background: #ffab3d; }
 #menu .pc.sel, #menu .tm-slots .pc.main, #menu .pc.pick { border-color: var(--ink); box-shadow: 0 0 0 3px #ff6a2b; } #menu .tm-slots .pc.main { box-shadow: none; } #menu .tm-slots { padding: 3px; } #menu .pc.sel .pn { background: #ffb84a; }
 #menu .pc .pno { background: rgba(255,255,255,.62); color: var(--ink); } #menu .pc.dim { filter: grayscale(.9) opacity(.35); }
