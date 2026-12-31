@@ -3567,7 +3567,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.59';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.60';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3979,7 +3979,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     },
     // 여러 칸을 나란히 그릴 때: 가장 작은 그림의 r배보다 커지지 않게 상한(cap)을 구함. L: [[canvas, 선수, 옵션], …]
     areaCap(L, r) {
-      return r * Math.min(...L.map(([c, cid, o]) => { const A = o.area, B = VB.figBox(cid, o); return Math.min((c.offsetHeight - A.t - A.b) / (B[3] - (A.ground ? Math.min(B[2], -0.07) : B[2])), (c.offsetWidth - 2 * A.s) / (B[1] - B[0])); }));
+      return r * Math.min(...L.map(([c, cid, o]) => { const A = o.area, B = VB.figBox(cid, o); return Math.min((c.offsetHeight - A.t - A.b) * (A.over || 1) / (B[3] - (A.ground ? Math.min(B[2], -0.07) : B[2])), (c.offsetWidth - 2 * A.s) / (B[1] - B[0])); }));
     },
     drawPortrait(cnv, cid, o) {
       o = o || {};
@@ -3990,7 +3990,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       const ch = V.CHARS[cid]; if (!ch) return;
       if (o.area) { // 칸에 맞춤: { t, b, s } 위·아래·옆 여백(px), over 1보다 크면 그만큼 키우고 아래를 자름, ground 바닥 그림자까지 넣음
         const A = o.area, B = VB.figBox(cid, o), lo = A.ground ? Math.min(B[2], -0.07) : B[2], ah = h - A.t - A.b, k = Math.min(A.cap || 1e9, ah * (A.over || 1) / (B[3] - lo), (w - 2 * A.s) / (B[1] - B[0])), hh = (B[3] - lo) * k;
-        o = Object.assign({}, o, { abs: { m: k, x: w / 2 - (B[0] + B[1]) / 2 * k, y: (hh > ah ? A.t : A.t + (ah - hh) / 2) + B[3] * k }, noSh: !A.ground, gsh: A.ground });
+        o = Object.assign({}, o, { abs: { m: k, x: w / 2 - (B[0] + B[1]) / 2 * k, y: (hh > ah ? A.t : A.t + (ah - hh) * (A.dn || 0.5)) + B[3] * k }, noSh: !A.ground, gsh: A.ground });
       }
       const keep = ctx, keepLW = LW; ctx = c2;
       try {

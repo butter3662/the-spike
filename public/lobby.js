@@ -217,7 +217,9 @@
     // 인물을 칸에 꽉 차게 가운데로: 내 팀은 전신(셋의 크기 차이는 1.3배까지), 목록은 조금 더 키우고 발목 쪽을 자름
     const L = [...document.querySelectorAll('#tmSlots .pc')].map((el) => [el.querySelector('canvas'), Number(el.dataset.id), { pose: pose(Number(el.dataset.id)), team: 0, area: { t: 34, b: 10, s: 9, ground: true } }]), cap = L[0] && L[0][0].offsetWidth ? VB.areaCap(L, 1.3) : 0;
     for (const [c, id, o] of L) { o.area.cap = cap; VB.drawPortrait(c, id, o); }
-    document.querySelectorAll('#tmGrid .pc').forEach((el) => { const id = Number(el.dataset.id); VB.drawPortrait(el.querySelector('canvas'), id, { pose: pose(id), team: 0, area: { t: 6, b: 0, s: 6, over: 1.22 } }); });
+    // 앉은 자세(세터)는 낮아서 혼자 커지므로, 몸 크기를 다른 포지션(기준 선수들의 평균)과 같게 묶고 아래쪽에 앉힘
+    const gc = document.querySelector('#tmGrid .pc canvas'), ga = { t: 6, b: 0, s: 6, over: 1.22 }, REF = [6, 25, 26, 168, 169], gcap = gc && gc.offsetWidth ? REF.reduce((a, id) => a + VB.areaCap([[gc, id, { pose: pose(id), team: 0, area: ga }]], 1), 0) / REF.length * 1.04 : 0;
+    document.querySelectorAll('#tmGrid .pc').forEach((el) => { const id = Number(el.dataset.id), se = V.CHARS[id].role === 2; VB.drawPortrait(el.querySelector('canvas'), id, { pose: pose(id), team: 0, area: se ? Object.assign({}, ga, { over: 1, b: 5, cap: gcap, dn: 0.95 }) : ga }); });
   }
   // 왼쪽 자리를 누르면 교체 모드: 같은 포지션 선수만 밝게, 누르면 그 자리에 들어감
   $('tmSlots').addEventListener('click', (e) => {
