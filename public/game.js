@@ -2999,21 +2999,21 @@
     if (S.on && S.t >= S.T + S.gl) { if (F) { p.x = F[2]; p.y = F[3]; p.vx = F[4]; p.vy = F[5]; p.spikeT = F[6]; p.spiked = true; p.dive = false; } g.events.push(...S.ev); g.sun = null; }
   }
   // 니시카와(천둥 따라가기): 때리는 순간 공이 멈추고, 우리 코트에 번개가 순서대로 꽂힘 → 어둠 → 천둥이 한 번 울릴 때마다 목표가 다음 자리로 → 언제 멈출지 모르고, 멈추면 마지막 자리에 꽂힘. 조작하는 선수만 받을 수 있음
-  const SM_MARK = 0.3, SM_SHOW = 0.28, SM_WAIT = 0.4, SM_END = 0.35, SM_W = 0.9; // 실제 초: 번개 간격 · 보이는 시간 · 어둠에서 첫 천둥까지 · 마지막 천둥에서 때릴 때까지 / 받을 수 있는 반폭(m)
-  const stormLv = (g) => (g.score[0] >= 10 ? [5, 0.35] : g.score[0] >= 8 ? [4, 0.4] : [3, 0.45]); // [번개 자리 수, 천둥 간격(실제 초)]
+  const SM_BEAT = 60 / 360, SM_GAP = 0.3, SM_END = 0.3, SM_SHOW = 0.2, SM_W = 0.9; // 실제 초: 번개·천둥 한 박자(360 bpm) · 마지막 번개에서 첫 천둥까지 · 마지막 천둥에서 때릴 때까지(박자보다 길어서 끝난 걸 귀로 구분) · 마지막 번개가 보이는 시간 / 받을 수 있는 반폭(m)
+  const stormLv = (g) => (g.score[0] >= 10 ? 5 : g.score[0] >= 8 ? 4 : 3); // 번개 자리 수
   const stormP = (g) => { const w = g.raid && P(g, 1, 0); return !!(w && w.rw && w.bor === 6 && eyeMan(g)); };
   function stormHold(g, p, d, dy) {
     if (g.smGo || !(p.rw && p.bor === 6) || g.state !== 'rally' || g.ball.lastSide !== p.side || g.touches[ti(p.side)] !== 2) return false; const q = eyeMan(g); if (!q) return false;
-    const [K, gap] = stormLv(g), far = clamp(q.R.speed * C.SPEED * 0.23 + 1.2, 3, 4.8), A = 2.5, B = 8.2, X = [rnd(A, B)]; // 이어지는 두 자리: 2 m 이상, 그 시간에 뛰어서 닿을 만큼
+    const K = stormLv(g), far = clamp(q.R.speed * C.SPEED * 0.23 + 1.2, 3, 4.8), A = 2.5, B = 8.2, X = [rnd(A, B)]; // 이어지는 두 자리: 2 m 이상, 그 시간에 뛰어서 닿을 만큼
     while (X.length < K) { const x = X[X.length - 1], L = [[Math.max(A, x - far), x - 2], [x + 2, Math.min(B, x + far)]].filter((z) => z[1] > z[0]), w = L.map((z) => z[1] - z[0]); let u = rand() * w.reduce((a, b) => a + b, 0), k = 0; while (k < L.length - 1 && u > w[k]) u -= w[k++]; X.push(L[k][0] + Math.min(u, w[k])); }
-    const n = rand() < 0.12 ? 1 : 2 + Math.floor(rand() * (K - 1)), t0 = (K - 1) * SM_MARK + SM_SHOW + SM_WAIT;
-    g.storm = { pi: g.players.indexOf(p), t: 0, X: X.map(r2_), n, gap, t0, dk: (K - 1) * SM_MARK + SM_SHOW, i: 0, j: 0, d, dy: dy == null ? null : dy }; g.ball.vx = g.ball.vy = 0; p.vx = p.vy = 0; p.feint = false; return true;
+    const n = rand() < 0.12 ? 1 : 2 + Math.floor(rand() * (K - 1)), t0 = (K - 1) * SM_BEAT + SM_GAP;
+    g.storm = { pi: g.players.indexOf(p), t: 0, X: X.map(r2_), n, t0, dk: (K - 1) * SM_BEAT + SM_SHOW, i: 0, j: 0, d, dy: dy == null ? null : dy }; g.ball.vx = g.ball.vy = 0; p.vx = p.vy = 0; p.feint = false; return true;
   }
   function stormStep(g, dt) {
     const S = g.storm, p = g.players[S.pi]; S.t += dt / C.SPEED;
-    while (S.i < S.X.length && S.t >= S.i * SM_MARK) { ev(g, 'stormMark', p.side * -S.X[S.i], 0, '', S.i); S.i++; }
-    while (S.j < S.n && S.t >= S.t0 + S.j * S.gap) { ev(g, 'stormBeat', 0, 0, '', S.j); S.j++; }
-    if (S.t < S.t0 + (S.n - 1) * S.gap + SM_END) return;
+    while (S.i < S.X.length && S.t >= S.i * SM_BEAT) { ev(g, 'stormMark', p.side * -S.X[S.i], 0, '', S.i); S.i++; }
+    while (S.j < S.n && S.t >= S.t0 + S.j * SM_BEAT) { ev(g, 'stormBeat', 0, 0, '', S.j); S.j++; }
+    if (S.t < S.t0 + (S.n - 1) * SM_BEAT + SM_END) return;
     g.storm = null; g.smGo = true; try { spike0(g, p, S.d, S.dy == null ? undefined : S.dy); } finally { g.smGo = false; }
     if (g.state === 'rally') { g.ball.spiked = true; eyeFire(g, p, S.X[S.n - 1], SM_W, 2); }
   }

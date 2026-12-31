@@ -3175,6 +3175,9 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     stomp() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.34, 0.6, 165, 58, 'sine', 0.12); tone(t, 0.16, 0.22, 330, 120, 'triangle', 0.1); nz(t, 0.05, 0.35, 'lowpass', 420, 0.7, 0.1); }, // 둥: 발 구르는 낮은 울림
     parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 1.17, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
+    // 천둥 따라가기(360 bpm, 한 박자 0.167초): 겹치지 않게 짧게 끊음. 번개는 높은 '찌직', 천둥은 낮은 '쾅'
+    zapBeat() { const a = bus(); if (!a) return; const t = a.currentTime; nz(t, 0.07, 0.55, 'highpass', 3200, 0.7); tone(t, 0.06, 0.16, 2600, 900, 'square'); },
+    boomBeat() { const a = bus(); if (!a) return; const t = a.currentTime; nz(t, 0.11, 1, 'lowpass', 900, 0.8); nz(t, 0.035, 0.6, 'bandpass', 1800, 0.7); tone(t, 0.12, 0.85, 150, 55, 'sine'); tone(t, 0.08, 0.3, 300, 110, 'triangle'); },
     whistle(long) { SFX0.whistle(long); },
     fx(name, v, rate, late) { snd(name, v == null ? 0.9 : v, rate, late, 0.12); }, // 능력 연출
   };
@@ -3594,7 +3597,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.75';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.76';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

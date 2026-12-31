@@ -350,8 +350,8 @@
     if (m.bolt && !us && (t === 'thHit' || t === 'serve' && (g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole) || {}).thunderFull)) { // 천둥은 니시카와가 번개 점프로 때렸을 때만
       K.flash = 0.9; SC.shake(0.5); SC.SFX.thunder(); }
     if (m.goal && m.goal[0] === 'wait' && (t === 'receive' || t === 'dig') && mine) { if (K.okT > 0) { K.ring = 1; SC.SFX.fx('light', 0.5); hit(); } K.okT = 0; }
-    if (t === 'stormMark') { K.bl = { x, t: g.time, d: 0.32 }; K.hideL = true; SC.SFX.fx('light', 0.75, 1 + 0.12 * e[4]); SC.shake(0.25); }
-    if (t === 'stormBeat') { K.beat = 1; SC.SFX.stomp(); SC.SFX.fx('thunder', 0.6, 1.5); SC.shake(0.35); }
+    if (t === 'stormMark') { K.bl = { x, t: g.time, d: 0.23 }; K.hideL = true; SC.SFX.zapBeat(); SC.shake(0.15); }
+    if (t === 'stormBeat') { K.beat = 1; SC.SFX.boomBeat(); SC.shake(0.2); }
     /* 천둥 따라가기: 공이 나갈 때는 때리는 소리만. 천둥 소리·번쩍임을 넣으면 한 번 더 울린 것으로 세게 됨 */ if (t === 'sunGlow') { SC.SFX.fx('fire', 0.9); SC.shake(0.25); }
     if (t === 'point') { const w = g.serveSide, s = g.score; trioOff(g); K.call = 0; callOff(g);
       fire('pt' + (s[0] + s[1]), g); fire(w < 0 ? 'win1' : 'lose1', g); if (w < 0) fire('win' + s[0], g); fire('us' + s[0], g); fire('op' + s[1], g);
@@ -404,10 +404,10 @@
   }
   // 천둥 따라가기(니시카와): 번개가 꽂히는 동안 조금 어둡고, 끝나면 캄캄. 나와 네트만 희미하게. 천둥마다 하늘이 살짝 번쩍(소리를 꺼도 알 수 있게)
   function stormDark(c, g, K, now, E, X, Y, s, v) {
-    const S = g.storm, want = S ? (S.t < S.dk ? 0.5 : 0.97) : g.ball.eye === 2 && g.state === 'rally' ? 0.97 : 0, dt = Math.min(0.05, Math.max(0, (now - (K.dkT || now)) / 1000)); K.dkT = now; K.dk = (K.dk || 0) + (want - (K.dk || 0)) * (1 - Math.exp(-dt * (want ? 22 : 14))); K.beat = Math.max(0, (K.beat || 0) - dt * 5); if (K.dk < 0.01) return;
+    const S = g.storm, want = S ? (S.t < S.dk ? 0.5 : 0.97) : g.ball.eye === 2 && g.state === 'rally' ? 0.97 : 0, dt = Math.min(0.05, Math.max(0, (now - (K.dkT || now)) / 1000)); K.dkT = now; K.dk = (K.dk || 0) + (want - (K.dk || 0)) * (1 - Math.exp(-dt * (want ? 22 : 14))); K.beat = Math.max(0, (K.beat || 0) - dt * 9); if (K.dk < 0.01) return;
     const q = v.p[g.human[0] >= 0 ? g.human[0] : 0], x = X(q[0]), y = Y(q[1] + 0.8), R = s * 1.9, big = (E.W + E.H) * 3, G = c.createRadialGradient(x, y, 0, x, y, R); G.addColorStop(0, `rgba(4,4,16,${K.dk * 0.12})`); G.addColorStop(0.45, `rgba(4,4,16,${K.dk * 0.4})`); G.addColorStop(1, `rgba(4,4,16,${K.dk})`);
     c.save(); c.fillStyle = G; c.fillRect(x - big, y - big, big * 2, big * 2); c.strokeStyle = `rgba(150,170,255,${0.4 * K.dk})`; c.lineWidth = Math.max(1.5, s * 0.05); c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(0), Y(1.8)); c.stroke();
-    if (K.beat > 0) { const T = c.createLinearGradient(0, Y(7), 0, Y(1.5)); T.addColorStop(0, `rgba(190,185,255,${0.5 * K.beat})`); T.addColorStop(1, 'rgba(120,110,220,0)'); c.fillStyle = T; c.fillRect(x - big, Y(9), big * 2, Y(1.5) - Y(9)); } c.restore();
+    if (K.beat > 0) { const T = c.createLinearGradient(0, Y(7), 0, Y(1.5)); T.addColorStop(0, `rgba(150,145,225,${0.26 * K.beat})`); T.addColorStop(1, 'rgba(120,110,220,0)'); c.fillStyle = T; c.fillRect(x - big, Y(9), big * 2, Y(1.5) - Y(9)); } c.restore();
   }
   function raidFront(c, g, K, now, E, X, Y, s, v) {
     stormDark(c, g, K, now, E, X, Y, s, v);
