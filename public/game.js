@@ -2696,7 +2696,7 @@
   function contacts(g) {
     const b = g.ball; if (b.hang > 0 || g.sun || g.storm) return; // 수비 실패한 그 틱 · 멈춘 태양
     if (b.eye && b.vy < 0 && b.y < 1.1) { const p = eyeMan(g); // 사냥의 눈: 구역 안에서 받으면 반드시 받음
-      if (p && !(p.hitCd > 0 || p.fell > 0 || p.stunT > 0) && eyeCatch(g, p)) { const low = p.state !== 'recv'; b.x = p.x + (low ? p.slideDir * 0.6 : front(p) * 0.3); b.y = Math.max(low ? 0.3 : 0.6, b.y); b.eye = 0; p.zoneSave = true; pass(g, p, low ? 0.65 : 0.85, low); p.zoneSave = false; ev(g, 'eyeSave', p.x, 0); return; } }
+      if (p && !(p.hitCd > 0 || p.fell > 0 || p.stunT > 0) && eyeCatch(g, p)) { const low = p.state !== 'recv'; if (!eyeFrom(b, p) || slideHit(p, b.x, 0.3)) b.x = p.x + (low ? p.slideDir * 0.6 : front(p) * 0.3); b.y = Math.max(low ? 0.3 : 0.6, b.y); b.eye = 0; p.zoneSave = true; pass(g, p, low ? 0.65 : 0.85, low); p.zoneSave = false; ev(g, 'eyeSave', p.x, 0); return; } }
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
     if (b.zone && g.zone && !g.zone[3] && g.zoneCatch != null && b.vy < 0 && b.y < 1.1 && b.lastSide === -g.players[g.zoneCatch].side) {
       const p = g.players[g.zoneCatch]; g.zoneCatch = null;
@@ -2972,7 +2972,10 @@
   function eyeFire(g, p, x, w, kind) { const b = g.ball, v0 = Math.max(20, hyp(b.vx, b.vy)); for (let k = 0; k < 8; k++) if (aimLand(b, p, x, v0 * (1 - 0.08 * k))) break; b.eye = kind; b.eyeX = x; b.eyeW = w; b.fiP = false; b.slideP = false; b.knock = false; b.noSlide = false; b.zone = null; g.zone = null; g.zoneCatch = null; }
   function eyeAim(g, p) { eyeFire(g, p, g.eye.x, EYE_W, 1); g.eye.lock = 1; }
   // 받을 수 있는지: 서서는 몸이 구역 안에 있어야 하고(팔만 걸치면 안 됨 — 구역 뒤를 따라다니기만 해도 다 받아졌음), 슬라이딩은 발끝부터 뻗은 손끝까지
+  // 라울: 슬라이딩을 시작한 자리가 구역 안이었으면 몸이 구역을 지나쳐 나갔어도 받음(니시카와의 천둥은 제외)
+  const eyeFrom = (b, q) => b.eye === 1 && (q.state === 'slide' || q.state === 'down' && q.t > 0.25) && q.slideX0 != null && Math.abs(-q.slideX0 - b.eyeX) <= b.eyeW;
   function eyeCatch(g, q) {
+    if (eyeFrom(g.ball, q)) return true;
     const b = g.ball, x = b.eyeX, w = b.eyeW, a = -q.x; if (q.state === 'recv') return Math.abs(a - x) <= w;
     if (q.state !== 'slide' && !(q.state === 'down' && q.t > 0.25)) return false; const e = -(q.x + q.slideDir * SL_HAND), t = -(q.x - q.slideDir * SL_BACK); return Math.max(e, t) >= x - w && Math.min(e, t) <= x + w;
   }
