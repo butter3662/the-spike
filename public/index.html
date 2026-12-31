@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="배구">
+<meta name="apple-mobile-web-app-title" content="SKYBREAK">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>배구 온라인</title>
+<title>SKYBREAK</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -24,8 +24,14 @@
   #load canvas { position: absolute; left: auto; right: 4%; top: 4%; width: 44%; height: 96%; opacity: 0; transform: translateX(24px); transition: opacity .8s ease, transform .9s cubic-bezier(.2,.8,.2,1); }
   #load.art canvas { opacity: 1; transform: none; }
   #load .ld-in { position: absolute; left: 7%; top: 0; bottom: 0; width: 46%; display: flex; flex-direction: column; justify-content: center; }
-  #app #load h1 { margin: 0; font-size: clamp(34px, 6.4vmax, 74px); line-height: 1.05; font-weight: 900; font-style: italic; letter-spacing: -.03em; text-shadow: 0 4px 22px rgba(0,0,0,.45); white-space: nowrap; }
-  #load h1 em { color: #ffb84a; }
+  #app #load h1 { margin: 0; font-size: clamp(38px, 7.7vmax, 92px); line-height: 1.05; font-weight: 900; font-style: italic; letter-spacing: -.03em; text-shadow: 0 4px 22px rgba(0,0,0,.45); white-space: nowrap; }
+  #load h1 em { font-style: inherit; background: linear-gradient(180deg, #ffe08a 10%, #ffab3d 52%, #ff6a2b 92%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; }
+  /* SKYBREAK 로고: 비스듬한 금을 따라 위아래가 어긋남 */
+  #app #load h1 { position: relative; align-self: flex-start; letter-spacing: -.045em; text-shadow: none; filter: drop-shadow(0 5px 18px rgba(0,0,0,.5)); }
+  #load h1 span { display: block; } #load .lg-a { clip-path: polygon(-5% -20%, 110% -20%, 110% 30%, -5% 66%); transform: translate(.05em, -.022em); }
+  #load .lg-b { position: absolute; left: 0; top: 0; clip-path: polygon(-5% 70%, 110% 34%, 110% 125%, -5% 125%); transform: translate(-.05em, .022em); }
+  #load .lg-c { position: absolute; left: -7%; right: -9%; top: 50%; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,0), #fff 28%, #ffe2a6 72%, rgba(255,200,110,0)); transform: rotate(-4.1deg); box-shadow: 0 0 12px rgba(255,190,90,.9); }
+  #load .ld-tag { margin-top: 12px; font-size: clamp(11px, 1.5vmax, 16px); font-weight: 800; letter-spacing: .3em; color: #b9c9f2; white-space: nowrap; }
   #load .ld-row { display: flex; align-items: center; gap: 12px; margin-top: 26px; height: 30px; }
   #load .ld-ball { flex: 0 0 28px; width: 28px; height: 28px; animation: ldSpin 1.1s linear infinite; }
   #load .ld-bar { flex: 1; max-width: 300px; height: 6px; border-radius: 6px; background: rgba(255,255,255,.16); overflow: hidden; }
@@ -613,7 +619,7 @@
 <div id="safeProbe" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 <div id="app">
 <div id="load"><div class="ld-ray"></div><div class="ld-floor"></div><canvas id="ldArt"></canvas>
- <div class="ld-in"><h1>배구 <em>온라인</em></h1>
+ <div class="ld-in"><h1 aria-label="SKYBREAK"><span class="lg-a" aria-hidden="true">SKY<em>BREAK</em></span><span class="lg-b" aria-hidden="true">SKY<em>BREAK</em></span><i class="lg-c"></i></h1><div class="ld-tag">NOT OVER UNTIL IT FALLS</div>
   <div class="ld-row"><svg class="ld-ball" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#f6f7fb"/><g fill="none" stroke="#2a63d6" stroke-width="2.4"><path d="M20 20 Q14 9 20 2 M20 20 Q33 20 37 13 M20 20 Q13 30 5 29"/><path d="M12 4 Q8 16 14 25 M35 27 Q26 28 21 37 M36 12 Q28 9 21 10"/></g></svg><div class="ld-bar"><i id="ldBar"></i></div><span class="ld-pc" id="ldPc">0%</span><span class="ld-go">화면을 터치해 시작</span></div>
   <div class="ld-tx" id="ldTx">불러오는 중</div></div><div class="ld-v" id="ldVer"></div></div>
 <canvas id="cv"></canvas>
@@ -770,7 +776,7 @@
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
     <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v1.16.44</summary>
+   <details class="help"><summary>규칙 · 조작법 · v1.16.45</summary>
     <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
     <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트<br>도움닫기: 네트 쪽으로 멈추지 않고 달리다가 뛰면 더 높이 뜹니다(4.5 m 이상 달리면 최대 +0.25 m).</div>
    </details>

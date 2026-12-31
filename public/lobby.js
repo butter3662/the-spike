@@ -481,7 +481,7 @@
   $('load').addEventListener('click', begin);
   addEventListener('keydown', (e) => { if (started) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) begin(); }, true);
   // ---------- 메뉴 배경음악(경기 중에는 경기 음악) ----------
-  // <audio> 태그를 쓰면 아이폰·아이패드 잠금화면에 「배구 온라인」 재생기가 뜸 → 웹 오디오(버퍼)로만 재생해서 재생기가 안 뜨게
+  // <audio> 태그를 쓰면 아이폰·아이패드 잠금화면에 재생기가 뜸 → 웹 오디오(버퍼)로만 재생해서 재생기가 안 뜨게
   let bgmGain = null, bgmAC = null, bgmBuf = null, bgmSrc = null, bgmOn = false;
   const bgmLevel = () => { const v = S.vol || {}; return Math.max(0, Math.min(1, 0.75 * ((v.all ?? 100) / 100) * ((v.bgm ?? 60) / 100))); };
   const bgmVol = () => { if (bgmGain) bgmGain.gain.value = bgmLevel(); };
