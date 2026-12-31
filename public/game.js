@@ -1018,7 +1018,7 @@
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
     Object.assign(b, { ovr: null, lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
-    g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.cloud = false; b.suns = false; b.sunBy = false; g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null;
+    g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.cloud = false; b.suns = false; b.sunBy = false; g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null; b.eye = 0;
     Object.assign(b, { pierce: false, slideP: false, thP: false, fiP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
@@ -2056,7 +2056,7 @@
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
     const wasFeint = b.feint, wasSpike = b.spiked, wasServe = b.fromServe;
-    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.float = false; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false; b.whirlAtk = false; b.pbFail = false; b.pierce = false; b.knock = false; b.ambush = false; b.sky = false; b.zone = null; g.zone = null; g.zoneCatch = null; b.pow = 0; b.rpm = 0;
+    g.touches[k]++; b.seq = (b.seq || 0) + 1; b.ts = 0; b.float = false; b.blockKill = false; b.feint = false; b.noSave = false; b.noSlide = false; b.whirlAtk = false; b.pbFail = false; b.pierce = false; b.knock = false; b.ambush = false; b.sky = false; b.zone = null; g.zone = null; g.zoneCatch = null; b.eye = 0; b.pow = 0; b.rpm = 0;
     b.prevFeint = wasFeint; b.prevSpike = wasSpike; b.prevServe = wasServe;
     b.lastSide = p.side; b.lastRole = p.role; b.spiked = false; b.fromServe = false;
     for (const q of g.players) if (q.side === p.side) q.hitCd = 0;
@@ -2397,7 +2397,11 @@
     if (d.ty && p.sk === 'typhoon') { if (p.skT > 0) p.skT += 2; else p.cdT = Math.max(0, p.cdT - 1); } // 태풍: 지속 +2초, 그 사이 끝났으면 대기 -1초
     if (d.sn && p.flareN > 0) { p.flareN = Math.min(5, p.flareN) - 1; ev(g, 'sunHeal', p.x, p.y); } // 햇살 충전
   }
-  function spike(g, p, d, dy) {
+  function spike(g, p, d, dy) { // 레이드 라울(사냥의 눈): 때리는 순간 붉은 구역이 멈추고 공은 그 구역으로
+    const E = g.eye && p.rw && p.bor === 25 && g.state === 'rally' ? g.eye : null; if (E) p.feint = false;
+    spike0(g, p, d, dy); if (E && g.ball.spiked && g.state === 'rally') eyeAim(g, p);
+  }
+  function spike0(g, p, d, dy) {
     if (p.rw && sunHold(g, p, d, dy)) return; // 레이드 루카스
     const R = p.R;
     // 타점 판정: 손과 공 거리 + 점프 정점에 가까운지
@@ -2680,6 +2684,8 @@
   const SL_BACK = 0.1, SL_HAND = 1.1, slideHit = (p, x, y) => { const a = p.x - p.slideDir * SL_BACK, e = p.x + p.slideDir * SL_HAND; return hyp(x - clamp(x, Math.min(a, e), Math.max(a, e)), y - 0.3) < 0.5; };
   function contacts(g) {
     const b = g.ball; if (b.hang > 0 || g.sun) return; // 수비 실패한 그 틱 · 멈춘 태양
+    if (b.eye && g.eye && b.vy < 0 && b.y < 1.1) { const p = eyeMan(g); // 사냥의 눈: 구역 안에서 받으면 반드시 받음
+      if (p && !(p.hitCd > 0 || p.fell > 0 || p.stunT > 0) && eyeCatch(g, p)) { const low = p.state !== 'recv'; b.x = p.x + (low ? p.slideDir * 0.6 : front(p) * 0.3); b.y = Math.max(low ? 0.3 : 0.6, b.y); b.eye = 0; p.zoneSave = true; pass(g, p, low ? 0.65 : 0.85, low); p.zoneSave = false; ev(g, 'eyeSave', p.x, 0); return; } }
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
     if (b.zone && g.zone && !g.zone[3] && g.zoneCatch != null && b.vy < 0 && b.y < 1.1 && b.lastSide === -g.players[g.zoneCatch].side) {
       const p = g.players[g.zoneCatch]; g.zoneCatch = null;
@@ -2690,6 +2696,7 @@
     }
     for (const p of g.players) {
       if (p.hitCd > 0 || p.fell > 0 || p.out || p.zap && p.stunT > 0) continue;
+      if (b.eye && p.side !== b.lastSide && !p.blocking) continue; // 사냥의 눈: 구역 밖에서는(동료도) 못 받음
       if (g.hole && p.side < 0 && p.role !== g.hole.role && p.state !== 'air' && Math.abs(b.x - g.hole.x) < g.hole.r) continue; // 스토리 빈자리: 그 위의 공은 조작하는 선수만 받을 수 있음(동료는 슬라이딩으로도 안 됨)
       const R = p.R, k = ti(p.side), f = front(p);
       if (b.noSave && !b.saveOK && g.human[k] !== p.role) continue;
@@ -2747,7 +2754,7 @@
           huntTouch(p); if (wasSpike && atkQ && atkQ.side !== p.side && p.R0.T.prey) atkQ.prey = Math.min(3, (atkQ.prey || 0) + 1); // 사냥감 표식
           if (wasSpike && p.R0.T.counter) p.ctr = 1; // 역습(서강혁): 다음 스파이크 강화
           const absdef = absUp(g, p.side); // 절대방어 발동 중: 블로킹에 닿는 공격은 항상 킬블록
-          const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null;
+          const ambushBall = !!b.ambush; b.ambush = false; b.chemHit = false; b.zone = null; g.zone = null; b.eye = 0;
           // 킬블록인지 원터치인지는 운이 아니라 타이밍과 맞은 자리: 딱 맞춰 뛰어서 손바닥·팔에 맞으면 킬블록, 빠르거나 늦으면 원터치, 손끝에 스치면 튕겨 나감
           const ux = b.vx / (sp || 1), uy = b.vy / (sp || 1), wx = -uy * Math.sign(ux || 1), wy = Math.abs(ux); // 진행 방향 · 그에 수직인 위쪽
           const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손끝을 스친 정도(손가락 아래쪽, 손끝 중심에서 약 0.15 m 아래부터)
@@ -2941,9 +2948,25 @@
     const X = Math.min(7.5, Math.max(WIND_X, hx + 1.5)), at = (a) => { let x = b.x, py = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240; for (let i = 0; i < 960 && !(vy < 0 && py <= y); i++) { const sp = hyp(vx, vy); vx -= (C.DRAG * sp * vx - side * a) * h; vy -= (C.G + (b.ts || 0) + C.DRAG * sp * vy) * h; x += vx * h; py += vy * h; } return x * side; };
     let lo = 0, hi = 16; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (at(m) < X) lo = m; else hi = m; } b.wd = side * lo;
   }
+  // 사냥의 눈(라울): 조작하는 선수에게서 가장 먼 끝으로 선수 속도의 70%로 끊김 없이 움직이는 구역(코트 한쪽의 15%). 선수가 구역 안에 들어오면 200%로 달아남. x: 네트에서 구역 가운데까지(m)
+  const EYE_W = 9 * 0.15 / 2, EYE_A = 1.5, EYE_B = 8.3, EYE_V = 0.7, EYE_R = 2;
+  const eyeMan = (g) => (g.human[0] >= 0 ? P(g, -1, g.human[0]) : null);
+  function eyeStep(g, dt) {
+    const E = g.eye, q = eyeMan(g), b = g.ball; if (!E || !q) return;
+    if (E.lock) { if (b.eye) return; E.lock = 0; }
+    const px = Math.max(0, -q.x), mid = (EYE_A + EYE_B) / 2; if (Math.abs(px - mid) > 0.15 || !E.to) E.to = px > mid ? EYE_A : EYE_B;
+    E.in = Math.abs(px - E.x) <= EYE_W ? 1 : 0; const d = q.R.speed * (E.in ? EYE_R : EYE_V) * dt; E.x += clamp(E.to - E.x, -d, d);
+  }
+  function eyeAim(g, p) { const b = g.ball, v0 = hyp(b.vx, b.vy); for (let k = 0; k < 8; k++) if (aimLand(b, p, g.eye.x, v0 * (1 - 0.08 * k))) break; b.eye = 1; b.fiP = false; b.slideP = false; b.knock = false; b.noSlide = false; b.zone = null; g.zone = null; g.zoneCatch = null; g.eye.lock = 1; }
+  // 받을 수 있는지: 서서는 몸이 구역 안에 있어야 하고(팔만 걸치면 안 됨 — 구역 뒤를 따라다니기만 해도 다 받아졌음), 슬라이딩은 발끝부터 뻗은 손끝까지
+  function eyeCatch(g, q) {
+    const x = Math.abs(g.eye.x), a = -q.x; if (q.state === 'recv') return Math.abs(a - x) <= EYE_W;
+    if (q.state !== 'slide' && !(q.state === 'down' && q.t > 0.25)) return false; const e = -(q.x + q.slideDir * SL_HAND), t = -(q.x - q.slideDir * SL_BACK); return Math.max(e, t) >= x - EYE_W && Math.min(e, t) <= x + EYE_W;
+  }
   function raidRally(g) { // 랠리마다: 능력 상태를 처음으로
-    const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.bolt = null; g.wind = 0; if (!p || !p.rw) return;
+    const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); const eye0 = g.eye; g.sun = null; g.bolt = null; g.wind = 0; g.eye = null; if (!p || !p.rw) return;
     p.asc = 0; if (p.cid === 58) { const L = BOR.filter((c) => c !== p.bor); p.bor = L[Math.floor(rand() * L.length)]; } else p.bor = p.cid;
+    if (p.bor === 25 && eyeMan(g)) g.eye = { x: eye0 ? eye0.x : (EYE_A + EYE_B) / 2, to: 0, in: 0, lock: 0 };
     if (p.bor === 26) g.wind = -1; // 강풍은 늘 동→서(상대 코트에서 우리 코트 쪽): 우리 토스가 상대 코트로 넘어가지 않게
   }
   // 루카스(멈춘 태양): 토스를 받아 뛴 자리에서 공과 함께 공중에 멈췄다가, 타점이 높을수록 오래(sunGlowT) 궤적까지 빛나며 공으로 날아들어 그 궤적대로 때림. 서서 받으면 무조건 수비 실패(b.sunF)
@@ -2953,10 +2976,11 @@
     g.sun = { pi: g.players.indexOf(p), t: 0, T: rnd(SUN_MIN, SUN_MAX), d, dy: dy == null ? null : dy, on: 0, ev: [], path: [] }; g.ball.vx = g.ball.vy = 0; p.vx = p.vy = 0; p.feint = false; ev(g, 'sunHold', p.x, p.y); return true;
   }
   // 멈춘 태양이 떨어질 자리: 2번(3~6 m)·3번(6~9 m) 반반. 때린 속도는 그대로 두고 각도만 맞춤(네트를 넘지 못하면 회전으로 더 휘게)
-  function sunAim(g, p) {
-    const b = g.ball, v = hyp(b.vx, b.vy), L = rand() < 0.5 ? rnd(3.9, 5.7) : rnd(6.4, 8.4), f = front(p), ts0 = b.ts || 0;
+  function sunAim(g, p) { const b = g.ball; aimLand(b, p, rand() < 0.5 ? rnd(3.9, 5.7) : rnd(6.4, 8.4), hyp(b.vx, b.vy)); }
+  function aimLand(b, p, L, v) { // 네트에서 L m 떨어진 곳에 속도 v로 꽂히게. 되면 true
+    const f = front(p), ts0 = b.ts || 0;
     const fly = (a, ts) => { let x = Math.abs(b.x), y = b.y, vx = v * Math.cos(a), vy = v * Math.sin(a), net = 9; const h = 1 / 480; for (let i = 0; i < 960 && y > C.BR; i++) { const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; const x1 = x - vx * h; if (x > 0 && x1 <= 0) net = y; x = x1; y += vy * h; } return [-x, net]; };
-    for (let k = 0; k < 16; k++) { const ts = ts0 + k * 6; let lo = -1.3, hi = 0.35; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (fly(m, ts)[0] < L) lo = m; else hi = m; } const q = fly(lo, ts); if (Math.abs(q[0] - L) < 0.3 && q[1] > C.NET_H + 0.2) { b.vx = f * v * Math.cos(lo); b.vy = v * Math.sin(lo); b.ts = ts; return; } }
+    for (let k = 0; k < 16; k++) { const ts = ts0 + k * 6; let lo = -1.3, hi = 0.35; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (fly(m, ts)[0] < L) lo = m; else hi = m; } const q = fly(lo, ts); if (Math.abs(q[0] - L) < 0.3 && q[1] > C.NET_H + 0.2) { b.vx = f * v * Math.cos(lo); b.vy = v * Math.sin(lo); b.ts = ts; return true; } } return false;
   }
   function sunStep(g, dt) {
     const S = g.sun, p = g.players[S.pi], b = g.ball; S.t += dt / C.SPEED;
@@ -3293,6 +3317,7 @@
       }
       return;
     }
+    if (g.eye && !g.freeze) eyeStep(g, dt);
     if (g.sun) { sunStep(g, dt); return; } // 멈춘 태양: 공도 멈춤
     ballStep(g, dt, true);
   }
@@ -3562,7 +3587,7 @@
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      cl: [cloudUp(g, -1) ? 1 : 0, cloudUp(g, 1) ? 1 : 0], zn: g.zone, cw: g.freeze && g.freeze.cw ? 1 : 0, cmp: g.ball.cmp ? cmpS(g.ball.cmp).map((z) => Math.round(z * 100) / 100) : null, tall: g.rule && g.rule.tall ? g.rule.tall : 0, ld: g.state === 'rally' && !g.ball.held ? landOf(g.ball) : null, // ld: 공이 떨어질 곳(회전까지 계산)
+      cl: [cloudUp(g, -1) ? 1 : 0, cloudUp(g, 1) ? 1 : 0], zn: g.eye ? null : g.zone, ey: g.eye ? [r2(-g.eye.x), g.eye.lock, g.eye.in, r2(EYE_W)] : null, cw: g.freeze && g.freeze.cw ? 1 : 0, cmp: g.ball.cmp ? cmpS(g.ball.cmp).map((z) => Math.round(z * 100) / 100) : null, tall: g.rule && g.rule.tall ? g.rule.tall : 0, ld: g.state === 'rally' && !g.ball.held ? landOf(g.ball) : null, // ld: 공이 떨어질 곳(회전까지 계산)
       fz: g.freeze && !g.freeze.cw ? [g.freeze.pi, Math.round((g.players[g.freeze.pi].gz || 0) * 100) / 100] : null, st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), tmx: g.tmax.slice(), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,

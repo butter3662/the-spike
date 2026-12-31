@@ -322,7 +322,7 @@
   function drawBack(v) {
     const all = () => { ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40); drawWall(v); drawFloor(); if (!hq) drawNet2D(); };
     const hq = haloQ.length ? haloQ : null; haloQ = []; const net = () => { if (hq) { for (const a of hq) skillHalo(...a); drawNet2D(); } }; // 스킬 후광은 네트보다 뒤에(전엔 뒤쪽 반 그물만 후광에 덮여 네트가 둘로 나뉘어 보였음)
-    const calm = shake <= 0 && tilt === 0 && zoomK === 1 && wideScale === 1 && !inTower() && !(window.__v && window.__v.zn); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
+    const calm = shake <= 0 && tilt === 0 && zoomK === 1 && wideScale === 1 && !inTower() && !(window.__v && (window.__v.zn || window.__v.ey)); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
     if (!calm) { bgKey = ''; all(); net(); return; }
     const key = `${camX}|${camO}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}${hq ? '|h' : ''}`;
     if (key !== bgKey) { bgKey = key; bgSame = 0; } else bgSame++;
@@ -380,6 +380,10 @@
       zs.forEach((z, i) => { const a = P(-22, z), c = P(22, z); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); for (let x = -21 + (i % 2) * 0.9; x < 22; x += 1.8) { const p0 = P(x, z), p1 = P(x, Math.min(zN, z + 1.25)); if (p0[0] < -40 || p0[0] > W + 40) continue; ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); } });
       ctx.stroke();
     }
+    // 사냥의 눈(레이드 라울): 붉은 구역 + 가운데 조준점. 달아날 땐 밝아지고, 라울이 때리면 멈춰서 진하게
+    { const e = window.__v && window.__v.ey; if (!e) hunX = null; else { const t = performance.now(), dt = Math.min(0.05, (t - hunT) / 1000); hunT = t; hunX = hunX == null ? e[0] : e[0] + (hunX - e[0]) * Math.exp(-dt * 40); const w = e[3], al = e[1] ? 0.92 : e[2] ? 0.75 : 0.55 + 0.07 * Math.sin(t / 160), q = (a, z) => P(hunX + a, z);
+      poly([q(-w, -4.5), q(w, -4.5), q(w, 4.5), q(-w, 4.5)], `rgba(225,24,40,${al})`); ctx.strokeStyle = e[1] ? '#fff' : 'rgba(255,120,120,.95)'; ctx.lineWidth = Math.max(2, s * 0.05); ctx.beginPath(); for (const a of [-w, w]) { const a0 = q(a, -4.5), a1 = q(a, 4.5); ctx.moveTo(a0[0], a0[1]); ctx.lineTo(a1[0], a1[1]); } ctx.stroke();
+      const c0 = q(0, 0), c1 = q(w * 0.62, 0), c2 = q(0, 1.7), rx = Math.abs(c1[0] - c0[0]), ry = Math.abs(c2[1] - c0[1]); ctx.beginPath(); ctx.ellipse(c0[0], c0[1], rx, ry, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = e[1] ? '#fff' : '#ffd0d0'; ctx.beginPath(); ctx.ellipse(c0[0], c0[1], rx * 0.24, ry * 0.75, 0, 0, TAU); ctx.fill(); } }
     // 사냥 구역(라울): 공이 떨어질 1/3 구역 — 보라(공격력 높은 선수만 블로킹)·빨강(블로킹 불가)
     { const zv = window.__v && window.__v.zn; if (zv && !(mode === 'cpu' && !MV && window.Story && Story.hideZone && !(cpuOpts && cpuOpts.raid && zv[0] === 1))) { // 레이드: 우리 라울의 구역(상대 코트)은 그대로 보임 · // 각성한 라울이 상대면 구역을 숨김
       const [zs, zi, red] = zv, x0 = zs * zi * 3, x1 = zs * (zi + 1) * 3, pl = 0.35 + 0.15 * Math.sin(performance.now() / 120);
@@ -3590,7 +3594,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.72';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.73';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4204,6 +4208,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // 색 + 투명도(16진 두 자리). #rgb·#rrggbb가 아니면 그대로(잘못된 색이면 그라디언트가 예외를 던져 화면이 멈췄음)
   const hexA = (col, aa) => /^#[0-9a-f]{6}$/i.test(col) ? col + aa : /^#[0-9a-f]{3}$/i.test(col) ? '#' + col[1] + col[1] + col[2] + col[2] + col[3] + col[3] + aa : col;
   // 액티브 스킬: 몸 뒤에서 비치는 부드러운 후광(선·고리·글씨 없음). 빛살 그림은 색마다 한 번만 만들어 두고 두 장을 천천히 엇갈려 돌림
+  var hunX = null, hunT = 0; // 사냥의 눈: 부드럽게 이어서 그림
   const haloCv = {};
   function haloImg(col) {
     if (haloCv[col]) return haloCv[col];
