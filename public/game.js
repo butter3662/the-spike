@@ -1415,7 +1415,11 @@
     if (p.R0.T.backcharge && g.setFor[ti(p.side)] === p.role && g.human[ti(p.side)] !== p.role) { // CPU 라울: 가끔 실제로 백차징(네트 가까이에서 떠서 뒤로 가며 채움). 뜨는 동안 90%까지 찰 수 있을 때만
       if (rand() < BOT_BACK && 0.81 * C.SPEED / (1 + btx(p.cid, 'bs', p.R0.bt, 0) / 100) < upT(p, p.R.jump)) { p.bkP = true; return; }
     }
-    if (p.R0.T.beast) { p.rnH = good ? rnd(0, RUN_BEAST[1]) : rnd(RUN_BEAST[0], -0.03); return; }
+    p.pnC = null; if (p.R0.T.beast) { // CPU 라울: 사람과 똑같이 네트 쪽으로 달리는 동안에만 게이지가 참(전엔 제자리에 서 있다가 뛰어도 공중에서 저절로 찼음). 공중에서 마저 찰 만큼을 빼고, 땅에서 채울 양만큼 뒤로 물러났다가 달려 들어옴
+      const ax = attackX(g, p), f = front(p), up = upT(p, p.R.jump), T = ax.t - up, FT = 0.9 * C.SPEED, full = p.rw && p.cid === 25 || rand() < clamp(BOT_FULL + 0.25 * (lv - 1), 0.3, 0.95); if (!(ax.t > 0)) return;
+      p.pnA = 0.9 * up; /* 공중에서 앞으로 날아가는 거리(초속 0.9 m 이상으로 움직여야 게이지가 참) */ for (let c = full ? 0.95 : rnd(0.1, 0.4); ; c -= 0.05) { c = Math.max(0, c); let d = 0; for (let i = 0; i < 20; i++) d += p.R.speed * pounceMul(c * (i + 0.5) / 20) * FT * c / 20; d += p.pnA; const back = Math.max(0, (p.x - (ax.x - f * d)) * f);
+        if (c <= 0 || Math.abs(ax.x - f * d) < 11 && back / p.R.speed + 0.1 + c * FT <= T) { p.pnC = c; p.pnD = d; p.rnH = beastRun(c); return; } }
+    }
     const ax = attackX(g, p); if (!(ax.t > 0) || p.hOut) return;
     const f = front(p), sp = p.R.speed; let d = good ? rnd(3.5, RUN_D) : rnd(0, 2); d = Math.min(d, 8.7 - Math.abs(ax.x));
     if (d < 0.5) return;
@@ -1425,6 +1429,11 @@
   }
   function runGo(g, p, dt) { // 뒤에서 기다리다가, 뛸 때에 딱 도착하게 달려 들어옴
     runPlan(g, p); const ax = attackX(g, p), f = front(p), tx = p.bkP && g.setFor[ti(p.side)] === p.role ? p.side * Math.max(0.5, Math.abs(ax.x) - p.R.spd0 * AIR_MOVE * 0.5 * (upT(p, p.R.jump) + BK_EARLY)) : ownClamp(p.side, ax.x), gu = botGust(g, p); // 백차징: 뒤로 밀려날 만큼 네트 쪽에서 뜸
+    if (p.pnC != null && !p.bkP && ax.t > 0) { // 라울: 물러나는 걸음도 달려 들어올 때에 딱 맞춰서(가만히 서 있지 않음) → 게이지를 채우며 가속
+      const FT = 0.9 * C.SPEED, T = ax.t - upT(p, p.R.jump + p.rnH), run = Math.max(0, p.pnC - (p.fcg || 0)) * FT, st = ax.x - f * p.pnD;
+      if (T > run && !(p.fcg > 0)) { const v = clamp((st - p.x) / Math.max(0.05, T - run), -p.R.speed, p.R.speed); accelTo(p, v, p.R.acc, dt); return; }
+      const v0 = p.R.speed * pounceMul(p.fcg || 0), left = (tx - f * p.pnA - p.x) * f, need = Math.max(dt, T); accelTo(p, f * clamp(left / need, v0 * 0.7, v0 * 1.25), p.R.acc, dt); if (p.vx * f > 0.3) p.fcg = Math.min(1, (p.fcg || 0) + dt / FT); return;
+    }
     if (!(p.rnT > 0) || !(ax.t > 0)) return steerTo(p, tx, dt);
     const T = ax.t - upT(p, p.R.jump + p.rnH), dist = (tx - p.x) * f, st = ownClamp(p.side, ax.x - f * p.rnT);
     if (gu || T > p.rnT / p.R.speed + 0.03) return steerTo(p, st, dt);
@@ -1633,7 +1642,8 @@
             if (!p.R0.T.beast) { p.runB = runBonus(runDist(p)); runEv(g, p, p.runB / RUN_H); } else if (p.rnSeq === g.ball.seq) p.runB = p.rnH || 0;
           }
           jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
-          p.bcT = 0; p.bk = false; let fl = g.human[k] !== p.role && p.R0.T.beast ? botPlan(g, p) : false; if (p.bkP && p.rnSeq === g.ball.seq && g.setFor[k] === p.role && g.human[k] !== p.role && (attackX(g, p).x - p.x) * front(p) < -0.3) { p.bk = true; fl = false; } p.fwd = fl && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; if (p.fwd) fcEv(g, p); p.bc = 0; p.bChg = false;
+          p.bcT = 0; p.bk = false; let fl = g.human[k] !== p.role && p.R0.T.beast ? botPlan(g, p) : false; if (p.bkP && p.rnSeq === g.ball.seq && g.setFor[k] === p.role && g.human[k] !== p.role && (attackX(g, p).x - p.x) * front(p) < -0.3) { p.bk = true; fl = false; } p.fwd = fl && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; p.bc = 0; p.bChg = false;
+          p.pnAir = false; if (p.pnC != null && !p.bk && g.human[k] !== p.role && g.setFor[k] === p.role && p.rnSeq === g.ball.seq) { p.pnAir = true; p.pnF = !!p.R0.T.frontcharge && rand() < BOT_FRONT; p.bc = p.fcg || 0; p.fwd = false; if (p.bc >= FC_SND && p.pnF) fcEv(g, p); } else if (p.fwd) fcEv(g, p); p.fcg = 0;
           // 토스 받은 CPU 공격수만: 점프 정점에서 타점에 닿도록 보정(사람은 뛴 자리 그대로 — 공 쪽으로 저절로 날아가지 않게)
           if (g.setFor[k] === p.role && g.ball.lastSide === p.side && g.human[k] !== p.role) {
             const ax = attackX(g, p), tUp = upT(p, R.jump + (p.rnSeq === g.ball.seq ? p.rnH || 0 : 0));
@@ -1698,7 +1708,7 @@
         if (inp.sp && !p.blocking && !p.spiked) { p.spiked = true; p.spikeT = 0; p.bChg = false; break; } // 취소
         if (p.R0.T.beast && !p.blocking && !p.spiked && p.spikeT <= 0) {
           if (g.human[k] === p.role && g.state === 'rally' && ourBall(g, p)) { airCharge(p, dir, dt); if (p.fwd) fcEv(g, p); }
-          if (g.human[k] !== p.role) { if (p.bk) { airCharge(p, -front(p), dt); p.preRed = false; } else p.bc = botCharge(p, dt); zonePreview(g, p, 0); if (p.bk) { p.preRed = false; if (g.zone) g.zone[2] = 0; } } // 자동 조작: 공중에서 자동 충전(천천히)
+          if (g.human[k] !== p.role) { if (p.bk) { airCharge(p, -front(p), dt); p.preRed = false; } else if (p.pnAir) { if (Math.abs(p.vx) > 0.3) p.bc = Math.min(1, p.bc + dt / C.SPEED / 0.9); p.fwd = p.pnF && p.bc >= 0.9; p.runUp = p.bc >= 0.6; } else p.bc = botCharge(p, dt); zonePreview(g, p, 0); if (p.bk) { p.preRed = false; if (g.zone) g.zone[2] = 0; } } // 자동 조작: 공중에서 자동 충전(천천히)
           else if (g.state === 'rally' && ourBall(g, p)) zonePreview(g, p, dir); // 사람: 게이지는 땅에서 달려야만 참. 버튼을 누르면 바로 스윙
         }
         // 칼바람(사람): 공중에서 스파이크 버튼을 누르고 있으면 잠시 정지(최대 0.9초), 떼는 순간 스윙. 태풍 중엔 목표 지점 표시
