@@ -95,7 +95,8 @@
   // ---------- 화면 ----------
   function renderTop() {
     $('lbCoins').textContent = tester ? '∞' : S.coins.toLocaleString(); $('lbBalls').textContent = tester ? '∞' : (S.balls || 0).toLocaleString();
-    $('lbMisDot').classList.toggle('on', hasClaimable());
+    $('hmCoins').textContent = $('lbCoins').textContent; $('hmBalls').textContent = $('lbBalls').textContent;
+    $('lbMisDot').classList.toggle('on', hasClaimable()); $('hmMisDot').classList.toggle('on', hasClaimable());
     $('msDotD').classList.toggle('on', dClaimable()); $('msDotW').classList.toggle('on', wClaimable());
   }
   const tiers = [[0, '루키'], [5, '브론즈'], [15, '실버'], [30, '골드'], [60, '다이아몬드'], [100, '마스터']];
@@ -103,11 +104,8 @@
     $('profName').textContent = S.name || '우리팀';
     $('profTier').textContent = tiers.filter((t) => S.wins >= t[0]).pop()[1] + ` · ${S.wins}승`;
     $('attendDays').textContent = `${S.attend}일 완료`;
-    const tips = ['상대 수비수의 위치를 살펴보세요. 비어 있는 곳이 공격 목표가 됩니다.', '진 뒤 체력 100일 때 서브는 슬라이딩으로 받아야 체력을 아낄 수 있습니다.', '세터에게 공이 가는 중에 점프를 미리 누르면 속공 토스가 옵니다.', '네트 앞에서 리시브 버튼을 누르고 있다 떼면 블로킹합니다.'];
-    $('homeTip').textContent = tips[(new Date().getDate() + S.games) % tips.length];
     const mainId = S.lineup[S.main];
-    VB.drawPortrait($('homeArt'), mainId, { pose: 'serve0', team: 0, big: true, ball: true });
-    VB.drawPortrait($('profAva'), mainId, { bust: true, team: 0 });
+    COMIC.home($('homeArt'), $('pg-home'), mainId);
   }
   function renderPlay() { document.querySelectorAll('#pg-play .mport').forEach((c) => { const k = Number(c.dataset.c); VB.drawPortrait(c, c.dataset.fix ? k : S.lineup[k === 3 ? 1 : k === 4 ? 2 : 0], { pose: 'ready', team: 0 }); });
     $('trFt').textContent = '연습 경기 · S+ 튜토리얼';
@@ -444,7 +442,7 @@
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
     if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'raid') renderRaid(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'story') { renderStory(); tutGive(); } else if (tab === 'league') { if (!lgFree()) return go('play'); renderLeague(); } else if (tab === 'gacha') renderGacha();
-    document.querySelector('.lb-top').style.display = tab === 'char' ? 'none' : '';
+    document.querySelector('.lb-top').style.display = tab === 'char' || tab === 'home' ? 'none' : '';
     renderTop();
   }
   document.querySelectorAll('#menu [data-tab]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.tab); }));
@@ -470,10 +468,10 @@
     const p = 0.1 + Object.keys(LDW).reduce((a, k) => a + LDW[k] * LD[k], 0), late = Date.now() - ldT0 > LD_MAX;
     ldShown = Math.max(ldShown, late ? 1 : p); $('ldBar').style.width = ldShown * 100 + '%'; $('ldPc').textContent = Math.round(ldShown * 100) + '%';
     $('ldTx').textContent = LD.bgm < 1 ? '음악을 불러오는 중' : LD.sfx < 1 ? '효과음을 불러오는 중' : '내 기록을 불러오는 중';
-    if (!ldReady && ldShown > 0.995) { ldReady = true; setTimeout(() => { $('load').classList.add('ready'); $('ldTx').textContent = $('homeTip').textContent; ldArt(); }, 260); return; }
+    if (!ldReady && ldShown > 0.995) { ldReady = true; setTimeout(() => { $('load').classList.add('ready'); ldArt(); }, 260); return; }
     if (!ldReady) setTimeout(ldTick, 80);
   }
-  const ldArt = () => { VB.drawPortrait($('ldArt'), S.lineup[S.main] ?? S.lineup[0], { pose: 'serve0', team: 0, big: true, ball: true }); $('load').classList.add('art'); };
+  const ldArt = () => { if (!$('load').classList.contains('out')) COMIC.load($('ldArt'), $('load')); }; addEventListener('resize', () => setTimeout(ldArt, 60));
   function begin() {
     if (started || !$('load').classList.contains('ready')) return;
     started = true; updateBgm(); setTimeout(() => fetch('match.mp3?m=1').then((r) => r.arrayBuffer()).catch(() => {}), 3000); /* 경기 음악을 미리 받아 둠 */ $('load').classList.add('out'); window.LOBBY.refresh(); setTimeout(() => $('load').remove(), 800);

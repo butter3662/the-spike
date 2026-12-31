@@ -3558,7 +3558,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.47';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.48';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3953,6 +3953,11 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       c2.fillStyle = 'rgba(12,10,16,.42)'; c2.fillRect(0, 0, w, h);
     },
     // 캐릭터 그림(메뉴 카드·홈 화면). 경기 화면과 같은 그리기 함수를 작은 캔버스에 씀
+    drawBall(c2, bx, by, br, lw) { // 게임 속 배구공
+      c2.save(); c2.fillStyle = '#fdfdfd'; c2.strokeStyle = OUT; c2.lineWidth = lw || Math.max(1, br * 0.09); c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.fill();
+      c2.save(); c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.clip(); c2.fillStyle = '#2a63d6'; c2.beginPath(); c2.ellipse(bx - br * 0.4, by, br * 0.45, br * 1.1, 0.5, 0, TAU); c2.fill(); c2.fillStyle = '#f2c230'; c2.beginPath(); c2.ellipse(bx + br * 0.55, by - br * 0.2, br * 0.35, br * 1.1, -0.4, 0, TAU); c2.fill(); c2.restore();
+      c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.stroke(); c2.restore();
+    },
     drawPortrait(cnv, cid, o) {
       o = o || {};
       const w = Math.max(10, Math.round(cnv.offsetWidth || cnv.width)), h = Math.max(10, Math.round(cnv.offsetHeight || cnv.height)); // getBoundingClientRect는 화면을 돌리면 가로세로가 바뀌어 그림이 옆으로 늘어났음
@@ -3970,20 +3975,16 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
           const span = (J) => { const P = Object.values(J).filter((q) => Array.isArray(q) && q.length === 2); return [Math.min(Math.min(...P.map((q) => q[0])) - 0.13, J.hd[0] - 0.3), Math.max(J.hF[0] + 0.1, J.hB[0] + (J.hB[1] > J.sh[1] ? 0.2 : 0.1), J.fF[0] + 0.17), Math.max(J.hd[1] + 0.17, Math.min(Math.max(J.hF[1], J.hB[1]) + 0.13, J.sh[1] + 0.56))]; };
           const A = [POSE.spikeUp, POSE.block, POSE.recv].map(span), z = look.hs || 1, zm = Math.max(1.08, z), wd = Math.max(...A.map((q) => q[1] - q[0])), top = Math.max(...A.map((q) => q[2])), t = h * 0.07, b = h * 0.93, [x0, x1] = span(J);
           m = Math.min((b - t) / top, w * 0.97 / wd) / zm; fx = w / 2 - (x0 + x1) / 2 * m * z; fy = b - Math.max(0, b - t - top * m * zm) * 0.4; }
+        else if (o.abs) { m = o.abs.m; fx = o.abs.x; fy = o.abs.y; } // 만화 컷(comic.js): 크기·발 위치를 직접 정함
         else if (o.hero) { m = h / 2.75; fx = w * 0.46; fy = h * 0.96; } // 캐릭터 상세: 크게
         else if (o.stand) { m = h / 4.4; fx = w * 0.5; fy = h * 0.74; } // 선수 상세: 흐린 경기장 바닥 위에 작게 서 있는 전신
         else if (o.big) { m = h / 2.25; fx = w * 0.5; fy = h * 0.94; } // 홈 화면: 조명 아래 서 있는 전신
         else { m = h / 2.05; fx = w * 0.52; fy = h * 0.93; }
         LW = Math.max(0.8, m * 0.0085);
-        if (!o.bust) { c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(fx, fy, m * 0.36, m * 0.06, 0, 0, TAU); c2.fill(); }
+        if (!o.bust && !(o.abs && o.pose !== 'recv')) { c2.fillStyle = 'rgba(0,0,0,.25)'; c2.beginPath(); c2.ellipse(fx, fy, m * 0.36, m * 0.06, 0, 0, TAU); c2.fill(); }
         drawFigure(J, fx, fy, m, 1, look, cid, 0);
         if (o.ball) { // 손에 든 공
-          const bx = fx + (J.hF[0] + 0.12) * m, by = fy - (J.hF[1] + 0.04) * m, br = m * 0.11;
-          c2.fillStyle = '#fdfdfd'; c2.strokeStyle = OUT; c2.lineWidth = LW * 1.5;
-          c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.fill(); c2.stroke();
-          c2.save(); c2.beginPath(); c2.arc(bx, by, br, 0, TAU); c2.clip();
-          c2.fillStyle = '#2a63d6'; c2.beginPath(); c2.ellipse(bx - br * 0.4, by, br * 0.45, br * 1.1, 0.5, 0, TAU); c2.fill();
-          c2.fillStyle = '#f2c230'; c2.beginPath(); c2.ellipse(bx + br * 0.55, by - br * 0.2, br * 0.35, br * 1.1, -0.4, 0, TAU); c2.fill(); c2.restore();
+          VB.drawBall(c2, fx + (J.hF[0] + 0.12) * m, fy - (J.hF[1] + 0.04) * m, m * 0.11, LW * 1.5);
         }
       } finally { ctx = keep; LW = keepLW; }
     },
