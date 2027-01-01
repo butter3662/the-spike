@@ -56,3 +56,6 @@ cd ~/the-spike && git pull && npm install --omit=dev && sudo systemctl restart t
 - `public/client.js` — 화면·입력·네트워크
 - `server.js` — 정적 파일 + WebSocket(`/ws`), 60Hz 계산·30Hz 전송, 방 번호 4자리, 빈자리는 CPU
 - `tools/simtest.js` — CPU 대 CPU 엔진 테스트(`npm test`)
+
+## 소리 출처
+- 서사라 태풍 목표 점·돌풍 대시의 유리 깨지는 소리: [Minetest Game](https://github.com/minetest/minetest_game)의 `default_break_glass` 소리를 길이·높낮이를 바꾸고 겹쳐서 씀. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) — 고친 소리도 같은 조건으로 쓸 수 있음

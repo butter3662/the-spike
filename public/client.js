@@ -3171,7 +3171,8 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     skill(id) { snd({ painkiller: 'surge', typhoon: 'typhoon', suntoss: 'light', flare: 'fire', myeol: 'fire', fury: 'surge', overdrive: 'charge', gladius: 'blade', ambush: 'dark', cheer: 'heal', raincloud: 'dark', spot: 'light', sunflower: 'light', fullmoon: 'light', heavy: 'dark', windless: 'water', ground: 'dark', highlight: 'light' }[id] || 'skill', 0.9) || SFX0.skill(); },
     runJ(u) { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.13, 0.12 + 0.3 * u, 150, 70, 'sine', 0.05); nz(t, 0.07, 0.1 + 0.28 * u, 'lowpass', 700, 0.7, 0.05); },
     stomp() { const a = bus(); if (!a) return; const t = a.currentTime; tone(t, 0.34, 0.6, 165, 58, 'sine', 0.12); tone(t, 0.16, 0.22, 330, 120, 'triangle', 0.1); nz(t, 0.05, 0.35, 'lowpass', 420, 0.7, 0.1); }, // 둥: 발 구르는 낮은 울림
-    parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('glass' + (1 + k % 3), 1.17, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 유리 깨지는 소리
+    parry(n) { snd('parry', 0.75 + Math.min(0.25, n / 200), 1) || SFX0.parry(n); }, tick(k) { snd('tyglass', 1.17, 0.94 + 0.03 * k, 0, 0.02) || SFX0.tick(k); }, // 태풍 칼바람 목표 점: 진짜 유리 깨지는 소리(출처는 README)
+    dash() { snd('dash', 1.1, 1, 0, 0.05); }, // 돌풍 대시(앞·위): 묵직한 유리를 깨뜨리는 소리
     thunder() { snd('thunder', 1) || SFX0.thunder(); },
     // 천둥 따라가기(360 bpm, 한 박자 0.167초): 겹치지 않게 짧게 끊음. 번개는 높은 '찌직', 천둥은 낮은 '쾅'
     zapBeat() { const a = bus(); if (!a) return; const t = a.currentTime; nz(t, 0.07, 0.55, 'highpass', 3200, 0.7); tone(t, 0.06, 0.16, 2600, 900, 'square'); },
@@ -3278,8 +3279,8 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       if (duckOn && (type === 'spike' || type === 'serve' || type === 'feint' || type === 'point')) duckEnd(type === 'point' ? 0.25 : 0); // 때리는 순간 소리가 돌아옴
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = (extra + Math.random() * 0.99) * V.SHOW_KMH; /* 보이는 속도만 2/3 */ lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
-      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'surge', saraHit: 'gust', gustDash: 'gust', sunbo: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
-      if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, sunbo: 1, gust: 0.7, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
+      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'surge', saraHit: 'gust', sunbo: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
+      if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, sunbo: 1, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
       if (thS && !thS.end && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint', 'floor', 'point'].includes(type)) thS.end = performance.now();
       if (type === 'thHit') { thS = { p: [[x, y]], end: 0 }; burst(x, y, '#ffe14d', 26, 6); burst(x, y, '#ffffff', 10, 4); }
       if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
@@ -3309,7 +3310,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         serveHitCrowd(); burst(x, y, '#ffffff', 8, 2.5); hitRing(x, y, q === 'PERFECT'); if (q === 'PERFECT') glint(x, y, '#ffffff'); SFX.serve(q === 'PERFECT' ? 1 : q === 'GREAT' ? 0.7 : 0.4);
         if (q === 'PERFECT') { shake = 0.5; }
       } else if (type === 'toss') { SFX.toss(); serveOoo(); }
-      else if (type === 'gust') { const to = Array.isArray(extra) ? extra : [x, y + 1]; dashFx = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now() }; if (to[2] != null) ghostFx[to[2]] = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now(), dur: 380 }; burst(x, 0.15, '#f4f8ff', 22, 3.5); burst(to[0], to[1] + 1.2, q === 'PERFECT' ? '#d9a8ff' : '#e8f6ff', q === 'PERFECT' ? 26 : 14, 3); SFX.serve && SFX.serve(0.6); } // 돌풍: 타점 높이로 순간이동
+      else if (type === 'gust') { const to = Array.isArray(extra) ? extra : [x, y + 1]; dashFx = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now() }; if (to[2] != null) ghostFx[to[2]] = { x0: x, y0: y, x1: to[0], y1: to[1], t0: performance.now(), dur: 380 }; burst(x, 0.15, '#f4f8ff', 22, 3.5); burst(to[0], to[1] + 1.2, q === 'PERFECT' ? '#d9a8ff' : '#e8f6ff', q === 'PERFECT' ? 26 : 14, 3); glassUp(1); } // 돌풍: 타점 높이로 순간이동
       else if (type === 'block') { burst(x, y, '#ffb040', 26, 5); blockFx = { x, y, t: 0 }; shake = 0.8; SFX.block(true); oooh(); } // 원작처럼 화면이 잠깐 어두워지고 주황 섬광
       else if (type === 'soft') { burst(x, y, '#7fd3ff', 16, 3); glint(x, y, '#bfe8ff', true); SFX.block(false); shake = Math.max(shake, 0.35); }
       else if (type === 'body') { burst(x, y, '#ffffff', 10, 2); glint(x, y, '#ffffff'); SFX.body(); shake = Math.max(shake, 0.3); }
@@ -3353,7 +3354,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       else if (type === 'chemOn') { burst(x, y + 1.0, '#ffa040', 18, 3); chemBall = true; chemSide = Math.sign(x); }
       else if (type === 'chemBoom') { burst(x, y, '#ff7a12', 30, 6); burst(x, y, '#ffe14d', 14, 4); shake = 1; chemBall = false; }
       else if (type === 'sunbo') { const h = Array.isArray(extra) ? extra : [0, 0]; ghostFx[q] = { x0: x, y0: h[0], x1: y, y1: h[1], t0: performance.now(), dur: 420 }; burst(x, h[0] + 0.9, '#9ff0ea', 18, 3.5); burst(y, h[1] + 1.2, '#e9fffc', 26, 4.5); glint(y, h[1] + 1.4, '#bffaf4', true); shake = Math.max(shake, 0.25); } // 순보(레이드 서사라): 사라진 자리 → 나타난 자리
-      else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; if (q !== '' && q != null) ghostFx[q] = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now(), dur: 520 }; burst(y, 0.2, '#e8f6ff', 16, 3); } // 돌풍 순간이동: 잔상 + 연기
+      else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; if (q !== '' && q != null) ghostFx[q] = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now(), dur: 520 }; burst(y, 0.2, '#e8f6ff', 16, 3); if (Math.abs(y - x) > 0.4) glassUp(0.85); } // 돌풍 순간이동: 잔상 + 연기 + 유리 파편(제자리면 위 대시 때만)
       else if (type === 'saraHit') { trailSara = true; saraBall = true; burst(x, y, '#c45cff', 34, 7); burst(x, y, '#ffffff', 14, 4); saraFlash = { x, y, t0: performance.now() }; zoomK = 1.16; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.09; shake = 1.2; }
       else if (type === 'shock') { shockFx[extra] = performance.now(); burst(x, y + 1.0, '#ffe14d', 16, 4); burst(x, y + 1.0, '#ffffff', 8, 3); } // 뇌운: 받은 선수 감전
       else if (type === 'bubble' || type === 'bubbleOn') { burst(x, y + 1.0, '#7fe8ff', type === 'bubble' ? 18 : 10, 2.5); }
@@ -3596,7 +3597,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.105';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.106';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4443,6 +4444,36 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const team = idx < 3 ? 0 : 1, cid = vv.lu[team][idx % 3], L = LINES[sk] || ['간다!'];
     talkNow = { cid, team, line: L[Math.floor(Math.random() * L.length)], t0: performance.now(), mine: team === (mySide < 0 ? 0 : 1) };
   }
+  // 서사라 돌풍 대시: 화면 가장자리에 유리 파편(큰 것·작은 것 섞어서)이 튀어나왔다가 바깥으로 밀려나며 사라짐
+  let glassFx = null;
+  function glassUp(k) {
+    if (mode === 'menu') return; SFX.dash();
+    const R = Math.random, L = [], per = 2 * (W + H), at = (u) => { let d = ((u % 1) + 1) % 1 * per; return d < W ? [d, 0] : (d -= W) < H ? [W, d] : (d -= H) < W ? [W - d, H] : [0, H - (d - W)]; };
+    const add = (u, rr, dep) => { // u: 화면 둘레에서의 자리, rr: 크기, dep: 안쪽으로 들어온 깊이
+      const [ex, ey] = at(u), a = Math.atan2(H / 2 - ey, W / 2 - ex) + (R() - 0.5) * 0.9, n = 3 + (R() * 2.4 | 0), P = [[rr * (1 + R() * 0.55), 0]]; // 뾰족한 끝이 안쪽을 봄
+      for (let i = 1; i < n; i++) { const b = Math.PI * (0.42 + 1.16 * (i - 1) / Math.max(1, n - 2)) + (R() - 0.5) * 0.4, q = rr * (0.45 + R() * 0.5); P.push([Math.cos(b) * q, Math.sin(b) * q]); }
+      L.push({ x: ex + Math.cos(a) * dep, y: ey + Math.sin(a) * dep, a, P, r: rr, w: (R() - 0.5) * 0.7, v: 0.6 + R() * 0.8, d: R() * 0.05, g: R(), cut: 0.25 + R() * 0.5 });
+    };
+    for (let i = 0; i < 11; i++) add((i + R() * 0.8) / 11, H * (0.085 + R() * 0.085) * k, H * 0.02 * R()); // 큼지막한 조각
+    for (const c of [0, W / per, (W + H) / per, (2 * W + H) / per]) add(c + (R() - 0.5) * 0.03, H * (0.15 + R() * 0.06) * k, H * 0.02); // 네 모서리는 더 크게
+    for (let i = 0; i < 24; i++) add(R(), H * (0.014 + R() * 0.032), H * (0.05 + R() * 0.13) * k); // 작은 조각
+    glassFx = { t0: performance.now(), L };
+  }
+  function drawGlass() {
+    if (!glassFx) return; const t = (performance.now() - glassFx.t0) / 1000, T = 0.75; if (t > T) { glassFx = null; return; }
+    ctx.save(); ctx.lineJoin = 'round';
+    for (const q of glassFx.L) {
+      const u = clamp((t - q.d * 0.5) / 0.07, 0, 1), out = clamp((t - 0.16) / (T - 0.16), 0, 1), al = u * (1 - out * out); if (al <= 0.01) continue;
+      const sl = H * 0.2 * out * out * q.v, z = 0.7 + 0.3 * u; ctx.save(); ctx.globalAlpha = al; ctx.translate(q.x - Math.cos(q.a) * sl, q.y - Math.sin(q.a) * sl); ctx.rotate(q.a + q.w * out); ctx.scale(z, z);
+      const P = q.P, path = () => { ctx.beginPath(); P.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); };
+      const big = q.r > H * 0.06, th = Math.max(1.5, q.r * 0.07); ctx.save(); ctx.translate(th * 0.7, th); path(); ctx.fillStyle = 'rgba(40,48,92,.38)'; ctx.fill(); ctx.restore(); // 두께(뒤쪽 어두운 면)
+      const g = ctx.createLinearGradient(-q.r * 0.7, -q.r * 0.6, q.r, q.r * 0.7); g.addColorStop(0, 'rgba(255,255,255,.62)'); g.addColorStop(q.cut, q.g < 0.35 ? 'rgba(206,178,255,.34)' : 'rgba(188,214,255,.3)'); g.addColorStop(1, 'rgba(255,255,255,.5)'); path(); ctx.fillStyle = g; ctx.fill();
+      if (big) { ctx.save(); path(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.3)'; const h = q.r * (q.g - 0.5) * 0.8; ctx.beginPath(); ctx.moveTo(-q.r, h - q.r * 0.3); ctx.lineTo(q.r * 1.6, h + q.r * 0.15); ctx.lineTo(q.r * 1.6, h + q.r * 0.3); ctx.lineTo(-q.r, h); ctx.fill(); ctx.restore(); // 빛 줄기
+        ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P[0][0], P[0][1]); ctx.lineTo(-q.r * 0.25, q.r * (q.g - 0.5) * 0.5); ctx.lineTo(P[P.length - 1][0], P[P.length - 1][1]); ctx.stroke(); } // 꺾인 면
+      path(); ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = big ? 1.8 : 1.1; ctx.stroke(); ctx.restore();
+    }
+    ctx.restore();
+  }
   function drawTalk() {
     if (!talkNow) return;
     const el = (performance.now() - talkNow.t0) / 1000; if (el > 2.8) { talkNow = null; return; }
@@ -4810,6 +4841,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     if (blockFx) { blockFx.t += dt; if (blockFx.t > 0.6) blockFx = null; }
     if (cpuOpts && cpuOpts.mod && mode === 'cpu' && window.Story) Story.veil(ctx, W, H, now, v);
     drawVignette();
+    drawGlass();
     if (MV) { ctx.save(); ctx.translate(0, H * 0.07); drawHud(v); ctx.restore(); } else drawHud(v); drawSkills(v); drawAwaken(v, dt); // 선수 대사 카드는 없앰
     // 공 속도·높이(원작처럼 상단)
     if (v.st === 'rally' || v.st === 'serve') {
