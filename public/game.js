@@ -2376,6 +2376,7 @@
   const BOT_TOOL = 0.22, BOT_OVER = 0.3;
   function botShot(g, p, gq) {
     const T = p.R0.T, b = g.ball;
+    if (p.rw) return false; // 레이드: 각성한 백시우는 살살 넘기거나 손끝만 노리지 않고 빌린 능력으로 세게 때림(다른 보스는 전용 공격이 있어 원래 안 했는데 백시우만 절반을 이렇게 쳤음)
     if (T.thunder || T.beast || T.helios || T.dragon || T.zone || T.coldwind || T.lineshot || T.firstimpact || T.blitz || T.icarus || b.whirl || b.chemArm || b.cmp || p.parry > 0 /* 이사벨: 모은 힘을 실어 때림(살살 넘기는 공엔 게이지가 안 써졌음) */ || b.x * p.side < 0.3) return false;
     let q = null; for (const o of g.players) if (o.side === -p.side && o.state === 'air' && o.blocking && Math.abs(o.x) < 1.2 && (!q || o.y > q.y)) q = o;
     if (!q) return false;
