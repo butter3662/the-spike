@@ -1605,7 +1605,7 @@
           if (inp.jh && g.state === 'rally') { p.cg = Math.min(1, p.cg + dt / 0.7); accelTo(p, dir * R.speed, R.acc, dt); break; }
           p.cgOn = false; p.cgScale = cgScaleOf(p); inp = Object.assign({}, inp, { jp: 1 });
         }
-        if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0 && g.human[k] !== p.role) { // CPU만 자동 접근(사람은 직접)
+        if (g.state === 'rally' && g.setFor[k] === p.role && g.ball.lastSide === p.side && dir === 0 && g.human[k] !== p.role && !(g.sbP && p === sbMan(g)) /* 순보를 노리는 동안엔 도움닫기를 하지 않음(둘이 반대로 당겨 앞뒤로 떨었음) */) { // CPU만 자동 접근(사람은 직접)
           runGo(g, p, dt);
         } else if (p.R0.T.pounce && g.human[k] === p.role && g.state === 'rally' && ourBall(g, p) && dir !== 0 && dir === front(p)) { // 땅에서는 앞으로 달릴 때만 참(백차징은 뛴 뒤 공중에서만)
           if (p.fcd !== dir) { fcReset(p); p.fcd = dir; } // 앞으로 = 프론트 차징, 뒤로 = 백차징. 방향을 바꾸면 처음부터
