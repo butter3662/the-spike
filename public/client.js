@@ -3276,8 +3276,8 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       if (duckOn && (type === 'spike' || type === 'serve' || type === 'feint' || type === 'point')) duckEnd(type === 'point' ? 0.25 : 0); // 때리는 순간 소리가 돌아옴
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = (extra + Math.random() * 0.99) * V.SHOW_KMH; /* 보이는 속도만 2/3 */ lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
-      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'surge', saraHit: 'gust', gustDash: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
-      if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, gust: 0.7, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
+      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'surge', saraHit: 'gust', gustDash: 'gust', sunbo: 'gust', gust: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
+      if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, gustDash: 0.6, sunbo: 1, gust: 0.7, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
       if (thS && !thS.end && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint', 'floor', 'point'].includes(type)) thS.end = performance.now();
       if (type === 'thHit') { thS = { p: [[x, y]], end: 0 }; burst(x, y, '#ffe14d', 26, 6); burst(x, y, '#ffffff', 10, 4); }
       if (type !== 'saraHit' && type !== 'floor' && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint'].includes(type)) trailSara = false;
@@ -3350,6 +3350,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       else if (type === 'chem') { burst(x, y, '#ff8a1e', 30, 6); chemBall = true; chemSide = Math.sign(x) || chemSide; }
       else if (type === 'chemOn') { burst(x, y + 1.0, '#ffa040', 18, 3); chemBall = true; chemSide = Math.sign(x); }
       else if (type === 'chemBoom') { burst(x, y, '#ff7a12', 30, 6); burst(x, y, '#ffe14d', 14, 4); shake = 1; chemBall = false; }
+      else if (type === 'sunbo') { const h = Array.isArray(extra) ? extra : [0, 0]; ghostFx[q] = { x0: x, y0: h[0], x1: y, y1: h[1], t0: performance.now(), dur: 420 }; burst(x, h[0] + 0.9, '#9ff0ea', 18, 3.5); burst(y, h[1] + 1.2, '#e9fffc', 26, 4.5); glint(y, h[1] + 1.4, '#bffaf4', true); shake = Math.max(shake, 0.25); } // 순보(레이드 서사라): 사라진 자리 → 나타난 자리
       else if (type === 'gustDash') { dashFx = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now() }; if (q !== '' && q != null) ghostFx[q] = { x0: x, y0: 0, x1: y, y1: 0, t0: performance.now(), dur: 520 }; burst(y, 0.2, '#e8f6ff', 16, 3); } // 돌풍 순간이동: 잔상 + 연기
       else if (type === 'saraHit') { trailSara = true; saraBall = true; burst(x, y, '#c45cff', 34, 7); burst(x, y, '#ffffff', 14, 4); saraFlash = { x, y, t0: performance.now() }; zoomK = 1.16; tilt = (Math.random() < 0.5 ? -1 : 1) * 0.09; shake = 1.2; }
       else if (type === 'shock') { shockFx[extra] = performance.now(); burst(x, y + 1.0, '#ffe14d', 16, 4); burst(x, y + 1.0, '#ffffff', 8, 3); } // 뇌운: 받은 선수 감전
@@ -3593,7 +3594,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.84';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.85';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시

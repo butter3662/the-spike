@@ -401,10 +401,6 @@
   function drawDragon(c, x, y, s, now, n) { const L = [0.35, 0.7, 1.25][Math.min(2, n)], N = Math.round(46 * L), at = (u) => [x + Math.sin(u * 9 - now / 260) * s * (0.5 + 0.12 * u), y - s * (0.1 + u * 1.55)];
     c.save(); c.lineCap = 'round'; for (const [w, col] of [[0.2, 'rgba(20,70,190,.55)'], [0.12, 'rgba(90,180,255,.95)'], [0.04, 'rgba(230,248,255,.95)']]) { c.strokeStyle = col; for (let i = 1; i <= N; i++) { const a = at((i - 1) / 46), b = at(i / 46); c.lineWidth = Math.max(1, s * w * (0.35 + 0.65 * i / N)); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); } }
     const h = at(N / 46), q = at((N - 2) / 46), a = Math.atan2(h[1] - q[1], h[0] - q[0]); c.translate(h[0], h[1]); c.rotate(a); c.fillStyle = '#bfe6ff'; c.beginPath(); c.moveTo(s * 0.24, 0); c.lineTo(-s * 0.02, -s * 0.13); c.lineTo(-s * 0.2, -s * 0.2); c.lineTo(-s * 0.1, 0); c.lineTo(-s * 0.2, s * 0.2); c.lineTo(-s * 0.02, s * 0.13); c.closePath(); c.fill(); c.fillStyle = n >= 2 ? '#ffd23a' : '#1c4fb8'; c.beginPath(); c.arc(s * 0.05, -s * 0.04, s * 0.028, 0, TAU); c.fill(); c.restore(); }
-  // 레이드 장치: 번개, 강풍, 멈춘 태양
-  function raidBack(c, g, K, now, E, X, Y, s) {
-    if (g.wind) { c.save(); c.lineCap = 'round'; const w = g.wind; for (let i = 0; i < 26; i++) { const u = ((now / (1500 + (i % 5) * 260) + i * 0.137) % 1), xx = w * (-10 + 20 * u), yy = 0.35 + ((i * 0.617) % 1) * 4.6 + Math.sin(now / 400 + i) * 0.12, a = Math.min(1, u * 6, (1 - u) * 6); if (i % 3) { c.strokeStyle = `rgba(210,250,250,${0.3 * a})`; c.lineWidth = Math.max(1, s * 0.022); c.beginPath(); c.moveTo(X(xx), Y(yy)); c.lineTo(X(xx - w * 0.9), Y(yy)); c.stroke(); } else { c.save(); c.translate(X(xx), Y(yy)); c.rotate(now / 240 + i); c.fillStyle = `rgba(150,225,170,${0.85 * a})`; c.beginPath(); c.ellipse(0, 0, s * 0.1, s * 0.045, 0, 0, TAU); c.fill(); c.restore(); } } c.restore(); }
-  }
   // 천둥 따라가기(니시카와): 번개가 꽂히는 동안 조금 어둡고, 끝나면 캄캄. 나와 네트만 희미하게. 천둥마다 하늘이 살짝 번쩍(소리를 꺼도 알 수 있게)
   function stormDark(c, g, K, now, E, X, Y, s, v) {
     const S = g.storm, want = S ? (S.t < S.dk ? 0.5 : 0.97) : g.ball.eye === 2 && g.state === 'rally' ? 0.97 : 0, dt = Math.min(0.05, Math.max(0, (now - (K.dkT || now)) / 1000)); K.dkT = now; K.dk = (K.dk || 0) + (want - (K.dk || 0)) * (1 - Math.exp(-dt * (want ? 22 : 14))); K.beat = Math.max(0, (K.beat || 0) - dt * 9); if (K.dk < 0.01) return;
@@ -458,7 +454,6 @@
     if (part === 'b') {
       if (M.o.raid) huntBack(c, K, now, E, X, Y, s, v);
       M.g.players.forEach((p, i) => { if (p.bz && v.p[i]) aura(c, smkId(p), X(v.p[i][0]), Y(v.p[i][1]), s, now, i); });
-      if (M.o.raid) raidBack(c, M.g, K, now, E, X, Y, s);
       if (m.read && M.last != null) { const a = M.last ? M.last * 3 : 0.4, b2 = M.last * 3 + 3, u = 0.27 + 0.1 * Math.sin(now / 260) + (M.same ? 0.1 : 0), z = 1.5; c.fillStyle = `rgba(255,60,70,${u})`; c.beginPath(); c.moveTo(X(a, -z), Y(0, -z)); c.lineTo(X(b2, -z), Y(0, -z)); c.lineTo(X(b2, z), Y(0, z)); c.lineTo(X(a, z), Y(0, z)); c.fill(); } // 읽힌 코스
       if (m.hole) { const u = 0.5 + 0.5 * Math.sin(now / 420); c.save(); c.lineWidth = Math.max(1.5, s * 0.045); c.setLineDash([s * 0.16, s * 0.12]); c.lineDashOffset = -now / 60; oval(m.hole, 0.85, `rgba(130,170,255,${0.12 + 0.1 * u})`, `rgba(170,200,255,${0.5 + 0.35 * u})`); c.restore(); } // 빈자리
       if (m.goal && m.goal[0] === 'wait' && me) { const r = K.okT > 0 ? 1 : clamp(K.rdy / 0.22, 0, 1); c.lineWidth = Math.max(2, s * 0.06); oval(me[0], 0.62 + (K.ring || 0) * 0.6, null, K.okT > 0 || K.ring ? `rgba(255,214,90,${0.95 - (K.ring || 0) * 0.3})` : `rgba(150,210,255,${0.25 + 0.6 * r})`); }

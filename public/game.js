@@ -1129,7 +1129,7 @@
       if (bd && x * -b.lastSide >= bd.x) { const v = hyp(vx, vy), dy = C.BR - y, dx = -b.lastSide * -dy / bd.k, d = hyp(dx, dy) || 1; vx = dx / d * v; vy = dy / d * v; bd = null; }
       if (fl) ts = floatTs(-x * b.lastSide, b.flat);
       const sp = hyp(vx, vy);
-      vx -= (C.DRAG * sp * vx - (b.wd || 0)) * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
+      vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
       x += vx * dt; y += vy * dt; t += dt;
       if (vy < 0 && y <= h) return { t, x };
     }
@@ -2060,7 +2060,7 @@
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi; b.tchT = g.time; p.tchd = true; huntTouch(p);
     if (g.spot && !g.inSpike) spotFail(g); // 스포트라이트 토스를 스파이크 말고 다른 걸로 만짐
-    b.cloud = false; b.suns = false; b.sunBy = false; if (g.touches[k] >= 1 || g.dsc && g.dsc.s === p.side) g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.sunF = 0; b.hp = false; b.slowY = 0; if (g.raid) { b.wd = g.wind && p.side === -1 && !g.inSpike ? g.wind * WIND_A : 0; } b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
+    b.cloud = false; b.suns = false; b.sunBy = false; if (g.touches[k] >= 1 || g.dsc && g.dsc.s === p.side) g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.sunF = 0; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
@@ -2352,7 +2352,6 @@
     aim(b, p.side * (nearSet ? clamp(hx + err * 0.15, C.BR + 0.12, 0.42) : hx + err), ty, Tset); // 공격수 타점에 맞춰 토스 높이
     b.nearSet = nearSet;
     b.slowY = p.R0.T.dictator && atk !== 1 ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0;
-    if (b.wd) windSet(b, p.side, b.slowY ? b.slowY + 0.3 : ty, hx);
     if (p.R0.T.compass) { g.cmpN = g.cmpN || [0, 0]; b.cmp = { t: 0, w: CMP_W * (1 + 0.12 * Math.min(8, g.cmpN[k])), t0: peakT(b, ty + 0.22), a: Math.atan2(ty, hx + 5.4), n: p.sk === 'imperial' && p.skT > 0 ? 3 : 1 }; } // 나침반(아이리스)
     g.setFor[k] = atk; g.attacker[k] = atk; // 토스 받는 사람 = 공격수(어긋나면 CPU가 제자리에서 떨었음)
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
@@ -2589,7 +2588,7 @@
     // 접지(이오리): 켜져 있는 동안 상대의 타점 4 m 이상 스파이크는 위력 -20%(공 속도와 회전수를 모두 0.8배). 떨어질 곳은 그대로, 느려져서 네트에 걸리면 조금 더 깊게
     const gndOn = !rodOn && gq !== 'BAD' && hy >= 4 && skillOn(g, -p.side, 'ground');
     let spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side); // 접지 × 극상성
-    { const Q = raidOf(g, p.side), v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; if (Q && !fiK && gq !== 'BAD') { if (p.rw && Q.fast[p.cid]) spdK *= 1 + Q.fast[p.cid] * raidT(g); if (p.rw && p.bor === 26 && g.wind) spdK *= 1 + WIND_F * raidT(g); /* 순풍 */ if (v * spdK > Q.kmh) spdK = Q.kmh / v; } } // 레이드 보스: 각성하면 점수에 따라 빨라지고, 퍼스트 임팩트만 빼고 상한(화면 300)까지만
+    { const Q = raidOf(g, p.side), v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; if (Q && !fiK && gq !== 'BAD') { if (p.rw && Q.fast[p.cid]) spdK *= 1 + Q.fast[p.cid] * raidT(g); if (v * spdK > Q.kmh) spdK = Q.kmh / v; } } // 레이드 보스: 각성하면 점수에 따라 빨라지고, 퍼스트 임팩트만 빼고 상한(화면 300)까지만
     if (spdK !== 1) { const v1 = hyp(b.vx, b.vy) * spdK, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, (ld.t > 0 ? -p.side * ld.x : depth) > C.HALF ? 14 : 8.6), ox = b.vx, oy = b.vy; let ok = false;
       /* 원래 아웃인 공(칼바람 5·6번째 점 등)은 코트 안으로 당겨 넣지 않음 */ for (let d = d0; !ok && d <= Math.max(8.9, d0 + 0.1); d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
       if (!ok) { b.x = hx; b.y = hy; b.vx = ox; b.vy = oy; } }
@@ -2696,7 +2695,7 @@
   // 슬라이딩 판정: 지금 몸이 있는 곳(발 쪽 0.1 m 뒤 ~ 앞으로 뻗은 손끝 1.1 m)만. 지나온 길에는 판정이 남지 않음. 사람·CPU 똑같음
   const SL_BACK = 0.1, SL_HAND = 1.1, slideHit = (p, x, y) => { const a = p.x - p.slideDir * SL_BACK, e = p.x + p.slideDir * SL_HAND; return hyp(x - clamp(x, Math.min(a, e), Math.max(a, e)), y - 0.3) < 0.5; };
   function contacts(g) {
-    const b = g.ball; if (b.hang > 0 || g.sun || g.storm) return; // 수비 실패한 그 틱 · 멈춘 태양
+    const b = g.ball; if (b.hang > 0 || g.sun || g.storm || g.sb) return; // 수비 실패한 그 틱 · 멈춘 태양
     if (b.eye && b.vy < 0 && b.y < 1.1) { const p = eyeMan(g); // 천둥: 그 자리에 있으면 반드시 받음
       if (p && !(p.hitCd > 0 || p.fell > 0 || p.stunT > 0) && eyeCatch(g, p)) { const low = p.state !== 'recv'; b.x = p.x + (low ? p.slideDir * 0.6 : front(p) * 0.3); b.y = Math.max(low ? 0.3 : 0.6, b.y); b.eye = 0; p.zoneSave = true; pass(g, p, low ? 0.65 : 0.85, low); p.zoneSave = false; ev(g, 'eyeSave', p.x, 0); return; } }
     // 사냥 구역: 사람이 구역 가운데 70% 안에서 리시브·슬라이딩을 눌러 두면, 공이 내려올 때 받은 것으로
@@ -2949,19 +2948,14 @@
   const awkPair = (g, side) => { if (g.noAwk) return null; const q = g.players.find((z) => z.side === side && z.R0.T.awaken), s = q && g.players.find((z) => z.side === side && z.cid === MATE[q.cid]); return s ? [q, s] : null; };
   // ---------- 레이드(테스트): 상대 팀(오른쪽)만 각성하는 보스전. 우리 점수가 오를수록 강해지고, 11점에서 최대(듀스에서는 더 안 세짐) ----------
   // 순서: 류현 → 루카스 → 서사라 → 니시카와 → 라울 → 백시우. 뒤로 갈수록 시작 난이도(b)·CPU 실력(ai)·판단력(sk)이 오름
-  // 각성(우리 5점)한 윙의 능력(p.bor = 지금 쓰는 능력의 주인): 46 류현 승천 · 45 루카스 멈춘 태양 · 26 서사라 태풍 상시+강풍 · 6 니시카와 천둥 따라가기 · 25 라울 떨어질 곳 숨김(화면) · 백시우는 랠리마다 하나씩 빌려 씀
+  // 각성(우리 5점)한 윙의 능력(p.bor = 지금 쓰는 능력의 주인): 46 류현 승천 · 45 루카스 멈춘 태양 · 26 서사라 태풍 상시+순보 · 6 니시카와 천둥 따라가기 · 25 라울 떨어질 곳 숨김(화면) · 백시우는 랠리마다 하나씩 빌려 씀
   const raidBoss = (k, cid, ex) => Object.assign({ cid, at: 5, kmh: 450, fast: {}, b: [0.65, 0.55, 0.55, 0.6, 0.65, 1][k], // kmh: 공 속도 상한(실제 계산 속도. 화면 표시로 300, 퍼스트 임팩트는 예외) · fast: 각성한 뒤 스파이크 속도(11점에서 최대)
     grow: [38, 34, 22, 12], ai: [1.7 + 0.05 * k, 2.6 + 0.05 * k], sk: [0.6 + 0.04 * k, 1], up: [30, 15, 15, 12], team: [0, 25, 10, 0] }, ex); // 0점 → 11점: 능력치 추가 · CPU 실력 · 판단력 / 각성: 본인 · 팀 전체
   const RAID = { ryu: raidBoss(0, 46, { fast: { 46: 0.3 } }), lucas: raidBoss(1, 45), sara: raidBoss(2, 26), nishi: raidBoss(3, 6), raul: raidBoss(4, 25, { fast: { 25: 0.3 } }), siu: raidBoss(5, 58) };
   const raidOf = (g, side) => (g.raid && side === 1 ? RAID[g.raid] : null), raidT = (g) => { const b = RAID[g.raid].b; return clamp(b + (1 - b) * g.score[0] / 11, 0, 1); };
-  const WIND_A = 1.4, WIND_X = 6, WIND_F = 0.15, SUN_MIN = 0.3, SUN_MAX = 2.6, SUN_GLOW = 0.4, SUN_GY = 4.2, SUN_GK = 0.25; // 강풍: 리시브한 공의 가속(m/s²) · 토스가 타점 높이에서 밀려와 있을 자리(네트에서 m, 어택 라인과 끝선의 중간) · 순풍으로 빨라지는 스파이크(11점에서 최대) · 멈춘 태양(실제 초): 멈춤 0.3~2.6 + 빛남(타점 4.2 m에서 0.4, 1 m 높을 때마다 +0.25로 이어짐, 최소 0.2)
+  const SUN_MIN = 0.3, SUN_MAX = 2.6, SUN_GLOW = 0.4, SUN_GY = 4.2, SUN_GK = 0.25; // 멈춘 태양(실제 초): 멈춤 0.3~2.6 + 빛남(타점 4.2 m에서 0.4, 1 m 높을 때마다 +0.25로 이어짐, 최소 0.2)
   const RAID_DEF = 220; // 레이드 상대 팀의 수비력 상한
   const BOR = [46, 45, 26, 6, 25];
-  // 강풍 속 토스: 올린 자리와 상관없이 타점 높이로 내려올 때 WIND_X까지 밀려오도록 바람 세기를 맞춤(처음부터 뒤로 올린 토스는 조금 더 뒤, 7.5 m까지)
-  function windSet(b, side, y, hx) {
-    const X = Math.min(7.5, Math.max(WIND_X, hx + 1.5)), at = (a) => { let x = b.x, py = b.y, vx = b.vx, vy = b.vy; const h = 1 / 240; for (let i = 0; i < 960 && !(vy < 0 && py <= y); i++) { const sp = hyp(vx, vy); vx -= (C.DRAG * sp * vx - side * a) * h; vy -= (C.G + (b.ts || 0) + C.DRAG * sp * vy) * h; x += vx * h; py += vy * h; } return x * side; };
-    let lo = 0, hi = 16; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (at(m) < X) lo = m; else hi = m; } b.wd = side * lo;
-  }
   const eyeMan = (g) => (g.human[0] >= 0 ? P(g, -1, g.human[0]) : null);
   // 정해진 자리(네트에서 x m, 받을 수 있는 반폭 w)에 꽂음. kind 2 = 천둥(조작하는 선수만 만질 수 있음)
   function eyeFire(g, p, x, w, kind) { const b = g.ball, v0 = Math.max(20, hyp(b.vx, b.vy)); for (let k = 0; k < (kind === 2 ? 10 : 8); k++) if (aimLand(b, p, x, v0 * (1 - 0.08 * k), kind === 2 ? 10 : 16)) break; /* 천둥: 1번 자리(네트에서 1.5 m)에도 꼭 꽂히게 더 세게 휨 */ b.eye = kind; b.eyeX = x; b.eyeW = w; b.fiP = false; b.slideP = false; b.knock = false; b.noSlide = false; b.zone = null; g.zone = null; g.zoneCatch = null; }
@@ -3011,10 +3005,28 @@
     const nx = HU_AT[S.n]; if (S.t >= nx - HU_LEAD) { g.zone = [-1, S.X[S.n], 1, 1]; g.players[S.pi].spiked = false; } if (S.t >= nx) huntFire(g);
   }
   function huntEnd(g) { const S = g.hunt, p = g.players[S.pi]; g.hunt = null; g.zone = null; p.vx = p.vy = 0; p.spiked = true; setCond(g, p, -1, true); ev(g, 'huntEnd', p.x, p.y); } // 다섯 번을 다 받음
+  // 순보(서사라): 공이 어디 있든 순식간에 그 앞으로 이동해 잠깐 멈췄다가 때림. 리시브가 떠오를 때 · 토스가 떠오를 때 · 토스가 내려올 때 중 하나라 블로킹 타이밍을 못 잡음. 서사라의 최고 타점보다 높은 공은 못 때림. 떨어질 곳은 표시하지 않음
+  const SB_T = [0.4, 0.3], SB_LO = 3.4; // 멈춰 있는 시간(실제 초, 5점 → 11점) · 가장 낮은 타점(m)
+  const sbMan = (g) => { const w = g.raid && P(g, 1, 0); return w && w.rw && w.bor === 26 ? w : null; };
+  function sbStep(g) { // 공을 보고 있다가 때가 되면 이동
+    const w = sbMan(g), b = g.ball, pi = w ? g.players.indexOf(w) : -1, t = g.touches[1]; if (g.sb) return;
+    if (!w || g.state !== 'rally' || b.lastSide !== 1 || t < 1 || t > 2) { g.sbP = null; return; }
+    if (!g.sbP) { const u = rand(); g.sbP = { n: u < 0.4 ? 1 : 2, up: u < 0.7 ? 1 : 0, k: rand(), py: b.y }; }
+    const Q = g.sbP, top = w.R.reach + w.R.jump + 0.04, y = SB_LO + (top - SB_LO) * Q.k, py = Q.py; Q.py = b.y;
+    if (b.lastT === pi || w.fell > 0 || w.stunT > 0 || w.lockT > 0 || b.x < 0.3 || b.x > 8.6 || b.held || t < Q.n) return;
+    if (t === 2 && g.setFor[1] !== 0) return; // 속공은 그대로
+    if (b.vy > 0 ? !(Q.up && py < y && b.y >= y && b.y <= top) : !(t === 2 && b.y <= y && b.y > 2.6)) return;
+    const x0 = w.x, y0 = w.y, u = clamp((g.score[0] - 5) / 6, 0, 1); w.x = Math.max(0.35, b.x + 0.22); w.y = Math.max(0, b.y - w.R.reach - 0.05); w.vx = w.vy = 0; w.state = 'air'; w.blocking = false; w.spiked = false; w.spikeT = 0; w.feint = false; w.hover = false; w.cwHold = false; w.cwUsed = false; w.act = g.time; w.gMul = 1; b.vx = b.vy = 0; b.slowY = 0;
+    g.setFor[1] = 0; g.attacker[1] = 0; g.ctrl[1] = 0; g.sbP = null; g.sb = { pi, t: 0, T: SB_T[0] + (SB_T[1] - SB_T[0]) * u, late: [0, 1, 2].map(() => rnd(0.2, 0.55)) }; /* late: 상대 CPU마다 알아차리는 데 걸리는 시간(실제 초) */ ev(g, 'sunbo', x0, w.x, pi, [r2_(y0), r2_(w.y)]);
+  }
+  function sbHit(g, dt) {
+    const S = g.sb, p = g.players[S.pi]; S.t += dt / C.SPEED; if (S.t < S.T) return; g.sb = null; p.feint = false; p.vx = p.vy = 0;
+    if (p.R0.T.coldwind) { p.aimN = rand() < BOT_AIM ? 3 : 2; p.aimD = clamp(gapDepth(g, -1, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7); } // 수비가 가장 빈 곳으로
+    spike0(g, p);
+  }
   function raidRally(g) { // 랠리마다: 능력 상태를 처음으로
-    const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.storm = null; g.wind = 0; g.hue = null; g.hunt = null; if (!p || !p.rw) return;
+    const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.storm = null; g.sb = null; g.sbP = null; g.hue = null; g.hunt = null; if (!p || !p.rw) return;
     p.asc = 0; if (p.cid === 58) { const L = BOR.filter((c) => c !== p.bor); p.bor = L[Math.floor(rand() * L.length)]; } else p.bor = p.cid;
-    if (p.bor === 26) g.wind = -1; // 강풍은 늘 동→서(상대 코트에서 우리 코트 쪽): 우리 토스가 상대 코트로 넘어가지 않게
   }
   // 루카스(멈춘 태양): 토스를 받아 뛴 자리에서 공과 함께 공중에 멈췄다가, 타점이 높을수록 오래(sunGlowT) 궤적까지 빛나며 공으로 날아들어 그 궤적대로 때림. 서서 받으면 무조건 수비 실패(b.sunF)
   const sunGlowT = (y) => Math.max(0.2, SUN_GLOW + (y - SUN_GY) * SUN_GK);
@@ -3178,9 +3190,9 @@
     for (let i = 0; i < C.SUB; i++) {
       const px = b.x, py = b.y; b.px = px; b.py = py; // 블로킹 판정용(지난 위치)
       const sp = hyp(b.vx, b.vy);
-      b.vx -= (C.DRAG * sp * b.vx - (b.wd || 0)) * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h; // wd: 강풍(레이드 서사라)
+      b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
       if (b.nearSet && b.vx * b.lastSide < 0 && b.x * b.lastSide < 0.24) b.vx = 0; // 네트 바로 앞 토스(엘리오·제로): 못 때려도 네트에 걸리지 않고 우리 코트로 곧게 떨어져서 동료가 살릴 수 있음
-      if (b.slowY && b.vy < -SLOW_V && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) { b.vy = -SLOW_V; if (b.wd) b.vx *= Math.exp(-12 * h); } // 친절한 독재자: 최고 타점에서 0.7초(강풍에 밀리던 공도 여기서 거의 멈춤)
+      if (b.slowY && b.vy < -SLOW_V && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -SLOW_V; // 친절한 독재자: 최고 타점에서 0.7초
       b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
       if (b.bend && !b.bend.on && b.x * -b.lastSide >= b.bend.x) { // 블릿츠 스핀: 여기서 꺾임(속도는 그대로, 방향만 바닥으로)
         if (b.fromBlock || !b.spiked) b.bend = null;
@@ -3319,7 +3331,7 @@
       if (g.stateT >= g.readyT) { g.state = 'serve'; g.stateT = 0; ev(g, 'start', 0, 0); }
       return;
     }
-    if (g.hunt && g.state !== 'rally') g.hunt = null; if (g.raid) { raidStep(g); hueStep(g); }
+    if (g.hunt && g.state !== 'rally') g.hunt = null; if (g.raid) { raidStep(g); hueStep(g); sbStep(g); }
     if (awakenStep(g)) return;
     catStep(g, dt);
     if (g.state === 'over' || g.state === 'point') {
@@ -3353,13 +3365,14 @@
         refreshR(g, p);
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
-        if ((g.sun || g.storm) && (g.sun || g.storm).pi === g.players.indexOf(p)) continue; // 멈춘 태양: 루카스는 공중에 멈춤
+        if ((g.sun || g.storm || g.sb) && (g.sun || g.storm || g.sb).pi === g.players.indexOf(p)) continue; // 멈춘 태양: 루카스는 공중에 멈춤
         if (g.hunt && g.hunt.st && g.hunt.pi === g.players.indexOf(p)) continue; // 사냥터: 라울은 타점에서 떨어지지 않음
         if (g.hunt && p !== g.players[g.hunt.pi] && p !== eyeMan(g)) applyInput(g, p, EMPTY, dt); // 사냥터: 나머지는 사라져 있음
         else if (g.mute && g.mute[g.players.indexOf(p)]) applyInput(g, p, EMPTY, dt); // 훈련(튜토리얼): 가만히 서 있는 선수
         else if (p.out && !isServerP) { const w = g.state === 'rally' && Math.abs(p.x) > 4.6 && p.state === 'run'; applyInput(g, p, w ? { l: side > 0 ? 1 : 0, r: side < 0 ? 1 : 0, sp: 0, rp: 0, rh: 0, jp: 0 } : EMPTY, dt); } // 스토리: 굳어서 아무것도 안 하는 동료. 서브를 넣은 뒤 코트에 들어올 때만 걸음
         else if (r === g.human[k]) applyInput(g, p, inputs[k] || EMPTY, dt);
-        else if ((g.sun || g.storm) && r !== 2) applyInput(g, p, Object.assign(aiPlayer(g, p), { sp: 0 }), dt); // 멈춘 태양: 공이 나가기 전엔 몸을 날리지 않음
+        else if (g.sb && side === -1 && g.sb.t < g.sb.late[r] && (p.state === 'run' || p.state === 'blockCharge')) applyInput(g, p, { l: 0, r: 0, sp: 0, rp: 0, rh: p.state === 'blockCharge' ? 1 : 0, jp: 0 }, dt); // 순보: CPU 동료도 사람처럼 반응이 늦음
+        else if ((g.sun || g.storm || g.sb) && r !== 2) applyInput(g, p, Object.assign(aiPlayer(g, p), { sp: 0 }), dt); // 멈춘 태양: 공이 나가기 전엔 몸을 날리지 않음
         else if (r !== 2 || isServerP || setterBlk(g, p) || (g.state === 'rally' && (g.ctrl[k] === 2 || g.rescueR[k] === 2 || (g.backup && g.backup[k] === 2)) && p.state !== 'set')) applyInput(g, p, aiPlayer(g, p), dt);
         else if (p.zap && p.stunT > 0) applyInput(g, p, EMPTY, dt);
         else if (recvHeld(g, p)) applyInput(g, p, { l: 0, r: 0, sp: 0, rp: 0, rh: 1, jp: 0 }, dt);
@@ -3379,6 +3392,7 @@
       return;
     }
     if (g.hunt && g.hunt.st) { huntStep(g, dt); return; }
+    if (g.sb) { sbHit(g, dt); return; } // 순보: 공도 멈춤
     if (g.storm) { stormStep(g, dt); return; } // 천둥 따라가기: 공이 멈춰 있음
     if (g.sun) { sunStep(g, dt); return; } // 멈춘 태양: 공도 멈춤
     ballStep(g, dt, true);
@@ -3478,6 +3492,7 @@
     const rescueMe = g.rescueR && g.rescueR[k] === p.role;
     // 공격
     if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
+      if (g.sbP && side === 1 && p === sbMan(g)) { if (p.state === 'run') moveTo(side * (HIT[0].x + 1.6)); return inp; } // 순보를 노리는 동안엔 뛰지 않고 기다림
       if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : p.rw && p.R0.T.pounce ? 4.4 /* 레이드 라울(각성): 토스 전에 미리 물러나 달릴 거리를 벌어 둠. 4.5 m를 넘으면 엘리오가 토스를 6 m 자리로 올려서 뒤에서 때리게 됨 */ : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
       const ax = attackX(g, p);
       if (p.state === 'run' && b.lastT !== g.players.indexOf(p) && ax.t > 0 && ax.t <= (botGust(g, p) ? (p.sk === 'typhoon' && p.skT > 0 ? 0.2 : 0.45) : tUp + 0.03 + (p.bkP && p.rnSeq === b.seq ? BK_EARLY : 0)) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
