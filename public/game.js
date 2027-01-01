@@ -2974,7 +2974,7 @@
     const d = q.R.speed * (E.in ? EYE_R : idle ? EYE_I : EYE_V) * dt; const m = clamp((idle ? E.wx : still && E.fl ? (E.fl > 0 ? EYE_B : EYE_A) : E.to) - E.x, -d, d); E.x += m; if (m) E.dr = m > 0 ? 1 : -1;
   }
   // 정해진 자리(네트에서 x m, 받을 수 있는 반폭 w)에 꽂음. kind 1 = 사냥의 눈, 2 = 천둥(조작하는 선수만 만질 수 있음)
-  function eyeFire(g, p, x, w, kind) { const b = g.ball, v0 = Math.max(20, hyp(b.vx, b.vy)); for (let k = 0; k < 8; k++) if (aimLand(b, p, x, v0 * (1 - 0.08 * k))) break; b.eye = kind; b.eyeX = x; b.eyeW = w; b.fiP = false; b.slideP = false; b.knock = false; b.noSlide = false; b.zone = null; g.zone = null; g.zoneCatch = null; }
+  function eyeFire(g, p, x, w, kind) { const b = g.ball, v0 = Math.max(20, hyp(b.vx, b.vy)); for (let k = 0; k < (kind === 2 ? 10 : 8); k++) if (aimLand(b, p, x, v0 * (1 - 0.08 * k), kind === 2 ? 10 : 16)) break; /* 천둥: 1번 자리(네트에서 1.5 m)에도 꼭 꽂히게 더 세게 휨 */ b.eye = kind; b.eyeX = x; b.eyeW = w; b.fiP = false; b.slideP = false; b.knock = false; b.noSlide = false; b.zone = null; g.zone = null; g.zoneCatch = null; }
   function eyeAim(g, p) { eyeFire(g, p, g.eye.x, EYE_W, 1); g.eye.lock = 1; }
   // 받을 수 있는지: 서서는 몸이 구역 안에 있어야 하고(팔만 걸치면 안 됨 — 구역 뒤를 따라다니기만 해도 다 받아졌음), 슬라이딩은 발끝부터 뻗은 손끝까지
   // 라울: 슬라이딩을 시작한 자리가 구역 안이었으면 몸이 구역을 지나쳐 나갔어도 받음(니시카와의 천둥은 제외)
@@ -2998,10 +2998,10 @@
   }
   // 멈춘 태양이 떨어질 자리: 2번(3~6 m)·3번(6~9 m) 반반. 때린 속도는 그대로 두고 각도만 맞춤(네트를 넘지 못하면 회전으로 더 휘게)
   function sunAim(g, p) { const b = g.ball; aimLand(b, p, rand() < 0.5 ? rnd(3.9, 5.7) : rnd(6.4, 8.4), hyp(b.vx, b.vy)); }
-  function aimLand(b, p, L, v) { // 네트에서 L m 떨어진 곳에 속도 v로 꽂히게. 되면 true
+  function aimLand(b, p, L, v, K) { // 네트에서 L m 떨어진 곳에 속도 v로 꽂히게. 되면 true
     const f = front(p), ts0 = b.ts || 0;
-    const fly = (a, ts) => { let x = Math.abs(b.x), y = b.y, vx = v * Math.cos(a), vy = v * Math.sin(a), net = 9; const h = 1 / 480; for (let i = 0; i < 960 && y > C.BR; i++) { const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; const x1 = x - vx * h; if (x > 0 && x1 <= 0) net = y; x = x1; y += vy * h; } return [-x, net]; };
-    for (let k = 0; k < 16; k++) { const ts = ts0 + k * 6; let lo = -1.3, hi = 0.35; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (fly(m, ts)[0] < L) lo = m; else hi = m; } const q = fly(lo, ts); if (Math.abs(q[0] - L) < 0.3 && q[1] > C.NET_H + 0.2) { b.vx = f * v * Math.cos(lo); b.vy = v * Math.sin(lo); b.ts = ts; return true; } } return false;
+    const fly = (a, ts) => { let x = Math.abs(b.x), y = b.y, vx = v * Math.cos(a), vy = v * Math.sin(a), net = 9, tp = 9; const h = 1 / 480; for (let i = 0; i < 960 && y > C.BR; i++) { const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; const x1 = x - vx * h; if (x > 0 && x1 <= 0) net = y; x = x1; y += vy * h; if (K) tp = Math.min(tp, y < C.NET_H && x < 0 && x > -C.BR ? 0 : hyp(x, y - C.NET_H)); } return [-x, net, tp]; }; // tp: 네트 윗줄까지 가장 가까운 거리(가파르게 꺾이면 넘은 뒤에 스침)
+    for (let k = 0; k < (K || 16); k++) { const ts = ts0 + k * (K === 10 ? 33 : 6); let lo = -1.3, hi = 0.35; for (let i = 0; i < (K === 10 ? 12 : 22); i++) { const m = (lo + hi) / 2; if (fly(m, ts)[0] < L) lo = m; else hi = m; } const q = fly(lo, ts); if (Math.abs(q[0] - L) < 0.3 && q[1] > C.NET_H + 0.2 && (!K || q[2] > 0.22)) { b.vx = f * v * Math.cos(lo); b.vy = v * Math.sin(lo); b.ts = ts; return true; } } return false;
   }
   function sunStep(g, dt) {
     const S = g.sun, p = g.players[S.pi], b = g.ball; S.t += dt / C.SPEED;
@@ -3017,13 +3017,12 @@
     if (S.on && S.t >= S.T + S.gl) { if (F) { p.x = F[2]; p.y = F[3]; p.vx = F[4]; p.vy = F[5]; p.spikeT = F[6]; p.spiked = true; p.dive = false; } g.events.push(...S.ev); g.sun = null; }
   }
   // 니시카와(천둥 따라가기): 때리는 순간 공이 멈추고, 우리 코트에 번개가 순서대로 꽂힘 → 어둠 → 천둥이 한 번 울릴 때마다 목표가 다음 자리로 → 언제 멈출지 모르고, 멈추면 마지막 자리에 꽂힘. 조작하는 선수만 받을 수 있음
-  const SM_BEAT = 60 / 360, SM_GAP = 0.3, SM_END = 0.3, SM_SHOW = 0.2, SM_W = 0.9; // 실제 초: 번개·천둥 한 박자(360 bpm) · 마지막 번개에서 첫 천둥까지 · 마지막 천둥에서 때릴 때까지(박자보다 길어서 끝난 걸 귀로 구분) · 마지막 번개가 보이는 시간 / 받을 수 있는 반폭(m)
+  const SM_BEAT = 60 / 360, SM_GAP = 0.3, SM_END = 0.3, SM_SHOW = 0.2, SM_W = 0.9, SM_X = [1.5, 4.5, 7.5]; // 실제 초: 번개·천둥 한 박자(360 bpm) · 마지막 번개에서 첫 천둥까지 · 마지막 천둥에서 때릴 때까지(박자보다 길어서 끝난 걸 귀로 구분) · 마지막 번개가 보이는 시간 / 받을 수 있는 반폭(m)
   const stormLv = (g) => (g.score[0] >= 10 ? 5 : g.score[0] >= 8 ? 4 : 3); // 번개 자리 수
   const stormP = (g) => { const w = g.raid && P(g, 1, 0); return !!(w && w.rw && w.bor === 6 && eyeMan(g)); };
   function stormHold(g, p, d, dy) {
     if (g.smGo || !(p.rw && p.bor === 6) || g.state !== 'rally' || g.ball.lastSide !== p.side || g.touches[ti(p.side)] !== 2) return false; const q = eyeMan(g); if (!q) return false;
-    const K = stormLv(g), far = clamp(q.R.speed * C.SPEED * 0.23 + 1.2, 3, 4.8), A = 2.5, B = 8.2, X = [rnd(A, B)]; // 이어지는 두 자리: 2 m 이상, 그 시간에 뛰어서 닿을 만큼
-    while (X.length < K) { const x = X[X.length - 1], L = [[Math.max(A, x - far), x - 2], [x + 2, Math.min(B, x + far)]].filter((z) => z[1] > z[0]), w = L.map((z) => z[1] - z[0]); let u = rand() * w.reduce((a, b) => a + b, 0), k = 0; while (k < L.length - 1 && u > w[k]) u -= w[k++]; X.push(L[k][0] + Math.min(u, w[k])); }
+    const K = stormLv(g), X = [SM_X[Math.floor(rand() * 3)]]; while (X.length < K) { const L = SM_X.filter((x) => x !== X[X.length - 1]); X.push(L[Math.floor(rand() * 2)]); } // 1번·2번·3번 자리 한가운데로만. 같은 자리가 잇달아 나오진 않음
     const n = rand() < 0.12 ? 1 : 2 + Math.floor(rand() * (K - 1)), t0 = (K - 1) * SM_BEAT + SM_GAP;
     g.storm = { pi: g.players.indexOf(p), t: 0, X: X.map(r2_), n, t0, dk: (K - 1) * SM_BEAT + SM_SHOW, i: 0, j: 0, d, dy: dy == null ? null : dy }; g.ball.vx = g.ball.vy = 0; p.vx = p.vy = 0; p.feint = false; return true;
   }
