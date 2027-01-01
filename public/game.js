@@ -1322,6 +1322,13 @@
     const setPen = [0.3, 1.2, 2.8][slotOf(g, P(g, side, 2))];
     const blk = b.lastSide === side && b.fromBlock && [0, 1].some((r) => !justBlk(g, side, r) && runOK(P(g, side, r), lx, tt)); // 블로킹에 맞고 뜬 공: 윙·미들이 갈 수 있으면 세터는 토스 준비
     const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? (blk ? 20 : setPen) : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
+    // 느린 공(페인트·그냥 넘어온 공): 받을 CPU를 처음에 한 명 정하면 끝까지 그 사람(사람 선수가 움직일 때마다 맡는 사람이 바뀌어 섰다 갔다 하고, 세터 공을 미들이 뺏던 문제). 못 가게 됐을 때만 다시 정함
+    g.slowR = g.slowR || [null, null];
+    if (b.lastSide === -side && !b.spiked && !b.fromServe && !b.held) {
+      let o = g.slowR[k]; const can = (r) => r !== g.human[k] && free(P(g, side, r)) && !late(P(g, side, r));
+      if (!o || o.s !== b.seq || !can(o.r)) { let c = -1; for (const r of [0, 1, 2]) if (can(r) && (c < 0 || cost(r) < cost(c))) c = r; o = g.slowR[k] = c >= 0 ? { s: b.seq, r: c } : null; }
+      if (o) { const h = g.human[k], me = h >= 0 && cost(h) < cost(o.r) + (g.ctrl[k] === h ? 0.6 : -0.6); g.ctrl[k] = me ? h : o.r; if (me) g.backup[k] = o.r; return; }
+    } else g.slowR[k] = null;
     let best = g.ctrl[k];
     for (const r of [0, 1, 2]) if (cost(r) + 0.6 < cost(best)) best = r;
     g.ctrl[k] = best;
@@ -2411,7 +2418,7 @@
     if (stormHold(g, p, d, dy)) return; // 레이드 니시카와(천둥 따라가기): 공을 멈춰 두고 천둥이 끝나면 때림
     // 레이드 라울(막을까 받을까): 토스 때 정한 색과 구역대로. 빨강 = 블로킹 관통, 보라 = 받으면 크게 튕김
     const H = g.hue && g.state === 'rally' && p === hueMan(g) && g.ball.lastSide === 1 ? g.hue : null; if (H) { hueDress(p, H.r, H.i); if (g.hunt && !g.hunt.st) { huntStart(g, p, d, dy); return; } }
-    spike0(g, p, d, dy); if (H) { g.hue = null; if (g.ball.spiked && g.state === 'rally') hueAim(g, p, H.r, H.i); }
+    if (p.side === -1) { g.atkT1 = g.time; } spike0(g, p, d, dy); if (p.side === -1) g.atkS1 = g.ball.seq; if (H) { g.hue = null; if (g.ball.spiked && g.state === 'rally') hueAim(g, p, H.r, H.i); }
   }
   function spike0(g, p, d, dy) {
     if (p.rw && sunHold(g, p, d, dy)) return; // 레이드 루카스
@@ -3006,17 +3013,26 @@
   }
   function huntEnd(g) { const S = g.hunt, p = g.players[S.pi]; g.hunt = null; g.zone = null; p.vx = p.vy = 0; p.spiked = true; setCond(g, p, -1, true); ev(g, 'huntEnd', p.x, p.y); } // 다섯 번을 다 받음
   // 순보(서사라): 공이 어디 있든 순식간에 그 앞으로 이동해 잠깐 멈췄다가 때림. 리시브가 떠오를 때 · 토스가 떠오를 때 · 토스가 내려올 때 중 하나라 블로킹 타이밍을 못 잡음. 서사라의 최고 타점보다 높은 공은 못 때림. 떨어질 곳은 표시하지 않음
-  const SB_T = [0.4, 0.3], SB_LO = 3.4; // 멈춰 있는 시간(실제 초, 5점 → 11점) · 가장 낮은 타점(m)
+  const SB_T = [0.4, 0.3], SB_LO = 3.4, SB_DIR = 0.5; // 멈춰 있는 시간(실제 초, 5점 → 11점) · 가장 낮은 타점(m) · 넘어온 공을 다이렉트로 때릴 확률
   const sbMan = (g) => { const w = g.raid && P(g, 1, 0); return w && w.rw && w.bor === 26 ? w : null; };
   function sbStep(g) { // 공을 보고 있다가 때가 되면 이동
     const w = sbMan(g), b = g.ball, pi = w ? g.players.indexOf(w) : -1, t = g.touches[1]; if (g.sb) return;
+    if (w && g.state === 'rally' && b.lastSide === -1) { // 다이렉트: 우리가 그냥 넘긴 공(스파이크·페인트·서브·블로킹에 맞은 공은 빼고)이 넘어오면 확률적으로 바로 때림
+      g.sbP = null; if (b.spiked || b.feint || b.fromServe || b.fromBlock || b.held || g.time - g.atkT1 < 1.5 && g.atkS1 === b.seq) return; /* atkT1: 빗맞은 스파이크도 공격이므로 맞받아치지 않음 */ const top = w.R.reach + w.R.jump + 0.04;
+      if (!g.sbD || g.sbD.s !== b.seq) g.sbD = { s: b.seq, go: rand() < SB_DIR ? 1 : 0, k: rand() };
+      if (!g.sbD.go || b.x < 0.3 || b.x > 8.6 || b.y > top || w.fell > 0 || w.stunT > 0 || w.lockT > 0) return;
+      if (b.y > SB_LO + (top - SB_LO) * g.sbD.k && b.vy < 0 || b.y < 2.6) return; sbGo(g, w, pi); return;
+    }
     if (!w || g.state !== 'rally' || b.lastSide !== 1 || t < 1 || t > 2) { g.sbP = null; return; }
     if (!g.sbP) { const u = rand(); g.sbP = { n: u < 0.4 ? 1 : 2, up: u < 0.7 ? 1 : 0, k: rand(), py: b.y }; }
     const Q = g.sbP, top = w.R.reach + w.R.jump + 0.04, y = SB_LO + (top - SB_LO) * Q.k, py = Q.py; Q.py = b.y;
     if (b.lastT === pi || w.fell > 0 || w.stunT > 0 || w.lockT > 0 || b.x < 0.3 || b.x > 8.6 || b.held || t < Q.n) return;
     if (t === 2 && g.setFor[1] !== 0) return; // 속공은 그대로
     if (b.vy > 0 ? !(Q.up && py < y && b.y >= y && b.y <= top) : !(t === 2 && b.y <= y && b.y > 2.6)) return;
-    const x0 = w.x, y0 = w.y, u = clamp((g.score[0] - 5) / 6, 0, 1); w.x = Math.max(0.35, b.x + 0.22); w.y = Math.max(0, b.y - w.R.reach - 0.05); w.vx = w.vy = 0; w.state = 'air'; w.blocking = false; w.spiked = false; w.spikeT = 0; w.feint = false; w.hover = false; w.cwHold = false; w.cwUsed = false; w.act = g.time; w.gMul = 1; b.vx = b.vy = 0; b.slowY = 0;
+    sbGo(g, w, pi);
+  }
+  function sbGo(g, w, pi) {
+    const b = g.ball, x0 = w.x, y0 = w.y, u = clamp((g.score[0] - 5) / 6, 0, 1); w.x = Math.max(0.35, b.x + 0.22); w.y = Math.max(0, b.y - w.R.reach - 0.05); w.vx = w.vy = 0; w.state = 'air'; w.blocking = false; w.spiked = false; w.spikeT = 0; w.feint = false; w.hover = false; w.cwHold = false; w.cwUsed = false; w.act = g.time; w.gMul = 1; b.vx = b.vy = 0; b.slowY = 0;
     g.setFor[1] = 0; g.attacker[1] = 0; g.ctrl[1] = 0; g.sbP = null; g.sb = { pi, t: 0, T: SB_T[0] + (SB_T[1] - SB_T[0]) * u, late: [0, 1, 2].map(() => rnd(0.2, 0.55)) }; /* late: 상대 CPU마다 알아차리는 데 걸리는 시간(실제 초) */ ev(g, 'sunbo', x0, w.x, pi, [r2_(y0), r2_(w.y)]);
   }
   function sbHit(g, dt) {
@@ -3025,7 +3041,7 @@
     spike0(g, p);
   }
   function raidRally(g) { // 랠리마다: 능력 상태를 처음으로
-    const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.storm = null; g.sb = null; g.sbP = null; g.hue = null; g.hunt = null; if (!p || !p.rw) return;
+    const Q = RAID[g.raid], p = Q && g.players.find((z) => z.side === 1 && z.cid === Q.cid); g.sun = null; g.storm = null; g.sb = null; g.sbP = null; g.sbD = null; g.hue = null; g.hunt = null; if (!p || !p.rw) return;
     p.asc = 0; if (p.cid === 58) { const L = BOR.filter((c) => c !== p.bor); p.bor = L[Math.floor(rand() * L.length)]; } else p.bor = p.cid;
   }
   // 루카스(멈춘 태양): 토스를 받아 뛴 자리에서 공과 함께 공중에 멈췄다가, 타점이 높을수록 오래(sunGlowT) 궤적까지 빛나며 공으로 날아들어 그 궤적대로 때림. 서서 받으면 무조건 수비 실패(b.sunF)
@@ -3401,14 +3417,22 @@
   // ---------- CPU(선수 한 명씩) ----------
   // CPU는 리시브 자세를 잡으면(그리고 공을 받은 뒤에도) 최소 0.3초 그대로 있음: 순식간에 풀려 서서 받은 것처럼 보이던 문제
   const RV_HOLD = 0.3;
+  // 느린 공(페인트·그냥 넘어온 공)을 맡은 CPU: 알아차린 뒤(0.3초)엔 굳어 있지 않고 떨어질 곳까지 한 번에 감
+  const SLOW_RT = 0.3;
+  function slowGo(g, p) {
+    const b = g.ball, k = ti(p.side), o = g.slowR && g.slowR[k], own = b.lastSide === p.side; if (g.state !== 'rally' || b.spiked || b.fromServe) return false;
+    if (own ? !(g.rescueR && g.rescueR[k] === p.role) : !o || o.s !== b.seq || o.r !== p.role) return false; // 우리 쪽에 뜬 공(블로킹에 맞은 공 등)을 살리러 가는 사람도 같음
+    if (!own && p.slG !== b.seq && g.time - (b.tchT || 0) < SLOW_RT * C.SPEED) return false; // 이미 움직이기 시작했으면 끝까지 const pr = predict(b, 0.72); return Math.abs(ownClamp(p.side, pr.x - front(p) * 0.42) - p.x) > 0.35;
+  }
   function recvHeld(g, p) {
+    if (p.state === 'recv' && !p.bump && !(p.stunT > 0) && g.human[ti(p.side)] !== p.role && slowGo(g, p)) { p.rvOn = null; p.state = 'run'; return false; }
     if (p.state !== 'recv' || g.state !== 'rally' || p.bump || p.stunT > 0) { p.rvOn = null; return false; }
     if (p.rvOn == null) p.rvOn = g.time;
     return g.time - p.rvOn < RV_HOLD * C.SPEED;
   }
   // 상대가 공격하러 떠 있는 동안 미리 자세를 낮춤(공마다 한 번 정함). 담당이 아니어서 서 있기만 하던 세터 등
   function readyStance(g, p, inp) {
-    const b = g.ball, o = -p.side; if (inp.sp || inp.jp || g.state !== 'rally' || p.y > 0 || p.lockT > 0 || (p.state !== 'run' && p.state !== 'recv') || Math.abs(p.x) < C.NEAR_NET || b.lastSide !== o || b.spiked || g.touches[ti(o)] < 2 || b.x * o < 0 || blkWait(g, p.side, p)) return inp;
+    const b = g.ball, o = -p.side; if (inp.sp || inp.jp || g.state !== 'rally' || p.y > 0 || p.lockT > 0 || (p.state !== 'run' && p.state !== 'recv') || Math.abs(p.x) < C.NEAR_NET || b.lastSide !== o || b.spiked || b.feint && g.time - (b.tchT || 0) >= SLOW_RT * C.SPEED /* 페인트인 걸 알아차리면 자세를 풂 */ || b.feint && p.state === 'run' && g.slowR && g.slowR[ti(p.side)] && g.slowR[ti(p.side)].s === b.seq && g.slowR[ti(p.side)].r === p.role /* 이미 받으러 가는 중 */ || g.touches[ti(o)] < 2 || b.x * o < 0 || blkWait(g, p.side, p)) return inp;
     const a = g.players.find((q) => q.side === o && q.state === 'air' && !q.blocking && q.y > 0.3 && Math.abs(q.x - b.x) < 3); if (!a) return inp;
     if (p.rsSeq !== b.seq) { p.rsSeq = b.seq; p.rsOK = rand() < clamp(0.55 + 0.1 * (aiLv(g, p) - 1), 0.4, 0.75); }
     if (p.rsOK) { inp.l = inp.r = 0; if (p.state === 'run') inp.rp = 1; inp.rh = 1; }
@@ -3530,14 +3554,15 @@
     // 한라(CPU): 어택 라인 뒤에 있으면 강한 공도 몸을 날려 받음. 반응 확률 120 km/h까지 90%, 200 km/h 55%, 240 km/h 35%
     const wB = blkWait(g, side, p), ld0 = p.R0.T.sunrecv ? predict(b, 0.72) : null; // 느린 공은 걸어가서 받을 수 있으면 눕지 않음
     const atk0 = b.lastSide === -side && b.lastRole >= 0 ? P(g, -side, b.lastRole) : null;
-    const risky = !!(ld0 && ((b.feint && g.tstam[k] < 55) || b.chemHit || b.fiP || (atk0 && atk0.R0.T.tiger && g.mark[k] === p.role))); // 서서 받으면 실패하는 공(발톱 자국·화학 반응·퍼스트 임팩트·지쳤을 때 페인트)은 어디서든 몸을 날림(슬라이딩은 실패 없음)
+    const slowO = b.lastSide === -side && !b.spiked && !b.fromServe && g.slowR && g.slowR[k] && g.slowR[k].s === b.seq ? g.slowR[k].r : -1; // 느린 공을 맡은 CPU
+    const risky = !!(ld0 && ((b.feint && standFail(g, p) > 0.25) || b.chemHit || b.fiP || (atk0 && atk0.R0.T.tiger && g.mark[k] === p.role))); // 서서 받으면 실패하는 공(발톱 자국·화학 반응·퍼스트 임팩트·지쳤을 때 페인트)은 어디서든 몸을 날림(슬라이딩은 실패 없음)
     const reach0 = !!ld0 && ld0.t > 0 && Math.abs(ld0.x - f * 0.42 - p.x) < R.speed * ld0.t + 0.3, sF = ld0 ? standFail(g, p) : 0;
     const walk = !risky && reach0 && ((b.kmh || 0) < 120 || sF < 0.12); // 제자리나 걸어가서 안전하게 받을 수 있는 공엔 눕지 않음
     // 다른 선수가 서서 받을 수 있으면(빠른 공은 이미 그 자리에 있을 때만) 같이 눕지 않음. 사람은 리시브 버튼을 누르고 있을 때만 믿음
     const inPath = !!ld0 && !b.bend && Math.abs(b.vx) > 3 && [0, 1, 2].some((r) => { const q = P(g, side, r); if (q === p || q.state === 'slide' || q.state === 'down' || q.out || (b.x - q.x) * side > -0.1 || (q.x - ld0.x) * side > -0.1) return false; // 공이 바닥에 닿기 전에 지나는 길에 동료가 있으면(몸 높이) 동료가 먼저 맞으므로 헛슬라이딩을 하지 않음
       const t = (q.x - b.x) / b.vx, y = b.y + b.vy * t - 0.5 * (C.G + (b.ts || 0)) * t * t; return y > q.y - 0.1 && y < q.y + q.R.h + 0.1; });
     const mate = inPath || !!ld0 && ld0.t > 0 && [0, 1, 2].some((r) => { const q = P(g, side, r); if (q === p || !(q.state === 'recv' || (q.state === 'run' && r !== g.human[k]))) return false; const d = Math.abs(ld0.x - f * 0.42 - q.x); return d < ((b.kmh || 0) < 150 ? q.R.speed * Math.max(0, ld0.t - 0.1) + 0.3 : 0.45) && d < Math.abs(ld0.x - p.x); });
-    if (p.R0.T.sunrecv && !wB && !walk && !inPath && (!mate || risky && g.ctrl[k] === p.role) && g.human[k] !== p.role && !(b.noSlide && !teamHas(g, side, 'stillwater')) && b.lastSide === -side && (b.spiked || b.feint || b.fromServe) && b.vx * side > 0 && (Math.abs(p.x) > 3 || risky) && !(p.lockT > 0)) {
+    if (p.R0.T.sunrecv && !(slowO >= 0 && slowO !== p.role) /* 느린 공은 맡은 사람만 */ && !wB && !walk && !inPath && (!mate || risky && g.ctrl[k] === p.role) && g.human[k] !== p.role && !(b.noSlide && !teamHas(g, side, 'stillwater')) && b.lastSide === -side && (b.spiked || b.feint || b.fromServe) && b.vx * side > 0 && (Math.abs(p.x) > 3 || risky) && !(p.lockT > 0)) {
       if (p.hSeq !== b.seq) { p.hSeq = b.seq; const v = b.kmh || 0; p.hOK = rand() < (risky ? 0.7 : v <= 120 ? 0.9 : v <= 200 ? 0.9 - 0.35 * (v - 120) / 80 : Math.max(0.35, 0.55 - 0.005 * (v - 200))); }
       const ld = predict(b, 0.35); if (!p.hOK && (b.kmh || 0) > 120 && !rescueMe) return inp; // 이번 공은 반응 못 함
       if (p.hOK && ld.t > 0 && ld.x * side > (risky ? 0.3 : 1) && Math.abs(ld.x) < C.HALF + 0.15 && Math.abs(ld.x - p.x) < 5.5) {
@@ -3560,6 +3585,7 @@
         if (sn >= 0) return inp;
       }
     }
+    if (slowO >= 0 && slowO !== p.role && g.human[k] !== p.role && !rescueMe && incoming && (p.state === 'run' || p.state === 'recv')) { if (p.role !== 2) moveTo(side * defX(g, p), 0.5); return inp; } // 느린 공을 다른 CPU가 맡았으면 끼어들지 않고 제자리
     // 리시브 담당(빠른 스파이크는 가끔 반응 실패)
     const sp0 = hyp(b.vx, b.vy);
     const luck = ((dsin(((b.seq || 0) + 1) * 12.9898 + p.role * 78.233 + side * 3.1) * 43758.5453) % 1 + 1) % 1;
@@ -3590,8 +3616,8 @@
           (back4 ? pr.t < 0.5 && dist > 0.4 && dist < 3.4 : pr.t < 0.4 && dist > 0.7 && dist < 3.2 && dist > pr.t * R.speed * 0.8);
         if (slideOK) { inp.sp = 1; if (tx > p.x) inp.r = 1; else inp.l = 1; }
         else {
-          moveTo(tx, 0.04);
-          const near = front3 ? 1.2 : 0.7; // 앞쪽 공은 조금 멀어도 리시브 자세로
+          const calm = slowO === p.role || rescueMe && !b.spiked && !b.fromServe; if (calm && dist > 0.5) p.slG = b.seq; moveTo(tx, calm && dist < (p.state === 'recv' ? 0.5 : 0.3) ? 0.5 : 0.04); // 느린 공: 자리를 잡았으면 잔걸음을 치지 않음
+          const near = calm ? 0.35 : front3 ? 1.2 : 0.7; // 앞쪽 공은 조금 멀어도 리시브 자세로
           if (pr.t > 0 && pr.t < 0.9 && dist < near && b.x * side > -3 && (Math.abs(p.x) >= C.NEAR_NET || ownLow(g, p) || (front3 && !b.fromBlock))) { // 블로킹에 맞고 뜬 공: 네트 앞에서 일찍 누르면 블로킹으로 뛰어 버려서 못 받았음 → 낮아질 때까지 기다림
           inp.rp = p.state === 'run' ? 1 : 0; inp.rh = 1; }
         }
