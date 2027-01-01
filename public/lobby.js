@@ -471,8 +471,31 @@
     const p = 0.1 + Object.keys(LDW).reduce((a, k) => a + LDW[k] * LD[k], 0), late = Date.now() - ldT0 > LD_MAX;
     ldShown = Math.max(ldShown, late ? 1 : p); $('ldBar').style.width = ldShown * 100 + '%'; $('ldPc').textContent = Math.round(ldShown * 100) + '%';
     $('ldTx').textContent = LD.bgm < 1 ? '음악을 불러오는 중' : LD.sfx < 1 ? '효과음을 불러오는 중' : '내 기록을 불러오는 중';
-    if (!ldReady && ldShown > 0.995) { ldReady = true; setTimeout(() => { $('load').classList.add('ready'); ldAuth(); ldArt(); }, 260); return; }
+    if (!ldReady && ldShown > 0.995) { ldReady = true; setTimeout(() => { $('load').classList.add('ready'); ldAuth(); ldArt(); upBack(); }, 260); return; }
     if (!ldReady) setTimeout(ldTick, 80);
+  }
+  // ---------- 새 버전 자동 새로고침 ----------
+  // 메뉴에 있고, 경기·스토리·뽑기·경기 준비·방 대기 중이 아니고, 글자를 쓰는 중도 아니고, 4초 동안 아무것도 안 눌렀을 때만. 저장이 다 올라간 뒤에 새로고침하고, 보던 탭으로 돌아옴
+  const UPK = 'va-up'; let upIn = Date.now(), upAt = 0, upBusy = false;
+  for (const ev of ['pointerdown', 'pointermove', 'touchmove', 'keydown', 'wheel']) addEventListener(ev, () => { upIn = Date.now(); }, { passive: true, capture: true });
+  const upVis = (id) => { const e = $(id); if (!e) return false; const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && Number(c.opacity) > 0.02 && e.getClientRects().length > 0; };
+  const upIdle = () => !document.hidden && Date.now() - upIn > 4000 && !syncing && !!VB.idle && VB.idle() && $('menu').style.display !== 'none' && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !['preOv', 'gaOv', 'over', 'npz', 'tut', 'tutCard', 'pauseOv', 'ctrlEd', 'sty', 'styCard', 'styMv'].some(upVis);
+  async function upCheck() {
+    if (upBusy || Date.now() - upAt < 20000 || !upIdle()) return; upBusy = true; upAt = Date.now();
+    try {
+      const r = await fetch('ver', { cache: 'no-store' }), v = r.ok ? (await r.text()).trim() : ''; let last = {}; try { last = JSON.parse(sessionStorage.getItem(UPK) || '{}'); } catch (e) {}
+      if (/^\d+\.\d+\.\d+$/.test(v) && v !== VB.ver && !(last.v === v && Date.now() - last.t < 600000)) { // 새로고침했는데도 옛 화면이면 10분은 다시 안 함(끝없이 반복되지 않게)
+        await flushSave();
+        if (!(user && dirty) && upIdle()) { const on = document.querySelector('.lb-page.on'); sessionStorage.setItem(UPK, JSON.stringify({ v, t: Date.now(), back: started ? { tab: on ? on.id.slice(3) : 'home', lg: lgSel, guest } : null })); location.reload(); }
+      }
+    } catch (e) {}
+    upBusy = false;
+  }
+  setInterval(upCheck, 3000);
+  function upBack() { // 자동 새로고침 뒤: 시작 화면을 건너뛰고 보던 탭으로
+    let z = null; try { z = JSON.parse(sessionStorage.getItem(UPK) || 'null'); if (z && z.back) sessionStorage.setItem(UPK, JSON.stringify({ v: z.v, t: z.t })); } catch (e) {}
+    if (!z || !z.back || Date.now() - z.t > 60000 || started) return; if (z.back.guest) guest = true; if (needLogin()) return; begin(); if (!started) return;
+    if (z.back.lg != null) lgSel = z.back.lg; try { go(z.back.tab === 'char' ? 'team' : z.back.tab); } catch (e) { go('home'); }
   }
   const ldArt = () => { if (!$('load').classList.contains('out')) COMIC.load($('ldArt'), $('load')); }; addEventListener('resize', () => setTimeout(ldArt, 60));
   function begin() {
