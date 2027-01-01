@@ -963,7 +963,7 @@
     const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
     g.raid = RAID[opts.raid] ? opts.raid : null; // 레이드 보스전
-    { const a = opts.cards, c = a ? [cleanCards(a[0]), cleanCards(a[1])] : null; g.cards = c && (c[0] || c[1]) ? c : null; g.cs = [0, 1].map(() => ({ run: 0, ace: 0, ft: null, sl: 0, kj: 0, kn: 0 })); g.fresh = opts.fresh || null; g.nx = 0; } // 아레나 카드
+    { const a = opts.cards, c = a ? [cleanCards(a[0]), cleanCards(a[1])] : null; g.cards = c && (c[0] || c[1]) ? c : null; g.cs = [0, 1].map(() => ({ run: 0, ace: 0, ft: null, sl: 0, kj: 0, kn: 0 })); g.fresh = opts.fresh || null; g.nx = 0; g.tire = !!opts.tire; } // 아레나 카드
     g.kUp = opts.kUp || null; // 팀별 스파이크·서브 최고 속도 추가(km/h, 심연의 탑 CPU: 층마다 조금씩)
     g.skill = opts.skill || null; // 팀별 판단력(0~1, 심연의 탑 CPU): 능력치가 아니라 읽기·위치 선정·받는 방법·막힐 공격 피하기가 좋아짐
     g.blkQ = opts.blkQ || null; // 팀별: 서사라 돌풍을 미리 읽고 서사라가 뜨는 순간 같이 뛸 확률(심연의 탑 CPU). 못 읽으면 평소처럼 늦게 뜀
@@ -2248,6 +2248,8 @@
         ctrM = [1.35, 1, 0.55, 0][cg]; if (cg === 3) { pf = forceFail ? pf : 0; setCond(g, p, 1); p.ctrC = true; }
         ev(g, 'ctr', p.x, p.y + 2, ['MISSED', 'BAD', 'GOOD', 'PERFECT'][cg]);
       }
+      // 아레나: 공이 네트를 3번 넘은 뒤로는 슬라이딩 없이 받을 때마다 체력이 점점 더 깎임(9씩 커짐, 수비력과 상관없음) → 약한 팀끼리도 랠리가 끝남
+      const tire = g.tire && !slid && !bubbled && !killNoSave ? 9 * Math.max(0, (g.nx || 0) - 3) : 0;
       if (bubbled) {} // 물방울: 체력이 줄지 않음
       else if (slid && g.rule && g.rule.slDmg && !killNoSave && !incomingBlock && kmhIn > 0) g.tstam[k] = Math.max(0, st - 0.6 * 33 * Math.max(1, kmhIn / 110) * p.R.recvCost * (1 - dk)); // 규칙: 슬라이딩도 체력을 잃음
       else if (!slid && !killNoSave && !incomingBlock) {
@@ -2263,6 +2265,7 @@
         const c = Math.max(33 * (grazeP || P_REF) / P_REF, blkK <= 110 ? 33 * blkK / 110 : 33 + 67 * (blkK - 110) / 100);
         g.tstam[k] = Math.max(0, st - (solo(g, p) ? HL_COST : 1) * c * p.R.recvCost * (1 - dk));
       }
+      if (tire) g.tstam[k] = Math.max(0, g.tstam[k] - tire);
       // 록: 블로킹에 안 막힌 공격을 받으면 공격한 선수에게 7초 록
       // 지속: 받은 뒤 우리 토스·스파이크 → 상대 리시브 → 상대(록 걸린 팀) 토스 무렵(약 6.3초)에 풀림
       if (p.R0.T.myeol && lastOpp) { lastOpp.fm = Math.min(3, (lastOpp.fm || 0) + 1); ev(g, 'mark', lastOpp.x, lastOpp.y); } // 멸화(하리): 표식
@@ -2680,7 +2683,7 @@
     }
     // 접지(이오리): 켜져 있는 동안 상대의 타점 4 m 이상 스파이크는 위력 -20%(공 속도와 회전수를 모두 0.8배). 떨어질 곳은 그대로, 느려져서 네트에 걸리면 조금 더 깊게
     const gndOn = !rodOn && gq !== 'BAD' && hy >= 4 && skillOn(g, -p.side, 'ground');
-    let spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side) * (p.cxV || 1); // 접지 × 극상성
+    let spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side) * (p.cxV || 1) * (g.tire ? 1 + 0.08 * clamp((g.nx || 0) - 4, 0, 8) : 1); // 아레나: 네트를 4번 넘은 뒤로 한 번 넘을 때마다 스파이크 +8%(최대 +64%) // 접지 × 극상성
     { const Q = raidOf(g, p.side), v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; if (Q && !fiK && gq !== 'BAD') { if (p.rw && Q.fast[p.cid]) spdK *= 1 + Q.fast[p.cid] * raidT(g); if (v * spdK > Q.kmh) spdK = Q.kmh / v; } } // 레이드 보스: 각성하면 점수에 따라 빨라지고, 퍼스트 임팩트만 빼고 상한(화면 300)까지만
     if (spdK !== 1) { const v1 = hyp(b.vx, b.vy) * spdK, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, (ld.t > 0 ? -p.side * ld.x : depth) > C.HALF ? 14 : 8.6), ox = b.vx, oy = b.vy; let ok = false;
       /* 원래 아웃인 공(칼바람 5·6번째 점 등)은 코트 안으로 당겨 넣지 않음 */ for (let d = d0; !ok && d <= Math.max(8.9, d0 + 0.1); d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
