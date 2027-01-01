@@ -1381,6 +1381,8 @@
   const setterBlk = (g, p) => g.state === 'rally' && p.state !== 'set' && g.ball.lastSide === -p.side && blockerOf(g, p.side) === 2 && (g.setFor[ti(-p.side)] >= 0 || p.state === 'blockCharge' || (p.state === 'air' && p.blocking));
   const humanBlocks = (g, side) => { const h = g.human[ti(side)]; if (!(h >= 0)) return false; const q = P(g, side, h); return q.state === 'blockCharge' || (q.state === 'air' && q.blocking); };
   const solo = (g, p) => !!(p.R0.T.sunrecv && g.human[ti(p.side)] !== p.role);
+  // 화학반응(아연)이 세터: 첫 터치를 아연이 해야 하므로, 걸어서 닿는 공은 윙·미들보다 먼저 맡음
+  const chemGo = (g, side, x, t) => { const q = P(g, side, 2); return !!q.R0.T.chem && runOK(q, x, t); };
   function updateRoles(g, side) {
     const k = ti(side), b = g.ball;
     g.backup = g.backup || [-1, -1]; const bk0 = g.backup[k]; g.backup[k] = -1;
@@ -1400,7 +1402,8 @@
     // 세터 양보 정도는 로테이션 자리에 따라: 뒤에 있으면 다른 선수처럼 받음(첫 터치 특성이 살게), 네트 앞이면 웬만하면 양보
     const setPen = [0.3, 1.2, 2.8][slotOf(g, P(g, side, 2))];
     const blk = b.lastSide === side && b.fromBlock && [0, 1].some((r) => !justBlk(g, side, r) && runOK(P(g, side, r), lx, tt)); // 블로킹에 맞고 뜬 공: 윙·미들이 갈 수 있으면 세터는 토스 준비
-    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && anyOther ? (blk ? 20 : setPen) : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
+    const chem = chemGo(g, side, lx, tt);
+    const cost = (r) => { const q = P(g, side, r); return free(q) ? Math.abs(q.x - lx) + (r === 2 && chem ? -20 : r === 2 && anyOther ? (blk ? 20 : setPen) : 0) - (mbBlock && r === 0 ? 2.5 : 0) : 99; }; // 미들(사람)이 블로킹하면 윙이 최대한 받음
     // 느린 공(페인트·그냥 넘어온 공): 받을 CPU를 처음에 한 명 정하면 끝까지 그 사람(사람 선수가 움직일 때마다 맡는 사람이 바뀌어 섰다 갔다 하고, 세터 공을 미들이 뺏던 문제). 못 가게 됐을 때만 다시 정함
     g.slowR = g.slowR || [null, null];
     if (b.lastSide === -side && !b.spiked && !b.fromServe && !b.held) {
@@ -1408,7 +1411,7 @@
       // 윙·미들이 걸어서든 몸을 날려서든 닿으면 세터 앞의 공이라도 그 사람이 받고, 정말 못 닿을 때만 세터(첫 공을 세터가 받으면 토스할 사람이 없음)
       const rt = (q) => tt - (q.state === 'recv' ? Math.max(0, slowRt(q) - (g.time - (b.tchT || 0))) : 0), walk = (r) => r !== g.human[k] && runOK(P(g, side, r), lx, rt(P(g, side, r))), dive = (r) => { const q = P(g, side, r); return can(r) && Math.abs(q.x - lx) < q.R.speed * Math.max(0, rt(q) - 0.1) + 1.9; };
       const pickOne = (f, L) => { let c = -1; for (const r of L) if (f(r) && (c < 0 || cost(r) < cost(c))) c = r; return c; };
-      if (!o || o.s !== b.seq || o.r === 2 && [0, 1].some(walk) || !can(o.r) && !walk(o.r)) { let c = pickOne(walk, [0, 1]); if (c < 0) c = pickOne(dive, [0, 1]); if (c < 0) c = pickOne(walk, [2]); if (c < 0) c = pickOne(can, [0, 1, 2]); o = g.slowR[k] = c >= 0 ? { s: b.seq, r: c } : null; }
+      if (!o || o.s !== b.seq || o.r === 2 && !chem && [0, 1].some(walk) || o.r !== 2 && chem && walk(2) || !can(o.r) && !walk(o.r)) { let c = chem ? pickOne(walk, [2]) : -1; if (c < 0) c = pickOne(walk, [0, 1]); if (c < 0) c = pickOne(dive, [0, 1]); if (c < 0) c = pickOne(walk, [2]); if (c < 0) c = pickOne(can, [0, 1, 2]); o = g.slowR[k] = c >= 0 ? { s: b.seq, r: c } : null; }
       if (o) { const h = g.human[k], me = h >= 0 && cost(h) < cost(o.r) + (g.ctrl[k] === h ? 0.6 : -0.6); g.ctrl[k] = me ? h : o.r; if (me) g.backup[k] = o.r; return; }
     } else g.slowR[k] = null;
     let best = g.ctrl[k];
@@ -1443,7 +1446,7 @@
       const ps = predict(b, setY(sp));
       if (ps.t > 0 && sp.state !== 'down' && Math.abs(ps.x - sp.x) < sp.R.speed * ps.t + 0.5) return -1;
     }
-    let best = -1, bd = 1e9; const noSe = t === 0 && [0, 1].some((r) => !justBlk(g, side, r) && runOK(P(g, side, r), pr.x, pr.t)); // 첫 공을 윙·미들(유저 포함)이 받을 수 있으면 세터는 빠짐. 방금 블로킹한 사람은 빼고 셈(그 사람을 믿고 세터가 빠져서 아무도 안 받던 문제)
+    let best = -1, bd = 1e9; const chem = t === 0 && chemGo(g, side, pr.x, pr.t), noSe = t === 0 && !chem && [0, 1].some((r) => !justBlk(g, side, r) && runOK(P(g, side, r), pr.x, pr.t)); // 첫 공을 윙·미들(유저 포함)이 받을 수 있으면 세터는 빠짐. 방금 블로킹한 사람은 빼고 셈(그 사람을 믿고 세터가 빠져서 아무도 안 받던 문제)
     for (let r = 0; r < 3; r++) {
       if (r === g.human[k] || (r === 2 && noSe)) continue;
       const q = P(g, side, r);
@@ -1453,7 +1456,7 @@
       const cur = r === g.rescueR?.[k];
       if (q.state === 'slide' && cur && (q.slideAt || 0) >= ((g.rescueAt && g.rescueAt[k]) || 0)) return r; // 이 공을 받으려고 몸 날린 사람은 그대로
       if (q.state !== 'run' && q.state !== 'recv' && q.state !== 'land') continue; // 앞서 슬라이딩해 넘어져 있는 사람은 못 감 // 이미 몸 날린 사람은 그대로(맡는 사람이 바뀌며 둘 다 놓치던 문제)
-      const d = Math.abs(q.x - pr.x) - (cur ? 2.0 : 0) + (r === 2 && t === 0 ? [0.3, 1.2, 2.8][slotOf(g, q)] : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이(세터가 뒤에 있으면 같이)
+      const d = Math.abs(q.x - pr.x) - (cur ? 2.0 : 0) + (r === 2 && t === 0 ? (chem ? -20 : [0.3, 1.2, 2.8][slotOf(g, q)]) : 0); // 블로킹 후 첫 공은 세터 말고 다른 사람이(세터가 뒤에 있으면 같이)
       if (d < bd) { bd = d; best = r; }
     }
     return best;
@@ -3664,7 +3667,8 @@
     const inPath = !!ld0 && !b.bend && Math.abs(b.vx) > 3 && [0, 1, 2].some((r) => { const q = P(g, side, r); if (q === p || q.state === 'slide' || q.state === 'down' || q.out || (b.x - q.x) * side > -0.1 || (q.x - ld0.x) * side > -0.1) return false; // 공이 바닥에 닿기 전에 지나는 길에 동료가 있으면(몸 높이) 동료가 먼저 맞으므로 헛슬라이딩을 하지 않음
       const t = (q.x - b.x) / b.vx, y = b.y + b.vy * t - 0.5 * (C.G + (b.ts || 0)) * t * t; return y > q.y - 0.1 && y < q.y + q.R.h + 0.1; });
     const mate = inPath || !!ld0 && ld0.t > 0 && [0, 1, 2].some((r) => { const q = P(g, side, r); if (q === p || !(q.state === 'recv' || (q.state === 'run' && r !== g.human[k]))) return false; const d = Math.abs(ld0.x - f * 0.42 - q.x); return d < ((b.kmh || 0) < 150 ? q.R.speed * Math.max(0, ld0.t - 0.1) + 0.3 : 0.45) && d < Math.abs(ld0.x - p.x); });
-    if (p.R0.T.sunrecv && !(slowO >= 0 && slowO !== p.role) /* 느린 공은 맡은 사람만 */ && !wB && !walk && !inPath && (!mate || slowO === p.role || risky && g.ctrl[k] === p.role) && g.human[k] !== p.role && !(b.noSlide && !teamHas(g, side, 'stillwater')) && b.lastSide === -side && (b.spiked || b.feint || b.fromServe) && b.vx * side > 0 && (Math.abs(p.x) > 3 || risky) && !(p.lockT > 0)) {
+    const chemT = !!ld0 && p.role !== 2 && g.ctrl[k] === 2 && chemGo(g, side, ld0.x, ld0.t); // 아연이 맡은 공에는 몸을 날리지 않음
+    if (p.R0.T.sunrecv && !chemT && !(slowO >= 0 && slowO !== p.role) /* 느린 공은 맡은 사람만 */ && !wB && !walk && !inPath && (!mate || slowO === p.role || risky && g.ctrl[k] === p.role) && g.human[k] !== p.role && !(b.noSlide && !teamHas(g, side, 'stillwater')) && b.lastSide === -side && (b.spiked || b.feint || b.fromServe) && b.vx * side > 0 && (Math.abs(p.x) > 3 || risky) && !(p.lockT > 0)) {
       if (p.hSeq !== b.seq) { p.hSeq = b.seq; const v = b.kmh || 0; p.hOK = slowO === p.role || rand() < (risky ? 0.7 : v <= 120 ? 0.9 : v <= 200 ? 0.9 - 0.35 * (v - 120) / 80 : Math.max(0.35, 0.55 - 0.005 * (v - 200))); }
       const ld = predict(b, 0.35); if (!p.hOK && (b.kmh || 0) > 120 && !rescueMe) return inp; // 이번 공은 반응 못 함
       if (p.hOK && ld.t > 0 && ld.x * side > (risky ? 0.3 : 1) && Math.abs(ld.x) < C.HALF + 0.15 && Math.abs(ld.x - p.x) < 5.5) {
