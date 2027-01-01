@@ -695,12 +695,12 @@
  </section>
 
  <section class="lb-page" id="pg-splus">
-  <div class="lb-head"><button class="back" data-tab="train">‹</button><h2>S+ 튜토리얼</h2><small class="pr-n">배울 선수를 고르세요 · 갖고 있지 않은 선수도 할 수 있습니다</small></div>
+  <div class="lb-head"><button class="back" data-tab="train">‹</button><h2>S+ 튜토리얼</h2><small class="pr-n">없는 선수도 배울 수 있다</small></div>
   <div class="sp-w" id="spBody"></div>
  </section>
 
  <section class="lb-page" id="pg-prac">
-  <div class="lb-head"><button class="back" data-tab="train">‹</button><h2>연습 경기</h2><small class="pr-n">모두 0돌파 · 능력치 전부 최대 · 갖고 있지 않은 선수도 쓸 수 있습니다</small></div>
+  <div class="lb-head"><button class="back" data-tab="train">‹</button><h2>연습 경기</h2><small class="pr-n">없는 선수도 쓸 수 있다</small></div>
   <div class="pr-w"><div class="pr-l" id="prL"></div><div class="pr-p"><div class="pr-h" id="prH"></div><div class="pr-g" id="prG"></div></div></div>
  </section>
 
@@ -726,7 +726,7 @@
      <div class="ga-pity" id="gaPity"></div><div class="ga-pbar"><i id="gaPityBar"></i></div>
      <div class="ga-own"><span class="c-ball"></span><b id="gaBalls">0</b></div>
      <div class="ga-btns"><button id="ga1">1회 뽑기<small>배구공 100</small></button><button id="ga10" class="hot">10회 뽑기<small>배구공 1,000</small></button></div>
-     <div class="ga-note">천장 S+ 150회 · S 100회 · S- 60회. 쌓인 횟수는 같은 등급 안에서 선수를 바꿔도 유지됩니다.</div>
+     <div class="ga-note">천장 S+ 150회 · S 100회 · S- 60회</div>
     </div>
    </div>
   </div>
@@ -742,7 +742,7 @@
 
  <section class="lb-page" id="pg-team">
   <div class="tm-left">
-   <div class="tm-title">내 팀 <small>자리를 누르면 같은 포지션 선수로 교체 · 주전(조작할 선수)은 선수 상세에서</small></div>
+   <div class="tm-title">내 팀 <small>자리를 눌러 선수 교체</small></div>
    <div class="tm-slots" id="tmSlots"></div>
   </div>
   <div class="tm-right">
@@ -755,7 +755,7 @@
   <div class="lb-head"><button class="back" data-tab="home">‹</button><h2>설정</h2></div>
   <div class="st-list">
    <div class="acct" id="acct">
-    <div class="acct-h">계정 <span id="acStat">로그인하면 진행 상황이 서버에 저장됩니다</span></div>
+    <div class="acct-h">계정 <span id="acStat">로그인하면 진행 상황이 저장된다</span></div>
     <div id="acForm"><input id="acEmail" type="email" placeholder="이메일" autocomplete="username"><input id="acPw" type="password" placeholder="비밀번호" autocomplete="current-password">
      <div class="acct-b"><button id="acLogin" class="ok">로그인</button><button id="acSignup">가입</button><button id="acCancel" style="display:none">취소</button></div></div>
     <div id="acList"></div>
@@ -772,10 +772,10 @@
    <label class="tg">연결 정보 표시(온라인) <input type="checkbox" id="optDiag" checked></label>
    <label class="tg">고화질 <input type="checkbox" id="optHQ" checked></label>
    <div class="kb"><div class="kb-h"><b>조작키 배치</b><button id="btnCtrl">화면 버튼 배치 바꾸기</button></div>
-    <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>조작 배치는 기기마다 따로 저장됩니다</small></div>
-   <details class="help"><summary>규칙 · 조작법 · v1.16.91</summary>
-    <div class="roster">팀은 3명: 윙스파이커·미들블로커·세터(항상 자동). 주전으로 고른 선수만 조작합니다. 12점 선승(2점 차).<br>서브는 로테이션(맨 뒤 선수부터). 팀 스태미나는 리시브할 때 줄고, 낮으면 넘어지며 수비 실패가 납니다.</div>
-    <div class="keys">키보드(기본): ←/→ 이동 · J 슬라이드 · K 리시브(네트 앞에선 블로킹: 누르고 떼기) · L/스페이스 점프 → 공중에서 스파이크, 공중에서 K 페인트<br>도움닫기: 네트 쪽으로 멈추지 않고 달리다가 뛰면 더 높이 뜹니다(4.5 m 이상 달리면 최대 +0.25 m).</div>
+    <details><summary>키보드 키 바꾸기</summary><div id="keyList"></div></details><small>기기마다 따로 저장된다</small></div>
+   <details class="help"><summary>규칙 · 조작법 · v1.16.92</summary>
+    <div class="roster">윙스파이커, 미들블로커, 세터 <b>3명</b>이 한 팀이다. 한 명만 직접 조작한다.<br><b>12점</b>을 먼저 얻으면 이긴다.<br>리시브하면 <b>팀 체력</b>이 줄고, 체력이 낮으면 수비에 실패한다.</div>
+    <div class="keys">←/→ 이동 · J 슬라이드 · K 리시브/블로킹 · L 점프/스파이크 · 공중에서 K 페인트<br>네트 쪽으로 달리다가 뛰면 <b>더 높이</b> 뛴다.</div>
    </details>
   </div>
  </section>

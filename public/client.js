@@ -3423,7 +3423,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // 키 바꾸기 목록(설정)
   let keyWait = null, hintTx = '';
   function renderKeys() {
-    $('keyList').innerHTML = Object.keys(KEY_DEF).map((a) => `<div class="kb-row"><span>${KEY_NM[a]}</span><button data-a="${a}" class="${keyWait === a ? 'wait' : ''}">${keyWait === a ? '바꿀 키를 누르세요' : keyTx(a)}</button></div>`).join('') + '<div class="kb-row"><small>버튼을 누르고 새 키를 누르면 바뀝니다. 이미 쓰는 키면 서로 맞바뀝니다. (Esc: 취소)</small><button id="keyReset">기본값</button></div>';
+    $('keyList').innerHTML = Object.keys(KEY_DEF).map((a) => `<div class="kb-row"><span>${KEY_NM[a]}</span><button data-a="${a}" class="${keyWait === a ? 'wait' : ''}">${keyWait === a ? '바꿀 키를 누르세요' : keyTx(a)}</button></div>`).join('') + '<div class="kb-row"><small>버튼을 누른 뒤 새 키를 누른다.</small><button id="keyReset">기본값</button></div>';
     hintTx = `${keyTx('l')} · ${keyTx('r')} 이동 · ${keyTx('s')} 슬라이드 · ${keyTx('v')} 리시브/블로킹(누르고 떼기) · ${keyTx('j')} 점프/스파이크 · 공중에서 ${keyTx('v')} 페인트`; $('hint').textContent = hintTx;
   }
   $('keyList').addEventListener('click', (e) => {
@@ -3475,7 +3475,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function edDraw() {
     for (const d of $('ctrlBox').children) { const id = d.dataset.id, b = edBase[id], c = edGet(id), [x, y] = ctPlace(c, b.w, b.h); d.style.left = x - b.w / 2 + 'px'; d.style.top = y - b.h / 2 + 'px'; d.style.transform = `scale(${c.s})`; d.classList.toggle('sel', id === edSel); }
     const z = $('ctrlSize'); z.disabled = !edSel; if (edSel) z.value = Math.round(edGet(edSel).s * 100);
-    $('ctrlMsg').textContent = edSel ? `${ED_NM[edSel]} · 크기 ${Math.round(edGet(edSel).s * 100)}%` : '끌어서 옮기고, 눌러서 고른 뒤 크기를 조절하세요';
+    $('ctrlMsg').textContent = edSel ? `${ED_NM[edSel]} · 크기 ${Math.round(edGet(edSel).s * 100)}%` : '끌어서 옮기고, 골라서 크기를 바꾼다';
   }
   $('ctrlSize').addEventListener('input', () => { if (!edSel) return; const c = Object.assign({}, edGet(edSel), { s: Number($('ctrlSize').value) / 100 }), b = edBase[edSel], q = ctPlace(c, b.w, b.h); edPos[edSel] = { x: q[0] / W, y: q[1] / H, s: c.s }; edDraw(); });
   $('ctrlReset').addEventListener('click', () => { edPos = {}; edSel = null; edDraw(); });
@@ -3517,7 +3517,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function setPause(on) {
     paused = on && mode !== 'menu' && !MV;
     $('pauseOv').classList.toggle('on', paused);
-    $('pvNote').textContent = paused && mode === 'online' ? '경기는 계속 진행 중 — 일시정지는 상대가 수락하면 랠리가 끝난 뒤(또는 서브 전) 멈춥니다' : '';
+    $('pvNote').textContent = paused && mode === 'online' ? '상대가 수락하면 랠리가 끝난 뒤 멈춘다.' : '';
     $('pvRestart').style.display = mode === 'cpu' ? '' : 'none'; // 혼자 하는 경기만 재시작
     $('pvReq').style.display = mode === 'online' ? '' : 'none';
     $('pvResume').textContent = mode === 'online' ? '닫기' : '재개';
@@ -3533,7 +3533,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     pzSt = m.st; const me = mySide < 0 ? 0 : 1, el = $('npz'), ok = $('npzOk'), no = $('npzNo');
     const set = (t, s, okT, noT) => { $('npzT').textContent = t; $('npzS').textContent = s || ''; ok.style.display = okT ? '' : 'none'; no.style.display = noT ? '' : 'none'; ok.textContent = okT || ''; no.textContent = noT || ''; };
     el.classList.toggle('on', m.st !== 'none');
-    if (m.st === 'req') { if (m.by === me) set('일시정지 요청 중…', '상대가 수락하기를 기다리는 중'); else set('상대가 일시정지를 요청했습니다', '수락하면 랠리가 끝난 뒤(또는 서브 전) 멈춥니다', '수락', '거절'); }
+    if (m.st === 'req') { if (m.by === me) set('일시정지 요청 중…', '상대가 수락하기를 기다리는 중'); else set('상대가 일시정지를 요청했습니다', '수락하면 랠리가 끝난 뒤 멈춘다.', '수락', '거절'); }
     else if (m.st === 'armed') set('일시정지 수락됨', '랠리가 끝나면 멈춥니다');
     else if (m.st === 'on') set(`일시정지 · ${m.left}초`, `준비: 나 ${m.rd[me] ? '완료' : '대기'} · 상대 ${m.rd[1 - me] ? '완료' : '대기'}`, m.rd[me] ? '' : '준비 완료');
     else if (m.st === 'go') set(`${m.go}초 뒤 재개`, '');
@@ -3594,7 +3594,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.91';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.92';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3650,7 +3650,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const box = $('tutCard'); box.classList.toggle('on', (TT.card || TT.done) && !paused);
     if (TT.done) { // 여기 오는 것은 S+ 튜토리얼뿐(스토리 튜토리얼은 위에서 다음 이야기로 넘어감)
       if (window.LOBBY && !TT.skipped) LOBBY.tutDone('sp' + TT.hero);
-      $('tutH').textContent = `${L.name} 튜토리얼 ${TT.skipped ? '끝' : '완료!'}`; $('tutP').innerHTML = '연습 경기에서 직접 써 보세요. 갖고 있지 않은 선수도 고를 수 있습니다.';
+      $('tutH').textContent = `${L.name} 튜토리얼 ${TT.skipped ? '끝' : '완료!'}`; $('tutP').innerHTML = '연습 경기에서 바로 써 볼 수 있다.';
       $('tutGo').textContent = '선수 목록'; $('tutSkip').style.display = 'none';
     } else if (TT.card) {
       $('tutH').innerHTML = `<small>${TT.hero ? 'S+ ' : ''}${L.name}${L.steps.length > 1 ? ` · ${TT.si + 1}/${L.steps.length}` : ''}</small>${st.name}`;
@@ -4182,7 +4182,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   const lgOf = () => (mode === 'cpu' && cpuOpts && cpuOpts.L ? cpuOpts.L : 0);
   $('btnNext').onclick = () => { const L = lgOf(); if (leagueNextO) startCpu(leagueNextO); else { toMenu(); if (L) setTimeout(() => LOBBY.openLeague(L), 10); } };
   $('btnMenu').onclick = () => { const L = lgOf(), tw = mode === 'cpu' && cpuOpts && cpuOpts.tower, rd = mode === 'cpu' && cpuOpts && cpuOpts.raid, pr = mode === 'cpu' && cpuOpts && cpuOpts.mine; toMenu(); if (pr) setTimeout(() => LOBBY.go('prac'), 10); if (tw) setTimeout(() => LOBBY.go('tower'), 10); if (rd) setTimeout(() => LOBBY.go('raid'), 10); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
-  if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 라즈베리파이 서버 주소로 접속하면 열립니다.</div>';
+  if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 서버 주소에서만 열린다.</div>';
 
   // ---------- HUD ----------
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }

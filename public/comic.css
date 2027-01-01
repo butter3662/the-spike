@@ -62,7 +62,7 @@
 
 /* 훈련 */
 #menu .tr-top { border: 4px solid var(--ink); border-radius: 0; background: #fff; } #menu .tr-top b { font-style: normal; } #menu .tr-top.pr { background: linear-gradient(135deg, #ffb84a, #ff6a2b); } #menu .tr-top.pr button { background: #fff; } #menu .tr-top.sp { background: var(--blue); color: #fff; } #menu .tr-top span { opacity: .95; }
-#menu .tr-card { background: #fff; border: 3px solid var(--ink); border-radius: 0; } #menu .tr-card p { opacity: 1; } #menu .tr-now { color: #15803d; } #menu .tr-tag { border-radius: 0; }
+#menu .tr-card { background: #fff; border: 3px solid var(--ink); border-radius: 0; } #menu .tr-card h3 { font-size: 20px; margin-bottom: 8px; } #menu .tr-card p { opacity: 1; font-size: 14px; line-height: 1.75; word-break: keep-all; } #menu .tr-card p b { font-weight: 900; } #menu .tr-now { color: #15803d; } #menu .tr-tag { border-radius: 0; }
 #menu .sp-c { background: var(--dots), #fff; color: var(--ink); border: 4px solid var(--ink); border-radius: 0; } #menu .sp-c span { opacity: .85; } #menu .sp-c i { background: var(--ink); color: #fff; border-radius: 0; }
 #menu .sp-c:nth-child(3n+1) { background: var(--blue); color: #fff; } #menu .sp-c:nth-child(3n+2) { background: linear-gradient(160deg, #ffb84a, #ff6a2b); }
 #menu .pr-w, #menu .pr-w button, #menu .tr-wrap { color: var(--ink); }
@@ -159,3 +159,4 @@
 #app:not(.short) #menu .mcard2 { transform: skewX(-2.5deg); } #app:not(.short) #menu .mcard2:active { transform: skewX(-2.5deg) scale(.97); } #app:not(.short) #menu .mcard2 > * { transform: skewX(2.5deg); }
 #app:not(.short) #menu .mcard2 .mart canvas { height: 100%; }
 #app.short #menu .tw-l { gap: 3px; } #app.short #menu .tw-go { margin: 3px 0; padding: 8px 44px !important; }
+#menu .rd-l .tw-r b { color: #ffb43a; font-weight: 900; margin-right: 3px; }

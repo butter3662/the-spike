@@ -168,7 +168,7 @@
     let h = '';
     if (mTab === 'd') {
       $('msPts').innerHTML = '';
-      h += `<div class="ms-head"><div style="flex:2">일일 미션을 완료하고 포인트로 보상받으세요. (${Math.min(P, DAILY_GOAL)}/${DAILY_GOAL}P)</div><div class="bar"><i style="width:${Math.min(100, P / DAILY_GOAL * 100)}%"></i></div><div>코인 ${DAILY_REWARD}</div><button data-claim="daily" ${S.d.dClaim || P < DAILY_GOAL ? 'disabled' : 'class="ok"'}>${S.d.dClaim ? '받음' : '보상 수령'}</button></div>`;
+      h += `<div class="ms-head"><div style="flex:2">일일 미션을 완료하면 보상을 얻는다. (${Math.min(P, DAILY_GOAL)}/${DAILY_GOAL}P)</div><div class="bar"><i style="width:${Math.min(100, P / DAILY_GOAL * 100)}%"></i></div><div>코인 ${DAILY_REWARD}</div><button data-claim="daily" ${S.d.dClaim || P < DAILY_GOAL ? 'disabled' : 'class="ok"'}>${S.d.dClaim ? '받음' : '보상 수령'}</button></div>`;
     } else {
       $('msPts').innerHTML = `<b>${P.toLocaleString()}</b> /10,000P`;
       h += `<div class="ms-head" style="justify-content:space-around">` + WEEK_MS.map((x, i) => {
@@ -281,11 +281,11 @@
   function frontRow() {
     if (V.CHARS[chId].role !== 2) return '';
     const on = !!CS(chId).fs;
-    return `<div class="sens"><div><b>전위 토스</b><small>모든 토스를 전위로 올립니다.</small></div><button id="fsBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
+    return `<div class="sens"><div><b>전위 토스</b><small>모든 토스를 전위로 올린다.</small></div><button id="fsBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
   }
   function sensRow() {
     const cs = CS(chId), ft = V.blkFoot(chId, cs.bt, stFor(chId)), hi = ft > V.C.NET_H, on = !!cs.sb;
-    return `<div class="sens"><div><b>센시티브 블로킹</b><small>${hi ? `블로킹할 때 발끝을 네트 끝에 맞춥니다. 발 높이 최대 ${ft.toFixed(2)} m → ${V.C.NET_H.toFixed(2)} m · 켜면 깎인 점프력(${V.sensAtk(chId, cs.bt, stFor(chId))[0]})의 절반만큼 공격력 +${V.sensAtk(chId, cs.bt, stFor(chId))[1]}` : `이 선수는 발이 네트(${V.C.NET_H.toFixed(2)} m)보다 높이 올라가지 않아 켜도 그대로입니다. 발 높이 최대 ${ft.toFixed(2)} m`}</small></div><button id="sensBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
+    return `<div class="sens"><div><b>센시티브 블로킹</b><small>${hi ? `블로킹 높이를 낮추는 대신 공격력이 ${V.sensAtk(chId, cs.bt, stFor(chId))[1]} 오른다.` : '이 선수에게는 효과가 없다.'}</small></div><button id="sensBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
   }
   $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#sensBtn')) return; const cs = CS(chId); cs.sb = !cs.sb; save(); renderChar(); });
   $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#fsBtn')) return; const cs = CS(chId); cs.fs = !cs.fs; save(); renderChar(); });
@@ -332,13 +332,13 @@
         (lv < V.BT_MAX ? `<button class="bt-go" id="btGo" ${tester || cs.sh >= cost ? '' : 'disabled'}><span class="shard"></span>돌파 <small>×${cost}</small></button>` : `<button class="bt-go" disabled>최대 돌파</button>`) +
         (tester && lv > 0 ? `<button class="bt-go" id="btReset" style="min-width:0">초기화</button>` : '') + `</div>` +
         `<div class="bt-cmp"><div><h4>${lv ? '돌파 ' + lv : '기본'}</h4>${btText(chId, lv)}</div>` + (lv < V.BT_MAX ? `<div class="arr">${chev}</div><div><h4>돌파 ${lv + 1}</h4>${btText(chId, lv + 1)}</div>` : '') + `</div>` +
-        `<div class="ch-note">노력의 조각은 픽업에서 이 선수가 중복으로 나오면 1개씩 생깁니다. 조각 1개로 1돌파.</div>`;
+        `<div class="ch-note">같은 선수를 또 뽑으면 노력의 조각을 얻는다.</div>`;
     } else if (chTab === 'info') {
       h += `${ch.quote ? `<div class="info-q">${ch.quote}</div>` : ''}<div class="info-s">${ch.story}</div>` +
         `<div class="info-g">${ch.bday ? `<div><b>생일</b><span>${ch.bday}</span></div>` : ''}<div><b>등번호</b><span style="color:#ffd36a">${ch.num}</span></div>${ch.motto ? `<div class="wide"><b>좌우명</b><span style="font-size:15px">${ch.motto}</span></div>` : ''}</div>`;
     } else {
       const R = V.charStats(chId, lv);
-      if (!ch.traits.length) h += `<div style="opacity:.6;padding:20px 4px">특별한 스킬이 없는 선수입니다.</div>`;
+      if (!ch.traits.length) h += `<div style="opacity:.6;padding:20px 4px">특성이 없다.</div>`;
       for (const tr of ch.traits) {
         const now = TRAIT_NOW[tr.id] && (tr.v == null || ['smash', 'wall', 'precise', 'guard'].includes(tr.id)) ? TRAIT_NOW[tr.id](R) : '';
         h += `<div class="tr-card${tr.active ? ' act' : ''}">${tr.active ? `<canvas class="tr-ic" data-sk="${tr.id}"></canvas>` : ''}<div><h3>${tr.name}${tr.active ? ' <span class="tr-tag">액티브</span>' : ''}</h3><p>${tr.desc}</p>${now ? `<div class="tr-now">${now}</div>` : ''}</div></div>`;
@@ -397,7 +397,7 @@
       return `<div class="pre-sw"><button class="pre-slot r${r} ${i === preSel ? 'pick' : ''}" data-i="${i}"><div class="ps-t">${SVN[i]}번 서브 · ${SLOTN[i]}</div><canvas data-c="${id}"></canvas><div class="ps-n"><b>${ch.name}</b><span>${grOf(id)} · ${RK[r]}</span></div></button></div>`; }).join('');
     $('preMain').innerHTML = [0, 1].map((r) => { const ch = V.CHARS[S.lineup[r]];
       return `<button class="pre-mb ${S.main === r ? 'on' : ''}" data-r="${r}"><canvas data-c="${ch.id}"></canvas><div><b>${ch.name}</b><span>${RFULL[r]}</span></div></button>`; }).join('');
-    $('preHint').textContent = preSel < 0 ? '자리를 하나 누르고 바꿀 자리를 누르면 서로 바뀝니다. 서브권을 가져오면 네트 앞 선수가 맨 뒤로 가서 서브합니다.' : `${SLOTN[preSel]} 자리와 바꿀 자리를 누르세요`;
+    $('preHint').textContent = preSel < 0 ? '두 자리를 차례로 누르면 서로 바뀐다.' : `${SLOTN[preSel]} 자리와 바꿀 자리 선택`;
     requestAnimationFrame(() => document.querySelectorAll('#preOv canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: 0 })));
   }
   function pre(cb) { preCb = cb; preSel = -1; $('preOv').classList.add('on'); renderPre(); }
@@ -642,11 +642,11 @@
   for (const c of V.CHARS) if (c.lg && !c.hide && !c.story) { const t = Object.values(TEAMS).find((x) => x.lu.includes(c.id)); if (t) c.story = `${t.name}의 ${['윙스파이커', '미들블로커', '세터'][c.role]}.`; }
   // 리그 규칙: [엔진에 넘길 값, 화면에 보일 설명]
   const RULES = {
-    12: [{ tm: [1, 1.5], slFast: 1, blkFast: 1, blkHigh: 1 }, ['상대 팀 체력 150', '슬라이딩 뒤 빨리 일어남', '블로킹 준비가 빠르고 더 높이 뜀']],
-    13: [{ slDmg: 1, cond: 1, ys: 1 }, ['슬라이딩도 체력을 잃음', '컨디션이 더 자주, 더 세게 걸림', '마윤석이 강해짐(우리 팀 마윤석도)']],
-    14: [{ stat: [25, 0, 0, 20], cond: 1, rotLoss: 1 }, ['모든 선수 공격력 +25 · 점프력 +20', '컨디션이 더 자주, 더 세게 걸림', '2점 연속 잃을 때마다 그 팀 로테이션이 돎']],
-    15: [{ tm: [1.5, 1.5], slDmg: 1 }, ['두 팀 체력 150', '슬라이딩도 체력을 잃음']],
-    17: [{ tall: 0.3 }, ['모든 선수의 키가 30 cm 커짐']],
+    12: [{ tm: [1, 1.5], slFast: 1, blkFast: 1, blkHigh: 1 }, ['상대 팀 체력 150', '슬라이딩 뒤 빨리 일어난다', '블로킹을 더 빠르고 높이 뛴다']],
+    13: [{ slDmg: 1, cond: 1, ys: 1 }, ['슬라이딩도 체력을 쓴다', '컨디션이 더 자주, 더 세게 걸린다', '모든 마윤석이 강해진다']],
+    14: [{ stat: [25, 0, 0, 20], cond: 1, rotLoss: 1 }, ['모든 선수 공격력 +25 · 점프력 +20', '컨디션이 더 자주, 더 세게 걸린다', '2점 연속으로 잃으면 로테이션이 돈다']],
+    15: [{ tm: [1.5, 1.5], slDmg: 1 }, ['두 팀 체력 150', '슬라이딩도 체력을 쓴다']],
+    17: [{ tall: 0.3 }, ['모든 선수의 키가 30 cm 커진다']],
   };
   const LEAGUES = [ // [팀 5개(마지막이 보스), CPU 실력, 보상(뽑기 수), 안내]
     { t: ['ama', 'can', 'tir', 'bis', 'jag'], lv: 0.75, pulls: 5, tip: 'A급 상대 · 마지막은 마윤석' },
@@ -754,7 +754,7 @@
   function stOf() { const o = {}, s = S.story || {}; for (const e of Story.EP) if (s[stKey(e.id)]) o[e.id] = 1; return o; }
   const lgFree = () => tester || !!stOf()['3-1'] || !!(S.story || {})['3-1'] || !!S.tutGift || !!S.tower || Object.values(S.league || {}).some((l) => l && (l.got || (l.r || []).some((x) => x >= 0))); // 전부터 리그를 하던 계정은 그대로
   const storyOpen = (id) => { const i = Story.EP.findIndex((e) => e.id === id), e = Story.EP[i]; return !!e && (tester || (!!stOf()[id]) || ((i === 0 || !!stOf()[Story.EP[i - 1].id]) && (e.c < 10 || lgAll()))); };
-  function storyWhy(id) { const c = Number(id.split('-')[0]); return c >= 10 ? (!stOf()['9-6'] ? (lgAll() ? '스토리 챕터 9를 끝내면 열림' : '챕터 9와 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 먼저 끝내야 합니다'; }
+  function storyWhy(id) { const c = Number(id.split('-')[0]); return c >= 10 ? (!stOf()['9-6'] ? (lgAll() ? '스토리 챕터 9를 끝내면 열림' : '챕터 9와 모든 리그를 깨면 열림') : `리그 ${LG_N}까지 모두 깨면 열림`) : '앞 이야기를 끝내면 열림'; }
   const ST_COIN = 100, ST_BALL = 250, ST_BOSS = 500; // 한 편 / 보스 편 배구공. 코인은 100 / 200
   function storyDone(ep) {
     if (stOf()[ep.id]) return { lines: [] };
@@ -801,7 +801,7 @@
   const TW_MAX = 999, twCan = () => TW_PICK && !!(S.allChars && user); let twSel = null, twEd = null;
   const twNow = () => (twCan() && twSel ? twSel : TW().tf);
   function towerResult(o, won) {
-    const t = TW(); if (!won) return `심연의 탑 ${o.f}층 실패 · 같은 층에서 다시 도전할 수 있습니다`;
+    const t = TW(); if (!won) return `심연의 탑 ${o.f}층 실패`;
     const nw = o.f === t.tf || twCan() && o.f > t.tf; if (twSel) twSel = Math.min(TW_MAX, o.f + 1);
     if (nw) { t.tf = o.f + 1; S.balls = (S.balls || 0) + TW_BALL; save(); renderTop(); }
     return `심연의 탑 ${o.f}층 돌파!` + (nw ? ` · 배구공 +${TW_BALL}` : ' · 이미 깬 층이라 보상 없음');
@@ -810,12 +810,12 @@
   // 순서대로 도전(앞 보스를 모두 깨야 다음이 열림). 능력은 game.js RAID, 각성 대사·연기는 on(스토리 장치)
   const RP = [[25, 20, 15, 5], [15, 20, 15, 5], [5, 20, 15, 5]];
   const RAIDS = {
-    ryu: { name: '새벽의 청룡', opp: [46, 172, 37], plus: [[30, 20, 15, 5], [20, 25, 15, 5], [10, 25, 15, 5]], on: 'blaze 류현; flash; shake; 류현: 해가 뜨는군. 끝까지 가 보자.', tx: ['승천: 한 랠리에서 공격할수록 청룡 게이지가 빨리 참', '두 번째 공격부터 바로 가득 — 슬라이딩하면 튕겨 나감'] },
-    lucas: { name: '지지 않는 태양', opp: [45, 171, 31], plus: RP, on: 'blaze 루카스; flash; shake; 루카스: 좋아, 나도 앙코르 간다!', tx: ['멈춘 태양: 공과 함께 공중에 멈췄다가, 빛난 뒤 때림', '서서 받으면 무조건 수비 실패 — 슬라이딩으로만 받음'] },
-    sara: { name: '멎지 않는 질풍', opp: [26, 169, 54], plus: RP, on: 'blaze 서사라; flash; shake; 서사라: 바람이… 멈추질 않아.', tx: ['태풍이 꺼지지 않음', '순보: 공이 어디 있든 순식간에 그 앞으로 이동해 때림 — 나타난 뒤 아주 잠깐 멈추니, 보고 바로 반응해서 막아야 함. 최고 타점보다 높은 공은 못 때림'] },
-    nishi: { name: '안경을 벗은 번개', opp: [6, 170, 56], plus: RP, on: 'blaze 니시카와; flash; shake; 니시카와: …안경을 벗은 건, 오랜만이야.', tx: ['천둥 따라가기: 우리 코트에 번개가 순서대로 꽂힌 뒤 캄캄해짐', '천둥이 울릴 때마다 외운 다음 자리로 — 멈추면 마지막 자리에 공이 꽂히고, 나만 받을 수 있음'] },
-    raul: { name: '검은 사냥꾼', opp: [25, 168, 43], plus: RP, on: 'blaze 라울; flash; shake; slow; 라울: 어디로 떨어질지, 맞혀 봐라. 꼬맹이!!', tx: ['막을까 받을까: 토스가 오를 때 몸빛과 구역이 보임 — 빨강은 블로킹을 뚫으니 받고, 보라는 받으면 튕기니 막아야 함. 도중에 색을 바꾸기도 함', '사냥터: 토스마다 20% — 포효와 함께 단둘이 갇혀 다섯 번 연속으로 때림. 다 받아 내면 그 랠리 동안 기죽음'] }, // 대사는 스토리 9-5와 같음
-    siu: { name: '그날의 백시우', opp: [58, 7, 133], plus: [[45, 30, 25, 15], [30, 40, 20, 10], [15, 35, 20, 10]], on: 'blaze 백시우; flash; shake; 백시우: 떨어지기 전까진, 안 끝났어.', tx: ['랠리마다 앞의 다섯 보스의 능력을 하나씩 빌려 씀', '연기 색으로 구분: 파랑 · 주황 · 하늘 · 노랑 · 검정'] } };
+    ryu: { name: '새벽의 청룡', opp: [46, 172, 37], plus: [[30, 20, 15, 5], [20, 25, 15, 5], [10, 25, 15, 5]], on: 'blaze 류현; flash; shake; 류현: 해가 뜨는군. 끝까지 가 보자.', tx: ['<b>승천</b> 랠리가 길어질수록 청룡이 빨리 모인다.', '두 번째 공격부터는 슬라이딩으로 받을 수 없다.'] },
+    lucas: { name: '지지 않는 태양', opp: [45, 171, 31], plus: RP, on: 'blaze 루카스; flash; shake; 루카스: 좋아, 나도 앙코르 간다!', tx: ['<b>멈춘 태양</b> 공과 함께 공중에 멈췄다가, 빛난 뒤 때린다.', '슬라이딩으로만 받을 수 있다.'] },
+    sara: { name: '멎지 않는 질풍', opp: [26, 169, 54], plus: RP, on: 'blaze 서사라; flash; shake; 서사라: 바람이… 멈추질 않아.', tx: ['태풍이 꺼지지 않는다.', '<b>순보</b> 공이 어디에 있든 순식간에 나타나 때린다.'] },
+    nishi: { name: '안경을 벗은 번개', opp: [6, 170, 56], plus: RP, on: 'blaze 니시카와; flash; shake; 니시카와: …안경을 벗은 건, 오랜만이야.', tx: ['<b>천둥 따라가기</b> 우리 코트에 번개가 차례로 떨어지고 캄캄해진다.', '천둥이 울릴 때마다 번개가 떨어진 순서대로 움직인다. 마지막 공은 나만 받을 수 있다.'] },
+    raul: { name: '검은 사냥꾼', opp: [25, 168, 43], plus: RP, on: 'blaze 라울; flash; shake; slow; 라울: 어디로 떨어질지, 맞혀 봐라. 꼬맹이!!', tx: ['<b>막을까 받을까</b> 빨간빛은 받고, 보랏빛은 막아야 한다. 도중에 색이 바뀌기도 한다.', '<b>사냥터</b> 가끔 단둘이 갇혀 다섯 번 연속으로 때린다. 모두 받아 내면 라울이 기죽음 상태가 된다.'] }, // 대사는 스토리 9-5와 같음
+    siu: { name: '그날의 백시우', opp: [58, 7, 133], plus: [[45, 30, 25, 15], [30, 40, 20, 10], [15, 35, 20, 10]], on: 'blaze 백시우; flash; shake; 백시우: 떨어지기 전까진, 안 끝났어.', tx: ['랠리마다 다른 다섯 보스의 능력을 하나씩 빌려 쓴다.', '연기 색으로 어떤 능력인지 알 수 있다.'] } };
   const RKEY = Object.keys(RAIDS), rdRec = (k) => (S.raid || {})[k] || { n: 0, w: 0, b: 0 }, rdWon = (k) => !!(k === 'raul' ? rdRec(k).c : rdRec(k).w) /* 라울: 여섯 보스가 되기 전(시험판)에 깬 기록은 순서에 안 침 */, rdOpen = (k) => RKEY.slice(0, RKEY.indexOf(k)).every(rdWon);
   let rdSel = null;
   // 레이드 첫 격파 보상: 보스마다 한 번 배구공 2,000개. 보상이 생기기 전에 깬 보스도 경기·레이드 화면을 열 때 줌
@@ -834,7 +834,7 @@
     if (!rdSel || !rdOpen(rdSel)) rdSel = RKEY.filter(rdOpen).find((k) => !rdWon(k)) || RKEY[0];
     const q = RAIDS[rdSel], z = rdRec(rdSel), col = { 25: 'black' };
     $('rdBody').innerHTML = `<div class="rd-tabs">${RKEY.map((k, i) => `<button data-k="${k}" class="${k === rdSel ? 'on' : ''}${rdWon(k) ? ' win' : ''}" ${rdOpen(k) ? '' : 'disabled'}><i>${i + 1}</i>${rdOpen(k) ? V.CHARS[RAIDS[k].opp[0]].name : '잠김'}</button>`).join('')}</div>` +
-      `<div class="tw-l rd-l"><div class="rd-t">BEAST RAID ${RKEY.indexOf(rdSel) + 1}</div><div class="tw-n">${q.name}</div><div class="tw-r">12점 경기 · 우리가 5점을 내면 ${V.CHARS[q.opp[0]].name} 각성</div>${q.tx.map((x) => `<div class="tw-r">${x}</div>`).join('')}<button class="lg-go tw-go" id="rdGo">도전</button><div class="tw-b">${z.w ? `격파 ${z.w}번 · ` : ''}도전 ${z.n}번 · 최고 ${z.b}점<br>첫 격파 보상 배구공 ${RD_BALL.toLocaleString()}개${z.g ? ' · 받음' : ''}</div></div>` +
+      `<div class="tw-l rd-l"><div class="rd-t">BEAST RAID ${RKEY.indexOf(rdSel) + 1}</div><div class="tw-n">${q.name}</div><div class="tw-r">5점을 내면 ${V.CHARS[q.opp[0]].name} 각성</div>${q.tx.map((x) => `<div class="tw-r">${x}</div>`).join('')}<button class="lg-go tw-go" id="rdGo">도전</button><div class="tw-b">${z.w ? `격파 ${z.w}번 · ` : ''}도전 ${z.n}번 · 최고 ${z.b}점<br>첫 격파 보상 배구공 ${RD_BALL.toLocaleString()}개${z.g ? ' · 받음' : ''}</div></div>` +
       `<div class="tw-art">${q.opp.map((id) => `<div><canvas data-c="${id}"></canvas><b>${V.CHARS[id].name}</b><span>${V.CHARS[id].grade}</span></div>`).join('')}</div>`;
     requestAnimationFrame(() => document.querySelectorAll('#rdBody canvas').forEach((c) => { const id = Number(c.dataset.c); VB.drawPortrait(c, id, { bust: true, team: 1, black: col[id] || '' }); }));
     document.querySelectorAll('#rdBody .rd-tabs button').forEach((b) => (b.onclick = () => { rdSel = b.dataset.k; renderRaid(); }));
@@ -857,7 +857,7 @@
   function leagueResult(o, won, sc) {
     const pt = won ? Math.max(0, sc[0] - sc[1]) : 0; // 이긴 경기의 점수 차
     const st = LG(o.L), before = st.r[o.m];
-    if (!won && (st.got || lgCan(o.L))) return `리그 ${o.L} ${o.m + 1}경기 패배 · 이미 깬 리그라 승점은 그대로 · 리그 승점 ${lgPts(o.L)}/${needOf(o.L)}`; // 한 번 깬 리그: 올라가기만 하고 떨어지지 않음
+    if (!won && (st.got || lgCan(o.L))) return `리그 ${o.L} ${o.m + 1}경기 패배 · 리그 승점 ${lgPts(o.L)}/${needOf(o.L)}`; // 한 번 깬 리그: 올라가기만 하고 떨어지지 않음
     if (!won) { st.r = [-1, -1, -1, -1, -1]; save(); return `리그 ${o.L} ${o.m + 1}경기 패배 · 리그 기록 초기화(처음부터 다시)`; } // 아직 못 깬 리그: 한 경기라도 지면 그 리그 초기화
     st.r[o.m] = Math.max(before, pt); save();
     return `리그 ${o.L} ${o.m + 1}경기 승점 ${pt}` + (pt > before && before >= 0 ? ' (기록 갱신)' : '') + ` · 리그 승점 ${lgPts(o.L)}/${needOf(o.L)}`;
@@ -906,7 +906,7 @@
     $('gxBalls').textContent = tester ? '∞' : S.balls.toLocaleString(); $('gxCoins').textContent = tester ? '∞' : S.coins.toLocaleString();
     $('gxRate').innerHTML = [...V.GRADES].reverse().map((g) => `<span><b>${g}</b>${EX_PULL[g] ? EX_PULL[g] + '뽑' : '코인 ' + EX_COIN[g]}</span>`).join('');
     const L = V.CHARS.filter((c) => !c.hide && !c.gift && S.chars[c.id] && S.chars[c.id].sh > 0).sort((a, b) => V.GRADES.indexOf(b.grade) - V.GRADES.indexOf(a.grade) || a.id - b.id);
-    $('gxList').innerHTML = L.length ? L.map((c) => { const n = S.chars[c.id].sh, v = exVal(c.id), bt = (k, t) => { const q = `${c.id}:${k}`; return `<button data-x="${q}" class="${exSure === q ? 'sure' : ''}">${exSure === q ? '교환할까요?' : t}</button>`; }; return `<div class="gx-it ${gk(c.grade)}"><canvas data-c="${c.id}"></canvas><div class="gx-t"><b>${c.grade} ${c.name}</b><small>조각 ${n}개 · 1개에 ${exTx(v, 1)}</small></div>${bt(1, '1개')}${n > 1 ? bt('all', `전부 ${n}개`) : ''}</div>`; }).join('') : '<div class="gx-no">교환할 노력의 조각이 없습니다. 가지고 있는 선수가 또 나오면 생깁니다.</div>';
+    $('gxList').innerHTML = L.length ? L.map((c) => { const n = S.chars[c.id].sh, v = exVal(c.id), bt = (k, t) => { const q = `${c.id}:${k}`; return `<button data-x="${q}" class="${exSure === q ? 'sure' : ''}">${exSure === q ? '교환할까요?' : t}</button>`; }; return `<div class="gx-it ${gk(c.grade)}"><canvas data-c="${c.id}"></canvas><div class="gx-t"><b>${c.grade} ${c.name}</b><small>조각 ${n}개 · 1개에 ${exTx(v, 1)}</small></div>${bt(1, '1개')}${n > 1 ? bt('all', `전부 ${n}개`) : ''}</div>`; }).join('') : '<div class="gx-no">교환할 노력의 조각이 없다.</div>';
     requestAnimationFrame(() => document.querySelectorAll('#gxList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
   }
   $('gxList').addEventListener('click', (e) => {
@@ -922,7 +922,7 @@
     if (ex) { renderEx(); return; }
     $('gaList').style.display = gaSel == null ? 'none' : ''; $('gaList').innerHTML = gaL(gaG).map((c) => `<button class="ga-it ${gk(c.grade)} ${c.id === gaSel ? 'on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}"></canvas><div class="gi-t"><b>${c.name}</b><span>${c.grade} · ${['WS', 'MB', 'SE'][c.role]}</span></div>${owns(c.id) ? '<em>보유</em>' : ''}</button>`).join('');
     requestAnimationFrame(() => document.querySelectorAll('#gaList canvas').forEach((cv) => VB.drawPortrait(cv, Number(cv.dataset.c), { bust: true, team: 0 })));
-    const ch = gaSel == null ? { name: `${gaG} 등급 뽑기`, grade: gaG, desc: `${gaG} 선수를 모두 풀돌파했습니다. 픽업 선수 없이 ${gaG} 선수가 무작위로 나옵니다.` } : V.CHARS[gaSel], ceil = CEIL[ch.grade], n = pityOf(gaG);
+    const ch = gaSel == null ? { name: `${gaG} 등급 뽑기`, grade: gaG, desc: `${gaG} 선수를 모두 최대로 돌파했다. ${gaG} 선수가 무작위로 나온다.` } : V.CHARS[gaSel], ceil = CEIL[ch.grade], n = pityOf(gaG);
     $('gaTag').textContent = `${gaG} 픽업`;
     $('gaName').textContent = ch.name; $('gaGrade').textContent = ch.grade; $('gaGrade').className = 'grade ' + gk(ch.grade);
     $('gaDesc').textContent = ch.desc;
@@ -1106,7 +1106,7 @@
     const t = accts().find((x) => x.id === id); if (!t) return;
     acMsg('계정 전환 중…'); await flushSave();
     const { error } = await sb.auth.setSession({ access_token: t.at, refresh_token: t.rt });
-    if (error) { forget(id); renderAccts(); acMsg('이 계정은 로그인이 만료됐습니다. 다시 로그인해 주세요'); $('acEmail').value = t.email || ''; adding = true; renderAcct(); }
+    if (error) { forget(id); renderAccts(); acMsg('로그인이 만료됐습니다. 다시 로그인해 주세요'); $('acEmail').value = t.email || ''; adding = true; renderAcct(); }
   }
   $('acList').addEventListener('click', (e) => {
     const x = e.target.closest('.ac-x');
@@ -1143,7 +1143,7 @@
         if (!loc) base = null;
         const r = await pull(); had = r !== 'none'; if (r === 'merged' || r === 'none') dirty = true;
         setStat('최신 상태 확인 ' + clock());
-      } catch (e) { had = true; setStat('서버에 연결하지 못했습니다 — 자동으로 다시 시도합니다'); dirty = !!loc; retryT = setTimeout(() => (dirty ? push() : refreshCloud()), 4000); }
+      } catch (e) { had = true; setStat('서버에 다시 연결하는 중…'); dirty = !!loc; retryT = setTimeout(() => (dirty ? push() : refreshCloud()), 4000); }
     } else {
       user = null;
       useSave(readLocal('vb-save'));
@@ -1166,7 +1166,7 @@
     try {
       const q = { email: email.trim(), password: pw }, { data, error } = up ? await sb.auth.signUp(q) : await sb.auth.signInWithPassword(q);
       if (error) return (up ? '가입 실패: ' : '로그인 실패: ') + (error.message === 'Invalid login credentials' ? '이메일 또는 비밀번호가 틀립니다' : error.message);
-      return up && !data.session ? '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요' : '';
+      return up && !data.session ? '메일의 링크를 누른 뒤 로그인하세요' : '';
     } catch (e) { return '인터넷 연결을 확인해 주세요'; }
   }
   $('acLogin').addEventListener('click', async () => {
@@ -1177,7 +1177,7 @@
   $('acSignup').addEventListener('click', async () => {
     if (!sb) return; acMsg('가입 중…');
     const { data, error } = await sb.auth.signUp({ email: $('acEmail').value.trim(), password: $('acPw').value });
-    acMsg(error ? '가입 실패: ' + error.message : data.session ? '가입 완료' : '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 로그인하세요');
+    acMsg(error ? '가입 실패: ' + error.message : data.session ? '가입 완료' : '메일의 링크를 누른 뒤 로그인하세요');
   });
   // 로그아웃: 이 기기에서만(scope local) — 다른 기기·저장된 다른 계정 세션은 그대로
   $('acOut').addEventListener('click', async () => { if (!user) return; const id = user.id; await flushSave(); forget(id); await sb.auth.signOut({ scope: 'local' }); renderAccts(); });
