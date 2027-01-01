@@ -859,10 +859,31 @@
   window.LOBBY.arenaRetry = () => { arenaEnd(false); const r = AR().run; return r && r.m >= 0 && !/처음부터/.test(AR().msg || '') ? arenaGo() : null; }; // 일시정지의 다시 시작: 목숨 하나를 잃고 같은 경기
   const arPt = (id, tm, tag) => `<div class="ar-p"><canvas data-c="${id}" data-tm="${tm}"></canvas><span>${grOf(id)}</span><b>${V.CHARS[id].name}</b>${tag ? `<i>${tag}</i>` : ''}</div>`;
   const arCard = (id, lv, more) => { const c = Arena.cardText(id, lv); return `<div class="ar-c${c.bad ? ' bad' : ''}"><h4>${c.name}<u>${[1, 2, 3].map((i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</u></h4><p>${c.text}</p>${c.plus ? `<p class="up">${c.plus}</p>` : ''}${c.bad ? `<p class="dn">${c.bad}</p>` : ''}${more || ''}</div>`; };
+  // 첫 팀 뽑기: 룰렛 세 줄이 돌다가 누를 때마다 왼쪽부터 하나씩 멈춤. 팀은 도전할 때 이미 무작위로 정해져 있어서, 누르는 때를 맞춰도 결과는 같음
+  let reel = null;
+  const reelSnd = (hi) => { const ac = bgmAC; if (!ac || ac.state !== 'running') return; const v = S.vol || {}, k = ((v.all ?? 100) / 100) * ((v.sfx ?? 100) / 100); if (!k) return; const t = ac.currentTime; for (const [f, d, g0, ty] of hi ? [[150, 0.16, 0.5, 'sine'], [784, 0.34, 0.16, 'triangle'], [1175, 0.42, 0.13, 'triangle']].concat(hi > 1 ? [[1568, 0.7, 0.14, 'triangle']] : []) : [[1250, 0.025, 0.05, 'square']]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); if (ty === 'sine') o.frequency.exponentialRampToValueAtTime(60, t + d); g.gain.setValueAtTime(g0 * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } };
+  function reelHtml(r) { return `<button class="ar-reel" id="arReel"><div class="ar-rs">${r.pool.map((row, q) => `<div class="ar-rw"><b>${RFULL[q]}</b><div class="ar-rv"><div class="ar-rt">${[4, 0, 1, 2, 3, 4, 0, 1].map((i) => arPt(row[i].id, 0)).join('')}</div></div></div>`).join('')}</div><span id="arRh">화면을 누르면 멈춘다</span></button>`; }
+  function reelRun(r) { // 돌리기: p = 지금 가운데 온 선수(소수). 위에서 아래로 흐르게 줄어듦
+    const me = reel = { n: 0, done: false, w: r.pool.map((row, q) => ({ p: Math.random() * 5 + 50, v: 13 + q * 1.5, to: row.findIndex((x) => x.id === r.team[q]), a: null, end: false })) }, W = [...document.querySelectorAll('#arBody .ar-rw')]; let last = performance.now();
+    const step = () => {
+      if (reel !== me || !document.getElementById('arReel')) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+      me.w.forEach((z, q) => { if (z.end) return; const b = Math.floor(z.p);
+        if (!z.a) z.p -= z.v * dt; else { const k = Math.min(1, (now - z.a.t) / 1000 / z.a.T); z.p = z.a.from - z.a.d * (1 - (1 - k) * (1 - k)); if (k >= 1) { z.end = true; z.p = z.to; const sp = grOf(r.team[q]) === 'S+'; W[q].classList.add('ok'); if (sp) W[q].classList.add('sp'); reelSnd(sp ? 2 : 1); if (me.w.every((x) => x.end)) { me.done = true; $('arRh').textContent = '눌러서 시작'; } } }
+        if (!z.end && Math.floor(z.p) !== b && (z.a || q === me.n)) reelSnd(0);
+        const t = W[q].querySelector('.ar-rt'), ih = t.firstElementChild.offsetHeight, vh = t.parentElement.clientHeight, m = ((z.p % 5) + 5) % 5; t.style.transform = `translate3d(0,${(vh - ih) / 2 - (m + 1) * ih}px,0)`; });
+      if (!me.done) requestAnimationFrame(step);
+    }; step();
+  }
+  function reelTap(r) {
+    const me = reel; if (!me) return; if (me.done) { reel = null; delete r.reel; save(); renderArena(); return; }
+    const z = me.w[me.n]; if (!z) return; me.n++; // 누른 순간의 속도에서 부드럽게 느려져 정해진 선수에 멈춤
+    let to = Math.floor(z.p - 5); while (((to % 5) + 5) % 5 !== z.to) to--; z.a = { from: z.p, d: z.p - to, T: 2 * (z.p - to) / z.v, t: performance.now() };
+  }
   function renderArena() {
     const a = AR(); if (a.run && a.run.live && !syncing && !(user && !pulled)) arenaEnd(false); // 경기 도중에 나갔음
     const r = a.run, B = $('arBody'); let h = ''; a.deck = a.deck.map((row, q) => Array.from({ length: 5 }, (_, i) => { const id = row[i]; return id != null && V.CHARS[id] && V.CHARS[id].role === q && owns(id) ? id : null; }));
-    if (r && r.offer) {
+    if (r && r.reel && !r.wins) h = reelHtml(r);
+    else if (r && r.offer) {
       h = `<div class="ar-of"><div class="ar-h">${a.msg ? a.msg + ' ' : ''}카드를 한 장 고른다.</div><div class="ar-3">${r.offer.map(([c, p], i) => { const lv = (r.cards[c] || 0) + 1, out = r.team[V.CHARS[p].role]; return arCard(c, lv, `<div class="ar-sw">${arPt(p, 0)}<div><small>${RK[V.CHARS[p].role]} 교체</small><b>${V.CHARS[out].name}</b><em>↓</em><b>${V.CHARS[p].name}</b><button class="lg-go" data-pick="${i}">선택</button></div></div>`); }).join('')}</div></div>`;
     } else if (r) {
       const o = Arena.oppOf(r, arEnv), cs = Object.keys(r.cards), oc = Object.keys(r.oc[r.m]), last = r.m === 4;
@@ -878,12 +899,14 @@
         `<div class="ar-dk"><div class="ar-h">선수 지목 ${n} / 15<small>S+는 포지션마다 한 명</small></div>${a.deck.map((row, q) => `<div class="ar-row"><b>${RK[q]}</b>${row.map((id, i) => `<button data-s="${q}:${i}">${id == null ? '<div class="ar-p no"><b>무작위</b></div>' : arPt(id, 0)}</button>`).join('')}</div>`).join('')}</div>`;
     }
     B.innerHTML = h; requestAnimationFrame(() => B.querySelectorAll('canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: Number(c.dataset.tm) })));
+    reel = null; if (r && r.reel && !r.wins) reelRun(r);
   }
   document.querySelector('#pg-arena .back').addEventListener('click', (e) => { if (arEd) { e.stopImmediatePropagation(); arEd = null; renderArena(); } }, true); // 선수를 고르는 중이면 한 단계만 뒤로
   $('arBody').addEventListener('click', (e) => {
     const a = AR(), r = a.run, t = e.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
     if (t.id !== 'arQuit') arSure = false;
-    if (t.id === 'arStart') { a.run = Arena.start(a.deck, arEnv); a.msg = ''; save(); }
+    if (t.id === 'arReel') { reelTap(r); return; }
+    if (t.id === 'arStart') { a.run = Arena.start(a.deck, arEnv); a.run.reel = 1; a.msg = ''; save(); }
     else if (t.id === 'arGo') { pre(() => { const o = arenaGo(); if (o) VB.startCpu(o); }, r.team); return; }
     else if (t.id === 'arQuit') { if (!arSure) arSure = true; else { arSure = false; a.run = null; a.msg = ''; save(); } }
     else if (d.pick) { a.msg = ''; Arena.pick(r, Number(d.pick)); save(); }
