@@ -444,7 +444,7 @@
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
     document.querySelectorAll('.lb-nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab || (tab === 'play' && b.dataset.tab === 'home')));
-    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'raid') renderRaid(); else if (tab === 'arena') renderArena(); else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'story') { renderStory(); tutGive(); } else if (tab === 'league') { if (!lgFree()) return go('play'); renderLeague(); } else if (tab === 'gacha') renderGacha();
+    if (tab === 'home') renderHome(); else if (tab === 'play') renderPlay(); else if (tab === 'mission') renderMission(); else if (tab === 'team') renderTeam(); else if (tab === 'char') renderChar(); else if (tab === 'tower') renderTower(); else if (tab === 'raid') renderRaid(); else if (tab === 'arena') { arEd = null; renderArena(); } else if (tab === 'train') renderTrain(); else if (tab === 'prac') renderPrac(); else if (tab === 'splus') renderSplus(); else if (tab === 'story') { renderStory(); tutGive(); } else if (tab === 'league') { if (!lgFree()) return go('play'); renderLeague(); } else if (tab === 'gacha') renderGacha();
     document.querySelector('.lb-top').style.display = tab === 'char' || tab === 'home' ? 'none' : '';
     renderTop();
   }
@@ -871,7 +871,7 @@
         `<div class="ar-cs"><div class="ar-h">내 카드 ${cs.reduce((x, k) => x + r.cards[k], 0)}장</div><div class="ar-cg">${cs.length ? cs.map((k) => arCard(k, r.cards[k])).join('') : '<p class="ar-no">경기에서 이기면 카드를 얻는다.</p>'}</div>${oc.length ? `<div class="ar-h">상대 카드</div><div class="ar-cg">${oc.map((k) => arCard(k, r.oc[r.m][k])).join('')}</div>` : ''}</div></div>`;
     } else if (arEd) {
       const [q, i] = arEd, sp = a.deck[q].some((id, j) => j !== i && id != null && arSp(id)), L = V.CHARS.filter((c) => c.role === q && !c.hide && owns(c.id)).sort((x, y) => V.GRADES.indexOf(grOf(y.id)) - V.GRADES.indexOf(grOf(x.id)) || x.id - y.id);
-      h = `<div class="ar-pk"><div class="ar-h">${RFULL[q]} ${i + 1}번 자리${sp ? ' · S+는 이미 지목했다' : ''}<button data-none="1">비워 두기</button><button data-back="1">돌아가기</button></div><div class="ar-gr">${L.map((c) => { const no = a.deck[q].includes(c.id) && a.deck[q][i] !== c.id || sp && arSp(c.id); return `<button data-id="${c.id}" ${no ? 'disabled' : ''} class="${a.deck[q][i] === c.id ? 'on' : ''}">${arPt(c.id, 0, CS(c.id).bt ? CS(c.id).bt + '돌파' : '')}</button>`; }).join('')}</div></div>`;
+      h = `<div class="ar-pk"><div class="ar-h">${RFULL[q]} ${i + 1}번 자리${sp ? ' · S+는 이미 지목했다' : ''}</div><div class="ar-gr">${L.map((c) => { const on = a.deck[q].includes(c.id), no = !on && sp && arSp(c.id); return `<button data-id="${c.id}" ${no ? 'disabled' : ''} class="${on ? 'on' : ''}">${arPt(c.id, 0, CS(c.id).bt ? CS(c.id).bt + '돌파' : '')}</button>`; }).join('')}</div></div>`;
     } else {
       const n = a.deck.flat().filter((x) => x != null).length;
       h = `<div class="tw-l ar-l"><div class="rd-t">ARENA</div><div class="tw-n">3세트 · 15경기</div><div class="tw-r">지목한 선수 중 셋이 팀이 된다.</div><div class="tw-r">이길 때마다 카드를 한 장 얻고, 카드에 그려진 선수로 교체된다.</div><div class="tw-r">빈자리는 무작위 선수로 채워진다.</div><button class="lg-go tw-go" id="arStart">도전</button><div class="tw-b">${a.msg || `완주 보상 배구공 ${Arena.REWARD.toLocaleString()}개${a.w ? ` · 완주 ${a.w}번` : ''}`}</div></div>` +
@@ -879,6 +879,7 @@
     }
     B.innerHTML = h; requestAnimationFrame(() => B.querySelectorAll('canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: Number(c.dataset.tm) })));
   }
+  document.querySelector('#pg-arena .back').addEventListener('click', (e) => { if (arEd) { e.stopImmediatePropagation(); arEd = null; renderArena(); } }, true); // 선수를 고르는 중이면 한 단계만 뒤로
   $('arBody').addEventListener('click', (e) => {
     const a = AR(), r = a.run, t = e.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
     if (t.id !== 'arQuit') arSure = false;
@@ -887,8 +888,7 @@
     else if (t.id === 'arQuit') { if (!arSure) arSure = true; else { arSure = false; a.run = null; a.msg = ''; save(); } }
     else if (d.pick) { a.msg = ''; Arena.pick(r, Number(d.pick)); save(); }
     else if (d.s) arEd = d.s.split(':').map(Number);
-    else if (d.back) arEd = null;
-    else if (d.none || d.id) { a.deck[arEd[0]][arEd[1]] = d.id ? Number(d.id) : null; arEd = null; a.msg = ''; save(); }
+    else if (d.id) { const row = a.deck[arEd[0]], id = Number(d.id), at = row.indexOf(id); if (at >= 0) row[at] = null; else row[arEd[1]] = id; arEd = null; a.msg = ''; save(); } // 고른 선수를 다시 누르면 해제
     renderArena();
   });
   function renderTower() {
