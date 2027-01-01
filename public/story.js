@@ -341,7 +341,7 @@
   function playEv(g, m, e) { const K = M.pl; if (!K) return; const [t, x] = e, b = g.ball, me = g.players[g.human[0]], mine = b.lastSide === -1 && b.lastRole === g.human[0], us = b.lastSide === -1;
     if (t === 'toss' || t === 'serve') { K.tri.clear(); K.hot = 0; K.rec = 0; if (K.six) { K.six = false; each(g, 1, (p) => setOff(p, off4(p).map((v, i) => v - SIX[i]))); } }
     const touch = ['receive', 'dig', 'set', 'quick', 'soft', 'body'].includes(t);
-    if (t === 'spike' || t === 'serve' || t === 'feint') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); K.hideL = !!(h && h.side > 0 && h.bz && (h.cid === RAUL || h.bor === RAUL)) || b.eye === 2; } else if (touch || t === 'blk' || t === 'point' || t === 'toss') K.hideL = false; // 각성한 라울이 때린 공: 떨어질 곳을 숨김
+    if (t === 'spike' || t === 'serve' || t === 'feint') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); K.hideL = !!(!M.o.raid && h && h.side > 0 && h.bz && h.cid === RAUL) || b.eye === 2; } else if (touch || t === 'blk' || t === 'point' || t === 'toss') K.hideL = false; // 각성한 라울이 때린 공: 떨어질 곳을 숨김
     if (t === 'set') { const h = g.players.find((p) => p.side === b.lastSide && p.role === b.lastRole); if (h && h.fk3) fakeSet(g, K); } else if (K.fk && (touch || ['spike', 'feint', 'blk', 'block', 'point', 'toss'].includes(t))) { for (const q of K.fk) SC.pop(q.x, q.y); K.fk = null; } // 누가 때리면 가짜 공은 사라짐
     if (m.trio) { if (!us && ['receive', 'dig', 'set', 'spike', 'feint'].includes(t)) { K.tri.clear(); trioOff(g); } else if (us && touch) { K.tri.add(b.lastRole); if (K.tri.size === 2 && g.touches[0] === 2) { for (const p of g.players) if (p.side < 0 && !K.tri.has(p.role) && !p.tri) { p.tri = 1; setOff(p, off4(p).map((v, i) => v + TRI[i])); } } } else if (us && (t === 'spike' || t === 'feint')) { const p = g.players[b.lastRole]; if (p.tri) { K.hot = 1.1; SC.SFX.fx('light', 0.6); } trioOff(g); } }
     if (m.six && M.rally === 7 && !K.six) { K.six = true; each(g, 1, (p) => setOff(p, off4(p).map((v, i) => v + SIX[i]))); K.q.push(['바둑부원', K.seen.six ? '또 여섯 수를 넘었…!' : '여, 여섯 번째 수…! 안 읽힌다!']); K.seen.six = 1; }
@@ -351,6 +351,9 @@
       K.flash = 0.9; SC.shake(0.5); SC.SFX.thunder(); }
     if (m.goal && m.goal[0] === 'wait' && (t === 'receive' || t === 'dig') && mine) { if (K.okT > 0) { K.ring = 1; SC.SFX.fx('light', 0.5); hit(); } K.okT = 0; }
     if (t === 'stormMark') { K.bl = { x, t: g.time, d: 0.23 }; K.hideL = true; SC.SFX.zapBeat(); SC.shake(0.15); }
+    if (t === 'huntRoar') { SC.SFX.fx('roar', 1); SC.shake(1); K.rr = performance.now(); }
+    if (t === 'hueFlip') { SC.SFX.fx('dark', 0.7); K.hf = performance.now(); }
+    if (t === 'huntEnd') { SC.SFX.fx('explode', 0.6); SC.shake(0.7); K.flash = 0.6; }
     if (t === 'stormBeat') { K.beat = 1; SC.SFX.boomBeat(); SC.shake(0.2); }
     /* 천둥 따라가기: 공이 나갈 때는 때리는 소리만. 천둥 소리·번쩍임을 넣으면 한 번 더 울린 것으로 세게 됨 */ if (t === 'sunGlow') { SC.SFX.fx('fire', 0.9); SC.shake(0.25); }
     if (t === 'point') { const w = g.serveSide, s = g.score; trioOff(g); K.call = 0; callOff(g);
@@ -409,7 +412,23 @@
     c.save(); c.fillStyle = G; c.fillRect(x - big, y - big, big * 2, big * 2); c.strokeStyle = `rgba(150,170,255,${0.4 * K.dk})`; c.lineWidth = Math.max(1.5, s * 0.05); c.beginPath(); c.moveTo(X(0), Y(0)); c.lineTo(X(0), Y(1.8)); c.stroke();
     if (K.beat > 0) { const T = c.createLinearGradient(0, Y(7), 0, Y(1.5)); T.addColorStop(0, `rgba(150,145,225,${0.26 * K.beat})`); T.addColorStop(1, 'rgba(120,110,220,0)'); c.fillStyle = T; c.fillRect(x - big, Y(9), big * 2, Y(1.5) - Y(9)); } c.restore();
   }
+  // 사냥터(라울): 어둠이 둘을 가둠. 벽은 캄캄하게, 바닥은 떨어질 구역이 보이게 조금만 어둡게. 양옆은 검붉은 연기 벽
+  function huntBack(c, K, now, E, X, Y, s, v) {
+    const on = v.ht ? 1 : 0, dt = Math.min(0.05, Math.max(0, (now - (K.htT || now)) / 1000)); K.htT = now; K.ha = (K.ha || 0) + (on - (K.ha || 0)) * (1 - Math.exp(-dt * (on ? 5 : 9))); if (K.ha < 0.01) return;
+    const a = K.ha, big = (E.W + E.H) * 3, y0 = Math.min(Y(0, -4.5), Y(0, 4.5)), G = c.createLinearGradient(0, y0 - s * 6, 0, y0); G.addColorStop(0, `rgba(6,0,4,${0.97 * a})`); G.addColorStop(0.7, `rgba(38,2,8,${0.95 * a})`); G.addColorStop(1, `rgba(96,8,14,${0.88 * a})`);
+    c.save(); c.fillStyle = G; c.fillRect(X(0) - big, y0 - big, big * 2, big); c.fillStyle = `rgba(14,0,4,${0.55 * a})`; c.fillRect(X(0) - big, y0, big * 2, big);
+    for (const sx of [-10.6, 7.4]) for (let i = 0; i < 16; i++) { const u = (now / (1900 + (i % 5) * 260) + i / 16) % 1, r = s * (0.7 + 0.5 * ((i * 0.37) % 1) + 0.5 * u), px = X(sx + Math.sin(i * 2.1 + now / 900) * 0.5), py = Y(0) + s * 0.5 - s * u * 7; c.globalAlpha = a * Math.min(1, u * 5) * (1 - u) * 0.95; c.drawImage(puffCv(i % 3 ? '12,0,4' : '110,8,16'), px - r, py - r * 1.2, r * 2, r * 2.4); }
+    c.restore();
+  }
+  // 막을까 받을까: 라울 몸을 감싸는 빛(빨강 = 뚫음, 보라 = 튕김)과 눈빛. 색이 바뀌면 번쩍
+  function hueGlow(c, K, now, X, Y, s, v) {
+    const q = v.ht ? v.p[v.ht[0]] : v.hc ? v.p[v.hc[0]] : null; if (!q) return; const red = v.ht ? 1 : v.hc[1], col = red ? '255,36,48' : '172,70,255', x = X(q[0]), y = Y(q[1] + 1), f = Math.max(0, 1 - (now - (K.hf || -9999)) / 260), r = s * (1.7 + 0.12 * Math.sin(now / 90) + f * 1.1), G = c.createRadialGradient(x, y, 0, x, y, r);
+    c.save(); c.globalCompositeOperation = 'lighter'; G.addColorStop(0, `rgba(${col},${0.62 + 0.3 * f})`); G.addColorStop(0.5, `rgba(${col},${0.34 + 0.3 * f})`); G.addColorStop(1, `rgba(${col},0)`); c.fillStyle = G; c.fillRect(x - r, y - r, r * 2, r * 2);
+    const u = (now - (K.rr || -9999)) / 700; if (u < 1) for (let i = 0; i < 3; i++) { const w = u * 1.3 - i * 0.16; if (w <= 0) continue; c.strokeStyle = `rgba(255,60,60,${0.8 * (1 - u)})`; c.lineWidth = Math.max(2, s * 0.12 * (1 - u)); c.beginPath(); c.arc(x, y, s * 6 * w, 0, TAU); c.stroke(); } // 포효
+    c.restore();
+  }
   function raidFront(c, g, K, now, E, X, Y, s, v) {
+    hueGlow(c, K, now, X, Y, s, v);
     stormDark(c, g, K, now, E, X, Y, s, v);
     if (K.bl) { const a = 1 - Math.pow((g.time - K.bl.t) / (K.bl.d || 0.55), 3); if (a <= 0) K.bl = null; else { const x = X(K.bl.x), y0 = Y(0), n = 9, top = Y(7.5); c.save(); c.globalCompositeOperation = 'lighter'; for (const [w, col] of [[0.5, `rgba(150,120,255,${0.3 * a})`], [0.2, `rgba(255,240,140,${0.75 * a})`], [0.07, `rgba(255,255,255,${a})`]]) { c.strokeStyle = col; c.lineWidth = Math.max(1.5, s * w); c.beginPath(); c.moveTo(x + s * 0.5, top); for (let i = 1; i <= n; i++) { const k = Math.sin(K.bl.x * 13 + i * 2.7 + K.bl.t * 31); c.lineTo(i === n ? x : x + k * s * 0.42 * (1 - i / n * 0.5), top + (y0 - top) * i / n); } c.stroke(); } const q = c.createRadialGradient(x, y0, 0, x, y0, s * 1.5); q.addColorStop(0, `rgba(255,250,200,${0.8 * a})`); q.addColorStop(1, 'rgba(180,150,255,0)'); c.fillStyle = q; c.fillRect(x - s * 1.5, y0 - s * 1.5, s * 3, s * 2); c.restore(); } }
     g.players.forEach((p, i) => { if (p.zap && p.stunT > 0 && v.p[i]) { const x = X(v.p[i][0]), y = Y(v.p[i][1]); c.save(); c.strokeStyle = '#fff3a0'; c.lineWidth = Math.max(1.5, s * 0.035); for (let k = 0; k < 4; k++) { const a = Math.floor(now / 70) * 1.7 + k * 1.9; c.beginPath(); for (let m = 0; m < 4; m++) { const xx = x + Math.sin(a + m * 2.3) * s * 0.42, yy = y - s * (0.25 + k * 0.38 + m * 0.1); m ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); } c.restore(); } });
@@ -437,6 +456,7 @@
   function world(c, v, now, part) { const K = M && M.pl; if (!K || mv) return; const m = M.o.mod, E = SC.env(), s = E.s, X = SC.SX, Y = SC.SY, me = v.p[M.g.human[0]];
     const oval = (x, w, col, st) => { c.beginPath(); c.ellipse(X(x), Y(0), w * s, w * s * 0.3, 0, 0, TAU); if (col) { c.fillStyle = col; c.fill(); } if (st) { c.strokeStyle = st; c.stroke(); } };
     if (part === 'b') {
+      if (M.o.raid) huntBack(c, K, now, E, X, Y, s, v);
       M.g.players.forEach((p, i) => { if (p.bz && v.p[i]) aura(c, smkId(p), X(v.p[i][0]), Y(v.p[i][1]), s, now, i); });
       if (M.o.raid) raidBack(c, M.g, K, now, E, X, Y, s);
       if (m.read && M.last != null) { const a = M.last ? M.last * 3 : 0.4, b2 = M.last * 3 + 3, u = 0.27 + 0.1 * Math.sin(now / 260) + (M.same ? 0.1 : 0), z = 1.5; c.fillStyle = `rgba(255,60,70,${u})`; c.beginPath(); c.moveTo(X(a, -z), Y(0, -z)); c.lineTo(X(b2, -z), Y(0, -z)); c.lineTo(X(b2, z), Y(0, z)); c.lineTo(X(a, z), Y(0, z)); c.fill(); } // 읽힌 코스
