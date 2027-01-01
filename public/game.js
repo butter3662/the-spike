@@ -963,6 +963,7 @@
     const plusOf = (k, r) => { const a = opts.plus && opts.plus[k] && opts.plus[k][r]; return Array.isArray(a) && a.some((x) => x) ? a.slice(0, 4).map((x) => Math.round(Number(x) || 0)) : null; };
     for (const side of [-1, 1]) for (let r = 0; r < 3; r++) g.players.push(makePlayer(side, r, g.lineup[ti(side)][r], g.bt[ti(side)][r], g.st[ti(side)][r], plusOf(ti(side), r)));
     g.raid = RAID[opts.raid] ? opts.raid : null; // 레이드 보스전
+    { const a = opts.cards, c = a ? [cleanCards(a[0]), cleanCards(a[1])] : null; g.cards = c && (c[0] || c[1]) ? c : null; g.cs = [0, 1].map(() => ({ run: 0, ace: 0, ft: null, sl: 0, kj: 0, kn: 0 })); g.fresh = opts.fresh || null; g.nx = 0; } // 아레나 카드
     g.kUp = opts.kUp || null; // 팀별 스파이크·서브 최고 속도 추가(km/h, 심연의 탑 CPU: 층마다 조금씩)
     g.skill = opts.skill || null; // 팀별 판단력(0~1, 심연의 탑 CPU): 능력치가 아니라 읽기·위치 선정·받는 방법·막힐 공격 피하기가 좋아짐
     g.blkQ = opts.blkQ || null; // 팀별: 서사라 돌풍을 미리 읽고 서사라가 뜨는 순간 같이 뛸 확률(심연의 탑 CPU). 못 읽으면 평소처럼 늦게 뜀
@@ -1017,6 +1018,7 @@
       Object.assign(p, { y: 0, vx: 0, vy: 0, state: 'run', t: 0, spikeT: 0, spiked: false, blocking: false, charge: 0, hitCd: 0, fell: 0, quickReq: false, tchd: false, cgOn: false, cgScale: null, cwHold: false, hover: false, cwUsed: false, aimOn: false, aimN: 0, aimD: null, gMul: 1, bup: false, hangT: 0, gustFly: false, gustX0: null, dive: false, kiOn: false, kiShot: null, kiA: false, lowG: false, outJ: false, frontJ: false, hOut: false }); // 공중에 있던 상태(칼바람 느려짐 등)가 다음 랠리로 이어지지 않게
     }
     g.touches = [0, 0]; g.tmask = [0, 0]; g.attacker = [-1, -1]; g.setFor = [-1, -1]; g.subSetter = [-1, -1];
+    g.nx = 0; if (g.cards) for (const S of g.cs) { S.sl = 0; S.kj = S.kn; S.kn = 0; } // 카드
     Object.assign(b, { ovr: null, lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
     g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.cloud = false; b.suns = false; b.sunBy = false; g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null; b.eye = 0;
     Object.assign(b, { pierce: false, slideP: false, thP: false, fiP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
@@ -1135,6 +1137,81 @@
     }
     return { t: -1, x: b.x };
   }
+  // ---------- 카드(아레나): 팀마다 { 카드 이름: 단계(1~3) }. v = 단계별 세기, t = 설명({v}에 세기), x = 3단계에서 더 붙는 효과, bad = 대가(3단계에서 절반). 이름은 임시 ----------
+  const CARDS = {
+    quick: { n: '속전속결', v: [15, 25, 40], t: '<b>속공시</b> 공격력 +{v}', x: '가끔 블로킹을 관통한다' },
+    back: { n: '후방 포격', v: [10, 20, 30], t: '<b>백어택시</b> 공격력 +{v}', x: '더 오래 떠 있는다' },
+    run: { n: '질주 본능', v: [6, 12, 18], t: '<b>도움닫기 후 점프시</b> 점프력 +{v}', x: '공 속도 +8%' },
+    low: { n: '낮은 탄도', v: [6, 12, 18], t: '<b>타점 3 m 이하 스파이크시</b> 공 속도 +{v}%', x: '기준이 3.3 m로 늘어난다' },
+    feint: { n: '허를 찌르다', v: [20, 35, 50], t: '<b>페인트 득점시</b> 다음 스파이크 공격력 +{v}', x: '팀 전체에 적용된다' },
+    ace: { n: '연속 에이스', v: [5, 10, 15], t: '<b>서브 득점시</b> 다음 서브 속도 +{v}%', x: '3번까지 중첩된다' },
+    slide: { n: '몸을 던져', v: [10, 20, 30], t: '<b>슬라이딩 리시브시</b> 그 랠리 동안 팀 공격력 +{v}', x: '슬라이딩 뒤 빨리 일어난다' },
+    kill: { n: '벽의 기세', v: [5, 10, 15], t: '<b>킬블록시</b> 다음 랠리 동안 팀 점프력 +{v}', x: '팀 체력 20 회복' },
+    srv: { n: '서브 대비', v: [15, 25, 40], t: '<b>상대 서브시</b> 수비력 +{v}', x: '서브 리시브에 실패하지 않는다' },
+    tired: { n: '마지막 숨', v: [15, 25, 40], t: '<b>팀 체력 50% 이하시</b> 수비력 +{v}', x: '체력이 천천히 찬다' },
+    behind: { n: '역전의 불씨', v: [5, 9, 14], t: '<b>지고 있을 때</b> 모든 능력치 +{v}', x: '기죽음 상태에 걸리지 않는다' },
+    hot: { n: '상승 기류', v: [15, 25, 40], t: '<b>3연속 득점시</b> 실점 전까지 공격력 +{v}', x: '팀 전체가 몰입 상태가 된다' },
+    mp: { n: '끝내기', v: [15, 30, 45], t: '<b>매치포인트시</b> 공격력 +{v}', x: '상대 매치포인트에도 적용된다' },
+    long: { n: '장기전', v: [6, 12, 18], t: '<b>공이 네트를 5번 넘으면</b> 모든 능력치 +{v}', x: '3번으로 줄어든다' },
+    skill: { n: '전력 전개', v: [10, 20, 30], t: '<b>스킬 사용 중</b> 스피드 +{v}', x: '스킬 지속시간 +25%' },
+    fresh: { n: '신입의 패기', v: [8, 14, 20], t: '<b>교체로 들어온 첫 경기</b> 그 선수의 모든 능력치 +{v}', x: '두 경기 동안 이어진다' },
+    sky: { n: '무거운 날개', v: [8, 14, 20], w: [10, 18, 25], t: '점프력 +{v}, 공격력 +{w}', bad: '공중 이동속도 절반', bad3: '공중 이동속도 25% 감소' },
+    drain: { n: '불태우기', v: [8, 14, 20], t: '스파이크 속도 +{v}%', bad: '스파이크할 때마다 팀 체력 -5', bad3: '스파이크할 때마다 팀 체력 -2' },
+    backx: { n: '후방 집착', v: [20, 35, 50], t: '<b>백어택시</b> 공격력 +{v}', bad: '어택 라인 앞에서는 공격력 -20', bad3: '어택 라인 앞에서는 공격력 -10' },
+    quickx: { n: '속공 집착', v: [25, 40, 55], t: '<b>속공시</b> 공격력 +{v}', bad: '속공이 아니면 공격력 -15', bad3: '속공이 아니면 공격력 -7' },
+    servex: { n: '성급한 서브', v: [10, 18, 25], t: '서브 속도 +{v}%', bad: '서브 토스가 빨리 떨어진다', bad3: '서브 토스가 조금 빨리 떨어진다' },
+    wallx: { n: '굳은 벽', v: [25, 45, 70], t: '킬블록 타이밍이 {v}% 넉넉해진다', bad: '블로킹 뒤 착지하면 잠깐 못 움직인다', bad3: '착지 뒤 멈추는 시간이 절반이 된다' },
+    guardx: { n: '웅크리기', v: [20, 35, 50], t: '수비력 +{v}', bad: '공격력 -15', bad3: '공격력 -7' },
+    skillx: { n: '과열', v: [20, 40, 60], t: '스킬 지속시간 +{v}%', bad: '스킬이 끝나면 5초 동안 스피드 -20', bad3: '스킬이 끝나면 5초 동안 스피드 -10' },
+    perfx: { n: '완벽주의', v: [20, 35, 50], t: '<b>PERFECT시</b> 공격력 +{v}', bad: 'PERFECT가 아니면 공격력 -15', bad3: 'PERFECT가 아니면 공격력 -7' },
+    leadx: { n: '벼랑 끝', v: [8, 14, 20], t: '<b>지고 있을 때</b> 모든 능력치 +{v}', bad: '이기고 있을 때 모든 능력치 -5', bad3: '이기고 있을 때 모든 능력치 -2' },
+  };
+  const cardL = (g, side, id) => { const c = g && g.cards && g.cards[ti(side)]; return c ? c[id] || 0 : 0; }, cardV = (g, side, id) => { const n = cardL(g, side, id); return n ? CARDS[id].v[n - 1] : 0; };
+  const cardHurt = (g, side, id, a, b) => { const n = cardL(g, side, id); return n ? (n >= 3 ? b : a) : 0; }; // 대가: 3단계면 절반
+  const cleanCards = (c) => { const o = {}; let n = 0; if (c) for (const k in CARDS) { const v = Math.min(3, Math.max(0, c[k] | 0)); if (v) { o[k] = v; n++; } } return n ? o : null; };
+  function cardAdd(g, p, add) { // 능력치에 더해지는 카드
+    const s = p.side, k = ti(s), c = g.cards[k]; if (!c) return; const S = g.cs[k], V1 = (id) => cardV(g, s, id), me = g.score[k], op = g.score[1 - k], w = (g.win || C.WIN) - 1;
+    if (c.srv && (g.state === 'serve' && g.serveSide === -s || g.state === 'rally' && g.ball.fromServe && g.ball.lastSide === -s)) add(0, V1('srv'), 0, 0);
+    if (c.tired && g.tstam[k] <= 0.5 * tmaxOf(g, k)) add(0, V1('tired'), 0, 0);
+    if (me < op) { const v = V1('behind') + V1('leadx'); if (v) add(v, v, v, v); } else if (me > op && c.leadx) { const v = -cardHurt(g, s, 'leadx', 5, 2); add(v, v, v, v); }
+    if (c.hot && S.run >= 3) add(V1('hot'), 0, 0, 0);
+    if (c.mp && (me >= w && me > op || c.mp >= 3 && op >= w && op > me)) add(V1('mp'), 0, 0, 0);
+    if (c.long && g.nx >= (c.long >= 3 ? 3 : 5)) { const v = V1('long'); add(v, v, v, v); }
+    if (c.skill && p.sk && p.skT > 0) add(0, 0, V1('skill'), 0);
+    if (c.fresh && g.fresh && g.fresh[k] && g.fresh[k].includes(p.role)) { const v = V1('fresh'); add(v, v, v, v); }
+    if (c.slide && S.sl) add(V1('slide'), 0, 0, 0);
+    if (c.kill && S.kj) add(0, 0, 0, V1('kill'));
+    if (c.sky) add(CARDS.sky.w[c.sky - 1], 0, 0, V1('sky'));
+    if (c.guardx) add(-cardHurt(g, s, 'guardx', 15, 7), V1('guardx'), 0, 0);
+    if (p.tireT > 0) add(0, 0, -cardHurt(g, s, 'skillx', 20, 10), 0);
+    if (p.cx) add(p.cx, 0, 0, 0); // 이번 스파이크에만
+  }
+  const cardRun = (g, p) => 0.013 * cardV(g, p.side, 'run'); // 도움닫기로 더 뛰는 높이(m): 점프력 1 = 약 1.3 cm
+  const cardDur = (g, p) => 1 + (cardV(g, p.side, 'skillx') + (cardL(g, p.side, 'skill') >= 3 ? 25 : 0)) / 100; // 스킬 지속시간
+  function spikeC(g, p, d, dy) { // 때리는 순간의 조건을 보고 이번 스파이크에만 더함
+    const c = g.cards && g.cards[ti(p.side)]; if (!c) return spike0(g, p, d, dy);
+    const b = g.ball, s = p.side, S = g.cs[ti(s)], gq = hitGrade(p), fe = p.feint && !p.R0.T.burnship, quick = !!b.qset, back = Math.abs(b.x) >= 3; let a = 0, v = 1;
+    if (gq !== 'BAD' && !fe) {
+      a += quick ? cardV(g, s, 'quick') + cardV(g, s, 'quickx') : -cardHurt(g, s, 'quickx', 15, 7);
+      a += back ? cardV(g, s, 'back') + cardV(g, s, 'backx') : -cardHurt(g, s, 'backx', 20, 10);
+      a += gq === 'PERFECT' ? cardV(g, s, 'perfx') : -cardHurt(g, s, 'perfx', 15, 7);
+      if (S.ft && S.ft[p.role]) { a += cardV(g, s, 'feint'); S.ft[p.role] = 0; }
+      if (c.low && b.y <= (c.low >= 3 ? 3.3 : 3)) v += cardV(g, s, 'low') / 100;
+      if (c.drain) v += cardV(g, s, 'drain') / 100;
+      if (c.run >= 3 && p.rbN > 0.05) v += 0.08;
+    }
+    if (a) { p.cx = a; refreshR(g, p); } p.cxV = v; const q0 = b.seq || 0;
+    spike0(g, p, d, dy); p.cx = 0; p.cxV = 0;
+    if (b.lastSide === s && b.spiked && (b.seq || 0) !== q0) { if (quick && c.quick >= 3 && rand() < 0.3) b.thP = true; if (c.drain) g.tstam[ti(s)] = Math.max(0, g.tstam[ti(s)] - cardHurt(g, s, 'drain', 5, 2)); }
+  }
+  function cardPoint(g, winner, why) { // 득점했을 때
+    if (!g.cards) return; const b = g.ball;
+    for (const s of [-1, 1]) { const k = ti(s), c = g.cards[k], S = g.cs[k], won = s === winner; if (!c) continue;
+      S.run = won ? S.run + 1 : 0; S.ace = won && why === '서브 에이스' ? Math.min(c.ace >= 3 ? 3 : 1, S.ace + 1) : 0;
+      if (won && c.feint && b.feint && !b.fromServe && b.lastSide === s && b.lastRole >= 0 && why !== '아웃') S.ft = c.feint >= 3 ? [1, 1, 1] : [0, 1, 2].map((r) => (r === b.lastRole ? 1 : 0));
+      if (won && c.hot >= 3 && S.run === 3) for (const q of g.players) if (q.side === s) setCond(g, q, 1);
+    }
+  }
   // 팀 특성 도우미
   const teamHas = (g, side, id) => g.players.some((q) => q.side === side && q.R0.T[id]);
   // 액티브 스킬: 지속시간(초) 동안 켜지고, 끝나면 대기시간(초)이 지나야 다시 쓸 수 있음(경기 시작 때도 대기부터). 0초는 즉시 효과
@@ -1170,6 +1247,7 @@
   const COND_T = { 1: 20, '-1': 15, 2: 15, 3: 15 };
   const COND_EX = { 1: [12, 12, 12, 12], '-1': [-10, -10, -10, -10], 2: [12, -10, 12, -10], 3: [0, -15, -15, 0] };
   function setCond(g, p, c, rally) {
+    if (c === -1 && cardL(g, p.side, 'behind') >= 3 && g.score[ti(p.side)] < g.score[ti(-p.side)]) return; // 역전의 불씨 3단계
     if ((c === -1 || c === 2) && teamHas(g, p.side, 'serene') && rand() < 0.5) return; // 평정(정온)
     if (c === -1 && p.R0.T.brave) c = 1; // 용맹한 심장(루카스): 기죽음 대신 몰입
     const tend = p.R0.condTend && p.R0.condTend[c]; // 컨디션 성향(류현 등): 1보다 작으면 그만큼만 걸리고, 크면 오래감
@@ -1249,6 +1327,7 @@
     if (R0.T.pushup && p.pu) { const v = Math.round(p.pu <= 100 ? p.pu * 0.16 : 16 + (p.pu - 100) * 0.05); add(v, v, v, v); } // 몸풀기(데이브)
     if (p.cond && p.condT > 0 && COND_EX[p.cond]) { const c = COND_EX[p.cond], cm = g.rule && g.rule.cond ? 1.5 : 1; add(Math.round(c[0] * cm), Math.round(c[1] * cm), Math.round(c[2] * cm), Math.round(c[3] * cm)); } // 컨디션
     if (R0.T.icarus && p.icMax > 3.2) { const v = Math.round((Math.min(p.icMax, 4.2) - 3.2) * 20); add(v, 0, 0, 0); } // 이카로스의 날개: 공격력(점프는 아래 refreshR에서 최고 타점으로)
+    if (g.cards) cardAdd(g, p, add);
     const rdCap = !!(g.raid && p.side === 1); if (rdCap) ex[1] -= Math.max(0, R0.sv[1] + Math.round(ex[1]) - RAID_DEF); // 레이드 상대: 수비력은 무슨 효과를 받아도 RAID_DEF까지
     const hasEx = ex.some((v) => v !== 0);
     const tyK = typh ? (noWind(g, p) ? 1.1 : 1.25) : 1; pw *= tyK;
@@ -1435,7 +1514,7 @@
     if (d < 0.5) return;
     const gu = botGust(g, p), T = ax.t - (gu ? 0.45 : upT(p, p.R.jump)), back = Math.max(0, (p.x - (ax.x - f * d)) * f); // 뒤로 물러날 거리
     if ((back + (gu ? 0 : d)) / sp + 0.12 > T) { d = Math.min(d, (T - 0.12) * sp - back); if (d < 0.5) return; } // 시간이 모자라면 갈 수 있는 만큼만
-    p.rnT = d; p.rnH = runBonus(d);
+    p.rnT = d; p.rnH = runBonus(d, RUN_H + cardRun(g, p));
   }
   function runGo(g, p, dt) { // 뒤에서 기다리다가, 뛸 때에 딱 도착하게 달려 들어옴
     runPlan(g, p); const ax = attackX(g, p), f = front(p), tx = p.bkP && g.setFor[ti(p.side)] === p.role ? p.side * Math.max(0.5, Math.abs(ax.x) - p.R.spd0 * AIR_MOVE * 0.5 * (upT(p, p.R.jump) + BK_EARLY)) : ownClamp(p.side, ax.x), gu = botGust(g, p); // 백차징: 뒤로 밀려날 만큼 네트 쪽에서 뜸
@@ -1476,12 +1555,12 @@
     } else if (p.state === 'recv' || p.state === 'set' || p.state === 'land' || p.state === 'down') {
       p.t -= dt;
       if (p.state !== 'recv') accelTo(p, 0, 40, dt);
-      if (p.t <= 0) { p.state = p.state === 'down' ? 'getup' : 'run'; p.t = (p.R0.T.riptide ? 0.6 : 0.25) * (RS && RS.rule && RS.rule.slFast ? 0.4 : 1) / (pkOn(p) ? 1.5 : 1); } // 이안류: 일어나는 데 오래 걸림
+      if (p.t <= 0) { p.state = p.state === 'down' ? 'getup' : 'run'; p.t = (p.R0.T.riptide ? 0.6 : 0.25) * (RS && (RS.rule && RS.rule.slFast || cardL(RS, p.side, 'slide') >= 3) ? 0.4 : 1) / (pkOn(p) ? 1.5 : 1); } // 이안류: 일어나는 데 오래 걸림
     } else if (p.state === 'getup') { accelTo(p, 0, 40, dt); p.t -= dt; if (p.t <= 0) p.state = 'run'; }
     else if (p.state === 'slide') {
       if (p.hX != null) { const tl = Math.max(dt, p.hT || 0), d = p.hX - p.slideDir * 1.0 - p.x; p.vx = clamp(d / tl, -40, 40); p.hT = tl - dt; if (p.hT <= 0) p.hX = null; } // 한라: 공이 떨어질 곳에 정확히 맞춰 몸을 날림
       else p.vx = p.slideDir * 12.5 * p.R.slideMul * pow12(Math.max(0.1, p.t / 0.45)); // 처음에 확 튀어 나감(약 2.5m)
-      p.t -= dt; if (p.t <= 0) { p.state = 'down'; p.t = (RS && RS.rule && RS.rule.slFast ? 0.27 : 0.45) * (RS && solo(RS, p) ? HL_UP : 1) / (pkOn(p) ? 1.5 : 1); }
+      p.t -= dt; if (p.t <= 0) { p.state = 'down'; p.t = (RS && (RS.rule && RS.rule.slFast || cardL(RS, p.side, 'slide') >= 3) ? 0.27 : 0.45) * (RS && solo(RS, p) ? HL_UP : 1) / (pkOn(p) ? 1.5 : 1); }
     }
   }
 
@@ -1510,7 +1589,7 @@
   function zonePreview(g, p, dir, serve) {
     if (!p.R0.T.zone) return;
     const human = g.human[ti(p.side)] === p.role;
-    if (!human && p.preZ == null) { { const q = rand(); p.preZ = serve ? Math.floor(q * 3) : q < Z_F ? 0 : q < (1 + Z_F) / 2 ? 1 : 2; } p.preRed = rand() < BOT_RED; }
+    if (!human && p.preZ == null) { { const q = rand(); p.preZ = serve ? (q < 0.5 ? 1 : 2) /* 서브는 1번 자리에 못 떨어짐(사람과 같음) */ : q < Z_F ? 0 : q < (1 + Z_F) / 2 ? 1 : 2; } p.preRed = rand() < BOT_RED; }
     const idx = human ? relZone(g, p, serve) : p.preZ;
     p.zIdx = idx;
     g.zone = [-p.side, idx, (human ? p.runUp : p.preRed) ? 1 : 0, 1]; // 마지막 1 = 미리 보기
@@ -1640,7 +1719,7 @@
         if (inp.jp && p.R0.T.pounce && g.human[k] === p.role) {
           // 와일드 파운스: 달리던 방향으로 가속하며 점프(보정 없음). 네트 쪽으로 누르고 있으면 프론트 차징 시작
           // 앞(네트 쪽)으로만 크게 가속. 뒤쪽은 백차징용이라 살짝만(뒤로 멀리 날아가 공을 못 치던 문제)
-          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0, rb = fw && g.state === 'rally' && ourBall(g, p) ? beastRun(fc) : 0; p.runB = rb; jump(p, 1, 0); p.rbUp = Math.max(0, rb); if (fw) runEv(g, p, (rb - RUN_BEAST[0]) / (RUN_BEAST[1] - RUN_BEAST[0])); p.fcS = 0; p.vx = dir * R.spd0 * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
+          const fw = dir !== 0 && dir === front(p), fc = fw ? p.fcg || 0 : 0, rb = fw && g.state === 'rally' && ourBall(g, p) ? beastRun(fc) + cardRun(g, p) * fc : 0; p.runB = rb; jump(p, 1, 0); p.rbUp = Math.max(0, rb); if (fw) runEv(g, p, (rb - RUN_BEAST[0]) / (RUN_BEAST[1] - RUN_BEAST[0])); p.fcS = 0; p.vx = dir * R.spd0 * (fw ? pounceMul(fc) : AIR_MOVE * 0.5);
           p.fwd = fw && fc >= 0.9; p.bwd = dir !== 0 && !fw && fc >= 0.9; if (fw && fc >= FC_SND) fcEv(g, p); /* 덜 채우고 떠도 공중에서 마저 채우므로 소리는 뛰는 순간에 */ p.runUp = fc >= 0.6; p.bc = dir ? fc : 0; p.bChg = false; fcReset(p); p.airD = fc > 0 ? dir : 0; // 달리며 모은 게이지가 그대로 스파이크 게이지. 관통·백차징은 90% 이상 채웠을 때만
           break;
         }
@@ -1649,7 +1728,7 @@
         }
         if (inp.jp) {
           if (g.state === 'rally' && ourBall(g, p) && g.ball.lastT !== g.players.indexOf(p)) { // 도움닫기
-            if (!p.R0.T.beast) { p.runB = runBonus(runDist(p)); runEv(g, p, p.runB / RUN_H); } else if (p.rnSeq === g.ball.seq) p.runB = p.rnH || 0;
+            if (!p.R0.T.beast) { p.runB = runBonus(runDist(p), RUN_H + cardRun(g, p)); runEv(g, p, p.runB / RUN_H); } else if (p.rnSeq === g.ball.seq) p.runB = p.rnH || 0;
           }
           jump(p, p.cgScale != null ? p.cgScale : 1); p.cgScale = null; // 충전(제니): 게이지만큼
           p.bcT = 0; p.bk = false; let fl = g.human[k] !== p.role && p.R0.T.beast ? botPlan(g, p) : false; if (p.bkP && p.rnSeq === g.ball.seq && g.setFor[k] === p.role && g.human[k] !== p.role && (attackX(g, p).x - p.x) * front(p) < -0.3) { p.bk = true; fl = false; } p.fwd = fl && p.R0.T.frontcharge && rand() < BOT_FRONT; p.fcS = 0; p.bc = 0; p.bChg = false;
@@ -1701,7 +1780,7 @@
         break;
       case 'air':
         // 공중 이동(사람 조작): 방향키로 조금씩 움직임(달리기의 약 35%까지, 천천히 가속)
-        if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const back = p.R0.T.beast && dir !== front(p), vm = R.spd0 * AIR_MOVE * (p.R0.T.soar ? 2 * btx(p.cid, 'air', p.R0.bt, 100) / 100 : 1) * (back ? 0.5 : 1); if (back && p.vx * dir > vm) p.vx = dir * vm; /* 라울: 공중에서 뒤로는 절반 속도 */ if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
+        if (g.human[k] === p.role && dir && !p.hover && !p.dive && g.state !== 'serve') { const back = p.R0.T.beast && dir !== front(p), vm = R.spd0 * AIR_MOVE * (p.R0.T.soar ? 2 * btx(p.cid, 'air', p.R0.bt, 100) / 100 : 1) * (back ? 0.5 : 1) * (1 - cardHurt(g, p.side, 'sky', 0.5, 0.25)); if (back && p.vx * dir > vm) p.vx = dir * vm; /* 라울: 공중에서 뒤로는 절반 속도 */ if (p.vx * dir < vm) p.vx = dir * Math.min(vm, p.vx * dir + AIR_ACC * (p.R0.T.soar ? 2 : 1) * dt); } // 누를 때만(도움닫기 관성은 유지) · 비상(류현): 2배
         // 헬리오스(루카스, 사람): 스파이크를 누르면 앞으로 몸을 던져 빠르게 내리꽂히며 떨어지는 동안 내내 때릴 수 있음
         if (p.R0.T.helios && (p.lowG || p.frontJ) && (g.human[k] === p.role || inp.hel) && !p.blocking && !p.spiked && p.spikeT <= 0 && !p.dive && inp.jp && g.state === 'rally') {
           if (p.rw && sunHold(g, p, 0.1)) break; // 레이드 루카스: 날아들기 전에 뛴 자리에서 멈춤
@@ -1877,6 +1956,7 @@
     const sv0 = svtOf(g, p); b.float = false;
     const vyH = Math.sqrt(vy * vy + 2 * C.G * (1.9 - holdY(p))); // 손 높이에서 던져도 정점은 그대로
     b.x = p.x + f * HOLD_X; b.y = holdY(p); b.vx = sv0 === 0 ? -f * 0.06 * C.G / vyH : f * (sv0 === 1 ? 0.45 : 0.9 * (sv0 === 2 && farToss(p.cid, g.human[ti(p.side)] === p.role ? c || 0 : 0) || 1)) * 8.6 / vy; b.vy = vyH; p.tc = 0; p.tossChg = false; // 기본 서브는 거의 제자리 위로 // 루카스·라울: 스파이크 서브 토스를 훨씬 앞으로
+    { const q = cardHurt(g, p.side, 'servex', 7, 3.5); if (q && sv0 !== 0) { const m = Math.sqrt((C.G + q) / C.G); b.ts = q; b.vy *= m; b.vx *= m; } } // 성급한 서브: 높이와 떨어질 곳은 같고 더 빨리 떨어짐
     ev(g, 'toss', b.x, b.y);
     { const sp0 = server(g); if (sp0.R0.T.skyserve) { sp0.skyNext = rand() < Math.max(0.1, 0.4 - 0.1 * (sp0.skyRun || 0)); if (sp0.skyNext) ev(g, 'skyReady', sp0.x, sp0.y); } } // 하늘 서브(리시아): 토스할 때 정해서 카메라가 먼저 다가감
   }
@@ -1909,7 +1989,8 @@
       if (w >= 0) { hVt = heliosV(p, w); hBr = w >= 0.9; hLv = Math.round(heliosKmh(w)); }
     }
     if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); }
-    const svMul = sv === 0 ? 0.6 : sv === 1 ? 0.72 : 1; // 서브 종류별 세기
+    const cS = g.cards ? 1 + (cardV(g, s, 'ace') * g.cs[ti(s)].ace + cardV(g, s, 'servex')) / 100 : 1; // 카드
+    const svMul = (sv === 0 ? 0.6 : sv === 1 ? 0.72 : 1) * cS; // 서브 종류별 세기
     const speed = (gq === 'PERFECT' ? 27 : gq === 'GREAT' ? 25 : gq === 'GOOD' ? 22 : 15) * (0.85 + 0.15 * p.R.power) * p.R.serveMul * (1 + 0.25 * sbc) * svMul; // 특성: 강서브·비스트
     const cpu = g.human[ti(s)] !== p.role;
     // CPU 서브는 어택 라인(3 m)부터 엔드라인까지 고르게
@@ -1923,9 +2004,9 @@
     const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' && !p.R.typh ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
     const thTab = { PERFECT: 1, GREAT: 0.926, GOOD: 0.816, BAD: 0.53 }; // 니시카와 서브: 퍼펙트 = 공격 최고 속도(번개면 +20), 등급별 비율
     const thBase = p.R.maxKmh + (p.thunderFull ? TH_PLUS * (p.thK || 1) : 0);
-    if (hVt && raidOf(g, s)) hVt = Math.min(hVt, raidOf(g, s).kmh / 3.6 / C.SPEED);
+    hVt *= cS; if (hVt && raidOf(g, s)) hVt = Math.min(hVt, raidOf(g, s).kmh / 3.6 / C.SPEED);
     const svK = p.R0.T.beast ? beastKmh(p.R, sbc) : thBase; // 스파이크 서브는 누구나 자기 스파이크와 같은 속도(등급별 비율)
-    const thS = sv === 2 ? bossV(p, gq) || hVt || Math.min(p.R0.T.thunder ? TH_CAP : Infinity, svK * p.R.serveMul * (p.R0.T.thunder ? 1 : hiMul)) * thTab[gq] / 3.6 / C.SPEED : 0;
+    const thS0 = sv === 2 ? bossV(p, gq) || hVt || Math.min(p.R0.T.thunder ? TH_CAP : Infinity, svK * p.R.serveMul * (p.R0.T.thunder ? 1 : hiMul)) * thTab[gq] / 3.6 / C.SPEED : 0, thS = sv === 2 && !hVt ? thS0 * cS : thS0;
     let Ts = (dist / (thS || hVt || speed * hiMul * kiMul)) * 1.05;
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
@@ -1933,11 +2014,12 @@
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
-      const vmax = hVt ? hVt : (sv !== 2 ? p.R.maxKmh * svMul : p.R0.T.beast ? beastKmh(p.R, sbc) : p.R.maxKmh) * hiMul * kiMul / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
+      const vmax = hVt ? hVt : (sv !== 2 ? p.R.maxKmh * svMul : (p.R0.T.beast ? beastKmh(p.R, sbc) : p.R.maxKmh) * cS) * hiMul * kiMul / 3.6 / C.SPEED, vnow = hyp(b.vx, b.vy);
       if (vnow <= vmax || Ts > 1.9) break; // 너무 느리게 넣으려다 계산이 터지지 않게
       Ts *= vnow / vmax * 1.01;
     }
     if (sv === 1) { b.x = bx0; b.y = by0; floatServe(b, s, Math.min(speed, p.R.maxKmh * svMul / 3.6 / C.SPEED) * hiMul * 1.1, gq === 'BAD' ? Math.abs(tx) : Math.min(cpu ? 6.6 : 8, Math.abs(tx)), gq === 'BAD' ? 0.03 : 0.16); }
+    if (g.zone && p.R0.T.zone && sv === 2 && gq !== 'BAD') { const ld = predict(b, C.BR); if (ld.t > 0 && ld.x * s < 0) g.zone[1] = clamp(Math.floor(Math.abs(ld.x) / 3), 0, 2); } // 표시는 늘 실제로 떨어질 자리로
     b.float = sv === 1; b.fT = 0; // 플로터: 네트를 넘은 뒤 흔들리며 떨어짐
     b.lastSide = s; b.lastRole = p.role; b.spiked = gq !== 'BAD' && sv === 2; b.fromServe = true; b.seq = (b.seq || 0) + 1;
     b.sky = false; b.pierce = !!(p.R0.T.frontcharge && p.fwd && sv === 2 && gq !== 'BAD'); p.fwd = false; // 서브 프론트 차징
@@ -2032,14 +2114,14 @@
       else if (p.hover && !p.cwHold) { p.vy = 0; p.vx *= 0.9; p.hoverT = (p.hoverT || 0) + dt; } // 칼바람: 공중 정지
       else if (p.blocking && p.R0.T.seize && p.vy <= 0 && g.players.some((q) => q.side !== p.side && q.state === 'air' && !q.blocking && !q.spiked && (q.kiOn || q.cwHold))) { p.vy = 0; if (p.blkJ != null) p.blkJ += dt; } // 금나수(한철): 상대가 공중에 멈춘 동안 같이 멈춤(킬블록 타이밍도 함께 멈춤)
       else if (p.hangT > 0) { p.hangT -= dt / C.SPEED; p.vy = 0; } // 돌풍: 순간이동한 정점에서 0.2초(실제 시간) 정지
-      else { p.vy -= (p.vy <= 0 && !p.blocking && !p.spiked && !p.dive && g.state === 'rally' && skillOn(g, p.side, 'fullmoon') ? 0.5 : 1) /* 만월(셀레네): 꼭대기부터 천천히 */ * C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
+      else { p.vy -= (p.vy <= 0 && !p.blocking && !p.spiked && !p.dive && g.state === 'rally' && (skillOn(g, p.side, 'fullmoon') || cardL(g, p.side, 'back') >= 3 && Math.abs(p.x) > 3) ? 0.5 : 1) /* 만월 · 후방 포격 3단계(셀레네): 꼭대기부터 천천히 */ * C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * dt; p.y += p.vy * dt; } // 저중력(루카스)은 스파이크 점프 중에만
       { const hm = g.hmax && g.hmax[ti(p.side)]; if (hm) { const up = Math.max(0, hm - p.R.reach - p.y); if (up <= 0) p.y = Math.min(p.y, hm - p.R.reach); if (p.vy > 0) p.vy = Math.min(p.vy, Math.sqrt(2 * C.G * (p.gMul || 1) * (p.lowG && !p.blocking ? p.R.grav : 1) * up)); } } // 높이 상한
       if (p.bup && p.vy <= 0) { p.bup = false; p.gMul = 1; } // S+ 미들 블로킹: 꼭대기부터는 보통 중력으로 내려옴
       p.spikeT = Math.max(0, p.spikeT - dt);
       if (p.dive && !p.spiked) p.spikeT = Math.max(p.spikeT, 0.05); // 헬리오스: 날아드는 내내 때릴 수 있음
       if (p.dive && Math.abs(p.x) < 0.55) { p.vx = 0; p.gMul = 1; p.vy = Math.min(p.vy, 0); } // 네트 앞에 닿으면 멈추고 떨어짐
       if (p.y <= 0) {
-        p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15; if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
+        p.y = 0; p.vy = 0; p.state = 'land'; p.t = 0.15 + (p.blocking && g.cards ? cardHurt(g, p.side, 'wallx', 0.4, 0.2) : 0); if (p.dive) p.vx *= 0.2; // 헬리오스로 날아들다 착지: 미끄러지지 않게
         p.blocking = false; p.bup = false; p.spikeT = 0; p.spiked = false; p.gMul = 1; p.hover = false; p.cwHold = false; p.aimOn = false; p.hangT = 0; p.gustFly = false; p.dive = false; p.kiOn = false; p.kiShot = null; p.lowG = false; p.outJ = false; p.frontJ = false; p.hOut = false; p.zLock = null; p.kiA = false; p.cwUsed = false; p.aimN = 0;
         if (p.zIdx != null) { if (g.zone && g.zone[3]) g.zone = null; p.zIdx = null; p.preZ = null; p.preRed = null; } // 안 때리고 내려오면 미리 보기 지움
       }
@@ -2156,6 +2238,7 @@
       if (chemHit && !bubbled) pf = Math.max(pf, slid ? CHEM_FAIL_SLIDE : CHEM_FAIL); // 화학반응 폭발: 리시브로 받으면 무조건 실패, 슬라이딩이면 받아짐
       if (killNoSave && !slid) pf = 1;    // 킬블록은 손에 맞아도 대부분 못 살림(슬라이딩이면 살림)
       if (slid) pf = 0;          // 슬라이딩: 어떤 수비 실패 판정도 없음
+      if (incomingServe && cardL(g, p.side, 'srv') >= 3) pf = 0; // 서브 대비 3단계
       if (bubbled) { pf = 0; g.bubble[k] = false; ev(g, 'bubble', p.x, p.y); } // 물방울: 어떤 공격이든 확정 성공(한 번 쓰면 사라짐)
       // 카운터 리시브 규칙: 리시브 버튼을 누른 뒤 공이 닿기까지의 시간으로 판정. PERFECT면 체력을 안 잃고 다음 스파이크 한 번 동안 몰입
       let ctrM = 1;
@@ -2190,7 +2273,7 @@
       const tigerFail = hitP && hitP.R0.T.tiger && g.mark[k] === p.role; // 자국 있는 선수가 또 받아 수비 실패 → 자국은 사라짐
       if (tigerFail) { g.mark[k] = -1; L(g, 'E', 'unmark', p.side, p.role); }
       else if (hitP && hitP.R0.T.tiger) { g.mark[k] = p.role; ev(g, 'mark', p.x, p.y); }
-      g.firstR[k] = p.role;
+      g.firstR[k] = p.role; if (g.cards && slid && (oppHit || incomingServe)) g.cs[k].sl = 1;
       if (knockIn && oppAtk && !bubbled && !(slid && stillW && !knockHard)) { // 백차징: 받아도 공이 크게 튕겨 나감
         b.vx = -front(p) * rnd(5, 9); b.vy = rnd(4, 7); b.spiked = false; g.attacker[k] = -1;
         ev(g, 'knock', b.x, b.y); return;
@@ -2421,7 +2504,7 @@
     if (stormHold(g, p, d, dy)) return; // 레이드 니시카와(천둥 따라가기): 공을 멈춰 두고 천둥이 끝나면 때림
     // 레이드 라울(막을까 받을까): 토스 때 정한 색과 구역대로. 빨강 = 블로킹 관통, 보라 = 받으면 크게 튕김
     const H = g.hue && g.state === 'rally' && p === hueMan(g) && g.ball.lastSide === 1 ? g.hue : null; if (H) { hueDress(p, H.r, H.i); if (g.hunt && !g.hunt.st) { huntStart(g, p, d, dy); return; } }
-    if (p.side === -1) { g.atkT1 = g.time; } spike0(g, p, d, dy); if (p.side === -1) g.atkS1 = g.ball.seq; if (H) { g.hue = null; if (g.ball.spiked && g.state === 'rally') hueAim(g, p, H.r, H.i); }
+    if (p.side === -1) { g.atkT1 = g.time; } spikeC(g, p, d, dy); if (p.side === -1) g.atkS1 = g.ball.seq; if (H) { g.hue = null; if (g.ball.spiked && g.state === 'rally') hueAim(g, p, H.r, H.i); }
   }
   function spike0(g, p, d, dy) {
     if (p.rw && sunHold(g, p, d, dy)) return; // 레이드 루카스
@@ -2597,7 +2680,7 @@
     }
     // 접지(이오리): 켜져 있는 동안 상대의 타점 4 m 이상 스파이크는 위력 -20%(공 속도와 회전수를 모두 0.8배). 떨어질 곳은 그대로, 느려져서 네트에 걸리면 조금 더 깊게
     const gndOn = !rodOn && gq !== 'BAD' && hy >= 4 && skillOn(g, -p.side, 'ground');
-    let spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side); // 접지 × 극상성
+    let spdK = rodOn || gq === 'BAD' ? 1 : (gndOn ? 0.8 : 1) * synK(g, p.side) * (p.cxV || 1); // 접지 × 극상성
     { const Q = raidOf(g, p.side), v = hyp(b.vx, b.vy) * 3.6 * C.SPEED; if (Q && !fiK && gq !== 'BAD') { if (p.rw && Q.fast[p.cid]) spdK *= 1 + Q.fast[p.cid] * raidT(g); if (v * spdK > Q.kmh) spdK = Q.kmh / v; } } // 레이드 보스: 각성하면 점수에 따라 빨라지고, 퍼스트 임팩트만 빼고 상한(화면 300)까지만
     if (spdK !== 1) { const v1 = hyp(b.vx, b.vy) * spdK, ld = predict(b, C.BR), d0 = clamp(ld.t > 0 ? -p.side * ld.x : depth, 1.5, (ld.t > 0 ? -p.side * ld.x : depth) > C.HALF ? 14 : 8.6), ox = b.vx, oy = b.vy; let ok = false;
       /* 원래 아웃인 공(칼바람 5·6번째 점 등)은 코트 안으로 당겨 넣지 않음 */ for (let d = d0; !ok && d <= Math.max(8.9, d0 + 0.1); d += 0.3) { let T = hyp(d + Math.abs(hx), hy) / v1; for (let i = 0; i < 8; i++) { b.x = hx; b.y = hy; aim(b, -p.side * d, 0, T); const vn = hyp(b.vx, b.vy); if (Math.abs(vn - v1) < 0.05) break; T *= vn / v1; } ok = Math.abs(hyp(b.vx, b.vy) - v1) < 0.5 && crossY(hx, hy, b.vx, b.vy, b.ts) > C.NET_H + C.BR + 0.05; }
@@ -2788,7 +2871,7 @@
           // 킬블록인지 원터치인지는 운이 아니라 타이밍과 맞은 자리: 딱 맞춰 뛰어서 손바닥·팔에 맞으면 킬블록, 빠르거나 늦으면 원터치, 손끝에 스치면 튕겨 나감
           const ux = b.vx / (sp || 1), uy = b.vy / (sp || 1), wx = -uy * Math.sign(ux || 1), wy = Math.abs(ux); // 진행 방향 · 그에 수직인 위쪽
           const gz = clamp((((b.x - ax1) * wx + (b.y - ay1) * wy) / rr + 0.6) / 1.6, 0, 0.97); // 손끝을 스친 정도(손가락 아래쪽, 손끝 중심에서 약 0.15 m 아래부터)
-          const bW = BLK_W * (p.R0.T.moonshade && wasSpike && (b.hitX || 0) >= 3 ? 1.5 : 1); // 달그림자(셀레네): 백어택은 킬블록 타이밍 1.5배
+          const bW = BLK_W * (p.R0.T.moonshade && wasSpike && (b.hitX || 0) >= 3 ? 1.5 : 1) * (1 + cardV(g, p.side, 'wallx') / 100); // 달그림자(셀레네): 백어택은 킬블록 타이밍 1.5배
           const el = g.time - (p.blkJ == null ? -9 : p.blkJ) - (p.R.reach < 1 ? BLK_FAR : 0), voltHit = !!(p.R0.T.storage && p.volt >= VOLT_N && wasSpike && b.hitH >= 4 && gz <= 0.15), blkG = gz > 0.15 ? 'TIP' : voltHit ? 'PERFECT' /* 축전 방전: 손에 제대로 맞으면 킬블록 */ : p.R0.T.steady && atkQ && atkQ.side !== p.side && g.time - (atkQ.gustAt == null ? -9 : atkQ.gustAt) < 1.6 ? 'PERFECT' /* 부동심: 돌풍 공격은 손에 제대로 맞으면 늘 킬블록 */ : el > BLK_C + bW ? 'EARLY' : el < BLK_C - bW ? 'LATE' : 'PERFECT';
           if (voltHit) { p.volt = 0; ev(g, 'volt', b.x, b.y, '', g.players.indexOf(p)); } else if (wasSpike && p.R0.T.storage && b.hitH >= 4) p.volt = Math.min(VOLT_N, (p.volt || 0) + 1); // 축전(이오리): 모았다가 다음 블로킹에 방전
           const soft = !absdef && (ambushBall || !wasSpike || blkG !== 'PERFECT'); // 기습 공은 킬블록되지 않음(원터치까지만) · 페인트처럼 약한 공은 원터치
@@ -2825,7 +2908,7 @@
           } else {
             // 킬 블록: 상대 코트로 그대로 튕겨 냄
             back(); b.blockKill = true; b.noSave = true; b.saveOK = !absdef && rand() < 0.12; // 킬블록: 스파이크의 속도·위력 그대로 반사되어 웬만하면 못 받음(12%만 살림, 그때 체력은 스파이크만큼 깎임)
-            ev(g, 'block', b.x, b.y);
+            ev(g, 'block', b.x, b.y); if (cardL(g, p.side, 'kill')) { g.cs[k].kn = 1; if (cardL(g, p.side, 'kill') >= 3) g.tstam[k] = Math.min(tmaxOf(g, k), g.tstam[k] + 20); }
             if (p.R0.T.aegis && teamHas(g, p.side, 'guardian')) { g.bubble = g.bubble || [false, false]; g.bubble[ti(p.side)] = true; const mu = g.players.find((z) => z.side === p.side && z.R0.T.guardian); ev(g, 'bubbleOn', mu.x, mu.y); } // 호신강기(한철): 무영의 보호막
             if (p.R0.T.syzygy) { const w = P(g, p.side, 0); if (w.sk && !(w.skT > 0) && !(skillT(w.sk).toggle) && w.sk !== 'awaken') w.cdT = Math.max(0, w.cdT - 3); if (w.flareN > 0) w.flareN = 0; } // 삭망(셀레네)
             if (atkQ && atkQ.side !== p.side) atkFail(g, atkQ); // 킬블록 당함 = 공격 실패
@@ -2846,6 +2929,8 @@
         const hgt = R.h, bvx = b.vx, bvy = b.vy, bx0 = b.x, by0 = b.y;
         if (bounceSeg(b, p.x, p.y + hgt * 0.15, p.x + f * 0.05, p.y + hgt * 0.95, 0.17, 0.35, p.vx, p.vy)) {
           { const z = simTouch(g, p, bx0, by0, bvx, bvy); if (z) { b.x = bx0; b.y = by0; b.vx = bvx; b.vy = bvy; pass(g, z.p, z.q, z.low); return; } }
+          { const h = g.human[k] >= 0 ? P(g, p.side, g.human[k]) : null; // 내가 몸을 날린 자리에 서 있던 동료의 몸에 먼저 맞은 공: 손끝 가까이(0.75 m)였으면 내 슬라이딩이 받은 것으로(전엔 그대로 튕겨 나가서 슬라이딩이 무시된 것처럼 보였음)
+            if (h && h !== p && h.state === 'slide' && !(h.hitCd > 0)) { const a = h.x - h.slideDir * SL_BACK, e = h.x + h.slideDir * SL_HAND; if (hyp(b.x - clamp(b.x, Math.min(a, e), Math.max(a, e)), b.y - 0.3) < 0.75) { b.x = bx0; b.y = by0; b.vx = bvx; b.vy = bvy; pass(g, h, 0.5, true); return; } } }
           // 리시브·슬라이딩 없이 서 있다가 맞음: 못 받고 공이 그대로 튕겨 날아감(체력도 깎임). 슬라이딩 직후이거나 물방울(무영)이 있으면 받아 냄. 반드시 실패하는 공(퍼스트 임팩트·멈춘 태양)은 전과 같이 실패 처리
           if (b.fiP || b.sunF || (p.slideAt != null && g.time - p.slideAt < 0.9) || (g.bubble && g.bubble[k] && !p.R0.T.guardian)) { pass(g, p, 0.3, true); if (b.hang > 0) { b.vx = bvx; b.vy = bvy; } ev(g, 'body', b.x, b.y); return; }
           const bc = bodyCost(g, p);
@@ -2920,6 +3005,7 @@
   function standFail(g, p) {
     const b = g.ball, k = ti(p.side); if (b.lastSide !== -p.side || b.fromBlock) return 0;
     const a = b.lastRole >= 0 ? P(g, -p.side, b.lastRole) : null;
+    if (b.fromServe && cardL(g, p.side, 'srv') >= 3) return 0;
     if (b.fiP || b.sunF || b.chemHit || b.spiked && (b.whirlAtk || b.pbFail) || ((b.spiked || b.feint) && a && a.R0.T.tiger && g.mark[k] === p.role)) return 1;
     if (b.quickAtk || !(b.spiked || b.fromServe || b.feint)) return 0;
     const st = g.tstam[k], z = 1 - Math.min(1, st / 100); let pf = 0.75 * z * z;
@@ -2947,7 +3033,7 @@
     if (st.toggle) { q.skT = q.skT > 0 ? 0 : 1; q.cdT = 0; if (q.skT > 0) ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q)); return; } // 켜기·끄기(해바라기)
     if (q.sk === 'overdrive') { // 게이지 30%부터, 모은 만큼 세고 오래
       const c = 1 - q.cdT / st.cd; if (q.skT > 0 || c < 0.299 || g.state !== 'rally') return;
-      q.odC = c; q.skT = 3 + 7 * c; ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q)); return;
+      q.odC = c; q.skT = (3 + 7 * c) * cardDur(g, q); ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q)); return;
     }
     if (q.skT > 0 || q.cdT > 0) return;
     if (q.sk === 'awaken') return; // 저절로 발동(awakenStep)
@@ -2956,7 +3042,7 @@
     if (q.sk === 'myeol') for (const z of g.players) if (z.side === -q.side && z.fm > 0) { z.fmT = 8; if (z.fm >= 2) z.stunT = 1.2; z.fm = 0; ev(g, 'mark', z.x, z.y); }
     if (q.sk === 'gladius') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + 30); }
     if (q.sk === 'cheer') { const k3 = ti(q.side); g.tstam[k3] = Math.min(g.tmax[k3], g.tstam[k3] + 30); }
-    if (st.dur > 0) q.skT = q.sk === 'painkiller' ? PK_DUR[q.R0.bt] : q.sk === 'imperial' ? IMP_DUR[q.R0.bt] : btx(q.cid, 'dur', q.R0.bt, st.dur); else q.cdT = st.cd; // 돌파할수록 오래
+    if (st.dur > 0) q.skT = cardDur(g, q) * (q.sk === 'painkiller' ? PK_DUR[q.R0.bt] : q.sk === 'imperial' ? IMP_DUR[q.R0.bt] : btx(q.cid, 'dur', q.R0.bt, st.dur)); else q.cdT = st.cd; // 돌파할수록 오래
     ev(g, 'skill', q.x, q.y, q.sk, g.players.indexOf(q));
   }
   // 각성(백시우+한결): 상대가 목표 점수의 절반(홀수면 +1의 절반)을 따면 게이지가 가득 차고, 다음 서브 준비 때 저절로 발동해서 경기가 끝날 때까지 유지
@@ -3178,7 +3264,7 @@
       }
       for (const q2 of g.players) { q2.lockT = 0; if (q2.condRally) { q2.cond = 0; q2.condT = 0; q2.condRally = false; } } // 록·'그 랠리 동안' 컨디션: 랠리가 끝나면 바로 풀림
     }
-    g.score[ti(winner)]++; for (const q of g.players) if (q.volt) q.volt = 0; // 축전: 랠리마다 처음으로
+    g.score[ti(winner)]++; cardPoint(g, winner, why); for (const q of g.players) if (q.volt) q.volt = 0; // 축전: 랠리마다 처음으로
     { const loser = g.players.filter((q) => q.side === -winner), hp = loser.find((q) => q.R0.T.hope); // 희망의 빛(소담): 실점하면 가끔 팀 전원 몰입
       if (hp && rand() < 0.05 + 0.01 * hp.R0.bt) { for (const q of loser) if (!(q.condT > 0)) setCond(g, q, 1); ev(g, 'hope', hp.x, hp.y); } }
     for (const q of g.players) if (q.sk && !slowCd(q) && q.skT <= 0 && q.cdT > 0) q.cdT = Math.max(0, q.cdT - (q.side === winner ? 2 : 1)); // 점수 날 때도 충전(이긴 팀 2초, 진 팀 1초)
@@ -3236,7 +3322,7 @@
         if (b.fromServe && b.vx * b.lastSide >= 0) { point(g, -b.lastSide, '서브 네트'); return; }
       }
       if (scoring && (px < 0) !== (b.x < 0)) {
-        if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
+        g.nx = (g.nx || 0) + 1; if (py < C.NET_LOW) { point(g, b.lastSide ? -b.lastSide : -sgn(b.x), '네트 아래'); return; }
         // 터치 수는 상대가 만질 때까지 이어짐: 넘어간 공이 네트 테이프에 맞고 우리 쪽으로 되돌아오면 넘기기 전 터치 수로(전엔 네트 위를 스치기만 해도 0부터 다시 세어서 같은 팀이 네 번째·다섯 번째로 칠 수 있었음)
         if (b.lastSide && sgn(b.x) === -b.lastSide) { if (!ovrOf(b)) b.ovr = [g.touches[ti(b.lastSide)], (g.tmask || [0, 0])[ti(b.lastSide)], b.seq || 0]; g.touches = [0, 0]; g.tmask = [0, 0]; }
         else { const o = ovrOf(b); g.touches = [0, 0]; g.tmask = [0, 0]; if (o) { g.touches[ti(b.lastSide)] = o[0]; g.tmask[ti(b.lastSide)] = o[1]; b.ovr = null; } }
@@ -3293,12 +3379,12 @@
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const dsh = !serve && p.gustX0 != null ? (p.x - p.gustX0) * front(p) : 0; if (!serve) runEv(g, p, dsh / RUN_D); // 돌진한 거리 = 도움닫기
-    const h = p.R.jump * (perfect ? 1 : 0.88) + runBonus(dsh, RUN_GUST);
+    const h = p.R.jump * (perfect ? 1 : 0.88) + runBonus(dsh, RUN_GUST + cardRun(g, p));
     const pr = predict(g.ball, p.R.reach + h - 0.05);
     const gx0 = p.gustX0 != null ? p.gustX0 : p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), gx0);
     const x0 = p.x, y0 = p.y; p.gustX0 = null;
     jump(p, 1, 0);
-    p.rbN = runBonus(dsh, RUN_GUST);
+    p.rbN = runBonus(dsh, RUN_GUST + cardRun(g, p));
     if (!serve && g.ball.slowY && g.human[ti(p.side)] === p.role) g.ball.slowY = Math.max(g.ball.slowY, h + p.R.reach + 0.05 - 0.3); // 직접 조작: 친절한 독재자 토스가 실제로 뜬 손 높이(돌진 보너스 포함)에서 느려지게. 전엔 3.82 m에 고정이라 높이 떠도 타점이 그대로였음
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
     p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: teamHas(g, -p.side, 'steady') || g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? GUST_BLK_READ * GUST_BLK_K : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
@@ -3367,6 +3453,7 @@
       if (g.state === 'point' && g.stateT > 1.2) resetRally(g);
       return;
     }
+    if (g.cards) for (const k of [0, 1]) if (g.cards[k] && g.cards[k].tired >= 3 && g.tstam[k] <= 0.5 * tmaxOf(g, k)) g.tstam[k] += 2 * dt / C.SPEED; // 마지막 숨 3단계
     for (const side of [-1, 1]) {
       const k = ti(side);
       const ik = inputs[k];
@@ -3384,11 +3471,12 @@
         if (p.sk) { // 액티브 스킬 시간(실제 초): 지속 → 대기 → 사용 가능. CPU는 상황을 보고 발동(botSkill)
           const rdt = live ? dt / C.SPEED : 0;
           if (skillT(p.sk).toggle) { if (g.human[k] < 0 && p.skT <= 0) activateSkill(g, p); } // 켜고 끄는 스킬: 시간이 흐르지 않음(CPU는 켜 둠)
-          else if (p.skT > 0) { p.skT -= rdt; if (p.skT <= 0) { p.skT = 0; p.cdT = cdOf(p); } }
+          else if (p.skT > 0) { p.skT -= rdt; if (p.skT <= 0) { p.skT = 0; p.cdT = cdOf(p); if (cardL(g, side, 'skillx')) p.tireT = 5; } }
           else if (p.cdT > 0 && p.sk !== 'overdrive') p.cdT = Math.max(0, p.cdT - rdt);
           else if (p.sk === 'hunt') activateSkill(g, p); // 수렵 개시: 다 차면 저절로
           else if (g.human[k] < 0 && !p.out) botSkill(g, p, rdt);
         }
+        if (p.tireT > 0) p.tireT -= dt / C.SPEED;
         refreshR(g, p);
         tickTimers(p, dt);
         const isServerP = g.state === 'serve' && p === server(g);
@@ -3694,7 +3782,7 @@
 
   // 기록과 함께 올릴 경기 정보
   function logInfo(g) {
-    return { names: g.teamNames, lineup: g.lineup, bt: g.bt, svt: g.svt, rot0: g.rot0, human: g.human, ailv: g.ailv, score: g.score, state: g.state, winner: g.winner, time: r2_(g.time), started: g.t0 ? new Date(g.t0).toISOString() : null,
+    return { names: g.teamNames, lineup: g.lineup, bt: g.bt, svt: g.svt, rot0: g.rot0, human: g.human, ailv: g.ailv, score: g.score, cards: g.cards || undefined, state: g.state, winner: g.winner, time: r2_(g.time), started: g.t0 ? new Date(g.t0).toISOString() : null,
       legend: 'T=터치[시각,T,팀(-1왼/1오),역할(0WS1MB2SE),캐릭터id,상태,팀내 몇번째,공x,공y,6명 x/y/상태] E=이벤트[시각,E,종류,마지막팀,마지막역할,x,y,등급,값,점수] I=사람 입력[시각,I,팀,역할,J점프R리시브S슬라이드,상태,선수x,공x,공y]' };
   }
   function landOf(b) { if (flatIn(b)) { const q = predict(b, C.BR); return q.t > 0 ? Math.round(q.x * 100) / 100 : null; } const lx = landX(b.x, b.y, b.vx, b.vy, b.float ? 1.5 : b.ts || 0); return lx == null ? null : Math.round(lx * 100) / 100; }
@@ -3728,5 +3816,5 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { SHOW_KMH, sumMax, poolMax, vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, CLOUD_W, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  return { CARDS, SHOW_KMH, sumMax, poolMax, vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, CLOUD_W, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });
