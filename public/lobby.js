@@ -537,7 +537,7 @@
     if (on) { f.setValueAtTime(16000, t); f.exponentialRampToValueAtTime(45, t + d); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + d); }
     else { f.setValueAtTime(d > 0.05 ? 400 : 20000, t); f.exponentialRampToValueAtTime(20000, t + d); g.setValueAtTime(d > 0.05 ? 0 : 0.6, t); g.linearRampToValueAtTime(1, t + d); }
   };
-  // 경기 음악: 레이드 서사라·라울·니시카와(아레나에서 만나도) sara·raul·nishi.mp3 · 아레나 arena.mp3 · 심연의 탑·인페르노 네로전 tower.mp3 · 그 밖의 모든 경기 match.mp3 · 선수 모집 화면 recruit.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
+  // 경기 음악: 레이드 서사라·라울·니시카와·루카스(아레나에서 만나도) sara·raul·nishi·lucas.mp3 · 아레나 arena.mp3 · 심연의 탑·인페르노 네로전 tower.mp3 · 그 밖의 모든 경기 match.mp3 · 선수 모집 화면 recruit.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
   function track(url, vol) {
     let buf = null, src = null, load = false, off = 0;
     const tick = (on) => {
@@ -553,8 +553,8 @@
     };
     return { tick, on: () => !!src, free: () => { if (!src) { buf = null; off = 0; } }, get: () => fetch(url).then((r) => r.arrayBuffer()).catch(() => {}) };
   }
-  const twMusic = track('tower.mp3?m=2', 0.8), gmMusic = track('match.mp3?m=1', 0.864), arMusic = track('arena.mp3?m=1', 0.864), saMusic = track('sara.mp3?m=1', 0.864), raMusic = track('raul.mp3?m=1', 0.864), niMusic = track('nishi.mp3?m=1', 0.864), rcMusic = track('recruit.mp3?m=1', 0.7);
-  const SONG = { arena: arMusic, sara: saMusic, raul: raMusic, nishi: niMusic, gacha: rcMusic }, TRACKS = [twMusic, gmMusic, ...Object.values(SONG)], got = {}, musicGet = (tab) => { if (!started || got[tab]) return; got[tab] = 1; if (SONG[tab]) SONG[tab].get(); }; // 그 화면을 열 때 미리 받아 둠
+  const twMusic = track('tower.mp3?m=2', 0.8), gmMusic = track('match.mp3?m=1', 0.864), arMusic = track('arena.mp3?m=1', 0.864), saMusic = track('sara.mp3?m=1', 0.864), raMusic = track('raul.mp3?m=1', 0.864), niMusic = track('nishi.mp3?m=1', 0.864), luMusic = track('lucas.mp3?m=1', 0.864), rcMusic = track('recruit.mp3?m=1', 0.7);
+  const SONG = { arena: arMusic, sara: saMusic, raul: raMusic, nishi: niMusic, lucas: luMusic, gacha: rcMusic }, TRACKS = [twMusic, gmMusic, ...Object.values(SONG)], got = {}, musicGet = (tab) => { if (!started || got[tab]) return; got[tab] = 1; if (SONG[tab]) SONG[tab].get(); }; // 그 화면을 열 때 미리 받아 둠
   function bgmStart() { // 버퍼가 준비되면 한 번만 무한 반복으로 시작(멈춤·재개는 컨텍스트 suspend/resume)
     if (bgmSrc || !bgmBuf || !bgmAC) return;
     bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; const mg = bgmAC.createGain(); if (bgmFade) { bgmFade = false; mg.gain.setValueAtTime(0.0001, bgmAC.currentTime); mg.gain.linearRampToValueAtTime(0.7, bgmAC.currentTime + 2.2); } else mg.gain.value = 0.7; /* 시작 화면을 누른 뒤엔 서서히 커짐 */ mg.connect(bgmGain); bgmSrc.connect(mg); bgmSrc.start(0); // 메인 음악은 원래 크기의 70%
