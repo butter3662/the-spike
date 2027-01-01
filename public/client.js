@@ -3596,7 +3596,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.104';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.105';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3974,7 +3974,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   const figBoxes = {};
   window.VB = { ver: VER, idle: () => mode === 'menu' && !ws,
     drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
-    song: () => (mode !== 'cpu' || !cpuOpts ? '' : ['sara', 'raul', 'nishi', 'lucas'].includes(cpuOpts.raid) ? cpuOpts.raid : cpuOpts.arn ? 'arena' : ''), // 전용 곡이 있는 경기
+    song: () => (mode !== 'cpu' || !cpuOpts ? '' : ['sara', 'raul', 'nishi', 'lucas', 'ryu'].includes(cpuOpts.raid) ? cpuOpts.raid : cpuOpts.arn ? 'arena' : ''), // 전용 곡이 있는 경기
     inTower: () => mode !== 'menu' && mode !== 'story' && (inTower() || scene()), neroGame: () => mode !== 'menu' && mode !== 'story' && mode !== 'online' && !!cpuOpts && SCHOOLS.of(cpuOpts.name) === '인페르노 네로', inStory: () => mode === 'story',
     startCpu: (o) => startCpu(o), startTut: (h, st) => startTut(h, st),
     // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
