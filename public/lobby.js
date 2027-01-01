@@ -440,6 +440,7 @@
   }
   // 탭 이동
   function go(tab) {
+    musicGet(tab);
     if (tab !== 'team') pick = -1; // 교체 모드 해제
     rollDays();
     document.querySelectorAll('.lb-page').forEach((p) => p.classList.toggle('on', p.id === 'pg-' + tab));
@@ -536,7 +537,7 @@
     if (on) { f.setValueAtTime(16000, t); f.exponentialRampToValueAtTime(45, t + d); g.setValueAtTime(1, t); g.linearRampToValueAtTime(0, t + d); }
     else { f.setValueAtTime(d > 0.05 ? 400 : 20000, t); f.exponentialRampToValueAtTime(20000, t + d); g.setValueAtTime(d > 0.05 ? 0 : 0.6, t); g.linearRampToValueAtTime(1, t + d); }
   };
-  // 경기 음악: 심연의 탑·인페르노 네로전 tower.mp3 · 그 밖의 모든 경기 match.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
+  // 경기 음악: 레이드 서사라·라울·니시카와(아레나에서 만나도) sara·raul·nishi.mp3 · 아레나 arena.mp3 · 심연의 탑·인페르노 네로전 tower.mp3 · 그 밖의 모든 경기 match.mp3 · 선수 모집 화면 recruit.mp3. 곡을 바꾸면 주소의 m 숫자를 올려야 기기에 남은 옛 곡이 안 나옴. 효과음이 묻히지 않게 메뉴 음악보다 조금 작게
   function track(url, vol) {
     let buf = null, src = null, load = false, off = 0;
     const tick = (on) => {
@@ -550,9 +551,10 @@
         if (buf && !off) off = Date.now(); if (buf && Date.now() - off > 60000) { buf = null; off = 0; } // 1분 넘게 안 쓰면 메모리 비움
       }
     };
-    return { tick, on: () => !!src };
+    return { tick, on: () => !!src, free: () => { if (!src) { buf = null; off = 0; } }, get: () => fetch(url).then((r) => r.arrayBuffer()).catch(() => {}) };
   }
-  const twMusic = track('tower.mp3?m=2', 0.8), gmMusic = track('match.mp3?m=1', 0.864);
+  const twMusic = track('tower.mp3?m=2', 0.8), gmMusic = track('match.mp3?m=1', 0.864), arMusic = track('arena.mp3?m=1', 0.864), saMusic = track('sara.mp3?m=1', 0.864), raMusic = track('raul.mp3?m=1', 0.864), niMusic = track('nishi.mp3?m=1', 0.864), rcMusic = track('recruit.mp3?m=1', 0.7);
+  const SONG = { arena: arMusic, sara: saMusic, raul: raMusic, nishi: niMusic, gacha: rcMusic }, TRACKS = [twMusic, gmMusic, ...Object.values(SONG)], got = {}, musicGet = (tab) => { if (!started || got[tab]) return; got[tab] = 1; if (SONG[tab]) SONG[tab].get(); }; // 그 화면을 열 때 미리 받아 둠
   function bgmStart() { // 버퍼가 준비되면 한 번만 무한 반복으로 시작(멈춤·재개는 컨텍스트 suspend/resume)
     if (bgmSrc || !bgmBuf || !bgmAC) return;
     bgmSrc = bgmAC.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true; const mg = bgmAC.createGain(); if (bgmFade) { bgmFade = false; mg.gain.setValueAtTime(0.0001, bgmAC.currentTime); mg.gain.linearRampToValueAtTime(0.7, bgmAC.currentTime + 2.2); } else mg.gain.value = 0.7; /* 시작 화면을 누른 뒤엔 서서히 커짐 */ mg.connect(bgmGain); bgmSrc.connect(mg); bgmSrc.start(0); // 메인 음악은 원래 크기의 70%
@@ -562,10 +564,11 @@
   function updateBgm() {
     const ac = bgmCtx(); if (!ac) return;
     const inMenu = ($('menu').style.display !== 'none' && getComputedStyle($('menu')).display !== 'none'), inSt = !!(VB.inStory && VB.inStory()); // 스토리 대화 장면: 음악 없음(장소 소리·효과음만)
-    const snd = started && S.sound && !document.hidden && focused, tw = !inMenu && !!(VB.inTower && VB.inTower() || VB.neroGame && VB.neroGame()), gm = !inMenu && !tw && !inSt, want = snd;
-    for (const [m, me] of [[twMusic, tw], [gmMusic, gm]]) m.tick(snd ? me : me && m.on()); // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
-    if (!inMenu && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; bgmFade = true; } // 경기 중에는 메뉴 음악을 끔(돌아오면 서서히 다시 시작)
-    if (want) { if (inMenu) bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
+    const snd = started && S.sound && !document.hidden && focused, sg = !inMenu && !inSt && VB.song ? VB.song() : '', tw = !inMenu && !sg && !!(VB.inTower && VB.inTower() || VB.neroGame && VB.neroGame()), gm = !inMenu && !tw && !sg && !inSt, rc = inMenu && $('pg-gacha').classList.contains('on'), want = snd;
+    const now = tw ? twMusic : gm ? gmMusic : rc ? rcMusic : SONG[sg]; for (const m of TRACKS) { const me = m === now; m.tick(snd ? me : me && m.on()); } if (now && now.on()) for (const m of TRACKS) if (m !== now) m.free(); /* 곡 하나가 메모리를 많이 써서 지금 나오는 곡만 남김 */ // 앱을 잠깐 나갔을 땐 끄지 않고 멈춰만 둠(돌아오면 이어서)
+    const rcOn = rc && rcMusic.on(); // 선수 모집 곡이 준비된 뒤에 메뉴 음악을 끔(받는 동안 조용해지지 않게)
+    if ((!inMenu || rcOn) && bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc.disconnect(); bgmSrc = null; bgmFade = true; } // 경기 중에는 메뉴 음악을 끔(돌아오면 서서히 다시 시작)
+    if (want) { if (inMenu && !rcOn) bgmStart(); if (ac.state !== 'running') ac.resume().catch(() => {}); }
     else if (ac.state === 'running') ac.suspend().catch(() => {}); // 앱 나가면 멈춤
     bgmOn = want;
   }
@@ -832,6 +835,7 @@
   function renderRaid() {
     raidGift();
     if (!rdSel || !rdOpen(rdSel)) rdSel = RKEY.filter(rdOpen).find((k) => !rdWon(k)) || RKEY[0];
+    musicGet(rdSel);
     const q = RAIDS[rdSel], z = rdRec(rdSel), col = { 25: 'black' };
     $('rdBody').innerHTML = `<div class="rd-tabs">${RKEY.map((k, i) => `<button data-k="${k}" class="${k === rdSel ? 'on' : ''}${rdWon(k) ? ' win' : ''}" ${rdOpen(k) ? '' : 'disabled'}><i>${i + 1}</i>${rdOpen(k) ? V.CHARS[RAIDS[k].opp[0]].name : '잠김'}</button>`).join('')}</div>` +
       `<div class="tw-l rd-l"><div class="rd-t">BEAST RAID ${RKEY.indexOf(rdSel) + 1}</div><div class="tw-n">${q.name}</div><div class="tw-r">5점을 내면 ${V.CHARS[q.opp[0]].name} 각성</div>${q.tx.map((x) => `<div class="tw-r">${x}</div>`).join('')}<button class="lg-go tw-go" id="rdGo">도전</button><div class="tw-b">${z.w ? `격파 ${z.w}번 · ` : ''}도전 ${z.n}번 · 최고 ${z.b}점<br>첫 격파 보상 배구공 ${RD_BALL.toLocaleString()}개${z.g ? ' · 받음' : ''}</div></div>` +
