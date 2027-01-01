@@ -3504,7 +3504,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   })();
   for (const [elId, b] of [['bSlide', 's'], ['bRecv', 'r'], ['bJump', 'j']]) {
     const el = $(elId);
-    el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('on'); press(b); if (b === 'r') setHeld('rhBtn', 1); if (b === 'j') setHeld('jhBtn', 1); });
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); press(b); if (b === 'r') setHeld('rhBtn', 1); if (b === 'j') setHeld('jhBtn', 1); el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (e2) {} }); // 입력이 먼저(누름 고정이 실패해도 입력은 들어가게)
     const up = () => { el.classList.remove('on'); if (b === 'r') setHeld('rhBtn', 0); if (b === 'j') setHeld('jhBtn', 0); };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
   }
@@ -3596,7 +3596,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.100';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.101';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4898,6 +4898,11 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
   // ---------- 루프 ----------
   let acc = 0, last = performance.now();
   const DT = 1 / 60;
+  // 터치 반응: 화면이 60·120·30Hz면 계산을 화면 박자에 딱 맞추고, 방금 계산한 상태를 바로 그리게 함(전엔 박자가 어긋난 만큼 최대 한 틱 16.7ms 늦게 보였음)
+  let fAvg = 1 / 60;
+  const paceOf = (el) => { if (el < 0.05) fAvg += (el - fAvg) * 0.05; for (const b of [DT, DT / 2, DT * 2]) if (Math.abs(fAvg / b - 1) < 0.03) return b; return 0; }; // 그 밖의 주사율(90·144Hz 등)은 예전 방식
+  const paceEl = (el, b) => { const n = b ? Math.round(el / b) : 0; return n && Math.abs(el - n * b) < b * 0.3 ? n * b : el; };
+  const paceUp = (b) => { const w = Math.min(b, DT), u = w * 0.98 - acc % w; if (u > 0) acc += Math.min(u, 0.0004); }; // 한 프레임에 0.4ms씩 당겨 티 안 나게 맞춤
   const demo = V.createGame({ teamNames: ['', ''], human: [-1, -1] });
   // 한 프레임에서 예외가 나도 다음 프레임은 계속(예전엔 예외 한 번에 게임 화면이 통째로 멈췄음)
   let frameErr = 0, pauseF = 0;
@@ -4917,11 +4922,12 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
     if (MV) { const r = MV.tick(el); if (mode !== 'cpu') { requestAnimationFrame(frame); return; } if (MV && r && r.b) { prevView = r.a; view = r.b; acc = r.u * DT; handleEvents(r.ev); MV.camera = r.cam; mvNow += el * 1000 * Math.max(0.08, r.rate); } else mvNow += el * 1000; }
     else if (mode === 'cpu' && game && paused) { acc = 0; }
     else if (mode === 'cpu' && game) {
-      if (window.Story && cpuOpts && cpuOpts.mod) Story.playFrame(el); if (slowT > 0) slowT -= el; acc += slowT > 0 ? el * 0.3 : el; // slowT: 스토리의 결정적 순간만 잠깐 느리게
+      if (window.Story && cpuOpts && cpuOpts.mod) Story.playFrame(el); const pb = paceOf(el); if (slowT > 0) slowT -= el; acc += slowT > 0 ? el * 0.3 : paceEl(el, pb); // slowT: 스토리의 결정적 순간만 잠깐 느리게
       while (acc >= DT) {
         if (TT) { const r0 = TT.res; handleEvents(VolleyTut.tick(TT, takeLocalInput(), DT)); if (TT.res && TT.res !== r0 && TT.res[0] === 'ok') SFX.fx('light', 1); }
         else { V.step(game, [takeLocalInput(), null], DT); if (cpuOpts && cpuOpts.mod && window.Story) Story.tick(game, cpuOpts); handleEvents(game.events); }
         acc -= DT; prevView = view; view = V.snapshot(game); if (TT) view.sc = [0, 0]; /* 튜토리얼: 점수판은 0:0 고정 */ }
+      if (pb && !(slowT > 0)) paceUp(pb);
     } else if (mode === 'menu') {
       acc = 0; if (!view) view = prevView = V.snapshot(demo); // 메뉴에선 경기 화면이 안 보이므로 시범 경기를 계산하지 않음(발열)
     }
