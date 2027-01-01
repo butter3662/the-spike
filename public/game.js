@@ -1536,7 +1536,7 @@
     p.fwd = !!dir && dir === front(p) && p.bc >= 0.9; p.bwd = !!dir && dir !== front(p) && p.bc >= 0.9; p.runUp = p.bc >= 0.6 && dir === front(p); // 뒤로 채운 게이지(백차징)는 도움닫기가 아니라 보라 구역(블로킹 가능)
   }
   const pounceMul = (c) => (c < 0.6 ? 0.4 + 0.2 * (c / 0.6) * (c / 0.6) : 0.6 + 0.7 * ((c - 0.6) / 0.4) * ((c - 0.6) / 0.4));
-  const fcEv = (g, p) => { if (!p.fcS && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
+  const fcEv = (g, p) => { if (!p.fcS && !g.hunt /* 사냥터에서는 huntCue가 울림 */ && (g.state === 'serve' || g.state === 'rally' && ourBall(g, p)) && g.ball.lastT !== g.players.indexOf(p)) { p.fcS = 1; ev(g, 'fcJump', p.x, 0, '', g.players.indexOf(p)); } }; // 라울: 프론트 차징으로 뛰는 순간(소리 연출용). 한 점프에 한 번
   // 봇 라울: 뛸 때 얼마나 채울지 정하고(실력이 높을수록 가득 채우는 일이 많음) 정점에 닿기 전에 거기까지 채움
   const BOT_FULL = 0.7, BOT_BACK = 0.025, BK_EARLY = 0.12; // BOT_BACK: CPU 라울이 공격할 때 백차징을 하는 비율(실제 라울 유저는 거의 안 써서 아주 가끔만)
   function botPlan(g, p) { const full = p.rw && p.cid === 25 || rand() < clamp(BOT_FULL + 0.25 * (aiLv(g, p) - 1), 0.3, 0.95); p.bcT = full ? 1 : rnd(0.35, 0.85); return full; }
@@ -1544,7 +1544,7 @@
   const FC_SND = 0.3; // 이만큼 이상 앞으로 차징하고 뛰면 소리를 빨아들임
   const STOMP_J = 160; // 점프력이 (지금 상태까지 합쳐) 160 이상이면 블로킹을 뺀 모든 점프(공격·속공·서브·공 없이 뛰는 점프)에 '둥' 소리와 바닥 파형(연출만)
   function jump(p, scale, keep) {
-    if (RS && p.state !== 'blockCharge' && p.R.sv && p.R.sv[3] >= STOMP_J && !(p.lockT > 0)) ev(RS, 'stomp', p.x, 0, '', RS.players.indexOf(p));
+    if (RS && !(RS.hunt && RS.hunt.pi === RS.players.indexOf(p)) /* 사냥터에서는 때리기 직전의 '두웅'과 헷갈리지 않게 뜰 때는 안 울림 */ && p.state !== 'blockCharge' && p.R.sv && p.R.sv[3] >= STOMP_J && !(p.lockT > 0)) ev(RS, 'stomp', p.x, 0, '', RS.players.indexOf(p));
     p.zLock = null; p.runUp = Math.abs(p.vx) > 2.2; // 도움닫기(달리면서 뜀)
     p.thunderFull = false;
     p.jTop = null;
@@ -2974,7 +2974,7 @@
   // ---------- 레이드 라울: 막을까 받을까 + 사냥터 ----------
   // 막을까 받을까: 토스가 오르는 순간 색과 떨어질 1/3 구역이 보임. 빨강 = 블로킹을 뚫음(뒤로 빠져서 받기), 보라 = 받으면 크게 튕김(네트로 붙어서 막기). 점수가 높을수록 도중에 색을 한 번 바꾸는 속임수
   // 사냥터: 토스마다 20%. 시간이 느려지며 포효 → 라울과 조작하는 선수 둘만 남아 다섯 번 연속으로 때림(간격 2 · 1.5 · 1 · 0.75초). 받으면 공이 라울에게 되돌아가고, 못 받으면 실점, 다 받으면 라울은 그 랠리 동안 기죽음. 받는 판정은 평소 라울 스파이크와 같음
-  const HU_P = 0.2, HU_AT = [0, 2, 3.5, 4.5, 5.25], HU_LEAD = 2, HU_ROAR = 0.9, HU_SLOW = 0.25, HUE_SW = [0.9, 0.6]; // 실제 초: 때리는 때 · 때리기 얼마 전부터 떨어질 구역이 보이는지(2 = 받자마자) · 포효 동안 느려지는 시간과 배율 · 색을 바꾸는 때(보라로·빨강으로, 때리기 몇 초 전)
+  const HU_P = 0.2, HU_AT = [0, 2, 3.5, 4.5, 5.25], HU_LEAD = 2, HU_CUE = 0.5, HU_ROAR = 0.9, HU_SLOW = 0.25, HUE_SW = [0.9, 0.6]; // 실제 초: 때리는 때 · 때리기 얼마 전부터 떨어질 구역이 보이는지(2 = 받자마자) · 때리기 얼마 전에 '두웅' 소리가 시작되는지(소리 길이와 같음 — 뚝 끊기는 순간 때림. 다섯 번 모두 똑같이) · 포효 동안 느려지는 시간과 배율 · 색을 바꾸는 때(보라로·빨강으로, 때리기 몇 초 전)
   const hueMan = (g) => { const w = g.raid && P(g, 1, 0); return w && w.rw && w.bor === 25 ? w : null; };
   const pick3 = (not) => { const L = [0, 1, 2].filter((z) => z !== not); return L[Math.floor(rand() * L.length)]; };
   function hueSet(g) { // 토스가 오를 때
@@ -2986,7 +2986,7 @@
   function hueStep(g) {
     const H = g.hue, b = g.ball; if (!H) return; if (g.state !== 'rally' || b.lastSide !== 1 || g.setFor[1] !== 0 || !hueMan(g)) { g.hue = null; if (g.zone && g.zone[3]) g.zone = null; if (g.hunt && !g.hunt.st) g.hunt = null; return; }
     if (H.sw && g.time >= H.sw) { H.sw = 0; H.r = 1 - H.r; ev(g, 'hueFlip', P(g, 1, 0).x, P(g, 1, 0).y, '', H.r); }
-    const w = P(g, 1, 0); w.preZ = H.i; w.preRed = !!H.r; w.bk = false; w.bkP = false; g.zone = [-1, H.i, H.r, 1];
+    const w = P(g, 1, 0); if (g.hunt && !g.hunt.st) { const t = attackX(g, w).t; if (t > 0 && t <= HU_CUE * C.SPEED) huntCue(g, 0); } w.preZ = H.i; w.preRed = !!H.r; w.bk = false; w.bkP = false; g.zone = [-1, H.i, H.r, 1];
   }
   function hueDress(p, r, i) { p.feint = false; p.bk = false; p.fwd = !!r; p.bwd = !r; p.preZ = i; p.preRed = !!r; p.zIdx = i; if (p.R0.T.beast) { p.bc = 1; p.airD = r ? front(p) : -front(p); } }
   // 공 빠르기와 위력은 때린 그대로 두고 떨어질 구역만 맞춤
@@ -2995,6 +2995,7 @@
     const S = g.hunt, b = g.ball, X = [g.hue.i]; while (X.length < HU_AT.length) { const q = X[X.length - 1]; X.push(X.length >= 3 && q !== 1 ? 1 : pick3(q)); } /* 마지막 두 번은 바로 옆 구역으로만(끝에서 끝 6 m는 1초 안에 못 감) */
     Object.assign(S, { st: 1, t: 0, n: 0, X, d: d == null ? null : d, dy: dy == null ? null : dy, x: p.x, y: p.y, hx: b.x, hy: b.y, got: 0, bad: 0 }); g.hue = null; p.fiDone = true; huntFire(g);
   }
+  function huntCue(g, n) { const S = g.hunt; if (S.cue === n) return; S.cue = n; const x = g.players[S.pi].x; ev(g, 'stomp', x, 0, '', S.pi); ev(g, 'fcJump', x, 0, '', S.pi); } // 때리기 직전 신호: '두웅' + 바닥 파형
   function huntFire(g) {
     const S = g.hunt, p = g.players[S.pi], b = g.ball; p.x = S.x; p.y = S.y; p.vx = p.vy = 0; p.state = 'air'; p.blocking = false; p.spiked = false; p.hitCd = 0; b.x = S.hx; b.y = S.hy; b.px = b.x; b.py = b.y; b.vx = b.vy = 0;
     hueDress(p, 1, S.X[S.n]); spike0(g, p, S.d == null ? undefined : S.d, S.dy == null ? undefined : S.dy); if (g.state !== 'rally') { g.hunt = null; return; }
@@ -3009,7 +3010,7 @@
       return;
     }
     const u = clamp((S.t - S.t0) / S.D, 0, 1), hh = 2.4 * S.D / 0.75, ox = b.x, oy = b.y; b.x = S.bx + (S.hx - S.bx) * u; b.y = S.by + (S.hy - S.by) * u + 4 * hh * u * (1 - u); b.px = ox; b.py = oy; b.vx = (b.x - ox) / dt; b.vy = (b.y - oy) / dt;
-    const nx = HU_AT[S.n]; if (S.t >= nx - HU_LEAD) { g.zone = [-1, S.X[S.n], 1, 1]; g.players[S.pi].spiked = false; } if (S.t >= nx) huntFire(g);
+    const nx = HU_AT[S.n]; if (S.t >= nx - HU_LEAD) { g.zone = [-1, S.X[S.n], 1, 1]; g.players[S.pi].spiked = false; } if (S.t >= nx - HU_CUE) huntCue(g, S.n); if (S.t >= nx) huntFire(g);
   }
   function huntEnd(g) { const S = g.hunt, p = g.players[S.pi]; g.hunt = null; g.zone = null; p.vx = p.vy = 0; p.spiked = true; setCond(g, p, -1, true); ev(g, 'huntEnd', p.x, p.y); } // 다섯 번을 다 받음
   // 순보(서사라): 공이 어디 있든 순식간에 그 앞으로 이동해 잠깐 멈췄다가 때림. 리시브가 떠오를 때 · 토스가 떠오를 때 · 토스가 내려올 때 중 하나라 블로킹 타이밍을 못 잡음. 서사라의 최고 타점보다 높은 공은 못 때림. 떨어질 곳은 표시하지 않음
