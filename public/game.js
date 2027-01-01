@@ -1418,7 +1418,7 @@
     p.pnC = null; if (p.R0.T.beast) { // CPU 라울: 사람과 똑같이 네트 쪽으로 달리는 동안에만 게이지가 참(전엔 제자리에 서 있다가 뛰어도 공중에서 저절로 찼음). 공중에서 마저 찰 만큼을 빼고, 땅에서 채울 양만큼 뒤로 물러났다가 달려 들어옴
       const ax = attackX(g, p), f = front(p), up = upT(p, p.R.jump), T = ax.t - up, FT = 0.9 * C.SPEED, full = p.rw && p.cid === 25 || rand() < clamp(BOT_FULL + 0.25 * (lv - 1), 0.3, 0.95); if (!(ax.t > 0)) return;
       p.pnA = 0.9 * up; /* 공중에서 앞으로 날아가는 거리(초속 0.9 m 이상으로 움직여야 게이지가 참) */ for (let c = full ? 0.95 : rnd(0.1, 0.4); ; c -= 0.05) { c = Math.max(0, c); let d = 0; for (let i = 0; i < 20; i++) d += p.R.speed * pounceMul(c * (i + 0.5) / 20) * FT * c / 20; d += p.pnA; const back = Math.max(0, (p.x - (ax.x - f * d)) * f);
-        if (c <= 0 || Math.abs(ax.x - f * d) < 11 && back / p.R.speed + 0.1 + c * FT <= T) { p.pnC = c; p.pnD = d; p.rnH = beastRun(c); return; } }
+        if (c <= 0 || Math.abs(ax.x - f * d) < 11 && back / p.R.speed + 0.1 + c * FT <= T) { p.pnC = c; p.pnD = d; p.rnH = p.rw ? Math.max(0, beastRun(c)) : beastRun(c); /* 레이드 각성: 게이지가 덜 차도 타점은 안 깎임 */ return; } }
     }
     const ax = attackX(g, p); if (!(ax.t > 0) || p.hOut) return;
     const f = front(p), sp = p.R.speed; let d = good ? rnd(3.5, RUN_D) : rnd(0, 2); d = Math.min(d, 8.7 - Math.abs(ax.x));
@@ -3450,7 +3450,7 @@
     const rescueMe = g.rescueR && g.rescueR[k] === p.role;
     // 공격
     if (mine && (g.attacker[k] === p.role || g.setFor[k] === p.role) && !rescueMe) {
-      if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
+      if (g.setFor[k] !== p.role) { const sn = p.role === 0 && P(g, side, 2).R0.T.snipe; moveTo(side * (sn ? SNIPE_X : p.rw && p.R0.T.pounce ? 7.2 /* 레이드 라울(각성): 토스 전에 미리 물러나 달릴 거리를 벌어 둠 */ : HIT[p.role].x + 1.6)); return inp; } // 세터가 저격이면 표식 아래에서 기다림
       const ax = attackX(g, p);
       if (p.state === 'run' && b.lastT !== g.players.indexOf(p) && ax.t > 0 && ax.t <= (botGust(g, p) ? (p.sk === 'typhoon' && p.skT > 0 ? 0.2 : 0.45) : tUp + 0.03 + (p.bkP && p.rnSeq === b.seq ? BK_EARLY : 0)) + (rand() - 0.5) * Math.max(0, 1 - level) * 0.15) inp.jp = 1;
       if (p.state === 'air' && !p.spiked && p.spikeT <= 0 && helBot(g, p) && !p.blocking && (p.lowG || p.frontJ)) { // 헬리오스: 공이 노란 선까지 내려오면 날아듦
