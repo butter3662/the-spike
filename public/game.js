@@ -168,7 +168,7 @@
       traits: [
         { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 잠시 동안 더 높이 뛰고 <b>공 속도</b>가 빨라진다. 직접 득점하면 지속시간이 늘어난다.' },
         { id: 'gust', name: '돌풍', desc: '<b>스파이크 버튼</b>을 누르면 공을 향해 돌진하고, 떼면 날아오른다. 멀리서 돌진할수록 높이 뛴다.' },
-        { id: 'coldwind', name: '칼바람', desc: '공중에서 <b>스파이크 버튼</b>을 누르면 천천히 떨어지고, 떼면 때린다. 태풍 중에는 시간이 느려지고 떨어질 곳을 고를 수 있다.' },
+        { id: 'coldwind', name: '칼바람', desc: '공중에서 <b>스파이크 버튼</b>을 누르면 천천히 떨어지고, 떼면 때린다. 태풍 중에는 떨어질 곳을 고르고, 멀수록 <b>위력</b>이 커진다.' },
         { id: 'lash', name: '템페스트 래시', desc: '더 넓은 범위의 공을 스파이크할 수 있다.' },
         { id: 'stormeve', name: '폭풍전야', desc: '<b>돌풍</b>으로 뛰어오르면 상대 팀이 잠시 느려진다.' },
         { id: 'sp_sara', name: '바람길', desc: '<b>스피드</b>가 40, <b>공격력</b>이 10 오른다. 블로킹도 더 높이 뛴다.' },
@@ -1465,6 +1465,7 @@
   // ---------- 선수 ----------
   const CW_T = 0.8; // 칼바람 최대 지속 시간(실제 초)
   const CALM = 0.33; // 폭풍전야: 상대 이동 속도 배율
+  const CW_POW = 0.2; // 칼바람 목표 점이 하나 멀어질 때마다 공의 위력 +20%(공격력 215부터는 공 속도가 거의 안 올라서 멀리 노린 보람이 없었음). 레이드 서사라는 빼고
   const CW_ATK = 20; // 칼바람 목표 점 하나마다 붙는 공격력
   const CW_SLOW = 20; // 칼바람 중 시간이 느려지는 배율
   const CW_X = (n) => 1.5 + 2.35 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·3.85·6.2·8.55 m는 코트 안, 10.9·13.25 m는 밖)
@@ -2555,7 +2556,7 @@
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && rand() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (gq !== 'BAD' && skl(g, p) > 0 && willBlock(g, p, depth) && rand() < skl(g, p)) for (const d of [7.2, 8, 8.7]) if (d > depth && !willBlock(g, p, d)) { depth = d; break; } // 판단력: 블로커 손 위로 넘어가게 깊게
     if (R.T.coldwind && g.human[ti(p.side)] !== p.role && p.sk === 'typhoon' && p.skT > 0 && p.aimD == null) { p.aimN = rand() < BOT_AIM ? 3 : 2 + Math.floor(rand() * 3); p.aimD = CW_X(p.aimN); } // 봇 서사라: 태풍 중엔 칼바람 목표 점(코트 안 2~4번째)
-    let cwB = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; cwB = KMH_OF(R.sv[0] + CW_ATK * (noWind(g, p) ? 0.5 : 1) * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
+    let cwB = 1, cwP = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; if (!p.rw) cwP = 1 + CW_POW * (noWind(g, p) ? 0.5 : 1) * clamp((p.aimN || 0) - 1, 0, 3); cwB = KMH_OF(R.sv[0] + CW_ATK * (noWind(g, p) ? 0.5 : 1) * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
     if (R.T.zone && gq !== 'BAD' && g.human[ti(p.side)] === p.role) p.zIdx = relZone(g, p); // 사냥 구역(사람): 뛸 때 정해진(바닥에 비친) 구역으로
     if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
     if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.7, 2.3), 1.6, 8.6); // 사냥 구역: 미리 보인 구역 안으로
@@ -2694,7 +2695,7 @@
     // 블릿츠 스핀(조민준): 회전이 엄청나게 빨라서 꺾임 → 약 1550 rpm(속도와 상관없음)
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.bend ? 14 + 2.5 * p.R0.bt : b.ts / (1 + cmpR), b.bend ? (gq === 'PERFECT' ? 1550 : 1330) : 0);
     if (cmpR) { b.rpm = Math.round(b.rpm * (1 + cmpR)); b.pow = (b.kmh / POW_V + b.rpm / RPM_HI) / 2; }
-    b.pow *= btW; if (rodOn) { b.rpm = 0; b.pow = b.kmh / POW_V / 2; }
+    b.pow *= btW * cwP; if (rodOn) { b.rpm = 0; b.pow = b.kmh / POW_V / 2; }
     ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     b.zone = null; g.zone = null;
     if (rodOn) { p.preZ = null; p.preRed = null; p.zIdx = null; }
