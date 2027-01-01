@@ -38,6 +38,7 @@
     const ps = pickN(run.pool.flat().map((x) => x.id).filter((id) => !run.team.includes(id)), 3); run.offer = pickN(cs, 3).map((c, i) => [c, ps[i]]);
   }
   function pick(run, i) { const o = run.offer && run.offer[i]; if (!o) return; run.cards[o[0]] = Math.min(3, (run.cards[o[0]] || 0) + 1); run.team[V.CHARS[o[1]].role] = o[1]; run.ent[o[1]] = 1; run.offer = null; if (run.m === 0) snap(run); }
+  function skip(run) { run.offer = null; if (run.m === 0) snap(run); } // 카드를 고르지 않음: 팀도 그대로
   // 결과. 돌려주는 값: 'next' 다음 경기 · 'set' 세트 통과 · 'clear' 끝 · 'retry' 같은 경기 다시 · 'again' 세트 처음부터
   function result(run, won, env) {
     run.live = 0;
@@ -55,5 +56,5 @@
     return Object.assign(base, { name: tm.name, opp, lv: P[0], bt: [5, 5, 5], st: opp.map((id) => V.autoAlloc(id, V.poolOf(id))), plus: opp.map((id) => env.addFix(id, [P[1], P[1], Math.round(P[1] * 0.6), Math.round(P[1] * 0.6)])), skill: P[2], blkQ: P[2] ? 0.5 : 0, arena: 'forest' });
   }
   const cardText = (id, lv) => { const c = V.CARDS[id], n = Math.max(1, lv) - 1; return { name: c.n, lv, text: c.t.replace('{v}', c.v[n]).replace('{w}', c.w ? c.w[n] : ''), plus: lv >= 3 ? c.x || '' : '', bad: c.bad ? (lv >= 3 ? c.bad3 : c.bad) : '' }; };
-  return { WIN, LIFE, REWARD, RK, PW, RD_ADJ, NORM, TRADE, kindOf, isSplus, orderAlloc, start, pick, result, oppOf, offer, newSet, cardText, pickN };
+  return { WIN, LIFE, REWARD, RK, PW, RD_ADJ, NORM, TRADE, kindOf, isSplus, orderAlloc, start, pick, skip, result, oppOf, offer, newSet, cardText, pickN };
 });

@@ -2418,7 +2418,7 @@
     if (p.sk === 'farset' && p.skT > 0) { zNear = false; hx = Math.max(hx, Math.min(5.6, hx + 1.2)); } // 천방지축(켜 둔 동안): 네트에서 멀리 떨어진 토스
     if (p.role === 1 && g.human[k] !== 1) hx = clamp((g.human[k] === atk ? Math.abs(ap.x) - 0.22 : H.x) + rnd(-1.8, 1.8), 0.6, 7.5); // CPU 미들의 토스: 공격수 자리에서 좌우로 코트의 20%(1.8 m) 안 무작위
     { const far = Math.abs(Math.abs(b.x) - hx); if (under) Tset = Math.max(Tset, 1.35, 0.9 + 0.12 * far); } // 언더로 멀리서 올리면 높고 길게
-    if (p.R0.T.snipe && Math.abs(Math.abs(ap.x) - SNIPE_X) < 0.7 && ap.state === 'run') { zNear = false; hx = SNIPE_X - 0.22; Tset = 0.75; ev(g, 'snipe', b.x, b.y); } // 저격: 표식 아래 공격수에게 아주 빠른 토스
+    let snp = false; if (p.R0.T.snipe && Math.abs(Math.abs(ap.x) - SNIPE_X) < 0.7 && ap.state === 'run') { snp = true; zNear = false; hx = SNIPE_X - 0.22; Tset = 0.75; ev(g, 'snipe', b.x, b.y); } // 저격: 표식 아래 공격수에게 아주 빠른 토스
     let tsSet = 0;
     if (p.sk === 'sunflower' && p.skT > 0) { // 해바라기(소담): 공격수가 서 있는 자리로 — 가까우면 낮고 빠르게, 멀면 높고 길게
       const dist = Math.abs(Math.abs(ap.x) - Math.abs(b.x));
@@ -2430,8 +2430,8 @@
     let nearSet = false;
     if (p.R0.T.nettoss && p.role !== 2) hx = 0.75 + (err * 0); // 완벽한 이단 토스(클레르): 네트 가까이
     if (p.R0.T.dictator && atk !== 1) { tsSet = 7; Tset *= 0.95; } // 친절한 독재자(아이리스): 빨리 떨어지다가 타점 근처에서 잠깐 느려짐
-    // 토스 자리 우선순위: 천방지축(켜 둔 동안) > 전위 토스(세터 설정) > 기본
-    if (p.role === 2 && g.ftoss && g.ftoss[k] && !(p.sk === 'farset' && p.skT > 0)) { zNear = true; } // 전위 토스: 모든 토스를 네트 바로 앞으로
+    // 토스 자리 우선순위: 천방지축·해바라기(켜 둔 동안)·저격 표식 > 전위 토스(세터 설정) > 기본
+    if (p.role === 2 && g.ftoss && g.ftoss[k] && !snp && !((p.sk === 'farset' || p.sk === 'sunflower') && p.skT > 0)) { zNear = true; } // 전위 토스: 모든 토스를 네트 바로 앞으로
     if (zNear && g.spot) hx = 1; // 스포트라이트 토스는 네트에서 1 m
     else if (zNear) { hx = 0.3; nearSet = true; } // 네트에 스치지 않을 만큼 바로 앞(약 0.3 m)
     if (p.fk3 && !under && g.human[k] !== atk && !g.spot) { hx = FK3[Math.floor(rand() * 3) % 3]; nearSet = hx === 0.3; } // 각성한 엘리오(스토리): 세 곳 중 한 곳으로

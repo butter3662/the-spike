@@ -276,11 +276,11 @@
     return `[스테이터스]<br>${lines.map((x) => '&nbsp;' + x).join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>&nbsp;${tn(R).replace('현재: ', '')}` : '');
   }
   // 센시티브 블로킹(선수별 켜기·끄기): 발끝이 네트 끝에 맞는 높이까지만 블로킹 점프
-  window.LOBBY.sens = (lu) => { lu = lu || S.lineup; return [...lu.slice(0, 3).map((id) => !!(S.chars[id] && S.chars[id].sb)), !!(S.chars[lu[2]] && S.chars[lu[2]].fs)]; }; // [윙, 미들, 세터 센시티브 블로킹, 세터 전위 토스]
-  // 전위 토스(세터만 켜기·끄기): 모든 토스를 네트 바로 앞으로. 천방지축을 켜 두면 천방지축이 먼저
+  window.LOBBY.sens = (lu) => { lu = lu || S.lineup; return [...lu.slice(0, 3).map((id) => !!(S.chars[id] && S.chars[id].sb)), !(S.chars[lu[2]] && S.chars[lu[2]].fo)]; }; // [윙, 미들, 세터 센시티브 블로킹, 세터 전위 토스]
+  // 전위 토스(세터만 켜기·끄기, 기본은 켜짐. 끄면 chars[].fo = true): 모든 토스를 네트 바로 앞으로. 천방지축을 켜 두면 천방지축이 먼저
   function frontRow() {
     if (V.CHARS[chId].role !== 2) return '';
-    const on = !!CS(chId).fs;
+    const on = !CS(chId).fo;
     return `<div class="sens"><div><b>전위 토스</b><small>모든 토스를 전위로 올린다.</small></div><button id="fsBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
   }
   function sensRow() {
@@ -288,7 +288,7 @@
     return `<div class="sens"><div><b>센시티브 블로킹</b><small>${hi ? `블로킹 높이를 낮추는 대신 공격력이 ${V.sensAtk(chId, cs.bt, stFor(chId))[1]} 오른다.` : '이 선수에게는 효과가 없다.'}</small></div><button id="sensBtn" class="${on ? 'on' : ''}" ${owns(chId) ? '' : 'disabled'}>${on ? 'ON' : 'OFF'}</button></div>`;
   }
   $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#sensBtn')) return; const cs = CS(chId); cs.sb = !cs.sb; save(); renderChar(); });
-  $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#fsBtn')) return; const cs = CS(chId); cs.fs = !cs.fs; save(); renderChar(); });
+  $('chBody').addEventListener('click', (e) => { if (!e.target.closest('#fsBtn')) return; const cs = CS(chId); cs.fo = !cs.fo; save(); renderChar(); });
   function openChar(id) { chId = id; chTab = 'grow'; go('char'); }
   function renderChar() {
     trimSt(chId); const ch = V.CHARS[chId], cs = CS(chId), lv = cs.bt;
@@ -884,7 +884,7 @@
     const r = a.run, B = $('arBody'); let h = ''; a.deck = a.deck.map((row, q) => Array.from({ length: 5 }, (_, i) => { const id = row[i]; return id != null && V.CHARS[id] && V.CHARS[id].role === q && owns(id) ? id : null; }));
     if (r && r.reel && !r.wins) h = reelHtml(r);
     else if (r && r.offer) {
-      h = `<div class="ar-of"><div class="ar-h">${a.msg ? a.msg + ' ' : ''}카드를 한 장 고른다.</div><div class="ar-3">${r.offer.map(([c, p], i) => { const lv = (r.cards[c] || 0) + 1, out = r.team[V.CHARS[p].role]; return arCard(c, lv, `<div class="ar-sw">${arPt(p, 0)}<div><small>${RK[V.CHARS[p].role]} 교체</small><b>${V.CHARS[out].name}</b><em>↓</em><b>${V.CHARS[p].name}</b><button class="lg-go" data-pick="${i}">선택</button></div></div>`); }).join('')}</div></div>`;
+      h = `<div class="ar-of"><div class="ar-h">${a.msg ? a.msg + ' ' : ''}카드를 한 장 고른다.<button data-skip="1">고르지 않기</button></div><div class="ar-3">${r.offer.map(([c, p], i) => { const lv = (r.cards[c] || 0) + 1, out = r.team[V.CHARS[p].role]; return arCard(c, lv, `<div class="ar-sw">${arPt(p, 0)}<div><small>${RK[V.CHARS[p].role]} 교체</small><b>${V.CHARS[out].name}</b><em>↓</em><b>${V.CHARS[p].name}</b><button class="lg-go" data-pick="${i}">선택</button></div></div>`); }).join('')}</div></div>`;
     } else if (r) {
       const o = Arena.oppOf(r, arEnv), cs = Object.keys(r.cards), oc = Object.keys(r.oc[r.m]), last = r.m === 4;
       h = `<div class="tw-l ar-l"><div class="rd-t">${r.set + 1}세트 ${r.m + 1}경기</div><div class="ar-pip">${Arena.WIN.map((w, i) => `<i class="${i < r.m ? 'ok' : i === r.m ? 'on' : ''}">${w}</i>`).join('')}</div><div class="ar-hp">${[0, 1, 2].map((i) => `<svg viewBox="0 0 24 22" class="${i < r.life ? 'on' : ''}"><path d="M12 21 C4 15 1 11 1 7 A5.6 5.6 0 0 1 12 5 A5.6 5.6 0 0 1 23 7 C23 11 20 15 12 21 Z"/></svg>`).join('')}</div><div class="tw-n">${o.name}</div><div class="tw-r">${Arena.WIN[r.m]}점 경기${r.m === 3 ? ' · 준보스' : last ? ' · 보스' : ''}</div><button class="lg-go tw-go" id="arGo">경기</button>${a.msg ? `<div class="tw-b">${a.msg}</div>` : ''}<button class="ar-q" id="arQuit">${arSure ? '정말 포기할까?' : '도전 포기'}</button></div>` +
@@ -909,6 +909,7 @@
     if (t.id === 'arStart') { a.run = Arena.start(a.deck, arEnv); a.run.reel = 1; a.msg = ''; save(); }
     else if (t.id === 'arGo') { pre(() => { const o = arenaGo(); if (o) VB.startCpu(o); }, r.team); return; }
     else if (t.id === 'arQuit') { if (!arSure) arSure = true; else { arSure = false; a.run = null; a.msg = ''; save(); } }
+    else if (d.skip) { a.msg = ''; Arena.skip(r); save(); }
     else if (d.pick) { a.msg = ''; Arena.pick(r, Number(d.pick)); save(); }
     else if (d.s) arEd = d.s.split(':').map(Number);
     else if (d.id) { const row = a.deck[arEd[0]], id = Number(d.id), at = row.indexOf(id); if (at >= 0) row[at] = null; else row[arEd[1]] = id; arEd = null; a.msg = ''; save(); } // 고른 선수를 다시 누르면 해제
