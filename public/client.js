@@ -98,6 +98,7 @@
   // 경기장 종류: 'gym'(체육관) · 'tower:층'(심연의 탑)
   let arena = 'gym', wallTorch = [];
   const inTower = () => arena.startsWith('tower'), school = () => (arena.startsWith('gym:') ? arena.slice(4) : ''); // 'gym:학교 이름'이면 그 학교 체육관(schools.js)
+  const scene = () => SCENES.has(arena); // 'forest'(아레나) · 'raid:보스'(레이드): scenes.js
   function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
   // 심연의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
   function buildTower() {
@@ -205,6 +206,7 @@
     b.setTransform(wr, 0, 0, wr, 0, 0);
     wallCv.w = wpx; wallCv.h = T;
     const u = s * 0.75; // 벽은 멀리 있어 0.75배
+    if (scene()) { wallBoards = []; wallTorch = SCENES.wall(arena, b, { w: wpx, h: T, u }); return; }
     if (school()) { wallBoards = SCHOOLS.wall(school(), b, { w: wpx, h: T, u }); softenWall(); return; }
     let seed = 11; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const boardH = u * 0.95, boardY = T - boardH;            // 광고판
@@ -322,7 +324,7 @@
   function drawBack(v) {
     const all = () => { ctx.fillStyle = '#1a0f08'; ctx.fillRect(-20, -20, W + 40, H + 40); drawWall(v); drawFloor(); if (!hq) drawNet2D(); };
     const hq = haloQ.length ? haloQ : null; haloQ = []; const net = () => { if (hq) { for (const a of hq) skillHalo(...a); drawNet2D(); } }; // 스킬 후광은 네트보다 뒤에(전엔 뒤쪽 반 그물만 후광에 덮여 네트가 둘로 나뉘어 보였음)
-    const calm = shake <= 0 && tilt === 0 && zoomK === 1 && wideScale === 1 && !inTower() && !(window.__v && (window.__v.zn || window.__v.ht)); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
+    const calm = shake <= 0 && tilt === 0 && zoomK === 1 && wideScale === 1 && !inTower() && !scene() && !(window.__v && (window.__v.zn || window.__v.ht)); // 흔들림·확대·횃불·사냥 구역은 매번 달라지므로 그대로 그림
     if (!calm) { bgKey = ''; all(); net(); return; }
     const key = `${camX}|${camO}|${camYp}|${mir()}|${mySide}|${v.sc}|${wallId}${hq ? '|h' : ''}`;
     if (key !== bgKey) { bgKey = key; bgSame = 0; } else bgSame++;
@@ -357,15 +359,15 @@
     }
     // 벽~바닥 사이
     const far = SY(0, -4.6) - 0.9 * ds, wb = wallCv.h - WALL_EXT + camYp;
-    if (inTower()) drawTorches(ox);
-    if (wb < far) { ctx.fillStyle = inTower() ? '#14161f' : school() ? SCHOOLS.floor[school()][4] : '#3f7fc8'; ctx.fillRect(0, wb, W, far - wb); }
+    if (inTower()) drawTorches(ox); else if (scene()) SCENES.motes(ctx, wallTorch, ox, -WALL_EXT + camYp, W);
+    if (wb < far) { ctx.fillStyle = inTower() ? '#14161f' : scene() ? SCENES.floor(arena)[4] : school() ? SCHOOLS.floor[school()][4] : '#3f7fc8'; ctx.fillRect(0, wb, W, far - wb); }
   }
 
   // ---------- 바닥(원근 코트) ----------
   function poly(pts, fill) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
   const P = (x, z) => [cx + ((x * mir() - eyeX()) * (1 + z * 0.045) + eyeX() - camX) * s, SY(0, z)]; // 바닥 라인만 원근
   function drawFloor() {
-    const zF = -4.6 - 0.9, zN = (H - floorY - camYp) / ds + 1, tw = inTower(), sf = school() ? SCHOOLS.floor[school()] : null;
+    const zF = -4.6 - 0.9, zN = (H - floorY - camYp) / ds + 1, tw = inTower(), sf = scene() ? SCENES.floor(arena) : school() ? SCHOOLS.floor[school()] : null;
     // 바깥(파란 바닥)
     const g1 = ctx.createLinearGradient(0, SY(0, zF), 0, H);
     g1.addColorStop(0, sf ? sf[0] : tw ? '#23252f' : '#3b78cc'); g1.addColorStop(1, sf ? sf[1] : tw ? '#3a3c49' : '#4f92e2');
@@ -3252,7 +3254,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function clap(t, v) { for (let i = 0; i < 6; i++) nz(t + Math.random() * 0.03, 0.014, 0.07 * v, 'bandpass', 1500 + Math.random() * 1000, 1.1, 0.4); }
   // 매 프레임: 웅성거림 크기를 천천히 흔들고, 응원 북 박자를 미리 예약
   function crowdTick(v) {
-    if (mode === 'menu' || inTower() || muted || !actx || actx.state !== 'running') { crowdStop(); return; }
+    if (mode === 'menu' || inTower() || scene() || muted || !actx || actx.state !== 'running') { crowdStop(); return; }
     crowdStart(); if (!crowd) return;
     const a = actx, t = a.currentTime, rally = v && v.st === 'rally';
     if (t > crowd.next) { // 0.4~0.9초마다 웅성거림 크기·음색을 살짝 바꿈
@@ -3517,7 +3519,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function setPause(on) {
     paused = on && mode !== 'menu' && !MV;
     $('pauseOv').classList.toggle('on', paused);
-    $('pvNote').textContent = paused && mode === 'online' ? '상대가 수락하면 랠리가 끝난 뒤 멈춘다.' : '';
+    $('pvNote').textContent = paused && mode === 'online' ? '상대가 수락하면 랠리가 끝난 뒤 멈춘다.' : paused && mode === 'cpu' && cpuOpts && cpuOpts.arn ? '나가거나 다시 시작하면 패배한다.' : '';
     $('pvRestart').style.display = mode === 'cpu' ? '' : 'none'; // 혼자 하는 경기만 재시작
     $('pvReq').style.display = mode === 'online' ? '' : 'none';
     $('pvResume').textContent = mode === 'online' ? '닫기' : '재개';
@@ -3540,14 +3542,14 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   $('npzOk').addEventListener('click', () => { if (!ws || ws.readyState !== 1) return; ws.send(JSON.stringify(pzSt === 'req' ? { t: 'pzAns', ok: 1 } : { t: 'pzReady' })); });
   $('npzNo').addEventListener('click', () => { if (ws && ws.readyState === 1 && pzSt === 'req') ws.send(JSON.stringify({ t: 'pzAns', ok: 0 })); });
-  $('pvMenu').addEventListener('click', () => { setPause(false); const st = mode === 'cpu' && cpuOpts && cpuOpts.story; if (TT) leaveTut(); else { toMenu(); if (st) setTimeout(() => LOBBY.go('story'), 10); } });
-  $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); if (TT) startTut(TT.hero, TT.st); else { if (cpuOpts && cpuOpts.story) cpuOpts.fin = 0; startCpu(cpuOpts); } }); // 같은 상대(리그면 같은 경기)로 처음부터
+  $('pvMenu').addEventListener('click', () => { setPause(false); const st = mode === 'cpu' && cpuOpts && cpuOpts.story, ar = mode === 'cpu' && cpuOpts && cpuOpts.arn; if (TT) leaveTut(); else { toMenu(); if (ar) setTimeout(() => LOBBY.go('arena'), 10); if (st) setTimeout(() => LOBBY.go('story'), 10); } });
+  $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); if (TT) startTut(TT.hero, TT.st); else if (cpuOpts && cpuOpts.arn) { const n = LOBBY.arenaRetry(); if (n) startCpu(n); else { toMenu(); setTimeout(() => LOBBY.go('arena'), 10); } } else { if (cpuOpts && cpuOpts.story) cpuOpts.fin = 0; startCpu(cpuOpts); } }); // 같은 상대(리그면 같은 경기)로 처음부터
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu' && mode !== 'story') setPause(!paused); });
   addEventListener('contextmenu', (e) => e.preventDefault());
   // 확대 막기
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   // 확대·화면 끌림은 막되, 메뉴의 스크롤 되는 칸(설정·선수 목록·미션·리그·픽업 등)은 손가락으로 넘길 수 있게
-  const SCROLLERS = '.pre-box, .tb, .tr-wrap, .pr-g, .card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
+  const SCROLLERS = '.lb-cards, .ar-gr, .ar-cs, .pre-box, .tb, .tr-wrap, .pr-g, .card, .st-list, .tm-grid, .ms-body, .ch-body, .lg-list, .lg-body, .lg-ms, .ga-list, .ga-info, .help';
   // 화면을 돌려 보여 줄 때(세로 폰)는 브라우저 기본 스크롤 방향이 어긋나므로 직접 스크롤: 손가락 이동을 돌린 좌표로 바꿔 적용
   // 손가락보다 1.6배 빨리 움직이고, 튕기면 손을 뗀 뒤에도 미끄러지다 멈춤(다시 누르면 바로 멈춤)
   let scEl = null, scX = 0, scY = 0, scV = 0, scT = 0, scPos = 0, scRaf = 0, scHalt = false; // scHalt: 미끄러지는 목록을 멈추려고 누른 것 → 선수가 눌리지 않게
@@ -3594,7 +3596,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.93';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.94';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3678,14 +3680,14 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function startCpu(o) {
     sendLog('restart'); TT = null; tutUI();
     mySide = -1; audio();
-    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : cpuOpts && cpuOpts.raid ? 'tower:100' : cpuOpts && cpuOpts.arena || (cpuOpts && cpuOpts.league !== false && cpuOpts.L > 0 && SCHOOLS.of(cpuOpts.name) ? 'gym:' + SCHOOLS.of(cpuOpts.name) : 'gym')); if (window.Story) Story.ready(cpuOpts);
+    cpuOpts = o && o.opp ? o : null; setArena(cpuOpts && cpuOpts.tower ? 'tower:' + cpuOpts.f : cpuOpts && cpuOpts.raid ? 'raid:' + cpuOpts.raid : cpuOpts && cpuOpts.arena || (cpuOpts && cpuOpts.league !== false && cpuOpts.L > 0 && SCHOOLS.of(cpuOpts.name) ? 'gym:' + SCHOOLS.of(cpuOpts.name) : 'gym')); if (window.Story) Story.ready(cpuOpts);
     const mine = cpuOpts && cpuOpts.mine, sv = Object.assign({}, window.LOBBY ? LOBBY.save : { lineup: V.DEFAULT_LINEUP[0], main: 0, name: '' }, mine ? { lineup: mine.lineup, main: mine.main } : null); // mine: 연습 경기에서 고른 우리 팀
     myRole = sv.main;
     // 상대 CPU 팀: 리그면 정해진 팀, 아니면 내 라인업에 없는 기본 캐릭터 위주
     const base = V.CHARS.filter((x) => x.grade === 'C' && !x.lg);
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     MV = null; game = V.createGame(cpuGame = { noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
-      anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, skill: cpuOpts && cpuOpts.skill ? [0, cpuOpts.skill] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, raid: cpuOpts && cpuOpts.raid ? cpuOpts.raid : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], siu: [!mine && window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : null, null], plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
+      anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(sv.lineup) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, skill: cpuOpts && cpuOpts.skill ? [0, cpuOpts.skill] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, raid: cpuOpts && cpuOpts.raid ? cpuOpts.raid : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], siu: [mine ? (mine.siu == null ? null : mine.siu) : window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : null, null], cards: cpuOpts && cpuOpts.cards ? cpuOpts.cards : null, fresh: cpuOpts && cpuOpts.fresh ? cpuOpts.fresh : null, plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
     game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
@@ -3972,7 +3974,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   const figBoxes = {};
   window.VB = { ver: VER, idle: () => mode === 'menu' && !ws,
     drawSkillIcon: (cv, id) => { const c = cv.getContext('2d'), d = window.devicePixelRatio || 1, w = cv.clientWidth || 54; cv.width = w * d; cv.height = w * d; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, w); skillIcon(c, id, w / 2, w / 2, w * 0.46, '#fff'); },
-    inTower: () => mode !== 'menu' && mode !== 'story' && inTower(), neroGame: () => mode !== 'menu' && mode !== 'story' && mode !== 'online' && !!cpuOpts && SCHOOLS.of(cpuOpts.name) === '인페르노 네로', inStory: () => mode === 'story',
+    inTower: () => mode !== 'menu' && mode !== 'story' && (inTower() || scene()), neroGame: () => mode !== 'menu' && mode !== 'story' && mode !== 'online' && !!cpuOpts && SCHOOLS.of(cpuOpts.name) === '인페르노 네로', inStory: () => mode === 'story',
     startCpu: (o) => startCpu(o), startTut: (h, st) => startTut(h, st),
     // 메뉴 배경: 경기장 벽·바닥을 크게 흐리게(선수 상세 화면 뒤)
     drawGymBg(cnv) {
@@ -4181,7 +4183,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   let leagueNextO = null;
   const lgOf = () => (mode === 'cpu' && cpuOpts && cpuOpts.L ? cpuOpts.L : 0);
   $('btnNext').onclick = () => { const L = lgOf(); if (leagueNextO) startCpu(leagueNextO); else { toMenu(); if (L) setTimeout(() => LOBBY.openLeague(L), 10); } };
-  $('btnMenu').onclick = () => { const L = lgOf(), tw = mode === 'cpu' && cpuOpts && cpuOpts.tower, rd = mode === 'cpu' && cpuOpts && cpuOpts.raid, pr = mode === 'cpu' && cpuOpts && cpuOpts.mine; toMenu(); if (pr) setTimeout(() => LOBBY.go('prac'), 10); if (tw) setTimeout(() => LOBBY.go('tower'), 10); if (rd) setTimeout(() => LOBBY.go('raid'), 10); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
+  $('btnMenu').onclick = () => { const L = lgOf(), tw = mode === 'cpu' && cpuOpts && cpuOpts.tower, ar = mode === 'cpu' && cpuOpts && cpuOpts.arn, rd = !ar && mode === 'cpu' && cpuOpts && cpuOpts.raid, pr = !ar && mode === 'cpu' && cpuOpts && cpuOpts.mine; toMenu(); if (ar) setTimeout(() => LOBBY.go('arena'), 10); if (pr) setTimeout(() => LOBBY.go('prac'), 10); if (tw) setTimeout(() => LOBBY.go('tower'), 10); if (rd) setTimeout(() => LOBBY.go('raid'), 10); if (L && window.LOBBY && LOBBY.openLeague) setTimeout(() => LOBBY.openLeague(L), 10); };
   if (STANDALONE) $('online').innerHTML = '<div class="sub">온라인 대전은 서버 주소에서만 열린다.</div>';
 
   // ---------- HUD ----------
@@ -4884,6 +4886,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       $('btnAgain').style.display = lgO && !won && !lgClr ? 'none' : ''; // 이미 깬 리그는 져도 그대로라 다시 하기 가능. 못 깬 리그는 지면 리그가 초기화되니 같은 경기 다시 하기는 숨김
       $('btnMenu').textContent = lgO ? '리그 목록' : '메뉴';
       if (mode === 'cpu' && cpuOpts && cpuOpts.raid) $('btnMenu').textContent = '레이드로';
+      if (mode === 'cpu' && cpuOpts && cpuOpts.arn) { $('btnAgain').style.display = 'none'; $('btnMenu').textContent = won ? '카드 고르기' : '아레나로'; }
       if (mode === 'cpu' && cpuOpts && cpuOpts.tower) { // 심연의 탑: 이기면 다음 층, 지면 같은 층 다시
         leagueNextO = won ? LOBBY.towerNext() : null; $('btnNext').style.display = won ? '' : 'none'; if (won) $('btnNext').textContent = `다음 층 (${leagueNextO.f}층)`;
         $('btnAgain').style.display = won ? 'none' : ''; $('btnMenu').textContent = '탑으로';
