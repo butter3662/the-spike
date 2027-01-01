@@ -2960,13 +2960,17 @@
     let lo = 0, hi = 16; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (at(m) < X) lo = m; else hi = m; } b.wd = side * lo;
   }
   // 사냥의 눈(라울): 조작하는 선수에게서 가장 먼 끝으로 선수 속도의 70%로 끊김 없이 움직이는 구역(코트 한쪽의 15%). 선수가 구역 안에 들어오면 200%로 달아남. x: 네트에서 구역 가운데까지(m)
-  const EYE_W = 9 * 0.15 / 2, EYE_A = 1.5, EYE_B = 8.3, EYE_V = 0.7, EYE_R = 2;
+  // 선수가 멈춰 있으면(0.1초 이상) 선수 속도의 100%로 아무 데나 돌아다님(가는 곳과 바꾸는 때가 무작위, 끊김 없이)
+  const EYE_W = 9 * 0.15 / 2, EYE_A = 1.5, EYE_B = 8.3, EYE_V = 0.7, EYE_R = 2, EYE_I = 1;
   const eyeMan = (g) => (g.human[0] >= 0 ? P(g, -1, g.human[0]) : null);
   function eyeStep(g, dt) {
     const E = g.eye, q = eyeMan(g), b = g.ball; if (!E || !q) return;
     if (E.lock) { if (b.eye) return; E.lock = 0; }
     const px = Math.max(0, -q.x), mid = (EYE_A + EYE_B) / 2; if (Math.abs(px - mid) > 0.15 || !E.to) E.to = px > mid ? EYE_A : EYE_B;
-    E.in = Math.abs(px - E.x) <= EYE_W ? 1 : 0; const d = q.R.speed * (E.in ? EYE_R : EYE_V) * dt; E.x += clamp(E.to - E.x, -d, d);
+    E.in = Math.abs(px - E.x) <= EYE_W ? 1 : 0; E.st = Math.abs(q.vx) < 0.3 ? (E.st || 0) + dt : 0;
+    const still = E.st >= 0.1, idle = still && !E.in; if (!E.in) E.fl = 0; else if (still && !E.fl) { const u = E.dr || 1, n = px + u * (EYE_W + 0.1); E.fl = n > EYE_B || n < EYE_A ? -u : u; } // 멈춰 있는 선수에게 닿으면 200%로 지나쳐 감(되돌아가면 코트 반쪽에만 갇힘). 지나갈 자리가 없을 때만 되돌아감
+    if (!idle) E.wt = 0; else if (!(E.wt > 0) || Math.abs(E.wx - E.x) < 0.05) { do E.wx = rnd(EYE_A, EYE_B); while (Math.abs(E.wx - E.x) < 1); E.wt = rnd(0.25, 0.8); } else E.wt -= dt;
+    const d = q.R.speed * (E.in ? EYE_R : idle ? EYE_I : EYE_V) * dt; const m = clamp((idle ? E.wx : still && E.fl ? (E.fl > 0 ? EYE_B : EYE_A) : E.to) - E.x, -d, d); E.x += m; if (m) E.dr = m > 0 ? 1 : -1;
   }
   // 정해진 자리(네트에서 x m, 받을 수 있는 반폭 w)에 꽂음. kind 1 = 사냥의 눈, 2 = 천둥(조작하는 선수만 만질 수 있음)
   function eyeFire(g, p, x, w, kind) { const b = g.ball, v0 = Math.max(20, hyp(b.vx, b.vy)); for (let k = 0; k < 8; k++) if (aimLand(b, p, x, v0 * (1 - 0.08 * k))) break; b.eye = kind; b.eyeX = x; b.eyeW = w; b.fiP = false; b.slideP = false; b.knock = false; b.noSlide = false; b.zone = null; g.zone = null; g.zoneCatch = null; }
