@@ -2662,21 +2662,28 @@
     for (let i = 0; i < 144 && y > C.BR; i++) { if (vy < 3 && hyp(x - px, (y - q.y - clamp(y - q.y, 0.3, 1.1)) * 1.5) < rr) return true; const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h; }
     return false;
   }
+  // 몸을 날린 선수와 날아오는 공을 한 걸음씩 미리 움직여 보고, 정말 손이나 몸에 닿는지(전엔 공이 떨어질 자리에 몸이 있는지만 봐서, 공을 마중 나가는 슬라이딩은 못 받는다고 잘못 판단하고 동료가 먼저 손댔음)
+  function slideWill(b, q) {
+    let x = b.x, y = b.y, vx = b.vx, vy = b.vy, px = q.x, t = q.t, sl = q.state === 'slide'; const h = 1 / 240, ts = b.ts || 0, d = q.slideDir;
+    for (let i = 0; i < 200 && y > C.BR * 0.5; i++) {
+      if (sl) { px += d * 12.5 * q.R.slideMul * pow12(Math.max(0.1, t / 0.45)) * h; t -= h; if (t <= 0) { sl = false; t = 0.45; } } else { t -= h; if (t < 0.25) return false; }
+      const a = px - d * SL_BACK, e = px + d * SL_HAND; if (hyp(x - clamp(x, Math.min(a, e), Math.max(a, e)), y - 0.3) < 0.47) return true;
+      const sp = hyp(vx, vy); vx -= C.DRAG * sp * vx * h; vy -= (C.G + ts + C.DRAG * sp * vy) * h; x += vx * h; y += vy * h;
+    }
+    return false;
+  }
   // 사람이 날린 슬라이딩이 공에 닿을지: 공이 손 높이로 올 때까지 몸을 뻗고 있고, 그 길 위에 떨어짐
   function slideGets(g, q) {
     const b = g.ball, pr = predict(b, 0.3); if (!(pr.t > 0)) return true;
     if (b.noSlide && !teamHas(g, q.side, 'stillwater') && !(teamHas(g, q.side, 'insul') && !b.hp && !b.slideP)) return false;
-    const sl = q.state === 'slide', left = sl ? q.t + 0.2 : q.t - 0.25; if (pr.t > left + 0.05) return false; // 공이 오기 전에 슬라이딩이 끝남
-    const a = q.slideX0 != null ? q.slideX0 : q.x, u = sl ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = sl ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
-    const c = e - q.slideDir * (SL_HAND + SL_BACK); return pr.x > Math.min(c, e) - 0.3 && pr.x < Math.max(c, e) + 0.3; // 그때 몸이 있을 곳
+    return slideWill(b, q);
   }
   function yieldTo(g, p) {
     const k = ti(p.side), b = g.ball, h = g.human[k]; if (h < 0 || h === p.role || g.state !== 'rally' || (b.lastSide === p.side && g.touches[k] > 0)) return false;
     const q = P(g, p.side, h); if (q.fell > 0) return false; const own = b.lastSide === p.side, pr = predict(b, q.state === 'slide' || q.state === 'down' ? 0.3 : 0.6); if (!(pr.t > 0) || b.y < (q.state === 'slide' ? 0.12 : 0.45)) return false;
     if (q.state === 'slide' || (q.state === 'down' && q.t > 0.25)) { // 슬라이딩이 리시브보다 우선: 공이 떨어질 때까지 손끝이 닿을 길 위면 동료는 손대지 않음(슬라이딩으로 못 받는 번개 서브는 제외)
       if (b.noSlide && !teamHas(g, p.side, 'stillwater') && !(teamHas(g, p.side, 'insul') && !b.hp && !b.slideP)) return false; // 절연 장갑(이오리)이 있으면 번개 서브도 슬라이딩으로 받으므로 양보
-      const a = q.slideX0 != null ? q.slideX0 : q.x, u = q.state === 'slide' ? clamp((0.45 - q.t + pr.t) / 0.45, 0, 1) : 1, e = q.state === 'slide' ? a + q.slideDir * (1.1 + 2.5 * q.R.slideMul * (1 - (1 - u) * (1 - u))) : q.x + q.slideDir * 1.1;
-      const c = e - q.slideDir * (SL_HAND + SL_BACK); return pr.x > Math.min(c, e) - 0.3 && pr.x < Math.max(c, e) + 0.3; // 그때 몸이 있을 곳
+      return slideWill(b, q);
     }
     if (q.state === 'recv' && willRecv(b, q)) return true; // 사람이 리시브 자세로 받을 공이면 윙·미들도 비켜 줌(전엔 앞에 선 동료 몸에 먼저 맞았음)
     if (p.role !== 2) return false;
