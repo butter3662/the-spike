@@ -1132,6 +1132,7 @@
       if (fl) ts = floatTs(-x * b.lastSide, b.flat);
       const sp = hyp(vx, vy);
       vx -= C.DRAG * sp * vx * dt; vy -= (C.G + ts + C.DRAG * sp * vy) * dt;
+      if (b.slowY && vy < -SLOW_V && y < b.slowY + 0.3 && y > b.slowY - 0.25) vy = -SLOW_V; // 친절한 독재자: 천천히 내려오는 구간까지 예측
       x += vx * dt; y += vy * dt; t += dt;
       if (vy < 0 && y <= h) return { t, x };
     }
@@ -1653,6 +1654,7 @@
     if (p.R0.T.painkiller) p.gMul = p.R.hvG || 1; // 페인 킬러(유리): 높이는 같고 빨리 오르내림
     p.vy = Math.sqrt(2 * C.G * (p.lowG ? p.R.grav : 1) * (p.R.hvG || 1) * jH); 
     p.jg = p.state !== 'blockCharge' && !ownJump(p); if (p.jg) { p.gMul = (p.R.hvG || 1) * JUMP_G; p.vy *= Math.sqrt(JUMP_G); }
+    if (g0 && g0.ball.slowY && g0.ball.lastSide === p.side && g0.human[ti(p.side)] === p.role && p.role !== 1 && !p.R0.T.helios && p.state !== 'blockCharge') g0.ball.slowY = slowAt(p.R.reach + jH); // 친절한 독재자: 실제로 뜬 높이에 맞춤
     p.rbG = p.vy * p.vy / (2 * jH); p.state = 'air'; // 저중력이면 같은 높이를 천천히
     p.jTop = p.R.reach + jH - p.rbN; // 이번 점프 손끝 최고 높이(라이토 공 속도)
     p.spikeT = 0; p.spiked = false; p.vx *= keep == null ? 0.3 : keep; p.bc = 0; p.bChg = false; p.bwd = false; p.bk = false;
@@ -2444,6 +2446,7 @@
       hx = ap.hOut ? 4.8 : 2.4; ty = ar.reach + ar.jump - (2 * hx - 0.44) / HELIOS_C / 2 * HELIOS_S; // 노란 선 가운데 높이
       Tset = Math.max(Tset, 1.6, ap.hOut ? Math.abs(9.4 - Math.abs(ap.x)) / ap.R.speed + upT(ap, ap.R.jump) + 0.35 : 0); } // hOut: 코트 밖에서 뛰어 태양의 활주로(공격력 +10)를 씀
     // 봇 루카스: 백어택하기 좋은 곳으로
+    const dicY = p.R0.T.dictator && atk !== 1 && !ap.R0.T.helios && !hb ? slowAt(maxHit(g, ap)) : 0; if (dicY) ty = dicY;
     b.ts = tsSet;
     if (p.role === 2 && g.players.some((q) => q.side === p.side && (q.R0.T.beast || q.R0.T.helios || q.R0.T.dragon))) { // 라울·루카스·류현과 같은 팀 세터: 토스를 손에서 올라가는 높이로 평소의 1.5배
       const G = C.G + tsSet, vy = (ty - b.y) / Tset + G * Tset / 2, top = b.y + 1.5 * (vy > 0 ? vy * vy / (2 * G) : 0);
@@ -2451,7 +2454,7 @@
     }
     aim(b, p.side * (nearSet ? clamp(hx + err * 0.15, C.BR + 0.12, 0.42) : hx + err), ty, Tset); // 공격수 타점에 맞춰 토스 높이
     b.nearSet = nearSet;
-    b.slowY = p.R0.T.dictator && atk !== 1 ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0;
+    b.slowY = dicY || (p.R0.T.dictator && atk !== 1 ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0); // 루카스는 노란 선에서 때리므로 예전 높이 그대로
     if (p.R0.T.compass) { g.cmpN = g.cmpN || [0, 0]; b.cmp = { t: 0, w: CMP_W * (1 + 0.12 * Math.min(8, g.cmpN[k])), t0: peakT(b, ty + 0.22), a: Math.atan2(ty, hx + 5.4), n: p.sk === 'imperial' && p.skT > 0 ? 3 : 1 }; } // 나침반(아이리스)
     g.setFor[k] = atk; g.attacker[k] = atk; // 토스 받는 사람 = 공격수(어긋나면 CPU가 제자리에서 떨었음)
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
@@ -2460,6 +2463,10 @@
 
   // 나침반(아이리스): 바늘은 한 바퀴를 계속 돌고, 공이 공격수의 최고 타점에 오는 순간(t0) 상대 코트 쪽(a)을 가리킴. 각도 0 = 수평으로 상대 쪽, +는 아래로
   // 임페리얼 오더의 셋은 도는 속도만 다르고 t0에 모두 겹침
+  // 친절한 독재자(아이리스)가 공을 멈추는 높이: 윙스파이커의 최대 타점에 닿는 순간부터 0.55 m를 0.7초 동안 내려옴. 전엔 3.55 m에 묶여 높이 뛰는 선수는 공이 그냥 지나간 뒤에 멈췄음
+  const slowAt = (top) => top + 0.05 - 0.3;
+  // 직접 조작이면 낼 수 있는 가장 높은 타점(번개 점프·도움닫기·돌진 포함), CPU는 평소 점프 높이. 뛰고 나면 실제로 뜬 높이에 다시 맞춤(jump·gustLeap)
+  const maxHit = (g, q) => { const R = q.R, T = q.R0.T; if (g.human[ti(q.side)] !== q.role) return R.reach + R.jump; return R.reach + Math.max(R.jump, T.thunder ? R.thunderJ || 0 : 0) + (T.beast ? RUN_BEAST[1] : runBonus(RUN_D, (T.gust ? RUN_GUST : RUN_H) + cardRun(g, q))); };
   const SLOW_V = 0.55 / (0.7 * C.SPEED), CMP_W = Math.PI * 2 / 2.4, CMP_K = [1, 1.4, 1.8];
   const cmpS = (c) => Array.from({ length: c.n }, (_, i) => c.a + (c.t - c.t0) * c.w * CMP_K[i]);
   const CMP_G = [[12, 0.2, 0.3], [28, 0.08, 0.06], [70, 0, 0], [181, 0, 0]], CMP_M = [1, 0.5, 0.25]; /* 바늘이 여러 개면 둘째는 1/2, 셋째는 1/4만: 셋 다 PERFECT면 +35% */ // [바늘과 스파이크의 각도 차이(도)까지, 공 속도, 회전]: PERFECT · GOOD · FAIR · BAD
@@ -3388,12 +3395,13 @@
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
     const dsh = !serve && p.gustX0 != null ? (p.x - p.gustX0) * front(p) : 0; if (!serve) runEv(g, p, dsh / RUN_D); // 돌진한 거리 = 도움닫기
     const h = p.R.jump * (perfect ? 1 : 0.88) + runBonus(dsh, RUN_GUST + cardRun(g, p));
+    const dic = !serve && g.ball.slowY && g.human[ti(p.side)] === p.role ? slowAt(h + p.R.reach) : 0; if (dic) g.ball.slowY = dic;
     const pr = predict(g.ball, p.R.reach + h - 0.05);
     const gx0 = p.gustX0 != null ? p.gustX0 : p.x, tx = gustLim(p, ownClamp(p.side, (pr.t > 0 ? pr.x : g.ball.x) - front(p) * 0.22), gx0);
     const x0 = p.x, y0 = p.y; p.gustX0 = null;
     jump(p, 1, 0);
     p.rbN = runBonus(dsh, RUN_GUST + cardRun(g, p));
-    if (!serve && g.ball.slowY && g.human[ti(p.side)] === p.role) g.ball.slowY = Math.max(g.ball.slowY, h + p.R.reach + 0.05 - 0.3); // 직접 조작: 친절한 독재자 토스가 실제로 뜬 손 높이(돌진 보너스 포함)에서 느려지게. 전엔 3.82 m에 고정이라 높이 떠도 타점이 그대로였음
+    if (dic) g.ball.slowY = dic; // 직접 조작: 친절한 독재자 토스가 실제로 뜬 손 높이(돌진 보너스 포함)에서 느려지게
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
     p.gustAt = g.time; if (!serve) { const tyR = p.sk === 'typhoon' && p.skT > 0 && !p.rw && rand() < GUST_BLK_TY; g.gustBlk = { side: -p.side, t: g.time, ty: tyR, d: tyR ? 0.04 : teamHas(g, -p.side, 'steady') || g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? GUST_BLK_READ * GUST_BLK_K : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; } p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
