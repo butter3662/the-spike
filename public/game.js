@@ -2494,7 +2494,7 @@
       const tx = -p.side * rnd(5, 8.4); let T1 = 0.62;
       for (let i = 0; i < 14; i++) { b.x = hx; b.y = hy; aim(b, tx, 0, T1); const t = dist / Math.max(1, Math.abs(b.vx)); if (crossY(hx, hy, b.vx, b.vy, b.ts) > Math.max(C.NET_H, topAt(t)) + C.BR + 0.16) break; T1 *= 1.07; }
     }
-    b.hitX = Math.abs(hx); b.spiked = true; b.quickAtk = false; b.pierce = false; b.hp = false; b.fiP = false; b.thP = false; b.knock = false; b.slideP = false; b.whirlAtk = false; b.pbFail = false; b.chemHit = false; b.zone = null; g.zone = null; p.fwd = false; p.bwd = false; p.ctrC = false;
+    b.farT = false; b.hitX = Math.abs(hx); b.spiked = true; b.quickAtk = false; b.pierce = false; b.hp = false; b.fiP = false; b.thP = false; b.knock = false; b.slideP = false; b.whirlAtk = false; b.pbFail = false; b.chemHit = false; b.zone = null; g.zone = null; p.fwd = false; p.bwd = false; p.ctrC = false;
     const kmh = hyp(b.vx, b.vy) * 3.6 * C.SPEED; setPower(b, kmh, b.ts); b.kmh = kmh;
     ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     ev(g, 'spike', hx, hy, gq, Math.round(kmh));
@@ -2556,7 +2556,7 @@
     if (g.human[ti(p.side)] !== p.role && gq !== 'BAD' && rand() < clamp((aiLv(g, p) - 0.55) * 1.6, 0, 0.92)) depth = clamp(gapDepth(g, -p.side, 1.8, 8.7) + rnd(-0.3, 0.3), 1.8, 8.7);
     if (gq !== 'BAD' && skl(g, p) > 0 && willBlock(g, p, depth) && rand() < skl(g, p)) for (const d of [7.2, 8, 8.7]) if (d > depth && !willBlock(g, p, d)) { depth = d; break; } // 판단력: 블로커 손 위로 넘어가게 깊게
     if (R.T.coldwind && g.human[ti(p.side)] !== p.role && p.sk === 'typhoon' && p.skT > 0 && p.aimD == null) { p.aimN = rand() < BOT_AIM ? 3 : 2 + Math.floor(rand() * 3); p.aimD = CW_X(p.aimN); } // 봇 서사라: 태풍 중엔 칼바람 목표 점(코트 안 2~4번째)
-    let cwB = 1, cwP = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; if (!p.rw) cwP = 1 + CW_POW * (noWind(g, p) ? 0.5 : 1) * clamp((p.aimN || 0) - 1, 0, 3); cwB = KMH_OF(R.sv[0] + CW_ATK * (noWind(g, p) ? 0.5 : 1) * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
+    let cwB = 1, cwP = 1; if (p.aimD != null) { if (gq !== 'BAD') { depth = p.aimD; if (!p.rw) cwP = 1 + CW_POW * (noWind(g, p) ? 0.5 : 1) * clamp((p.aimN || 0) - 1, 0, 3); cwB = KMH_OF(R.sv[0] + CW_ATK * (noWind(g, p) ? 0.5 : 1) * (p.aimN || 0)) / KMH_OF(R.sv[0]); speed *= cwB; b.farT = (p.aimN || 0) >= 3; } p.aimD = null; p.aimN = 0; } // 칼바람 목표 점: 하나마다 이번 스파이크 공격력 +10
     if (R.T.zone && gq !== 'BAD' && g.human[ti(p.side)] === p.role) p.zIdx = relZone(g, p); // 사냥 구역(사람): 뛸 때 정해진(바닥에 비친) 구역으로
     if (R.T.zone && gq !== 'BAD' && p.zIdx == null) p.zIdx = clamp(Math.floor(depth / 3), 0, 2); // 미리 보기 없이 때리면 지금 방향으로 구역 결정
     if (R.T.zone && p.zIdx != null && gq !== 'BAD') depth = clamp(p.zIdx * 3 + rnd(0.7, 2.3), 1.6, 8.6); // 사냥 구역: 미리 보인 구역 안으로
@@ -2853,7 +2853,7 @@
         }
         const ddx = hitQ ? hitQ[0] - sx : 0, dx0 = 0;
         const pierced = pierces(g, p);
-        if (hitQ && b.lastSide !== p.side && !pierced) {
+        if (hitQ && b.lastSide !== p.side && !pierced && !(b.farT && p.tyJ != null && g.time - p.tyJ < 1)) { // 태풍에 맞춰 일찍 뜬 CPU 블로커: 3·4번째 점으로 멀리 때린 공은 손 위로 넘어감
           // 공이 원래 가던 길로 갔을 때 팔·몸 속으로 얼마나 들어갔을지: 공 중심이 팔 안으로 들어가면(공의 절반 이상이 닿음) 제대로 막은 것, 아니면 스친 것
           { let dm = 9; const v0 = hyp(b.vx, b.vy) || 1, ux = b.vx / v0, uy = b.vy / v0;
             for (let q = 0; q <= 12; q++) { const qx = hitQ[0] + ux * q * 0.05, qy = hitQ[1] + uy * q * 0.05, t = clamp(((qx - ax1) * avx + (qy - ay1) * avy) / aL, 0, 1), cy2 = clamp(qy, by2, by1);
@@ -3382,6 +3382,7 @@
     return p.gUse;
   }
   const GUST_BLK_READ = 0.2; // 심연의 탑 CPU가 돌풍을 읽었을 때 이륙까지(실제 초). 전엔 0.02라 뜨자마자 때려도 막혔음. 유저가 실제로 뜬 뒤 때리는 시간은 평균 0.33초(기록 682타)
+  const GUST_BLK_TY = 0.75; // 태풍 중 돌풍에는 CPU 블로커가 이 확률로 바로 뜀: 네트 바로 앞(1·2번째 점)에 꽂는 공은 손에 걸리고, 먼 공(3·4번째)은 손 위로 넘어감(b.farT). 전엔 늘 늦게 떠서 바로 앞이 비어 제일 셌음. 레이드 서사라는 빼고
   const GUST_BLK_QUICK = 0.5, GUST_BLK_NORM = 0.4, GUST_BLK_K = C.SPEED * 0.974; // 서사라가 뜬 뒤 블로커 이륙까지(실제 초): 속공 0.5, 일반 0.4. K = 실제→게임 시간
   function gustLeap(g, p, serve) { // 떼는 순간: 최고점으로 순간이동, 바로 낙하 시작
     const z = p.gz || 0, perfect = z >= GUST_RED[0] && z <= GUST_RED[1];
@@ -3394,7 +3395,7 @@
     p.rbN = runBonus(dsh, RUN_GUST + cardRun(g, p));
     if (!serve && g.ball.slowY && g.human[ti(p.side)] === p.role) g.ball.slowY = Math.max(g.ball.slowY, h + p.R.reach + 0.05 - 0.3); // 직접 조작: 친절한 독재자 토스가 실제로 뜬 손 높이(돌진 보너스 포함)에서 느려지게. 전엔 3.82 m에 고정이라 높이 떠도 타점이 그대로였음
     p.x = tx; p.y = h; p.vy = 0; p.vx = 0; p.gMul = GUST_FALL_G; p.gustFly = true; // 정점에서 속도 0으로 시작해 중력으로 떨어짐(조금 가볍게)
-    p.gustAt = g.time; if (!serve) g.gustBlk = { side: -p.side, t: g.time, d: teamHas(g, -p.side, 'steady') || g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? GUST_BLK_READ * GUST_BLK_K : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
+    p.gustAt = g.time; if (!serve) { const tyR = p.sk === 'typhoon' && p.skT > 0 && !p.rw && rand() < GUST_BLK_TY; g.gustBlk = { side: -p.side, t: g.time, ty: tyR, d: tyR ? 0.04 : teamHas(g, -p.side, 'steady') || g.blkQ && g.blkQ[ti(-p.side)] && rand() < g.blkQ[ti(-p.side)] ? GUST_BLK_READ * GUST_BLK_K : (g.ball.qset ? GUST_BLK_QUICK : GUST_BLK_NORM) * GUST_BLK_K }; } p.hangT = 0.2; // 정점으로 순간이동 → 0.2초 멈췄다가 떨어짐
     // 스윙은 공중에서 직접 눌러야 함(전엔 공이 손 근처면 저절로 때림)
     p.fwd = false; p.bc = 0; p.bChg = false;
     if (perfect && p.R0.T.stormeve) for (const q of g.players) if (q.side !== p.side) { q.calmT = btx(p.cid, 'evT', p.R0.bt, 1.13) * C.SPEED; q.calmK = 1 - btx(p.cid, 'evS', p.R0.bt, 67) / 100; }
@@ -3613,7 +3614,7 @@
       const gb = g.gustBlk, dtb = g.time - gb.t;
       if (dtb > 1) g.gustBlk = null;
       else if (p.role === blockerOf(g, side) && !humanBlocks(g, side) && Math.abs(p.x) < C.NEAR_NET) {
-        if (p.state === 'blockCharge') { inp.rh = dtb < gb.d ? 1 : 0; if (!inp.rh) g.gustBlk = null; return inp; } // 이미 블로킹 준비 중이었어도 점프키 뗀 뒤 정해진 시간까지 기다렸다 뜀
+        if (p.state === 'blockCharge') { inp.rh = dtb < gb.d ? 1 : 0; if (gb.ty) p.tyJ = g.time; if (!inp.rh) g.gustBlk = null; return inp; } // 이미 블로킹 준비 중이었어도 점프키 뗀 뒤 정해진 시간까지 기다렸다 뜀
         if (!gb.on && (p.state === 'run' || p.state === 'recv') && dtb >= gb.d - 0.06) { gb.on = true; p.state = 'blockCharge'; p.charge = 0; inp.rh = 1; inp.sp = 0; inp.rp = 0; return inp; } // 받기 자세였어도 블로킹으로 바꿔 뜀
         if (!gb.on && (p.state === 'run' || p.state === 'recv')) return inp; // 뜰 때까지 네트 앞에서 기다림
       }
