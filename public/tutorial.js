@@ -188,7 +188,8 @@
     if (p.state === 'run' && !p.jChg) T.mark = ax.x;
     return thCue(T, ax.t);
   }
-  const thJudge = (T, e) => heroJudge(T, e, (sp) => (!T.d.th ? ['no', '빛나는 구역에서 떼기!'] : sp[3] === 'BAD' ? ['no', '번개 점프 성공! 더 높은 곳에서 때리기!'] : ['ok', `번개 스파이크! 시속 ${sp[4]} km`]));
+  const kmh = (sp) => Math.floor(Number(sp[4]) * V.SHOW_KMH); // 안내 글의 속도도 위쪽 속도 표시와 같은 값으로(실제 계산값은 1.5배)
+  const thJudge = (T, e) => heroJudge(T, e, (sp) => (!T.d.th ? ['no', '빛나는 구역에서 떼기!'] : sp[3] === 'BAD' ? ['no', '번개 점프 성공! 더 높은 곳에서 때리기!'] : ['ok', `번개 스파이크! 시속 ${kmh(sp)} km/h`]));
   // 달려가서: 달리기 → 누르기(달리면서) → 떼기 → 스파이크 순서로 하나씩
   const TH_RUN = -9.6;
   function thRun(T) {
@@ -230,7 +231,7 @@
   // 뚫고 지나가는 순간 블로커 손에서 불꽃이 튐
   function raulPierce(T) { const g = T.g, b = g.ball, q = g.players[4]; if (!T.d.pc && T.res[0] === 'ok' && b.lastSide === -1 && b.x > q.x) { T.d.pc = 1; if (q.state === 'air') g.events.push(['knock', q.x, b.y + (b.vx > 1 ? -b.vy / b.vx * (b.x - q.x) : 0)]); } }
   const RAUL_T = 1.0;
-  const raulJudge = (want) => (T, e) => heroJudge(T, e, (sp) => (want && !T.d.fw ? ['no', '게이지가 90%보다 적다. 방향을 끝까지 누르기!'] : (T.d.bc || 0) < 0.6 ? ['no', '게이지가 모자라다. 방향을 놓지 않기!'] : ['ok', want ? '프론트 차징 성공!' : `게이지 ${Math.round(T.d.bc * 100)}% · 시속 ${sp[4]} km`]), '점프가 어긋났다. 안내에 맞춰 점프!');
+  const raulJudge = (want) => (T, e) => heroJudge(T, e, (sp) => (want && !T.d.fw ? ['no', '게이지가 90%보다 적다. 방향을 끝까지 누르기!'] : (T.d.bc || 0) < 0.6 ? ['no', '게이지가 모자라다. 방향을 놓지 않기!'] : ['ok', want ? '프론트 차징 성공!' : `게이지 ${Math.round(T.d.bc * 100)}% · 시속 ${kmh(sp)} km/h`]), '점프가 어긋났다. 안내에 맞춰 점프!');
   // 라울 백차징: 뛴 뒤 뒤쪽을 눌러 게이지를 채움(공은 내려올 때 만남)
   const BACK_T = 1.16, BACK_DX = 1.0;
   function backCue(T) {
@@ -277,7 +278,7 @@
     }
     return null;
   }
-  const helJudge = (T, e) => heroJudge(T, e, (sp) => (Number(sp[4]) >= 150 ? ['ok', `헬리오스! 시속 ${sp[4]} km`] : ['no', `시속 ${sp[4]} km. 선 가운데에서 누르면 더 강하다`]), '빗나갔다. 공이 노란 선에 닿을 때!');
+  const helJudge = (T, e) => heroJudge(T, e, (sp) => (Number(sp[4]) >= 150 ? ['ok', `헬리오스! 시속 ${kmh(sp)} km/h`] : ['no', `시속 ${kmh(sp)} km/h. 선 가운데에서 누르면 더 강하다`]), '빗나갔다. 공이 노란 선에 닿을 때!');
   // 류현: 공중에서 누르고 있으면 멈춘 채 게이지가 줄고, 떼면 때림
   const kiToss = (T) => { heroToss(T, { tx: -3, ty: 2.95, T: 2.5 }); const ax = attackX(T.g, me(T)); T.mark = ax.x; me(T).x = ax.x; };
   const kiCue = (ki) => (T) => {
@@ -288,7 +289,7 @@
     return air(p) && p.vy < 1.2 + (guided(T) ? 0 : 2) ? { need: 'jp', hi: B.j, msg: '스파이크 버튼 길게 누르기!' } : null;
   };
   const KI_T = 0.9;
-  const kiJudge = (want) => (T, e) => heroJudge(T, e, (sp) => { const k = me(T).kiShot != null ? me(T).kiShot : T.d.ki || 0; return k < want ? ['no', `게이지를 ${Math.round(k * 100)}%. 더 일찍 뛰어서 오래 누르기!`] : ['ok', want > 0.9 ? `청룡! 시속 ${sp[4]} km` : `시속 ${sp[4]} km!`]; }, '공이 손끝에 왔을 때 떼기!');
+  const kiJudge = (want) => (T, e) => heroJudge(T, e, (sp) => { const k = me(T).kiShot != null ? me(T).kiShot : T.d.ki || 0; return k < want ? ['no', `게이지를 ${Math.round(k * 100)}%. 더 일찍 뛰어서 오래 누르기!`] : ['ok', want > 0.9 ? `청룡! 시속 ${kmh(sp)} km/h` : `시속 ${kmh(sp)} km/h!`]; }, '공이 손끝에 왔을 때 떼기!');
   // 류현 '끝까지 모으기': 때린 공을 상대가 실제로 슬라이딩으로 받음 — 95% 넘게 모았으면 크게 튕겨 나가고, 모자라면 그대로 받아 냄
   function kiSlide(T) { const g = T.g, b = g.ball, q = g.players[5]; if (T.d.sl || g.state !== 'rally' || !b.spiked || b.lastSide !== -1) return; const pr = predict(b, 0.35); if (!(pr.t > 0) || pr.x < 1) return;
     if (!T.d.sx) { T.d.sx = pr.x; q.x = Math.min(9.6, pr.x + 2.6); q.state = 'run'; q.vx = 0; q.slideAt = null; } // 떨어질 곳 뒤에서 기다리다
@@ -322,7 +323,7 @@
     { cid: 26, name: '서사라', sub: '돌풍으로 순식간에 날아오르기', steps: [
       { name: '돌풍', text: '{j} 버튼을 누르면 공을 향해 돌진한다.\n<b>빨간 구간</b>에서 떼면 가장 높이 날아오른다.', tip: '누르기 → 빨간 구간에서 떼기 → 스파이크', need: 3, guide: true,
         setup(T) { heroToss(T, { tx: -2.2, ty: 2.95, T: 1.8, x: -4.6 }); }, filter: noS, cue: (T) => gustCue(T) || gustAir(T),
-        judge: gustJudge((T) => (sp) => ['ok', T.d.gz === 'PERFECT' ? `완벽한 돌풍! 시속 ${sp[4]} km` : '좋아! 빨간 구간에서 떼면 더 높이 뛴다']) },
+        judge: gustJudge((T) => (sp) => ['ok', T.d.gz === 'PERFECT' ? `완벽한 돌풍! 시속 ${kmh(sp)} km/h` : '좋아! 빨간 구간에서 떼면 더 높이 뛴다']) },
       { name: '칼바람', text: '공중에서 {j} 버튼을 누르면 <b>천천히</b> 떨어진다.\n공이 손끝에 왔을 때 떼면 때린다.', tip: '돌풍 → 공중에서 누르기 → 공이 오면 떼기', need: 3, guide: true,
         setup(T) { heroToss(T, { tx: -2.2, ty: 2.95, T: 1.8, x: -4.6 }); }, filter: noS, cue: (T) => gustCue(T) || gustAir(T, 'cw'),
         judge: gustJudge((T) => () => (T.d.cw ? ['ok', '칼바람 성공!'] : ['no', '공중에서 버튼 길게 누르기!'])) },
