@@ -12,7 +12,8 @@
     [[1.8, 36, 0.15], [1.88, 44, 0.2], [1.96, 58, 0.25], [2.05, 70, 0.35], [1.7, 0, 0.6]],
   ];
   const RD_ADJ = { ryu: 2, lucas: -12, sara: -25, nishi: -12, raul: -15, siu: -3 }; // 레이드 보스 난이도 통일: 보스마다 세 선수의 공격력·수비력에 더함. 봇은 천둥 외우기·색 읽기 같은 기믹을 못 읽어서 봇 승률로는 못 맞춤 → 사람 전적(류현·백시우는 이김, 서사라는 7:12·8:12로 짐)을 보고 정함. 기록이 쌓이면 다시 맞출 것
-  const NORM = Object.keys(V.CARDS).filter((k) => !V.CARDS[k].bad), TRADE = Object.keys(V.CARDS).filter((k) => V.CARDS[k].bad), OPP = NORM.filter((k) => k !== 'fresh');
+  const SP_P = 0.25; // S+ 전용 카드가 세 장 중 한 장으로 나올 확률(1·2세트 보스를 이긴 뒤엔 무조건)
+  const NORM = Object.keys(V.CARDS).filter((k) => !V.CARDS[k].bad && !V.CARDS[k].own), TRADE = Object.keys(V.CARDS).filter((k) => V.CARDS[k].bad), OPP = NORM.filter((k) => k !== 'fresh');
   // 능력치를 정해진 순서로 끝까지 찍음(랜덤 선수): 공·점·수·스, 세터는 점·수·스·공
   function orderAlloc(cid) {
     const a = V.baseAlloc(cid), cap = V.capsOf(cid); let n = V.poolMax(cid);
@@ -33,19 +34,22 @@
   }
   function newSet(run, env) { const q = makeSet(run.set, env.TEAMS, env.raids, run.used); run.list = q.l; run.oc = q.c; run.used = run.used.concat(q.l).slice(-12); run.m = 0; run.life = LIFE; }
   function snap(run) { run.snap = JSON.stringify({ team: run.team, cards: run.cards, ent: run.ent }); }
-  function offer(run) { // 카드 3장: 대가가 있는 카드는 많아야 한 장. 붙는 선수는 지목한 15명 중 지금 팀에 없는 선수
-    const ok = (k) => (run.cards[k] || 0) < 3, bad = pickN(TRADE.filter(ok), Math.random() < 0.5 ? 1 : 0), cs = bad.concat(pickN(NORM.filter(ok), 3 - bad.length));
-    const ps = pickN(run.pool.flat().map((x) => x.id).filter((id) => !run.team.includes(id)), 3); run.offer = pickN(cs, 3).map((c, i) => [c, ps[i]]);
+  const spOf = (run, env, x) => (x.id === 58 ? !!(x.own && env && env.grOf && env.grOf(58) === 'S+') : V.CHARS[x.id].grade === 'S+'); // 백시우는 내가 S+까지 키웠을 때만
+  // 카드 3장: 대가가 있는 카드는 많아야 한 장. 붙는 선수는 지목한 15명 중 지금 팀에 없는 선수. S+ 선수는 자기 전용 카드에만 붙어 나오고, 많아야 한 장
+  function offer(run, env, boss) {
+    const rest = run.pool.flat().filter((x) => !run.team.includes(x.id)), sp = rest.filter((x) => spOf(run, env, x)).map((x) => x.id), one = sp.length && (boss || Math.random() < SP_P) ? pickN(sp, 1) : [], m = 3 - one.length;
+    const ok = (k) => (run.cards[k] || 0) < 3, bad = pickN(TRADE.filter(ok), Math.random() < 0.5 ? 1 : 0), cs = pickN(bad.concat(pickN(NORM.filter(ok), m - bad.length)), m);
+    const ps = pickN(rest.map((x) => x.id).filter((id) => !sp.includes(id)), m); run.offer = pickN(ps.map((id, i) => [cs[i], id]).concat(one.map((id) => ['s' + id, id])), 3);
   }
-  function pick(run, i) { const o = run.offer && run.offer[i]; if (!o) return; run.cards[o[0]] = Math.min(3, (run.cards[o[0]] || 0) + 1); run.team[V.CHARS[o[1]].role] = o[1]; run.ent[o[1]] = 1; run.offer = null; if (run.m === 0) snap(run); }
+  function pick(run, i) { const o = run.offer && run.offer[i]; if (!o) return; run.cards[o[0]] = Math.min(3, (run.cards[o[0]] || 0) + 1); run.team[V.CHARS[o[1]].role] = o[1]; run.ent[o[1]] = 1; for (const k of Object.keys(run.cards)) if (V.CARDS[k].own && !run.team.includes(V.CARDS[k].own)) delete run.cards[k]; /* 전용 카드는 그 선수가 나가면 사라짐 */ run.offer = null; if (run.m === 0) snap(run); }
   function skip(run) { run.offer = null; if (run.m === 0) snap(run); } // 카드를 고르지 않음: 팀도 그대로
   // 결과. 돌려주는 값: 'next' 다음 경기 · 'set' 세트 통과 · 'clear' 끝 · 'retry' 같은 경기 다시 · 'again' 세트 처음부터
   function result(run, won, env) {
     run.live = 0; delete run.sv;
     if (!won) { if (--run.life > 0) return 'retry'; const z = JSON.parse(run.snap); run.team = z.team; run.cards = z.cards; run.ent = z.ent; newSet(run, env); return 'again'; }
     run.wins++; for (const k of Object.keys(run.ent)) if (++run.ent[k] > 2) delete run.ent[k]; // 교체로 들어온 뒤 이긴 경기 수 + 1
-    if (++run.m < WIN.length) { offer(run); return 'next'; }
-    if (++run.set >= 3) return 'clear'; newSet(run, env); offer(run); return 'set';
+    if (++run.m < WIN.length) { offer(run, env); return 'next'; }
+    if (++run.set >= 3) return 'clear'; newSet(run, env); offer(run, env, true); return 'set';
   }
   const freshOf = (run) => { const n = run.cards.fresh || 0; return n ? run.team.map((id, r) => (run.ent[id] && run.ent[id] <= (n >= 3 ? 2 : 1) ? r : -1)).filter((r) => r >= 0) : []; };
   // 상대 경기 설정(우리 팀은 lobby.js에서 붙임)
@@ -55,6 +59,6 @@
     const tm = env.TEAMS[key], opp = [tm.lu[2], tm.lu[0], tm.lu[1]];
     return Object.assign(base, { name: tm.name, opp, lv: P[0], bt: [5, 5, 5], st: opp.map((id) => V.autoAlloc(id, V.poolOf(id))), plus: opp.map((id) => env.addFix(id, [P[1], P[1], Math.round(P[1] * 0.6), Math.round(P[1] * 0.6)])), skill: P[2], blkQ: P[2] ? 0.5 : 0, arena: 'forest' });
   }
-  const cardText = (id, lv) => { const c = V.CARDS[id], n = Math.max(1, lv) - 1; return { name: c.n, lv, text: c.t.replace('{v}', c.v[n]).replace('{w}', c.w ? c.w[n] : ''), plus: lv >= 3 ? c.x || '' : '', bad: c.bad ? (lv >= 3 ? c.bad3 : c.bad) : '' }; };
+  const cardText = (id, lv) => { const c = V.CARDS[id], n = Math.max(1, lv) - 1; return { name: c.n, lv, own: c.own != null ? c.own : null, text: c.t.replace('{v}', c.v[n]).replace('{w}', c.w ? c.w[n] : ''), plus: lv >= 3 ? c.x || '' : '', bad: c.bad ? (lv >= 3 ? c.bad3 : c.bad) : '' }; };
   return { WIN, LIFE, REWARD, RK, PW, RD_ADJ, NORM, TRADE, kindOf, isSplus, orderAlloc, start, pick, skip, result, oppOf, offer, newSet, cardText, pickN };
 });

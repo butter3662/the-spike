@@ -847,7 +847,7 @@
   window.LOBBY.raidMatch = raidMatch;
   // ---------- 아레나(규칙은 arena.js): S.arena = { deck 지목한 선수, run 진행 중인 도전, w 끝까지 깬 횟수, msg 알림 } ----------
   const AR = () => { const a = S.arena = S.arena || {}; if (!Array.isArray(a.deck) || a.deck.length !== 3) a.deck = [0, 1, 2].map(() => Array(5).fill(null)); return a; };
-  const arEnv = { TEAMS, raids: RKEY, raidMatch, addFix }, arSp = (id) => grOf(id) === 'S+';
+  const arEnv = { TEAMS, raids: RKEY, raidMatch, addFix, grOf }, arSp = (id) => grOf(id) === 'S+';
   let arEd = null, arSure = false; // 고르는 칸 [포지션, 자리] · 포기 확인
   function arenaMatch() { // 지금 경기 설정
     const r = AR().run, o = Arena.oppOf(r, arEnv), own = (id) => { const q = r.pool.flat().find((x) => x.id === id); return !!(q && q.own); };
@@ -863,7 +863,7 @@
   window.LOBBY.arenaKeep = (z) => { const r = AR().run; if (!r) return; r.sv = z; r.live = 0; AR().msg = ''; save(); }; // 메뉴로 돌아가기: 랠리가 끝난 상황을 저장
   window.LOBBY.arenaRetry = () => { arenaEnd(false); const r = AR().run; return r && r.m >= 0 && !/처음부터/.test(AR().msg || '') ? arenaGo() : null; }; // 일시정지의 다시 시작: 목숨 하나를 잃고 같은 경기
   const arPt = (id, tm, tag) => `<div class="ar-p"><canvas data-c="${id}" data-tm="${tm}"></canvas><span>${grOf(id)}</span><b>${V.CHARS[id].name}</b>${tag ? `<i>${tag}</i>` : ''}</div>`;
-  const arCard = (id, lv, more) => { const c = Arena.cardText(id, lv); return `<div class="ar-c${c.bad ? ' bad' : ''}"><h4>${c.name}<u>${[1, 2, 3].map((i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</u></h4><p>${c.text}</p>${c.plus ? `<p class="up">${c.plus}</p>` : ''}${c.bad ? `<p class="dn">${c.bad}</p>` : ''}${more || ''}</div>`; };
+  const arCard = (id, lv, more) => { const c = Arena.cardText(id, lv); return `<div class="ar-c${c.bad ? ' bad' : ''}${c.own != null ? ' own' : ''}"><h4>${c.name}${c.own != null ? `<em>${V.CHARS[c.own].name} 전용</em>` : `<u>${[1, 2, 3].map((i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</u>`}</h4><p>${c.text}</p>${c.plus ? `<p class="up">${c.plus}</p>` : ''}${c.bad ? `<p class="dn">${c.bad}</p>` : ''}${more || ''}</div>`; };
   // 첫 팀 뽑기: 룰렛 세 줄이 돌다가 누를 때마다 왼쪽부터 하나씩 멈춤. 팀은 도전할 때 이미 무작위로 정해져 있어서, 누르는 때를 맞춰도 결과는 같음
   let reel = null;
   const reelSnd = (hi) => { const ac = bgmAC; if (!ac || ac.state !== 'running') return; const v = S.vol || {}, k = ((v.all ?? 100) / 100) * ((v.sfx ?? 100) / 100); if (!k) return; const t = ac.currentTime; for (const [f, d, g0, ty] of hi ? [[150, 0.16, 0.5, 'sine'], [784, 0.34, 0.16, 'triangle'], [1175, 0.42, 0.13, 'triangle']].concat(hi > 1 ? [[1568, 0.7, 0.14, 'triangle']] : []) : [[1250, 0.025, 0.05, 'square']]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); if (ty === 'sine') o.frequency.exponentialRampToValueAtTime(60, t + d); g.gain.setValueAtTime(g0 * k, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.02); } };

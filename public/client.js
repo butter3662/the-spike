@@ -3608,7 +3608,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.115';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.116';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -4367,16 +4367,16 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         skLabel(idx, (mine ? '' : c0.name + ' · ') + { will: '의지', tire: '타이어', pushup: '몸풀기' }[ps0] + (on ? ' ON' : ''), x, y + R0 + 4); ctx.restore(); y += yd * (R0 * 2 + 30); continue;
       } }
       if (pp[14] < 0) continue;
-      const ch = V.CHARS[v.lu[k][r]]; if (!ch || !ch.active) continue;
-      const tog = !!(V.SKILL_T && V.SKILL_T[ch.active.id] && V.SKILL_T[ch.active.id].toggle); // 켜고 끄는 스킬(해바라기)
-      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && ch.active.id !== 'awaken' && pp[14] >= (ch.active.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
+      const ch = V.CHARS[v.lu[k][r]], act = ch && (ch.active || (ch.id === 58 ? V.CHARS[V.NPC.sm_se].active : null)) /* 백시우: 홀로서기 카드로 혼자 각성할 때만 여기까지 옴 */; if (!act) continue;
+      const tog = !!(V.SKILL_T && V.SKILL_T[act.id] && V.SKILL_T[act.id].toggle); // 켜고 끄는 스킬(해바라기)
+      const armed = pp[33] === 2, on = pp[15] > 0, ready = !tog && !on && !armed && act.id !== 'awaken' && pp[14] >= (act.id === 'overdrive' ? 30 : 100), x = cs ? cxs : mine ? Math.max(16, W * 0.025) + R0 : W - Math.max(16, W * 0.025) - R0;
       if (mine) skBtn(r, ready || tog, x - R0, y - R0, R0 * 2, R0 * 2);
       const pulse = skillFx[idx] && now - skillFx[idx] < 900 ? 1 - (now - skillFx[idx]) / 900 : 0;
       ctx.save();
       ctx.fillStyle = on ? 'rgba(70,46,10,.85)' : 'rgba(18,20,30,.62)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.fill();
       // 게이지 고리
       ctx.lineWidth = Math.max(2.5, R0 * 0.1); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(x, y, R0, 0, TAU); ctx.stroke();
-      const dur = V.btx(ch.id, 'dur', v.bt && v.bt[k] ? v.bt[k][r] || 0 : 0, (V.SKILL_T && V.SKILL_T[ch.active.id] || { dur: 12 }).dur) || 1, gt = tog ? (on ? 1 : 0) : on ? Math.min(1, pp[15] / dur) : pp[14] / 100;
+      const dur = V.btx(ch.id, 'dur', v.bt && v.bt[k] ? v.bt[k][r] || 0 : 0, (V.SKILL_T && V.SKILL_T[act.id] || { dur: 12 }).dur) || 1, gt = tog ? (on ? 1 : 0) : on ? Math.min(1, pp[15] / dur) : pp[14] / 100;
       const sm = skSm[idx] || (skSm[idx] = { g: gt, on }); if (sm.on !== on || Math.abs(sm.g - gt) > 0.15) { sm.g = gt; sm.on = on; } else sm.g += (gt - sm.g) * 0.25; // 고리가 부드럽게 줄고 참
       const gv = sm.g; // 발동 중엔 남은 시간만큼 고리
       ctx.strokeStyle = on || ready ? `rgba(255,200,70,${ready ? 0.7 + 0.3 * Math.sin(now / 140) : 1})` : 'rgba(255,255,255,.9)';
@@ -4386,10 +4386,10 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       const col = on || ready || armed ? '#ffcf4a' : 'rgba(235,238,245,.85)';
       if (armed) { ctx.save(); ctx.setLineDash([R0 * 0.35, R0 * 0.25]); ctx.lineDashOffset = -now / 40; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = Math.max(2, R0 * 0.07); ctx.beginPath(); ctx.arc(x, y, R0 * 1.12, 0, TAU); ctx.stroke(); ctx.restore(); } // 대기 중: 도는 점선 고리
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, R0 * 0.07);
-      skillIcon(ctx, ch.active.id, x, y, R0 * 0.92, col);
+      skillIcon(ctx, act.id, x, y, R0 * 0.92, col);
       ctx.textAlign = 'center';
       ctx.font = `700 ${Math.max(10, Math.round(R0 * 0.3))}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
-      const lb = tog ? `${mine ? '' : (ch.nick || ch.name) + ' · '}${ch.active.name} ${on ? 'ON' : 'OFF'}` : ch.active.id === 'awaken' && (armed || on) ? `${mine ? '' : (ch.nick || ch.name) + ' · '}${on ? '각성 중' : '다음 서브 때 각성'}` : on ? `${ch.active.name} · ${Math.ceil(pp[15])}초` : mine ? ch.active.name : `${ch.nick || ch.name} · ${ch.active.name}`;
+      const lb = tog ? `${mine ? '' : (ch.nick || ch.name) + ' · '}${act.name} ${on ? 'ON' : 'OFF'}` : act.id === 'awaken' && (armed || on) ? `${mine ? '' : (ch.nick || ch.name) + ' · '}${on ? '각성 중' : '다음 서브 때 각성'}` : on ? `${act.name} · ${Math.ceil(pp[15])}초` : mine ? act.name : `${ch.nick || ch.name} · ${act.name}`;
       { let fz2 = Math.max(10, Math.round(R0 * 0.3)); const room = 2 * (Math.min(x, W - x) - 4); while (fz2 > 8 && ctx.measureText(lb).width > room) { fz2--; ctx.font = `700 ${fz2}px sans-serif`; } } // 긴 이름은 화면 밖으로 안 나가게 글자를 줄임
       skLabel(idx, lb, x, y + R0 + 4);
       ctx.restore();
@@ -4437,7 +4437,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const bg = ctx.createLinearGradient(0, 0, W, 0); if (gold) { bg.addColorStop(0, '#0b0e13'); bg.addColorStop(0.55, '#1b2430'); bg.addColorStop(1, '#46566e'); } else { bg.addColorStop(0, '#4a78c0'); bg.addColorStop(0.5, '#1c2f58'); bg.addColorStop(1, '#0c1226'); } ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < 34; i++) { const sp = 2.2 + (i % 5) * 0.7, u = (t * sp + i * 0.173) % 1, len = W * (0.12 + (i % 4) * 0.07), y = cyb - H * 0.32 + (i * 61 % 100) / 100 * H * 0.64, x = gold ? W * 1.2 - u * W * 1.5 : u * W * 1.5 - W * 0.3; ctx.fillStyle = `rgba(255,255,255,${0.1 + (i % 3) * 0.08})`; ctx.fillRect(x, y, len, 1 + (i % 3)); }
     const sz = H * 0.74, tx = (s1, x, y, size, col, al) => { ctx.font = `900 ${size}px sans-serif`; ctx.textAlign = al; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.16; ctx.strokeStyle = 'rgba(10,8,20,.85)'; ctx.strokeText(s1, x, y); ctx.fillStyle = col; ctx.fillText(s1, x, y); };
-    if (!gold) { const k = ez((t - 0.1) / 0.3), out = clamp((t - t2 + 0.12) / 0.12, 0, 1); ctx.globalAlpha = k * (1 - out); ctx.drawImage(awkFace(v.lu[A[1] < 3 ? 0 : 1][A[1] % 3]), W * 0.06 - (1 - k) * W * 0.3 + t * W * 0.02, cyb + h / 2 - sz + H * 0.03, sz, sz); if (t > 0.3) tx('“시우! 아직 안 떨어졌어!”', W * 0.92, cyb + H * 0.02, fs, '#fff', 'right'); }
+    if (!gold) { const k = ez((t - 0.1) / 0.3), out = clamp((t - t2 + 0.12) / 0.12, 0, 1); ctx.globalAlpha = k * (1 - out); ctx.drawImage(awkFace(v.lu[A[1] < 3 ? 0 : 1][A[1] % 3]), W * 0.06 - (1 - k) * W * 0.3 + t * W * 0.02, cyb + h / 2 - sz + H * 0.03, sz, sz); if (t > 0.3) tx(A[1] === A[2] ? '“떨어지기 전까진, 안 끝났어.”' /* 혼자 각성 */ : '“시우! 아직 안 떨어졌어!”', W * 0.92, cyb + H * 0.02, fs, '#fff', 'right'); }
     else { const u = t - t2, k = ez(u / 0.28), z = sz * (1.12 + u * 0.1), x = W * 0.58 + (1 - k) * W * 0.4 - (z - sz) / 2, y = cyb + h / 2 - z + H * 0.15;
       ctx.globalCompositeOperation = 'lighter'; const gx = x + z * 0.5, gy = y + z * 0.5, rg = ctx.createRadialGradient(gx, gy, z * 0.05, gx, gy, z * 0.75); rg.addColorStop(0, 'rgba(225,240,255,.6)'); rg.addColorStop(1, 'rgba(120,180,255,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
       for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + u * 0.5, r0 = z * 0.36, r1 = z * (0.7 + 0.25 * Math.sin(i * 7 + t * 20)); ctx.strokeStyle = `rgba(210,232,255,${0.22 * k})`; ctx.lineWidth = 2 + (i % 3) * 2; ctx.beginPath(); ctx.moveTo(gx + Math.cos(a) * r0, gy + Math.sin(a) * r0); ctx.lineTo(gx + Math.cos(a) * r1, gy + Math.sin(a) * r1); ctx.stroke(); }
