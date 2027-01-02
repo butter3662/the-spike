@@ -41,7 +41,7 @@
   function skip(run) { run.offer = null; if (run.m === 0) snap(run); } // 카드를 고르지 않음: 팀도 그대로
   // 결과. 돌려주는 값: 'next' 다음 경기 · 'set' 세트 통과 · 'clear' 끝 · 'retry' 같은 경기 다시 · 'again' 세트 처음부터
   function result(run, won, env) {
-    run.live = 0;
+    run.live = 0; delete run.sv;
     if (!won) { if (--run.life > 0) return 'retry'; const z = JSON.parse(run.snap); run.team = z.team; run.cards = z.cards; run.ent = z.ent; newSet(run, env); return 'again'; }
     run.wins++; for (const k of Object.keys(run.ent)) if (++run.ent[k] > 2) delete run.ent[k]; // 교체로 들어온 뒤 이긴 경기 수 + 1
     if (++run.m < WIN.length) { offer(run); return 'next'; }

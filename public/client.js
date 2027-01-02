@@ -3522,7 +3522,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   function setPause(on) {
     paused = on && mode !== 'menu' && !MV;
     $('pauseOv').classList.toggle('on', paused);
-    $('pvNote').textContent = paused && mode === 'online' ? '상대가 수락하면 랠리가 끝난 뒤 멈춘다.' : paused && mode === 'cpu' && cpuOpts && cpuOpts.arn ? '나가거나 다시 시작하면 패배한다.' : '';
+    $('pvNote').textContent = paused && mode === 'online' ? '상대가 수락하면 랠리가 끝난 뒤 멈춘다.' : paused && mode === 'cpu' && cpuOpts && cpuOpts.arn ? '메뉴로 돌아가면 이번 랠리까지 하고 저장된다. 다시 시작하면 패배한다.' : '';
     $('pvRestart').style.display = mode === 'cpu' ? '' : 'none'; // 혼자 하는 경기만 재시작
     $('pvReq').style.display = mode === 'online' ? '' : 'none';
     $('pvResume').textContent = mode === 'online' ? '닫기' : '재개';
@@ -3545,7 +3545,16 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   }
   $('npzOk').addEventListener('click', () => { if (!ws || ws.readyState !== 1) return; ws.send(JSON.stringify(pzSt === 'req' ? { t: 'pzAns', ok: 1 } : { t: 'pzReady' })); });
   $('npzNo').addEventListener('click', () => { if (ws && ws.readyState === 1 && pzSt === 'req') ws.send(JSON.stringify({ t: 'pzAns', ok: 0 })); });
-  $('pvMenu').addEventListener('click', () => { setPause(false); const st = mode === 'cpu' && cpuOpts && cpuOpts.story, ar = mode === 'cpu' && cpuOpts && cpuOpts.arn; if (TT) leaveTut(); else { toMenu(); if (ar) setTimeout(() => LOBBY.go('arena'), 10); if (st) setTimeout(() => LOBBY.go('story'), 10); } });
+  // 아레나에서 메뉴로 돌아가기: 진행 중인 랠리를 끝까지 하고, 다음 서브를 넣기 전 상황을 저장한 뒤 나감. 그 랠리로 경기가 끝나면 그대로 결과 화면
+  let arnOut = false;
+  function arnWait(on) { arnOut = on; $('npz').classList.toggle('on', on); if (on) { $('npzT').textContent = '랠리가 끝나면 저장하고 나간다'; $('npzS').textContent = ''; $('npzOk').style.display = $('npzNo').style.display = 'none'; } }
+  function arnStep() {
+    if (game.state === 'over') { arnWait(false); return false; }
+    if (!(game.state === 'ready' || game.state === 'serve' && game.serveStage === 0 && game.ball.held)) return false;
+    arnWait(false); const o = cpuOpts; LOBBY.arenaKeep({ g: V.stateOf(Object.assign({}, game, { bh: [] })), sc: game.score.slice(), main: o.mine.main, rot: o.mine.rot, st: o.mod && window.Story ? Story.saved() : null });
+    toMenu(); setTimeout(() => LOBBY.go('arena'), 10); return true;
+  }
+  $('pvMenu').addEventListener('click', () => { setPause(false); if (mode === 'cpu' && !TT && cpuOpts && cpuOpts.arn && game.state !== 'over') { arnWait(true); return; } const st = mode === 'cpu' && cpuOpts && cpuOpts.story, ar = mode === 'cpu' && cpuOpts && cpuOpts.arn; if (TT) leaveTut(); else { toMenu(); if (ar) setTimeout(() => LOBBY.go('arena'), 10); if (st) setTimeout(() => LOBBY.go('story'), 10); } });
   $('pvRestart').addEventListener('click', () => { if (mode !== 'cpu') return; setPause(false); if (TT) startTut(TT.hero, TT.st); else if (cpuOpts && cpuOpts.arn) { const n = LOBBY.arenaRetry(); if (n) startCpu(n); else { toMenu(); setTimeout(() => LOBBY.go('arena'), 10); } } else { if (cpuOpts && cpuOpts.story) cpuOpts.fin = 0; startCpu(cpuOpts); } }); // 같은 상대(리그면 같은 경기)로 처음부터
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode !== 'menu' && mode !== 'story') setPause(!paused); });
   addEventListener('contextmenu', (e) => e.preventDefault());
@@ -3599,7 +3608,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.114';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.115';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
@@ -3691,7 +3700,8 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const opp = cpuOpts ? cpuOpts.opp : [0, 1, 2].map((r) => { const c = base.filter((x) => x.role === r && x.id !== sv.lineup[r]); return c.length ? c[0].id : V.DEFAULT_LINEUP[1][r]; });
     MV = null; game = V.createGame(cpuGame = { noBond: !!(cpuOpts && cpuOpts.story), ready: 2, teamNames: [mine && mine.name || sv.name || '우리팀', cpuOpts ? cpuOpts.name : 'CPU'], human: [myRole, -1], lineup: [sv.lineup, opp], ailv: [0.85, cpuOpts ? cpuOpts.lv : 0.95], // 연습 경기 CPU도 실수 적게
       anyMine: !!(mine && mine.any), bt: [mine ? mine.bt || [0, 0, 0] : window.LOBBY ? LOBBY.bt() : [0, 0, 0], cpuOpts ? cpuOpts.bt : [0, 0, 0]], rot: [mine && mine.rot ? mine.rot : sv.rot, null], sens: [window.LOBBY && LOBBY.sens ? LOBBY.sens(mine && mine.lineup || sv.lineup).map((x, i) => (i === 3 && TT ? false : x)) : null, null], cap: [null, cpuOpts && cpuOpts.cap ? cpuOpts.cap : null], blkQ: cpuOpts && cpuOpts.blkQ ? [0, cpuOpts.blkQ] : null, skill: cpuOpts && cpuOpts.skill ? [0, cpuOpts.skill] : null, blkTop: cpuOpts && cpuOpts.blkTop ? [null, cpuOpts.blkTop] : null, raid: cpuOpts && cpuOpts.raid ? cpuOpts.raid : null, kUp: cpuOpts && cpuOpts.kUp ? [0, cpuOpts.kUp] : null, hmax: cpuOpts && cpuOpts.hmax ? [null, cpuOpts.hmax] : null, boss: [null, cpuOpts && cpuOpts.boss ? cpuOpts.boss : null], siu: [mine ? (mine.siu == null ? null : mine.siu) : window.LOBBY && LOBBY.siuG ? LOBBY.siuG() : null, null], cards: cpuOpts && cpuOpts.cards ? cpuOpts.cards : null, tire: !!(cpuOpts && cpuOpts.arn), fresh: cpuOpts && cpuOpts.fresh ? cpuOpts.fresh : null, plus: [mine ? mine.plus : null, cpuOpts && cpuOpts.plus ? cpuOpts.plus : null], win: cpuOpts && cpuOpts.win ? cpuOpts.win : 0, any: !!(cpuOpts && cpuOpts.any), rule: cpuOpts && cpuOpts.rule ? cpuOpts.rule : null, sub: cpuOpts && cpuOpts.sub ? Object.assign({}, cpuOpts.sub) : null, st: [mine ? mine.st : window.LOBBY && LOBBY.st ? LOBBY.st() : null, cpuOpts ? cpuOpts.st : null] });
-    game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts);
+    game.solo = true; if (cpuOpts && cpuOpts.mod && window.Story) Story.init(game, cpuOpts); arnWait(false);
+    if (cpuOpts && cpuOpts.resume) { const z = cpuOpts.resume; cpuOpts.resume = null; V.resumeInto(game, z.g); if (cpuOpts.mod && window.Story) Story.restore(z.st); } // 아레나: 저장해 둔 상황부터
     mode = 'cpu'; acc = 0;
     view = prevView = V.snapshot(game);
     $('menu').style.display = 'none'; $('over').style.display = 'none';
@@ -4960,7 +4970,7 @@ const num = (n, u, x) => { ctx.font = '800 20px sans-serif'; ctx.textAlign = 'ri
       if (window.Story && cpuOpts && cpuOpts.mod) Story.playFrame(el); const pb = paceOf(el); if (slowT > 0) slowT -= el; acc += slowT > 0 ? el * 0.3 : paceEl(el, pb); // slowT: 스토리의 결정적 순간만 잠깐 느리게
       while (acc >= DT) {
         if (TT) { const r0 = TT.res; handleEvents(VolleyTut.tick(TT, takeLocalInput(), DT)); if (TT.res && TT.res !== r0 && TT.res[0] === 'ok') SFX.fx('light', 1); }
-        else { V.step(game, [takeLocalInput(), null], DT); if (cpuOpts && cpuOpts.mod && window.Story) Story.tick(game, cpuOpts); handleEvents(game.events); }
+        else { V.step(game, [takeLocalInput(), null], DT); if (cpuOpts && cpuOpts.mod && window.Story) Story.tick(game, cpuOpts); handleEvents(game.events); if (arnOut && arnStep()) break; }
         acc -= DT; prevView = view; view = V.snapshot(game); if (TT) view.sc = [0, 0]; /* 튜토리얼: 점수판은 0:0 고정 */ }
       if (pb && !(slowT > 0)) paceUp(pb);
     } else if (mode === 'menu') {

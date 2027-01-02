@@ -859,7 +859,8 @@
     if (k === 'clear') { a.run = null; a.w = (a.w || 0) + 1; S.balls = (S.balls || 0) + Arena.REWARD; } save(); renderTop(); return `아레나 ${at} ${won ? '승리' : '패배'}`;
   }
   const arenaResult = (won) => arenaEnd(won);
-  const arenaGo = () => { const r = AR().run; if (!r || r.offer) return null; r.live = 1; AR().msg = ''; save(); return arenaMatch(); };
+  const arenaGo = () => { const r = AR().run; if (!r || r.offer) return null; const o = arenaMatch(), z = r.sv; if (z) { o.resume = z; Object.assign(o.mine, { main: z.main, rot: z.rot }); } delete r.sv; r.live = 1; AR().msg = ''; save(); return o; }; // 저장된 경기가 있으면 그 상황부터
+  window.LOBBY.arenaKeep = (z) => { const r = AR().run; if (!r) return; r.sv = z; r.live = 0; AR().msg = ''; save(); }; // 메뉴로 돌아가기: 랠리가 끝난 상황을 저장
   window.LOBBY.arenaRetry = () => { arenaEnd(false); const r = AR().run; return r && r.m >= 0 && !/처음부터/.test(AR().msg || '') ? arenaGo() : null; }; // 일시정지의 다시 시작: 목숨 하나를 잃고 같은 경기
   const arPt = (id, tm, tag) => `<div class="ar-p"><canvas data-c="${id}" data-tm="${tm}"></canvas><span>${grOf(id)}</span><b>${V.CHARS[id].name}</b>${tag ? `<i>${tag}</i>` : ''}</div>`;
   const arCard = (id, lv, more) => { const c = Arena.cardText(id, lv); return `<div class="ar-c${c.bad ? ' bad' : ''}"><h4>${c.name}<u>${[1, 2, 3].map((i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</u></h4><p>${c.text}</p>${c.plus ? `<p class="up">${c.plus}</p>` : ''}${c.bad ? `<p class="dn">${c.bad}</p>` : ''}${more || ''}</div>`; };
@@ -891,7 +892,7 @@
       h = `<div class="ar-of"><div class="ar-h">${a.msg ? a.msg + ' ' : ''}카드를 한 장 고른다.<button data-skip="1">고르지 않기</button></div><div class="ar-3">${r.offer.map(([c, p], i) => { const lv = (r.cards[c] || 0) + 1, out = r.team[V.CHARS[p].role]; return arCard(c, lv, `<div class="ar-sw">${arPt(p, 0)}<div><small>${RK[V.CHARS[p].role]} 교체</small><b>${V.CHARS[out].name}</b><em>↓</em><b>${V.CHARS[p].name}</b><button class="lg-go" data-pick="${i}">선택</button></div></div>`); }).join('')}</div></div>`;
     } else if (r) {
       const o = Arena.oppOf(r, arEnv), cs = Object.keys(r.cards), oc = Object.keys(r.oc[r.m]), last = r.m === 4;
-      h = `<div class="tw-l ar-l"><div class="rd-t">${r.set + 1}세트 ${r.m + 1}경기</div><div class="ar-pip">${Arena.WIN.map((w, i) => `<i class="${i < r.m ? 'ok' : i === r.m ? 'on' : ''}">${w}</i>`).join('')}</div><div class="ar-hp">${[0, 1, 2].map((i) => `<svg viewBox="0 0 24 22" class="${i < r.life ? 'on' : ''}"><path d="M12 21 C4 15 1 11 1 7 A5.6 5.6 0 0 1 12 5 A5.6 5.6 0 0 1 23 7 C23 11 20 15 12 21 Z"/></svg>`).join('')}</div><div class="tw-n">${o.name}</div><div class="tw-r">${Arena.WIN[r.m]}점 경기${r.m === 3 ? ' · 준보스' : last ? ' · 보스' : ''}</div><button class="lg-go tw-go" id="arGo">경기</button>${a.msg ? `<div class="tw-b">${a.msg}</div>` : ''}<button class="ar-q" id="arQuit">${arSure ? '정말 포기할까?' : '도전 포기'}</button></div>` +
+      h = `<div class="tw-l ar-l"><div class="rd-t">${r.set + 1}세트 ${r.m + 1}경기</div><div class="ar-pip">${Arena.WIN.map((w, i) => `<i class="${i < r.m ? 'ok' : i === r.m ? 'on' : ''}">${w}</i>`).join('')}</div><div class="ar-hp">${[0, 1, 2].map((i) => `<svg viewBox="0 0 24 22" class="${i < r.life ? 'on' : ''}"><path d="M12 21 C4 15 1 11 1 7 A5.6 5.6 0 0 1 12 5 A5.6 5.6 0 0 1 23 7 C23 11 20 15 12 21 Z"/></svg>`).join('')}</div><div class="tw-n">${o.name}</div><div class="tw-r">${Arena.WIN[r.m]}점 경기${r.m === 3 ? ' · 준보스' : last ? ' · 보스' : ''}${r.sv ? ` · ${r.sv.sc[0]} : ${r.sv.sc[1]}` : ''}</div><button class="lg-go tw-go" id="arGo">${r.sv ? '이어서 하기' : '경기'}</button>${a.msg ? `<div class="tw-b">${a.msg}</div>` : ''}<button class="ar-q" id="arQuit">${arSure ? '정말 포기할까?' : '도전 포기'}</button></div>` +
         `<div class="ar-r"><div class="ar-vs"><div class="ar-t">${r.team.map((id) => arPt(id, 0)).join('')}</div><b class="ar-x">VS</b><div class="ar-t op">${o.opp.map((id) => arPt(id, 1)).join('')}</div></div>` +
         `<div class="ar-cs"><div class="ar-h">내 카드 ${cs.reduce((x, k) => x + r.cards[k], 0)}장</div><div class="ar-cg">${cs.length ? cs.map((k) => arCard(k, r.cards[k])).join('') : '<p class="ar-no">경기에서 이기면 카드를 얻는다.</p>'}</div>${oc.length ? `<div class="ar-h">상대 카드</div><div class="ar-cg">${oc.map((k) => arCard(k, r.oc[r.m][k])).join('')}</div>` : ''}</div></div>`;
     } else if (arEd) {
@@ -911,6 +912,7 @@
     if (t.id !== 'arQuit') arSure = false;
     if (t.id === 'arReel') { reelTap(r); return; }
     if (t.id === 'arStart') { a.run = Arena.start(a.deck, arEnv); a.run.reel = 1; a.msg = ''; save(); }
+    else if (t.id === 'arGo' && r.sv) { const o = arenaGo(); if (o) VB.startCpu(o); return; } // 이어서 하기: 조작 선수·로테이션은 그대로라 고르지 않음
     else if (t.id === 'arGo') { pre(() => { const o = arenaGo(); if (o) VB.startCpu(o); }, r.team); return; }
     else if (t.id === 'arQuit') { if (!arSure) arSure = true; else { arSure = false; a.run = null; a.msg = ''; save(); } }
     else if (d.skip) { a.msg = ''; Arena.skip(r); save(); }

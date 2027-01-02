@@ -168,7 +168,7 @@
       traits: [
         { id: 'typhoon', active: true, name: '태풍', desc: '발동하면 잠시 동안 더 높이 뛰고 <b>공 속도</b>가 빨라진다. 직접 득점하면 지속시간이 늘어난다.' },
         { id: 'gust', name: '돌풍', desc: '<b>스파이크 버튼</b>을 누르면 공을 향해 돌진하고, 떼면 날아오른다. 멀리서 돌진할수록 높이 뛴다.' },
-        { id: 'coldwind', name: '칼바람', desc: '공중에서 <b>스파이크 버튼</b>을 누르면 천천히 떨어지고, 떼면 때린다. 태풍 중에는 떨어질 곳을 고르고, 멀수록 <b>위력</b>이 커진다.' },
+        { id: 'coldwind', name: '칼바람', desc: '공중에서 <b>스파이크 버튼</b>을 누르면 천천히 떨어지고, 떼면 때린다. 태풍 중에는 서브 때도 쓸 수 있고, 떨어질 곳을 고른다. 멀수록 <b>위력</b>이 커진다.' },
         { id: 'lash', name: '템페스트 래시', desc: '더 넓은 범위의 공을 스파이크할 수 있다.' },
         { id: 'stormeve', name: '폭풍전야', desc: '<b>돌풍</b>으로 뛰어오르면 상대 팀이 잠시 느려진다.' },
         { id: 'sp_sara', name: '바람길', desc: '<b>스피드</b>가 40, <b>공격력</b>이 10 오른다. 블로킹도 더 높이 뛴다.' },
@@ -1100,6 +1100,18 @@
     }
     b.x = x0; b.y = y0; if (keep) { b.vx = keep.vx; b.vy = keep.vy; b.ts = keep.ts; return true; } b.ts = ts0; return false;
   }
+  // 정해진 점(코트 밖이어도)에 떨어뜨림: 되도록 빠르게, 회전으로 안 되면 속도를 줄여서
+  function pointShot(b, side, V0, depth) {
+    const x0 = b.x, y0 = b.y, ts0 = b.ts || 0;
+    const at = (V, ts) => { let m = null; for (let a = -1.1; a <= 0.9; a += 0.02) { const vx = -side * dcos(a) * V, vy = dsin(a) * V; if (crossY(x0, y0, vx, vy, ts) < C.NET_H + C.BR + 0.05) continue; const lx = landX(x0, y0, vx, vy, ts); if (lx == null) continue; const d = Math.abs(lx * -side - depth); if (!m || d < m.d) m = { d, vx, vy, ts, sh: lx * -side < depth }; } return m; };
+    let best = null;
+    for (let V = V0, i = 0; i < 16; i++, V *= 0.94) {
+      const hi = at(V, 160); if (!best || hi && hi.d < best.d) best = hi; if (!hi || hi.d > 0.35 && !hi.sh) continue; // 회전을 다 걸어도 더 멀리 가면 속도를 줄임
+      for (let ts = ts0; ts < 160; ts = ts < 20 ? ts + 5 : ts * 1.35) { const m = at(V, ts); if (m && m.d < 0.25) { best = m; break; } best = hi; }
+      break;
+    }
+    b.x = x0; b.y = y0; if (!best) return false; b.vx = best.vx; b.vy = best.vy; b.ts = best.ts; return true;
+  }
   // 네트 위를 margin 이상 넘도록 시간 T를 늘려 가며 조준
   function aimOver(b, tx, ty, T, margin) {
     for (let i = 0; i < 16; i++) {
@@ -1467,9 +1479,12 @@
   const CW_T = 0.8; // 칼바람 최대 지속 시간(실제 초)
   const CALM = 0.33; // 폭풍전야: 상대 이동 속도 배율
   const CW_POW = 0.3; // 칼바람 목표 점이 하나 멀어질 때마다 공의 위력 +30%(공격력 215부터는 공 속도가 거의 안 올라서 멀리 노린 보람이 없었음). 레이드 서사라는 빼고
+  const CW_SPOW = 0.05; // 태풍 중 칼바람 서브: 점이 하나 멀어질 때마다 위력(서브는 받는 쪽이 대비할 공격이 없어 스파이크보다 작게)
   const CW_ATK = 20; // 칼바람 목표 점 하나마다 붙는 공격력
   const CW_SLOW = 20; // 칼바람 중 시간이 느려지는 배율
-  const CW_X = (n) => 1.5 + 2.35 * (n - 1); // 칼바람+태풍 목표 점 6개(네트에서 1.5·3.85·6.2·8.55 m는 코트 안, 10.9·13.25 m는 밖)
+  const CW_X = (n) => 3 + 1.85 * (n - 1); // 칼바람+태풍 목표 점 6개(첫 점 = 어택 라인. 네트에서 3·4.85·6.7·8.55 m는 코트 안, 10.4·12.25 m는 밖)
+  const typhOn = (p) => p.sk === 'typhoon' && p.skT > 0;
+  const cwLive = (g, p) => g.state === 'rally' || g.state === 'serve' && g.serveStage > 0 && p === server(g) && typhOn(p); // 칼바람을 쓸 수 있는 때: 랠리 중, 태풍 중인 자기 스파이크 서브
   const AIR_MOVE = 0.35, AIR_ACC = 14; // 공중 이동: 최고 속도(달리기 대비), 가속(m/s²)
   const TIRE_MAX = 600; // 타이어(마이크): 받은 공 속도 합이 이만큼이면 끊어짐(km/h)
   const FALL_T = 0.8 * C.SPEED; // 수비 실패 경직(게임 시간): 실제 0.8초, 일어나는 것까지
@@ -1936,6 +1951,9 @@
         g.serveStage = 2;
       }
     } else if (p.state === 'air') {
+      if (p.R0.T.coldwind && typhOn(p) && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0 && !p.cwUsed && !g.freeze && inp.jp) { // 태풍 중 칼바람 서브: 누르고 있는 동안 목표 점이 멀어지고, 떼면 그 점으로
+        p.cwUsed = p.cwHold = p.hover = p.aimOn = true; p.aimN = 1; p.aimX = -p.side * CW_X(1); g.freeze = { pi: g.players.indexOf(p), t: 0, cw: true }; return;
+      }
       // 공중 이동: 제때 제자리 점프 후 끝까지 밀면 갈 수 있는 거리의 0.7 지점에 공이 오도록(약 2.95 m/s)
       if (g.human[ti(p.side)] === p.role && !p.dive && !p.kiOn) p.vx = dir * (p.R0.T.pounce && dir === front(p) ? p.svAir || 2.95 : 2.95); // 라울: 달리며 붙은 속도로 앞으로 날아듦
       if (p.R0.T.pounce && g.human[ti(p.side)] === p.role && !p.spiked && p.spikeT <= 0) { airCharge(p, dir, dt); if (p.fwd) fcEv(g, p); }
@@ -2005,6 +2023,7 @@
     if (kiOver && gq !== 'BAD') tx = -s * rnd(10.2, 12);
     if (p.R0.T.zone && sv === 2 && g.human[ti(s)] === p.role) p.zIdx = relZone(g, p, true);
     if (p.R0.T.zone && p.zIdx != null && gq !== 'BAD') { tx = -s * clamp(p.zIdx * 3 + rnd(0.6, 2.4), 1.6, 8.6); g.zone = [-s, p.zIdx, (g.human[ti(s)] === p.role ? p.runUp : p.preRed) ? 1 : 0]; p.zIdx = null; p.preZ = null; p.preRed = null; } // 사냥 구역 서브
+    const cwA = sv === 2 && p.aimD != null && gq !== 'BAD' ? p.aimD : null, cwN = cwA == null ? 0 : p.aimN || 0, cwW = noWind(g, p) ? 0.5 : 1; p.aimD = null; p.aimN = 0; if (cwA != null) tx = -s * cwA; // 태풍 중 칼바람 서브
     const dist = hyp(tx - b.x, b.y);
     b.ts = sv !== 2 ? 0 : gq === 'PERFECT' ? 9 : gq === 'GREAT' ? 8 : gq === 'GOOD' ? 6 : 0; // 점프 서브만 탑스핀
     const hiMul = p.y + p.R.reach > 4.01 && gq !== 'BAD' && !p.R.typh ? 1.1 : 1; // 손끝 4 m 넘는 곳에서 때린 서브: 공 속도 +10%
@@ -2017,6 +2036,7 @@
     const bx0 = b.x, by0 = b.y;
     let thDone = false;
     if (thS && !(gq === 'BAD' && rand() < 0.4)) { b.x = bx0; b.y = by0; thDone = fixedShot(b, s, thS, Math.abs(tx), p.R0.T.helios ? 40 : 160); } // 속도는 그대로, 각도(모자라면 회전)를 찾아 코트 안으로. BAD도 넘어는 감
+    if (cwA != null) { b.x = bx0; b.y = by0; thDone = pointShot(b, s, thS * KMH_OF(p.R.sv[0] + CW_ATK * cwW * cwN) / KMH_OF(p.R.sv[0]), cwA) || thDone; } // 목표 점으로. 가까운 점은 네트를 넘겨 떨어뜨려야 해서 느려짐
     for (let i = 0; i < 12 && !thDone; i++) { // 등급 최대 속도를 넘지 않게
       b.x = bx0; b.y = by0;
       aimOver(b, tx, 0, Ts, sv === 0 ? 0.6 : sv === 1 ? 0.2 : gq === 'PERFECT' ? 0.12 : gq === 'BAD' ? 0.02 : 0.25);
@@ -2053,6 +2073,7 @@
     g.state = 'rally'; g.stateT = 0; g.serveStage = 3;
     setPower(b, hyp(b.vx, b.vy) * 3.6 * C.SPEED, b.float ? 0 : b.ts || 0);
     if (sv === 2 && gq !== 'BAD' && BTX[p.cid]) { const lv = p.R0.bt; b.pow *= p.R0.T.thunder ? (p.thunderFull ? pctUp(p.cid, 'th', lv) : 1) : p.R0.T.beast ? 1 + (flatUp(p.cid, 'bf', lv, p.R.sv[0]) - 1) * sbc : 1; } // 돌파: 서브 위력
+    if (cwA != null) b.pow *= 1 + CW_SPOW * cwW * clamp(cwN - 1, 0, 3);
     ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100);
     dscMark(g, p, false); huntTouch(p); ev(g, 'serve', b.x, p.R0.T.icarus ? icH : b.y, gq, Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
     if (p.R0.T.gust && sv === 2) ev(g, 'saraHit', b.x, b.y, gq);
@@ -2111,7 +2132,7 @@
   const dragonV = (p, kk) => (170 + RYU_ADD * clamp(kk, 0, 1)) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0] + 20)) / 3.6 / C.SPEED;
   const heliosV = (p, w) => heliosKmh(w) * (p.R.maxKmh / KMH_OF(capsOf(p.cid)[0])) / 3.6 / C.SPEED;
   function integratePlayer(g, p, dt) {
-    if (p.cwHold && g.state !== 'rally') p.cwHold = p.hover = false; // 칼바람 중에 점수가 나면 바로 풀림
+    if (p.cwHold && !cwLive(g, p)) p.cwHold = p.hover = false; // 칼바람 중에 점수가 나면 바로 풀림
     if (p.cwHold && !g.freeze) dt /= CW_SLOW; // 평소 칼바람: 서사라만 1/20 속도
     if (p.state === 'air') {
       if (p.dive) { p.dhx = p.x + front(p) * 0.22; p.dhy = p.y + p.R.reach + 0.05; } else p.dhx = p.dhy = null; // 헬리오스: 지난 프레임 손 위치
@@ -3435,7 +3456,7 @@
     dt *= C.SPEED;
     g.events = [];
     { const bb = g.ball, bh = g.bh || (g.bh = []); bh.push(bb.x, bb.y); if (bh.length > 80) bh.splice(0, 2); } // 공 위치 기록(온라인 지연 보정용, 틱마다)
-    if (g.freeze && g.freeze.cw && g.state !== 'rally') { const p = g.players[g.freeze.pi]; g.freeze = null; p.cwHold = false; p.hover = false; p.aimOn = false; p.aimN = 0; } // 느려진 사이 점수가 나면 풀림
+    if (g.freeze && g.freeze.cw && !cwLive(g, g.players[g.freeze.pi])) { const p = g.players[g.freeze.pi]; g.freeze = null; p.cwHold = false; p.hover = false; p.aimOn = false; p.aimN = 0; } // 느려진 사이 점수가 나면 풀림
     if (g.freeze && g.freeze.cw) { // 칼바람: 스파이크를 누르고 있는 동안 게임 시간이 1/20로 흐름. 태풍 중이면 목표 점이 500 bpm으로 하나씩 멀어짐
       const fz = g.freeze, p = g.players[fz.pi], inp = (inputs && inputs[ti(p.side)]) || EMPTY; fz.t += dt / C.SPEED;
       if (p.aimOn) { p.aimN = Math.min(6, 1 + Math.floor(fz.t / 0.12)); p.aimX = -p.side * CW_X(p.aimN); }
@@ -3833,5 +3854,13 @@
     RS = g; try { for (const p of g.players) refreshR(g, p); } finally { RS = null; }
     return g;
   }
-  return { CARDS, SHOW_KMH, sumMax, poolMax, vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, CLOUD_W, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  // 저장해 둔 경기(stateOf)를 새로 만든 경기 위에 얹어 이어 하기. 저장한 뒤 게임이 업데이트되어 새로 생긴 값은 새 경기 것을 그대로 씀. 준비 시간(readyT)부터 시작
+  function resumeInto(base, str) {
+    const z = JSON.parse(str, (k, v) => (v === 1e300 ? Infinity : v === -1e300 ? -Infinity : v)), { players, ball, ...rest } = z, rt = base.readyT;
+    Object.assign(base, rest); Object.assign(base.ball, ball); base.players.forEach((p, i) => Object.assign(p, players[i], { tossChg: false, tc: 0 }));
+    Object.assign(base, { events: [], bh: [], state: 'ready', stateT: 0, readyT: rt, t0: Date.now() }); delete base.logSentN;
+    RS = base; try { for (const p of base.players) refreshR(base, p); } finally { RS = null; }
+    return base;
+  }
+  return { resumeInto, CARDS, SHOW_KMH, sumMax, poolMax, vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, CLOUD_W, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });
