@@ -16,8 +16,9 @@
   S.chars = S.chars || {};
   if (S.shVer !== 2) { for (const k in S.chars) if (S.chars[k]) S.chars[k].sh = 0; S.shVer = 2; } // 돌파 개편: 예전 노력의 조각 회수(한 번만)
   // 백시우(58): 능력치 성장은 코인 없이 늘 다 찍힌 상태(직접 찍어 둔 것이 있으면 그대로 두고 남은 포인트만 채움). 돌파는 다른 선수와 같음
-  const FULL_ST = 58, stFor = (id) => { if (id !== FULL_ST) return CS(id).st; const a = V.cleanAlloc(id, CS(id).st).slice(), cap = V.capsOf(id); for (let n = V.poolOf(id) - V.allocUsed(id, a); n > 0; n--) { const rm = cap.map((c, i) => c - a[i]), b = rm.indexOf(Math.max(...rm)); if (rm[b] <= 0) break; a[b]++; } return a; };
-  const CS = (id) => (S.chars[id] = S.chars[id] || { bt: 0, sh: 0 }); // 캐릭터별 돌파 단계·노력의 조각
+  // 서사라(세터): 서사라와 돌파·성장을 함께 씀. 서사라가 찍은 비율만큼 세터 능력치가 저절로 찍힘
+  const FULL_ST = 58, autoSt = (id) => id === FULL_ST || V.CHARS[id].alt != null, stFor = (id) => { if (V.CHARS[id] && V.CHARS[id].alt != null) { const z = V.CHARS[id].alt; return V.autoAlloc(id, Math.round(V.allocUsed(z, CS(z).st) / V.poolMax(z) * V.poolMax(id))); } if (id !== FULL_ST) return CS(id).st; const a = V.cleanAlloc(id, CS(id).st).slice(), cap = V.capsOf(id); for (let n = V.poolOf(id) - V.allocUsed(id, a); n > 0; n--) { const rm = cap.map((c, i) => c - a[i]), b = rm.indexOf(Math.max(...rm)); if (rm[b] <= 0) break; a[b]++; } return a; };
+  const CS = (i) => { const id = V.baseId(i); return (S.chars[id] = S.chars[id] || { bt: 0, sh: 0 }); }; // 캐릭터별 돌파 단계·노력의 조각
   // v3.4.7에서 잠깐 늘었던 성장 포인트를 넘게 쓴 선수: 넘친 만큼만 빼고 쓴 코인을 돌려줌(그대로 두면 성장이 전부 초기화됨)
   const trimSt = (id) => { const c = S.chars[id], a = c && c.st; if (!Array.isArray(a) || a.length !== 4) return; const b0 = V.baseAlloc(id), sm = (x) => x.reduce((p, q) => p + q, 0); let ov = sm(a) - V.sumMax(id); if (!(ov > 0 && ov <= 10)) return;
     const n = a.slice(); while (ov-- > 0) { const u = sm(n) - sm(b0) - 1, r = n.map((x, j) => x - b0[j]); n[r.indexOf(Math.max(...r))]--; S.coins += V.upCost(id, u); } c.st = n; save(); };
@@ -134,7 +135,7 @@
   $('spBody').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (b) VB.startTut(Number(b.dataset.h)); });
   // ---------- 연습 경기: 양 팀을 직접 고름. 모두 0돌파, 네 능력치 모두 0돌파 상한까지(갖고 있지 않은 선수도 가능) ----------
   let prT = 0, prR = 0; // 고르는 중인 팀(0 우리, 1 CPU)·자리
-  const prOK = (a) => Array.isArray(a) && a.length === 3 && a.every((id, r) => V.CHARS[id] && V.CHARS[id].role === r);
+  const prOK = (a) => Array.isArray(a) && a.length === 3 && a.every((id, r) => V.CHARS[id] && V.CHARS[id].role === r && !V.sameIn(id, a, r));
   const PRC = () => { const d = S.prac && typeof S.prac === 'object' ? S.prac : (S.prac = {}); if (!prOK(d.me)) d.me = S.lineup.slice(); if (!prOK(d.cpu)) d.cpu = V.DEFAULT_LINEUP[1].slice(); if (d.main !== 1) d.main = d.main === 0 ? 0 : S.main === 1 ? 1 : 0; return d; };
   const fullSt = (id) => { const st = V.autoAlloc(id, V.poolOf(id)); return { st, plus: V.capsOf(id).map((c, i) => c - st[i]) }; };
   function pracMatch() {
@@ -148,14 +149,14 @@
       <div class="pr-t cpu"><h3>CPU 팀<div class="pr-m"><button data-rand="1">무작위</button></div></h3><div class="pr-r">${d.cpu.map((id, r) => slot(1, id, r)).join('')}</div></div><button class="pr-go" id="prGo">경기 시작</button>`;
     const cur = (prT ? d.cpu : d.me)[prR], c0 = V.capsOf(cur);
     $('prH').innerHTML = `<b>${prT ? 'CPU 팀' : '우리 팀'} ${RN3[prR]} 고르기</b><span>${V.CHARS[cur].name} · 공 ${c0[0]} 수 ${c0[1]} 스 ${c0[2]} 점 ${c0[3]}</span>`;
-    $('prG').innerHTML = V.CHARS.filter((c) => c.role === prR && !c.hide).sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => `<button class="pr-c${c.id === cur ? ' on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}" data-tm="${prT}"></canvas><i>${c.grade}</i><b>${c.name}</b></button>`).join('');
+    $('prG').innerHTML = V.CHARS.filter((c) => c.role === prR && !c.hide && !V.sameIn(c.id, prT ? d.cpu : d.me, prR)).sort((a, b) => gi(b) - gi(a) || a.id - b.id).map((c) => `<button class="pr-c${c.id === cur ? ' on' : ''}" data-id="${c.id}"><canvas data-c="${c.id}" data-tm="${prT}"></canvas><i>${c.grade}</i><b>${c.name}</b></button>`).join('');
     requestAnimationFrame(() => document.querySelectorAll('#pg-prac canvas').forEach((c) => VB.drawPortrait(c, Number(c.dataset.c), { bust: true, team: Number(c.dataset.tm) })));
   }
   $('prL').addEventListener('click', (e) => {
     const b = e.target.closest('button'), d = PRC(); if (!b) return;
     if (b.id === 'prGo') { const o = pracMatch(); VB.startCpu(o); return; }
     if (b.dataset.m) { d.main = Number(b.dataset.m); save(); }
-    else if (b.dataset.rand) { d.cpu = [0, 1, 2].map((r) => { const l = V.CHARS.filter((c) => c.role === r && !c.hide); return l[Math.floor(Math.random() * l.length)].id; }); save(); }
+    else if (b.dataset.rand) { d.cpu = [0, 1, 2].map((r) => { const l = V.CHARS.filter((c) => c.role === r && !c.hide); return l[Math.floor(Math.random() * l.length)].id; }); while (V.sameIn(d.cpu[2], d.cpu, 2)) d.cpu[2] = 4; save(); }
     else { prT = Number(b.dataset.t); prR = Number(b.dataset.r); }
     renderPrac();
   });
@@ -212,7 +213,7 @@
     // 주전 표시가 역할 배지와 겹치지 않게: 배지는 오른쪽 위, 주전은 왼쪽 위
     document.querySelectorAll('.tm-filter button').forEach((b) => b.classList.toggle('on', Number(b.dataset.f) === filt));
     const gi = (c) => V.GRADES.indexOf(grOf(c.id));
-    $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.hide && (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) ? ' can' : ' dim') : ''))).join('');
+    $('tmGrid').innerHTML = V.CHARS.filter((c) => !c.hide && (filt < 0 || c.role === filt)).slice().sort((a, b) => owns(b.id) - owns(a.id) || gi(b) - gi(a) || a.id - b.id).map((c) => pcard(c.id, (S.lineup.includes(c.id) ? 'sel' : '') + (owns(c.id) ? '' : ' nown') + (pick >= 0 ? (c.role === pick && owns(c.id) && !V.sameIn(c.id, S.lineup, pick) ? ' can' : ' dim') : ''))).join('');
     const pose = (id) => ['spikeCard', 'blockCard', 'recv'][V.CHARS[id].role]; // 스파이커는 스파이크, 블로커는 블로킹, 세터는 리시브 자세
     // 인물을 칸에 꽉 차게 가운데로: 내 팀은 전신(셋의 크기 차이는 1.3배까지), 목록은 조금 더 키우고 발목 쪽을 자름
     const L = [...document.querySelectorAll('#tmSlots .pc')].map((el) => [el.querySelector('canvas'), Number(el.dataset.id), { pose: pose(Number(el.dataset.id)), team: 0, area: { t: $('app').classList.contains('short') ? 44 : 34 /* 휴대폰: 등급 칸 아래의 주전 표시까지 비움 */, b: $('app').classList.contains('short') ? 5 : 10, s: 9, ground: true } }]), cap = L[0] && L[0][0].offsetWidth ? VB.areaCap(L, 1.3) : 0;
@@ -233,7 +234,7 @@
     const el = e.target.closest('.pc'); if (!el) return;
     const id = Number(el.dataset.id);
     if (pick >= 0) {
-      if (V.CHARS[id].role !== pick || !owns(id)) return; // 어두운 선수(다른 포지션·미보유)는 못 고름
+      if (V.CHARS[id].role !== pick || !owns(id) || V.sameIn(id, S.lineup, pick)) return; // 서사라는 윙과 세터로 동시에 못 섬 // 어두운 선수(다른 포지션·미보유)는 못 고름
       S.lineup[pick] = id; pick = -1; save(); renderTeam(); renderTop && renderTop(); return;
     }
     openChar(id);
@@ -276,7 +277,7 @@
     return `[스테이터스]<br>${lines.map((x) => '&nbsp;' + x).join('<br>')}` + (tn ? `<br><br>[${ch.trait.name}]<br>&nbsp;${tn(R).replace('현재: ', '')}` : '');
   }
   // 센시티브 블로킹(선수별 켜기·끄기): 발끝이 네트 끝에 맞는 높이까지만 블로킹 점프
-  window.LOBBY.sens = (lu) => { lu = lu || S.lineup; return [...lu.slice(0, 3).map((id) => !!(S.chars[id] && S.chars[id].sb)), !(S.chars[lu[2]] && S.chars[lu[2]].fo)]; }; // [윙, 미들, 세터 센시티브 블로킹, 세터 전위 토스]
+  window.LOBBY.sens = (lu) => { lu = lu || S.lineup; return [...lu.slice(0, 3).map((id) => !!CS(id).sb), !CS(lu[2]).fo]; }; // [윙, 미들, 세터 센시티브 블로킹, 세터 전위 토스]
   // 전위 토스(세터만 켜기·끄기, 기본은 켜짐. 끄면 chars[].fo = true): 모든 토스를 네트 바로 앞으로. 천방지축을 켜 두면 천방지축이 먼저
   function frontRow() {
     if (V.CHARS[chId].role !== 2) return '';
@@ -300,8 +301,8 @@
     $('chBtTag').textContent = lv >= V.BT_MAX ? 'MAX' : `돌파 ${lv}`;
     $('chName').textContent = ch.name;
     $('chSub').textContent = `${RN[ch.role]} / ${ch.cm} cm${ch.pers ? ' / ' + ch.pers : ''} / 돌파 ${lv}`;
-    const inTeam = S.lineup[ch.role] === chId;
-    $('chJoin').querySelector('span').textContent = inTeam ? '내 팀' : !owns(chId) ? '미보유' : '교체'; $('chJoin').disabled = inTeam || !owns(chId); $('chJoin').classList.toggle('on', inTeam);
+    const inTeam = S.lineup[ch.role] === chId, dup = !inTeam && V.sameIn(chId, S.lineup, ch.role);
+    $('chJoin').querySelector('span').textContent = inTeam ? '내 팀' : !owns(chId) ? '미보유' : dup ? `이미 ${RN[2 - ch.role]}로 출전` : '교체'; $('chJoin').disabled = inTeam || dup || !owns(chId); $('chJoin').classList.toggle('on', inTeam);
     const isMain = inTeam && S.main === ch.role;
     // 내 팀에 넣기 = 같은 포지션 자리 교체 / 주전으로 = 이미 내 팀인 선수를 조작할 선수로(세터는 조작 불가라 없음)
     $('chMain').style.display = 'none'; // 주전(조작 선수)은 경기 시작 전 준비 화면에서 고름
@@ -313,14 +314,14 @@
       // 능력치 성장: 코인으로 1씩(능력치별 최대치·등급 합 안에서). 돌파 보너스는 따로 더해짐
       const al = V.cleanAlloc(chId, stFor(chId)), b0 = V.baseAlloc(chId), cap = V.capsOf(chId), xs = exOf(chId), xsum = xs.reduce((x, y) => x + y, 0), sv = V.statVals(chId, lv, stFor(chId)).map((y, i) => y + xs[i]);
       const used = V.allocUsed(chId, stFor(chId)), gsum = V.sumMax(chId), sum = al.reduce((x, y) => x + y, 0), upc = V.upCost(chId, used);
-      const pool = V.poolMax(chId), full = chId === FULL_ST;
+      const pool = V.poolMax(chId), full = autoSt(chId);
       const canUp = (i) => owns(chId) && used < pool && sum < gsum && al[i] < cap[i] && (tester || S.coins >= upc);
       const KEYS = ['atk', 'def', 'spd', 'jmp'], NM = ['공격력', '수비력', '스피드', '점프력'];
       const row = (i) => { const FW = 230, btv = sv[i] - al[i] - xs[i];
         return `<div class="stt">${ICS[KEYS[i]]}<span>${NM[i]}</span><div class="sbw"><small>기본 ${b0[i] + xs[i]}${al[i] > b0[i] ? ' + 성장 ' + (al[i] - b0[i]) : ''}${btv ? ' + 돌파 ' + btv : ''}</small><div class="sb"><u style="width:${Math.min(1, (cap[i] + btv + xs[i]) / FW) * 100}%"></u><i style="width:${sv[i] / FW * 100}%"></i></div></div>` +
           `<div class="sv">${sv[i]}${full ? '' : `<small>최대 ${cap[i] + btv + xs[i]}</small>`}</div>${full ? '' : `<button class="st-up st-dn" data-dn="${i}" ${owns(chId) && !full && al[i] > b0[i] ? '' : 'disabled'}>−</button><button class="st-up" data-up="${i}" ${canUp(i) ? '' : 'disabled'}>+</button>`}</div>`; };
       const R = V.charStats(chId, lv, stFor(chId), xs);
-      h += (ch.maxed || full ? `<div class="st-head"><b>${full ? '성장 포인트 모두 찍음' : '능력치 모두 최대'}</b><span>능력치 합 ${sum + xsum}</span></div>` : `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum + xsum} / ${gsum + xsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>`) +
+      h += (ch.maxed || full ? `<div class="st-head"><b>${chId !== FULL_ST && full ? `${V.CHARS[ch.alt].name}의 성장을 함께 씀` : full ? '성장 포인트 모두 찍음' : '능력치 모두 최대'}</b><span>능력치 합 ${sum + xsum}</span></div>` : `<div class="st-head"><b>성장 포인트 ${used} / ${pool}</b><span>능력치 합 ${sum + xsum} / ${gsum + xsum}</span><span>다음 +1: ${used >= pool || sum >= gsum ? '-' : (tester ? 0 : upc) + ' 코인'}</span></div>`) +
         [0, 1, 2, 3].map(row).join('') +
         (used > 0 && owns(chId) && !full ? `<div class="st-reset"><button id="stReset">성장 전부 되돌리기 (+${tester ? 0 : refundAll(chId, used).toLocaleString()} 코인)</button></div>` : '') +
         frontRow() + sensRow() +
@@ -364,20 +365,20 @@
     const dnB = e.target.closest('.st-dn');
     if (dnB) { // 능력치 -1: 그 1점에 쓴 코인 100% 환불(마지막으로 올린 1점 값 = 지금 성장 포인트 하나 아래의 가격)
       const i = Number(dnB.dataset.dn), cs = CS(chId), al = V.cleanAlloc(chId, cs.st), b0 = V.baseAlloc(chId), used = V.allocUsed(chId, cs.st);
-      if (!owns(chId) || chId === FULL_ST || al[i] <= b0[i] || used <= 0) return;
+      if (!owns(chId) || autoSt(chId) || al[i] <= b0[i] || used <= 0) return;
       if (!tester) S.coins += V.upCost(chId, used - 1);
       al[i]--; cs.st = al; save(); renderChar(); renderTop(); return;
     }
     if (e.target.id === 'stReset') { // 성장 전부 되돌리기: 쓴 코인 전부 환불
       const cs = CS(chId), used = V.allocUsed(chId, cs.st);
-      if (!owns(chId) || chId === FULL_ST || used <= 0) return;
+      if (!owns(chId) || autoSt(chId) || used <= 0) return;
       if (!tester) S.coins += refundAll(chId, used);
       cs.st = V.baseAlloc(chId); save(); renderChar(); renderTop(); return;
     }
     const upB = e.target.closest('.st-up');
     if (upB) { // 능력치 +1(코인)
       const i = Number(upB.dataset.up), cs = CS(chId), ch = V.CHARS[chId], al = V.cleanAlloc(chId, cs.st), used = V.allocUsed(chId, cs.st), cost = V.upCost(chId, used);
-      if (!owns(chId) || chId === FULL_ST || used >= V.poolMax(chId) || al.reduce((x, y) => x + y, 0) >= V.sumMax(chId) || al[i] >= V.capsOf(chId)[i]) return;
+      if (!owns(chId) || autoSt(chId) || used >= V.poolMax(chId) || al.reduce((x, y) => x + y, 0) >= V.sumMax(chId) || al[i] >= V.capsOf(chId)[i]) return;
       if (!tester) { if (S.coins < cost) return; S.coins -= cost; }
       al[i]++; cs.st = al; save(); renderChar(); renderTop(); return;
     }
@@ -409,7 +410,7 @@
   $('preMain').addEventListener('click', (e) => { const el = e.target.closest('.pre-mb'); if (!el) return; S.main = Number(el.dataset.r); save(); renderPre(); renderTop && renderTop(); });
   $('preGo').addEventListener('click', () => { $('preOv').classList.remove('on'); const f = preCb; preCb = null; if (f) f(); });
   $('preNo').addEventListener('click', () => { $('preOv').classList.remove('on'); preCb = null; });
-  $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; if (!owns(chId)) return; S.lineup[ch.role] = chId; save(); renderChar(); });
+  $('chJoin').addEventListener('click', () => { const ch = V.CHARS[chId]; if (!owns(chId) || V.sameIn(chId, S.lineup, ch.role)) return; S.lineup[ch.role] = chId; save(); renderChar(); });
   $('chMain').addEventListener('click', () => { const ch = V.CHARS[chId]; if (ch.role === 2 || S.lineup[ch.role] !== chId) return; S.main = ch.role; save(); renderChar(); });
   $('chBack').addEventListener('click', () => go('team'));
 
@@ -595,9 +596,9 @@
     S.pity = S.pity || {}; if (S.pityG) return; S.pityG = 1;
     const cl = { 'S-': 60, S: 100, 'S+': 150 }; for (const g in cl) { let n = S.pity['g:' + g] || 0; for (const c of V.CHARS) if (c.grade === g) n += S.pity[c.id] || 0; S.pity['g:' + g] = Math.min(cl[g] - 1, n); }
   };
-  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.hide && !S.owned.includes(c.id)) { S.owned.push(c.id); CS(c.id).bt = V.BT_MAX; } /* 신캐 자동 지급 계정: 5돌파로 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
+  const ensureOwn = () => { pityMove();  if (S.allChars && Array.isArray(S.owned)) for (const c of V.CHARS) if (!c.hide && c.alt == null && !S.owned.includes(c.id)) { S.owned.push(c.id); CS(c.id).bt = V.BT_MAX; } /* 신캐 자동 지급 계정: 5돌파로 */ if (!Array.isArray(S.owned)) S.owned = [...new Set(V.CHARS.filter((c) => c.grade === 'C' && !c.lg && c.id !== 0).map((c) => c.id).concat(S.lineup))]; S.balls = S.balls || 0; S.league = S.league || {}; S.pity = S.pity || {};
     for (const c of V.CHARS) if (c.gift) { if (stOf()[c.gift] && !S.owned.includes(c.id)) S.owned.push(c.id); if (S.owned.includes(c.id) && CS(c.id).bt < V.BT_MAX) CS(c.id).bt = V.BT_MAX; } }; // 스토리 보상 선수: 이미 깬 계정에도, 풀돌파로
-  const owns = (id) => { ensureOwn(); return tester || S.owned.includes(id); };
+  const owns = (id) => { ensureOwn(); return tester || S.owned.includes(V.baseId(id)); };
   const BALL_PER = 100; // 1뽑 = 배구공 100개
   const gain = (id) => { ensureOwn(); if (!S.owned.includes(id)) { S.owned.push(id); return true; } return false; };
 
@@ -633,7 +634,7 @@
     min: { name: '마이너스 트리오', lu: [55, 41, 57] }, ylb: { name: '옐로 베러지', lu: [N.ylb_mb, N.ylb_se, N.ylb_ws] }, dop: { name: '도파민', lu: [32, 44, 45] },
     fai: { name: '요정고', lu: [N.fai_mb, N.fai_se, N.fai_ws] }, msc: { name: '근육고', lu: [N.msc_mb, N.msc_se, N.msc_ws] }, iro: { name: '철벽고', lu: [N.iro_mb, N.iro_se, N.iro_ws] },
     art: { name: '예술고 OB', lu: [32, N.art_se, N.art_ws] }, cot: { name: '코톤 플라워', lu: [28, 56, 6] },
-    und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, 26, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림고', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
+    und: { name: '언더독', lu: [40, 39, 57] }, bea2: { name: '미녀와 야수들', lu: [48, V.SARA_SE, 49] }, wil: { name: '와일드 콜로세움', lu: [55, 10, 36] }, sun3: { name: '선림고', lu: [38, 39, 12] }, yun: { name: '윤석의 꿈', lu: [47, 47, 47] },
     pjr: { name: '팬텀 주니어', lu: [51, 44, 42] }, ele: { name: '팀 엘레강스', lu: [52, 43, N.ari_ws] }, pro: { name: '팀 프로테치오네', lu: [37, 53, 33] }, bdf: { name: '블루드래곤 페스티벌', lu: [38, 9, 46] }, cac: { name: '타이니 캑터스', lu: [40, 31, 11] },
     exp: { name: '특별 실험', lu: [N.blu_mb, 9, N.ari_ws] }, lob: { name: 'Lock & Bloom', lu: [8, 56, N.bes_ws] }, pha: { name: '팬텀즈', lu: [52, 43, 42] }, wof: { name: '의지의 불', lu: [51, 54, 27] },
     sna: { name: '태양과 암야', lu: [38, 53, 25], sub: { at: 4, id: 45 } }, // 라울이 뛰다가 4점을 잃으면 루카스로 교체
@@ -896,7 +897,7 @@
         `<div class="ar-r"><div class="ar-vs"><div class="ar-t">${r.team.map((id) => arPt(id, 0)).join('')}</div><b class="ar-x">VS</b><div class="ar-t op">${o.opp.map((id) => arPt(id, 1)).join('')}</div></div>` +
         `<div class="ar-cs"><div class="ar-h">내 카드 ${cs.reduce((x, k) => x + r.cards[k], 0)}장</div><div class="ar-cg">${cs.length ? cs.map((k) => arCard(k, r.cards[k])).join('') : '<p class="ar-no">경기에서 이기면 카드를 얻는다.</p>'}</div>${oc.length ? `<div class="ar-h">상대 카드</div><div class="ar-cg">${oc.map((k) => arCard(k, r.oc[r.m][k])).join('')}</div>` : ''}</div></div>`;
     } else if (arEd) {
-      const [q, i] = arEd, sp = a.deck[q].some((id, j) => j !== i && id != null && arSp(id)), L = V.CHARS.filter((c) => c.role === q && !c.hide && owns(c.id)).sort((x, y) => V.GRADES.indexOf(grOf(y.id)) - V.GRADES.indexOf(grOf(x.id)) || x.id - y.id);
+      const [q, i] = arEd, sp = a.deck[q].some((id, j) => j !== i && id != null && arSp(id)), L = V.CHARS.filter((c) => c.role === q && !c.hide && owns(c.id) && !V.sameIn(c.id, a.deck.flat())).sort((x, y) => V.GRADES.indexOf(grOf(y.id)) - V.GRADES.indexOf(grOf(x.id)) || x.id - y.id);
       h = `<div class="ar-pk"><div class="ar-h">${RFULL[q]} ${i + 1}번 자리${sp ? ' · S+는 이미 지목했다' : ''}</div><div class="ar-gr">${L.map((c) => { const on = a.deck[q].includes(c.id), no = !on && sp && arSp(c.id); return `<button data-id="${c.id}" ${no ? 'disabled' : ''} class="${on ? 'on' : ''}">${arPt(c.id, 0, CS(c.id).bt ? CS(c.id).bt + '돌파' : '')}</button>`; }).join('')}</div></div>`;
     } else {
       const n = a.deck.flat().filter((x) => x != null).length;

@@ -647,6 +647,18 @@
       { id: 'sp_hanc', name: '경공', desc: '<b>점프력</b>이 20 오른다.' },
     ], bt: ['power', 'jump'], look: { hair: ['short', '#1b1c22'], skin: 1, bw: 1.12, jersey: '#efe9dc', shortsCol: '#e9e3d5', trimCol: '#14151a', rig: 'hancheol',
       pal: { white: '#f2f3f5', black: '#14151a', line: '#111217', sock: '#e2b592', skin: '#e2b592', hair: '#22242c', h2: '#4a5262', shirt: '#efe9dc', a1: '#9fb0c0', a2: '#5f6f80', steel: '#c4d0da', robe: '#efe9dc', robe2: '#cfc6b4', fold: '#a89e8a', trim: '#9fb0c0', gold: '#b9c6d1', guard: '#ece6d8', wrist: '#ece6d8', bot: '#e9e3d5', pad: '#14151a', shoe: '#23262d', sole: '#9fb0c0', mark: '#5f6f80' } } });
+  // 서사라를 세터로 쓸 때의 모습(alt = 원래 선수 번호). 따로 얻는 선수가 아니라 서사라가 있으면 바로 쓸 수 있고, 돌파·성장도 함께 씀. 같은 팀에는 둘 중 하나만. gift: 뽑기에 안 나옴
+  // 디자인은 임시: 아래 look에 전용 디자인을 넣으면 됨(rig를 쓰려면 client.js의 CAST에 같은 이름으로)
+  const SARA_SE = CHARS.length;
+  CHARS.push({ id: SARA_SE, alt: 26, gift: 'alt', name: '서사라(세터)', nick: '서사라', role: 2, grade: 'S', cm: 180, pers: '질풍', num: 2, bday: '1월 5일', motto: '세게 쳐봤자 2점 안 나온다.', quote: '"뒤는 내게 맡겨."',
+    story: '어떤 포지션이든 프로 주전급으로 뛰는 서사라가 세터로 섰다. 누구보다 먼저 공 밑에 도착한다.',
+    desc: '크리티컬 토스', mul: { speed: 1.2, jump: 1.05, reach: 0.95, power: 1.05 }, def: 105, caps: [165, 160, 200, 160],
+    traits: [
+      { id: 'critset', name: '크리티컬 토스', desc: '토스한 공으로 <b>원</b>이 모여든다. 원이 공에 닿는 순간 때리면 <b>위력</b>이 오른다.' },
+      { id: 'snowatk', name: '눈결정 투어택', desc: '가끔 토스하는 척 <b>직접 공격</b>한다. 회전과 위력이 크다.' },
+      { id: 'speedset', name: '스피드 세터', desc: '<b>스피드</b>가 20 오른다. 멀리 튄 공도 따라가 토스한다.' },
+    ], bt: ['speed', 'def'], look: { hair: ['twin', '#141218'], skin: 0, jersey: '#8fd0ee', trimCol: '#ffffff', shortsCol: '#1f3a66' } });
+  const baseId = (id) => (CHARS[id] && CHARS[id].alt != null ? CHARS[id].alt : id), sameIn = (id, lu, r) => lu.some((x, i) => i !== r && x != null && x !== id && baseId(x) === baseId(id)); // 같은 사람이 다른 포지션으로 이미 들어 있는지
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '손 대신 <b>발</b>로 배구한다.' }];
     const FUN = {
@@ -762,7 +774,7 @@
   function cleanLineup(lu, k, any) { // any: 리그 상대 팀은 원래 포지션이 아닌 자리에도 설 수 있음
     const d = DEFAULT_LINEUP[k];
     if (!Array.isArray(lu) || lu.length !== 3) return d.slice();
-    return lu.map((id, r) => (CHARS[id] && (any || CHARS[id].role === r) ? id : d[r]));
+    const o = lu.map((id, r) => (CHARS[id] && (any || CHARS[id].role === r) ? id : d[r])); if (!any && sameIn(o[2], o, 2)) o[2] = d[2]; return o; // 서사라는 윙과 세터로 동시에 못 섬
   }
   const NAMES = [['정강윤', '윤태오', '송하린'], ['박서진', '최도현', '임유나']];
   const NUMBERS = [[7, 12, 3], [9, 14, 1]];
@@ -893,7 +905,7 @@
   const SPD_OF = curve([[110, 8.9], [140, 9.6], [160, 10.0], [170, 10.3], [180, 10.6], [190, 11.0], [210, 11.8]]);              // 스피드 → 달리기 속도(m/s)
   const DEF_OF = curve([[110, 90], [140, 98], [160, 105], [170, 110], [180, 116], [190, 123]]);                              // 수비력 → 리시브 수비 값
   // S+ 전용 패시브: 항상 더해지는 능력치 [공격력, 수비력, 스피드, 점프력]
-  const SP_EX = { 6: [20, 0, 0, 0], 25: [0, 0, 0, 20], 26: [10, 0, 40, 0], 46: [20, 0, 0, 0], [KANG]: [0, 0, 0, 20], [JUNG]: [0, 0, 0, 20], [IORI]: [0, 0, 0, 20], [SELENE]: [0, 0, 0, 20], [HANC]: [0, 0, 0, 20] };
+  const SP_EX = { 6: [20, 0, 0, 0], 25: [0, 0, 0, 20], 26: [10, 0, 40, 0], 46: [20, 0, 0, 0], [KANG]: [0, 0, 0, 20], [JUNG]: [0, 0, 0, 20], [IORI]: [0, 0, 0, 20], [SELENE]: [0, 0, 0, 20], [HANC]: [0, 0, 0, 20], [SARA_SE]: [0, 0, 20, 0] };
   const HEL_J = 0.98, HEL_G = 0.52, TH_TOP_MIN = 4.3, TH_TOP_ADD = 0.48; // 루카스 스파이크 점프 추가 높이 / 번개 점프 최소 타점·추가 높이
   function charStats(cid, btLv, alloc, extra) {
     const ch = CHARS[cid], lv = clamp(Math.round(btLv || 0), 0, BT_MAX);
@@ -1024,7 +1036,7 @@
     g.nx = 0; if (g.cards) for (const S of g.cs) { S.sl = 0; S.kj = S.kn; S.kn = 0; } // 카드
     Object.assign(b, { ovr: null, lastSide: 0, lastRole: -1, vx: 0, vy: 0, spiked: false, held: true, fromServe: false, blockKill: false, noSave: false, chemHit: false, chemArm: false, sky: false, ambush: false });
     g.bubble = [false, false]; g.freeze = null; g.gustBlk = null; g.spot = null; b.cloud = false; b.suns = false; b.sunBy = false; g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; g.zone = null; g.zoneCatch = null; b.eye = 0;
-    Object.assign(b, { pierce: false, slideP: false, thP: false, fiP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
+    Object.assign(b, { pierce: false, slideP: false, thP: false, fiP: false, hp: false, slowY: 0, bend: null, hang: 0, cmp: null, crt: null, knock: false, whirl: false, whirlAtk: false, pbFail: false, qset: false, quickAtk: false, feint: false, zone: null, nearSet: false, graze: 0, fromBlock: false, noSlide: false, pow: 0, rpm: 0, kmh: 0 }); // 공에 붙은 효과가 다음 랠리로 이어지지 않게
     for (const side of [-1, 1]) {
       const k = ti(side), first = g.rot[k][0];
       g.ctrl[k] = (side === g.serveSide && first !== 2) ? first : 0;
@@ -2196,7 +2208,7 @@
     if (b.lastSide === p.side && b.lastT === pi && g.touches[k] >= 1) { b.lastRole = p.role; point(g, -p.side, '더블 컨택'); return false; }
     b.lastT = pi; b.tchT = g.time; p.tchd = true; huntTouch(g, p);
     if (g.spot && !g.inSpike) spotFail(g); // 스포트라이트 토스를 스파이크 말고 다른 걸로 만짐
-    b.cloud = false; b.suns = false; b.sunBy = false; if (g.touches[k] >= 1 || g.dsc && g.dsc.s === p.side) g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.sunF = 0; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) b.cmp = null; b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
+    b.cloud = false; b.suns = false; b.sunBy = false; if (g.touches[k] >= 1 || g.dsc && g.dsc.s === p.side) g.dsc = null; b.shock = false; b.speedT = false; b.abyss = 0; b.hybrid = false; b.pierce = false; b.slideP = false; b.thP = false; b.fiP = false; b.sunF = 0; b.hp = false; b.slowY = 0; b.bend = null; b.hang = 0; if (!g.inSpike) { b.cmp = null; b.crt = null; } b.nearSet = false; const grz = b.graze || 0; b.graze = 0; b.grazeIn = grz; // 토스·서브 효과는 다음 터치에서 끝남
     L(g, 'T', p.side, p.role, p.cid, p.state, g.touches[k] + 1, r2_(b.x), r2_(b.y), g.players.map((q) => r2_(q.x) + '/' + r2_(q.y) + '/' + q.state).join(' '));
     g.tmask = g.tmask || [0, 0]; g.tmask[k] |= 1 << p.role; // 이번 공격 차례에 공을 만진 사람
     b.quickAtk = false; b.fromBlock = false;
@@ -2395,12 +2407,14 @@
   // 세터 토스 자리: 토스하는 순간 공격수가 서 있는 곳에서 가장 가까운 자리 하나 — 네트 바로 앞(엘리오처럼 0.3 m) · 어택 라인(3 m) · 어택 라인과 맨 뒷줄의 가운데(6 m)
   const FK3 = [0.3, 2.5, 4.4]; // 각성한 엘리오의 토스 자리(네트에서 m) — 진짜 공 하나, 나머지 둘은 가짜(그림만)
   const SET_ZONES = [0.3, 3, (3 + C.HALF) / 2];
-  function ambushShot(g, p, depth) { // 토스하지 않고 바로 상대 코트로 때림(한설화 기습 · 정소희 패스 페인트): 킬블록되지 않음
-    const b = g.ball, k = ti(p.side), v = p.R.maxKmh * 0.85 / 3.6 / C.SPEED, tx = -p.side * depth;
+  const SNOW_P = 0.2, SNOW_K = 1.6, CRIT_W = 0.06, CRIT_K = 1.25, BOT_CRIT = 0.13; // 서사라(세터): 투어택 확률·위력 배율 / 크리티컬 토스 판정(앞뒤 초)·위력 배율·봇의 타이밍 오차(초)
+  function ambushShot(g, p, depth, snow) { // 토스하지 않고 바로 상대 코트로 때림(한설화 기습 · 정소희 패스 페인트): 킬블록되지 않음
+    const b = g.ball, k = ti(p.side), v = p.R.maxKmh * (snow ? 1 : 0.85) / 3.6 / C.SPEED, tx = -p.side * depth;
     aimOver(b, tx, 0, hyp(tx - b.x, b.y) / v * 1.1, 0.12);
-    b.spiked = true; b.ambush = true; b.chemArm = false;
+    b.spiked = true; b.ambush = !snow; b.chemArm = false; // 눈결정 투어택은 보통 스파이크처럼 킬블록될 수 있음
     g.attacker[k] = -1; g.setFor[k] = -1; g.subSetter[k] = -1;
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
+    if (snow) { const w = hyp(b.vx, b.vy) * 3.6 * C.SPEED; setPower(b, w, 6); b.rpm = Math.round(b.rpm * 1.35); b.pow = (w / POW_V + b.rpm / RPM_HI) / 2 * SNOW_K; b.hitH = b.y; ev(g, 'pow', b.rpm, Math.round(b.pow * 100) / 100); ev(g, 'snow', b.x, b.y); }
     ev(g, 'spike', b.x, b.y, 'PERFECT', Math.round(hyp(b.vx, b.vy) * 3.6 * C.SPEED));
   }
   function placeSet(g, p, under) { // 이미 만진 공을 공격수에게 올림
@@ -2443,6 +2457,7 @@
     if (p.R0.T.crown && p.role === 2) g.attacker[k] = P(g, p.side, 1).R0.sv[0] > P(g, p.side, 0).R0.sv[0] ? 1 : 0; // 크라운 패스(시프): 공격력이 가장 높은 선수에게
     // 패스 페인트(정소희: 상대가 네트 앞에 몰렸을 때 뒤쪽 빈자리로 기습) · 크라운 패스(시프가 공격력이 가장 높을 때 2단 공격)
     if (!under && p.role === 2 && g.touches[k] === 2 && p.R0.T.passfeint && !(p.side === 1 && stormP(g)) && g.players.filter((q) => q.side === -p.side && Math.abs(q.x) < 4).length >= 2 && rand() < 0.35) { ambushShot(g, p, gapDepth(g, -p.side, 5.5, 8.4)); return; }
+    if (!under && p.role === 2 && g.touches[k] === 2 && p.R0.T.snowatk && rand() < SNOW_P) { ambushShot(g, p, gapDepth(g, -p.side, 4.5, 8.4), true); return; } // 눈결정 투어택(서사라 세터)
     if (!under && p.role === 2 && g.touches[k] === 2 && ((p.R0.T.crown && p.R0.sv[0] >= Math.max(P(g, p.side, 0).R0.sv[0], P(g, p.side, 1).R0.sv[0]) && rand() < 0.35))) {
       b.ts = 0; aimOver(b, -p.side * rnd(6.4, 8.4), 0, 1.15, 0.5); b.feint = true; g.attacker[k] = -1; g.setFor[k] = -1; g.subSetter[k] = -1;
       if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
@@ -2494,6 +2509,7 @@
     b.nearSet = nearSet;
     b.slowY = dicY || (p.R0.T.dictator && atk !== 1 ? Math.min(H.y, ar.reach + ar.jump - 0.06) : 0); // 루카스는 노란 선에서 때리므로 예전 높이 그대로
     if (p.R0.T.compass) { g.cmpN = g.cmpN || [0, 0]; b.cmp = { t: 0, w: CMP_W * (1 + 0.12 * Math.min(8, g.cmpN[k])), t0: peakT(b, ty + 0.22), a: Math.atan2(ty, hx + 5.4), n: p.sk === 'imperial' && p.skT > 0 ? 3 : 1 }; } // 나침반(아이리스)
+    if (p.R0.T.critset && p.role === 2) { const G = C.G + (b.ts || 0), top = b.y + (b.vy > 0 ? b.vy * b.vy / (2 * G) : 0); b.crt = { t: 0, t0: peakT(b, Math.min(maxHit(g, ap), top - 0.12)) }; } // 크리티컬 토스(서사라 세터): 공격수의 가장 좋은 타점에 공이 오는 순간
     g.setFor[k] = atk; g.attacker[k] = atk; // 토스 받는 사람 = 공격수(어긋나면 CPU가 제자리에서 떨었음)
     if (p.state !== 'air' && p.state !== 'recv') { p.state = 'set'; p.t = 0.35; }
     ev(g, 'set', b.x, b.y); if (g.raid && p.side === 1 && atk === 0) hueSet(g);
@@ -2658,6 +2674,7 @@
         if (w >= 0) { btW *= 1 + (pctUp(p.cid, 'he', p.R0.bt) - 1) * w; heliosVt = heliosV(p, w) * (sunsIn ? 1.15 : 1); helLv = Math.min(10, heliosLv(w) + (sunsIn ? 3 : 0)); ev(g, 'helios', hx, hy, w >= 0.9 ? 1 : 0, Math.round(heliosKmh(w) * (sunsIn ? 1.15 : 1))); }
         if (p.dive) { p.dive = false; p.gMul = 1; p.vx = front(p) * 2.5; p.vy = Math.min(p.vy, 0); } // 때린 뒤엔 보통처럼 떨어짐
       }
+      if (b.crt) { const e = (b.crt.t - b.crt.t0) / C.SPEED + (g.human[ti(p.side)] !== p.role ? rnd(-1, 1) * BOT_CRIT : 0); if (gq !== 'BAD' && Math.abs(e) <= CRIT_W) { cwP *= CRIT_K; ev(g, 'critHit', hx, hy); } } // 크리티컬 토스
       if (b.cmp) { // 나침반: 바늘 방향과 스파이크 각도가 맞을수록 빠르고 회전이 많음. 바늘마다 따로 적용
         const sa = Math.atan2(-b.vy, Math.abs(b.vx)); let best = 3;
         if (g.human[ti(p.side)] !== p.role) b.cmp.t += rnd(-1, 1) * clamp(0.36 - 0.12 * aiLv(g, p), 0.1, 0.34); // CPU: 사람처럼 타이밍이 조금씩 빗나감(실력이 좋을수록 덜)
@@ -2706,7 +2723,7 @@
     // 프론트 차징(관통) / 백차징(크게 튕김)
     b.pierce = !!(R.T.frontcharge && p.fwd && gq !== 'BAD'); // 블로킹 관통은 라울 프론트 차징만(루카스·류현은 슬라이딩만 튕김)
     b.hp = heliosPierce && gq !== 'BAD' ? 1 : R.typh && gq !== 'BAD' ? 3 : false; // 3: 서사라 태풍
-    b.cmp = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
+    b.cmp = null; b.crt = null; b.fiP = !!fiK; // 퍼스트 임팩트: 순간적으로 공격력이 치솟는 판정 — 절대 방어만 빼고 누구의 블로킹이든 뚫음
     b.thP = R.T.dragon && heliosPierce && gq !== 'BAD' && rand() < RYU_PIERCE || p.aw && MATE[p.cid] && p.role === 0 && gq !== 'BAD' && rand() < AWK_PIERCE || !!(R.T.thunder && p.thFull && !p.bs && gq !== 'BAD') && rand() < TH_PIERCE || helLv > 0 && gq !== 'BAD' && rand() < HEL_PIERCE * helLv; // 루카스: 헬리오스 레벨만큼 // 니시카와: 번개 점프 스파이크는 일정 확률로 블로킹을 뚫음(리그 보스 제외)
     b.knock = !!(R.T.backcharge && gq !== 'BAD' && p.bwd);
     if (moonK > 1 && gq !== 'BAD' && cardL(g, p.side, 's171')) b.thP = true; // 달의 뒷면(셀레네 카드)
@@ -3360,7 +3377,7 @@
       b.vx -= C.DRAG * sp * b.vx * h; b.vy -= (C.G + (b.ts || 0) + C.DRAG * sp * b.vy) * h;
       if (b.nearSet && b.vx * b.lastSide < 0 && b.x * b.lastSide < 0.24) b.vx = 0; // 네트 바로 앞 토스(엘리오·제로): 못 때려도 네트에 걸리지 않고 우리 코트로 곧게 떨어져서 동료가 살릴 수 있음
       if (b.slowY && b.vy < -SLOW_V && b.y < b.slowY + 0.3 && b.y > b.slowY - 0.25) b.vy = -SLOW_V; // 친절한 독재자: 최고 타점에서 0.7초
-      b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h;
+      b.x += b.vx * h; b.y += b.vy * h; if (b.cmp) b.cmp.t += h; if (b.crt) b.crt.t += h;
       if (b.bend && !b.bend.on && b.x * -b.lastSide >= b.bend.x) { // 블릿츠 스핀: 여기서 꺾임(속도는 그대로, 방향만 바닥으로)
         if (b.fromBlock || !b.spiked) b.bend = null;
         else { const v = hyp(b.vx, b.vy), dy = C.BR - b.y, dx = -b.lastSide * -dy / b.bend.k, d = hyp(dx, dy) || 1; b.vx = dx / d * v; b.vy = dy / d * v; b.bend.on = 1; if (scoring) ev(g, 'bend', b.x, b.y); }
@@ -3846,7 +3863,7 @@
   function snapshot(g) {
     const r2 = (v) => Math.round(v * 100) / 100;
     return {
-      cl: [cloudUp(g, -1) ? 1 : 0, cloudUp(g, 1) ? 1 : 0], zn: g.zone, sm: g.state === 'rally' && (g.hunt || g.storm || g.ball.eye === 2 || g.touches[1] === 2 && g.ball.lastSide === 1 && g.setFor[1] === 0 && stormP(g)) ? 1 : 0, ht: g.hunt && g.state === 'rally' ? [g.hunt.pi, g.hunt.st, g.hunt.n, r2(g.hunt.t), g.human[0]] : null, hc: g.hue ? [3, g.hue.r] : null, cw: g.freeze && g.freeze.cw ? 1 : 0, cmp: g.ball.cmp ? cmpS(g.ball.cmp).map((z) => Math.round(z * 100) / 100) : null, tall: g.rule && g.rule.tall ? g.rule.tall : 0, ld: g.state === 'rally' && !g.ball.held ? landOf(g.ball) : null, // ld: 공이 떨어질 곳(회전까지 계산)
+      cl: [cloudUp(g, -1) ? 1 : 0, cloudUp(g, 1) ? 1 : 0], zn: g.zone, sm: g.state === 'rally' && (g.hunt || g.storm || g.ball.eye === 2 || g.touches[1] === 2 && g.ball.lastSide === 1 && g.setFor[1] === 0 && stormP(g)) ? 1 : 0, ht: g.hunt && g.state === 'rally' ? [g.hunt.pi, g.hunt.st, g.hunt.n, r2(g.hunt.t), g.human[0]] : null, hc: g.hue ? [3, g.hue.r] : null, cw: g.freeze && g.freeze.cw ? 1 : 0, crt: g.ball.crt ? Math.round((g.ball.crt.t0 - g.ball.crt.t) / C.SPEED * 1000) / 1000 : null, cmp: g.ball.cmp ? cmpS(g.ball.cmp).map((z) => Math.round(z * 100) / 100) : null, tall: g.rule && g.rule.tall ? g.rule.tall : 0, ld: g.state === 'rally' && !g.ball.held ? landOf(g.ball) : null, // ld: 공이 떨어질 곳(회전까지 계산)
       fz: g.freeze && !g.freeze.cw ? [g.freeze.pi, Math.round((g.players[g.freeze.pi].gz || 0) * 100) / 100] : null, st: g.state, rw: g.state === 'ready' ? Math.round((g.readyT - g.stateT) * 10) / 10 : 0, ss: g.serveSide, sst: g.serveStage, scr: g.scorer == null ? -1 : g.scorer, hu: g.human.slice(), tst: g.tstam.map(Math.round), tmx: g.tmax.slice(), sc: g.score.slice(), tc: g.touches.slice(),
       msg: g.msg, w: g.winner, ctrl: g.ctrl.slice(), tn: g.teamNames,
       srv: g.state === 'serve' ? g.players.indexOf(server(g)) : -1,
@@ -3881,5 +3898,5 @@
     RS = base; try { for (const p of base.players) refreshR(base, p); } finally { RS = null; }
     return base;
   }
-  return { resumeInto, CARDS, SHOW_KMH, sumMax, poolMax, vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, CLOUD_W, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
+  return { SARA_SE, baseId, sameIn, resumeInto, CARDS, SHOW_KMH, sumMax, poolMax, vyN, AWK_T, siuPlus, cleanSiu, MATE, sensAtk, blkFoot, btLines, btx, kiF, CW_ATK, CLOUD_W, parryMax: (bt) => btx(33, 'par', bt || 0), CW_X, TOSS_FAR, farToss, HELIOS: { ang: HELIOS_ANG, v: HELIOS_V, g: HEL_G }, GUST_RED, heliosGuide, heliosW, heliosKmh, NPC, stateOf, fromState, C, ROLES, CHARS, GRADES, GRADE_KMH, GRADE_TOP, TH_LO, TH_HI, TH_W, TH_TOP, TH_BOT, thunderTop, TOSS_MIN, TOSS_MAX, TOSS_LONG, BT_MAX, BT_COST, charStats, DEFAULT_LINEUP, cleanLineup, cleanRot, cleanSvt, SV_NAMES, START_ROT, NAMES, NUMBERS, createGame, step, snapshot, logInfo, SKILL_T, GUST_RED, STAT_KEYS, CAPS, UP_POOL, poolOf, gradeSum, capsOf, baseAlloc, cleanAlloc, allocUsed, upCost, autoAlloc, statVals, KMH_OF, TOP_OF, EMPTY, _t: { aim, aimOver, crossY, flyTo, predict, upT, attackX, resetRally } };
 });

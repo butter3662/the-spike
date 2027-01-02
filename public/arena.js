@@ -19,7 +19,7 @@
     const a = V.baseAlloc(cid), cap = V.capsOf(cid); let n = V.poolMax(cid);
     for (const i of V.CHARS[cid].role === 2 ? [3, 1, 2, 0] : [0, 3, 1, 2]) { const d = Math.max(0, Math.min(cap[i] - a[i], n)); a[i] += d; n -= d; } return a;
   }
-  const randomOf = (role, not) => { const L = V.CHARS.filter((c) => c.role === role && !c.hide && !not.includes(c.id)); return L[Math.floor(Math.random() * L.length)].id; };
+  const randomOf = (role, not) => { const L = V.CHARS.filter((c) => c.role === role && !c.hide && !not.includes(c.id) && !V.sameIn(c.id, not)); return L[Math.floor(Math.random() * L.length)].id; };
   // 세트 하나의 상대 다섯: [일반 셋, 준보스, 보스]. 3세트 마지막은 무작위 레이드 보스. 카드는 2세트 1장, 3세트 3장
   function makeSet(set, TEAMS, raids, used) {
     const K = [[], [], []]; for (const k in TEAMS) if (!used.includes(k)) K[kindOf(TEAMS[k])].push(k);

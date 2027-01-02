@@ -101,10 +101,13 @@
   const scene = () => SCENES.has(arena); // 'forest'(아레나) · 'raid:보스'(레이드): scenes.js
   function setArena(a) { if (arena === a) return; arena = a; if (wallCv) buildWall(); }
   // 심연의 탑: 어두운 피사의 사탑 안쪽. 1층 큰 아치 + 위층 기둥 회랑
+  // 두 벽 그림(평소·멀리 볼 때)을 같은 높이 기준으로 그림: 평소 그림은 멀리 볼 때 그림의 아래쪽을 확대한 것과 똑같아서, 서브 뒤 확대가 끝날 때 배경이 안 튐
+  let wallOff = 0; // 평소 그림에서 위로 잘려 나간 높이(px, 음수)
+  const wallT = (sc) => Math.round(floorY - 5.5 * 0.16 * sc + 2) + Math.round(H * 0.2), wallRef = (T0) => { const T = sW < sN * 0.995 ? Math.max(T0, Math.round(wallT(sW) * s / sW)) : T0; wallOff = T0 - T; return T; };
   function buildTower() {
-    const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(29 * u + W * wallK), T = base + EXT;
-    const wr = wallRes(wpx, T); wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T * wr); wallCv.w = wpx; wallCv.h = T; wallBoards = []; wallTorch = [];
-    const b = wallCv.getContext('2d'); b.setTransform(wr, 0, 0, wr, 0, 0);
+    const u = s * 0.75, base = Math.round(floorY - 5.5 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2), wpx = Math.ceil(29 * u + W * wallK), T0 = base + EXT, T = wallRef(T0);
+    const wr = wallRes(wpx, T0); wallCv = document.createElement('canvas'); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T0 * wr); wallCv.w = wpx; wallCv.h = T0; wallBoards = []; wallTorch = [];
+    const b = wallCv.getContext('2d'); b.setTransform(wr, 0, 0, wr, 0, wallOff * wr);
     let seed = 77; const rr = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const X0 = wpx / 2, eye = T - u * 1.1, HB = -1.1, RM = 12.5, A = (m) => m / RM, AE = (wpx / 2 / u + 2) / RM; // A: 벽 둘레 m → 각도, AE: 그릴 끝
     // 벽 위의 점(둘레 각도 a, 높이 h m, 뒤로 들어간 깊이 dp) → 그림 좌표. 둥글게 휘면 가운데가 파인 것처럼 보여서 평평하게 폄
@@ -167,7 +170,7 @@
     { const q = M(0, 2.78); b.save(); b.fillStyle = '#17181f'; b.fillRect(q[0] - u * 0.75, q[1] - u * 0.27, u * 1.5, u * 0.54); b.strokeStyle = '#a98f58'; b.lineWidth = Math.max(1, u * 0.035); b.strokeRect(q[0] - u * 0.75, q[1] - u * 0.27, u * 1.5, u * 0.54); b.fillStyle = '#e6c983'; b.font = `800 ${u * 0.38}px serif`; b.textAlign = 'center'; b.textBaseline = 'middle'; b.fillText(`${arena.split(':')[1] || 1}층`, q[0], q[1] + u * 0.02); b.restore(); }
     softenWall();
     // 어둠(위·양옆) → 횃불 빛 → 위에서 비스듬히 드는 달빛
-    b.setTransform(wr, 0, 0, wr, 0, 0);
+    b.setTransform(wr, 0, 0, wr, 0, wallOff * wr);
     const dk = b.createLinearGradient(0, 0, 0, T); dk.addColorStop(0, 'rgba(5,6,14,.6)'); dk.addColorStop(0.55, 'rgba(8,9,18,.3)'); dk.addColorStop(1, 'rgba(8,9,18,.18)'); b.fillStyle = dk; b.fillRect(0, 0, wpx, T);
     b.globalCompositeOperation = 'overlay';
     for (const t of wallTorch) { const rg = b.createRadialGradient(t.x, t.y - t.u * 0.2, 0, t.x, t.y - t.u * 0.2, t.u * 3.2); rg.addColorStop(0, 'rgba(255,170,80,.95)'); rg.addColorStop(1, 'rgba(255,140,60,0)'); b.fillStyle = rg; b.fillRect(t.x - t.u * 3.2, t.y - t.u * 3.4, t.u * 6.4, t.u * 6.4); }
@@ -195,16 +198,18 @@
   }
   let wallSeq = 0;
   function buildWall1() {
-    wallId = ++wallSeq;
+    wallId = ++wallSeq; try { buildWall2(); } finally { if (wallOff) for (const q of [...new Set([...wallBoards, ...(wallTorch || [])])]) q.y += wallOff; } // 전광판·횃불 자리도 함께
+  }
+  function buildWall2() {
     if (inTower()) { buildTower(); return; }
     const span = 29; // 벽 폭(m)
     const base = Math.round(floorY - 4.6 * ds - 0.9 * ds + 2), EXT = WALL_EXT = Math.round(H * 0.2);
-    const wpx = Math.ceil(span * s * 0.75 + W * wallK), T = base + EXT;
+    const wpx = Math.ceil(span * s * 0.75 + W * wallK), T0 = base + EXT, T = wallRef(T0);
     wallCv = document.createElement('canvas');
-    const wr = wallRes(wpx, T); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T * wr);
+    const wr = wallRes(wpx, T0); wallCv.width = Math.round(wpx * wr); wallCv.height = Math.round(T0 * wr);
     const b = wallCv.getContext('2d');
-    b.setTransform(wr, 0, 0, wr, 0, 0);
-    wallCv.w = wpx; wallCv.h = T;
+    b.setTransform(wr, 0, 0, wr, 0, wallOff * wr);
+    wallCv.w = wpx; wallCv.h = T0;
     const u = s * 0.75; // 벽은 멀리 있어 0.75배
     if (scene()) { wallBoards = []; wallTorch = SCENES.wall(arena, b, { w: wpx, h: T, u }); return; }
     if (school()) { wallBoards = SCHOOLS.wall(school(), b, { w: wpx, h: T, u }); softenWall(); return; }
@@ -302,7 +307,7 @@
   // 배경은 위쪽만 살짝 어둡게(인물에 시선이 가게). 흐리게 하지는 않음
   function softenWall() {
     const w = wallCv.width, h = wallCv.height, b = wallCv.getContext('2d'); b.setTransform(1, 0, 0, 1, 0, 0);
-    const fog = b.createLinearGradient(0, 0, 0, h);
+    const fog = b.createLinearGradient(0, wallOff * h / wallCv.h, 0, h);
     fog.addColorStop(0, 'rgba(10,6,12,.36)'); fog.addColorStop(0.5, 'rgba(20,14,20,.15)'); fog.addColorStop(1, 'rgba(0,0,0,0)');
     b.fillStyle = fog; b.fillRect(0, 0, w, h);
   }
@@ -1101,7 +1106,7 @@
   const FACE_OF = {};
   for (const [k, ids] of [['r', 'heesung seolhwa minjun youngseop hongsi lysia sodam tania'], ['m', 'yama jaehyun sang clyde zero ryu claire siwoo siwooA yuri'], ['a', 'halla elio sif']]) for (const n of ids.split(' ')) FACE_OF[n] = k; // 열쇠 = look.rig
   const faceG = (H, fem, rig) => { const g = fem ? 1 : 0, t = FACE_JAW[g][FACE_OF[rig] || (fem ? 'm' : 'a')], q = (a) => a.map((v) => H(...v)); return { face: q([...FACE_TOP[g], ...t.jaw, [-0.3, -0.28]]), sh: [H(-0.6, -0.05, 1), ...q(t.sh), H(0.8, -1.3, 1), H(-0.7, -1.3, 1)] }; };
-  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56, 118, 120, 126, 169, 170, 171]); // 여자 선수(몸통 윤곽을 조금 다르게)
+  const FEMALE = new Set([4, 5, 9, 10, 12, 17, 18, 23, 26, 31, 33, 38, 39, 41, 42, 43, 51, 53, 54, 56, 118, 120, 126, 169, 170, 171, V.SARA_SE]); // 여자 선수(몸통 윤곽을 조금 다르게)
   // 각성한 백시우: 선수 목록에는 없고 백시우(58)의 겉모습만 바뀜(각성 중 · 스토리 마지막 경기)
   const AWK_LOOK = { rig: 'siwooA', hair: ['short', '#f4f7ff'], skin: '#f3dcd2', pal: { white: '#f8f9fd', black: '#17171d', line: '#1b1a24', sock: '#f8f9fd', skin: '#f3dcd2', hair: '#eef3ff', h2: '#17161f', shirt: '#f4f5fa', a1: '#c9a24a', gold: '#c9a24a', gold2: '#8a6a2c', trim: '#c9a24a', bot: '#eceef5', under: '#1f2130', pad: '#1c1d26', shoe: '#f6f7fb', sole: '#c9a24a', mark: '#1f2130' } };
   const awkOn = (pp, v, team, role) => charId(v, team, role) === 58 && (pp[33] === 1 || (team === 0 && mode === 'cpu' && !!cpuOpts && !!cpuOpts.mod && !!cpuOpts.mod.awk));
@@ -2850,6 +2855,10 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         ctx.fillStyle = '#e8eef6'; ctx.beginPath(); ctx.moveTo(cx - dx * R1 * 0.7, cy - dy * R1 * 0.7); ctx.lineTo(cx + nx * R1 * w, cy + ny * R1 * w); ctx.lineTo(cx - nx * R1 * w, cy - ny * R1 * w); ctx.closePath(); ctx.fill(); });
       ctx.restore();
     }
+    if (view && view.crt != null && view.st === 'rally' && view.crt < 0.85 && view.crt > -0.16) { // 크리티컬 토스(서사라 세터): 원이 공에 닿는 순간 때리면 위력이 오름
+      const e = view.crt, cx = SX(bx), cy = SY(by), on = Math.abs(e) <= 0.06, R1 = r * 1.15 + Math.max(0, e) * s * 1.9;
+      ctx.save(); ctx.globalAlpha = e < 0 ? clamp(1 + e / 0.16, 0, 1) : clamp((0.85 - e) / 0.2, 0, 1); ctx.strokeStyle = on ? '#ffe14d' : '#e6f8ff'; ctx.lineWidth = Math.max(2, r * (on ? 0.32 : 0.2)); ctx.beginPath(); ctx.arc(cx, cy, R1, 0, TAU); ctx.stroke(); ctx.restore();
+    }
     { // 화학반응 공: 주황색으로 타오르며 지나간 자리에 불꽃(플레어)이 잠깐 남음
       const now = performance.now();
       if (chemBall || abyBall) chemFl.push([x + (Math.random() - 0.5) * r * 0.8, y + (Math.random() - 0.5) * r * 0.8, now, 0.6 + Math.random() * 0.6, abyBall ? 1 : 0]); // 심연의 토스(엘리오)는 보라색
@@ -2915,6 +2924,18 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // 이펙트 자리는 늘 평소 배율(sN)의 화면 좌표로 기억하고, 멀리 볼 때는 drawEffects가 통째로 줄여 그림
   const pxN = (x) => cx + (x * mir() - camX) * sN, pyN = (y) => floorY + camYp - y * sN;
   function glint(wx, wy, color, big) { pops.push({ x: pxN(wx), y: pyN(wy), t: 0, color, big }); }
+  // 눈결정 투어택(서사라 세터): 공을 때린 자리에서 눈 결정이 흩날림
+  const snows = [];
+  function snowUp(x, y) { for (let i = 0; i < 14; i++) { const q = Math.random() * TAU, v = 0.8 + Math.random() * 2.6; snows.push({ x, y, vx: Math.cos(q) * v, vy: Math.sin(q) * v + 0.8, r: 0.07 + Math.random() * 0.13, a: Math.random() * TAU, w: (Math.random() - 0.5) * 5, t: 0, T: 0.7 + Math.random() * 0.6 }); } }
+  function drawSnows(dt) {
+    for (let i = snows.length - 1; i >= 0; i--) {
+      const q = snows[i]; q.t += dt; if (q.t > q.T) { snows.splice(i, 1); continue; }
+      const k = Math.exp(-dt * 2.2); q.vx *= k; q.vy = q.vy * k - 1.4 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.w * dt;
+      const R1 = q.r * s * 1.3; ctx.save(); ctx.translate(SX(q.x), SY(q.y)); ctx.rotate(q.a); ctx.globalAlpha = Math.min(1, (q.T - q.t) / 0.35); ctx.strokeStyle = '#eafaff'; ctx.lineWidth = Math.max(1, R1 * 0.14); ctx.lineCap = 'round'; ctx.beginPath();
+      for (let j = 0; j < 6; j++) { const c0 = Math.cos(j * TAU / 6), s0 = Math.sin(j * TAU / 6), m = (u, w) => [(c0 * u - s0 * w) * R1, (s0 * u + c0 * w) * R1]; ctx.moveTo(0, 0); ctx.lineTo(...m(1, 0)); ctx.moveTo(...m(0.85, 0.28)); ctx.lineTo(...m(0.58, 0)); ctx.lineTo(...m(0.85, -0.28)); }
+      ctx.stroke(); ctx.restore();
+    }
+  }
   // 번개 효과: 하늘에서 선수에게 내리꽂는 지그재그 + 화면 번쩍
   const bolts = [];
   function drawBolts(dt) {
@@ -2996,7 +3017,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
     const k = sW / sN, d0 = ds; ctx.save(); ctx.translate(cx, floorY); ctx.scale(k, k); ctx.translate(-cx, -floorY); s = sN; ds = s * 0.16; try { drawEffects1(dt); } finally { s = sW; ds = d0; ctx.restore(); }
   }
   function drawEffects1(dt) {
-    drawRods(view, dt); drawBolts(dt);
+    drawRods(view, dt); drawBolts(dt); drawSnows(dt);
     for (let i = rings.length - 1; i >= 0; i--) {
       const R2 = rings[i]; R2.t += dt; const life = 0.32; if (R2.t > life) { rings.splice(i, 1); continue; }
       const a = 1 - R2.t / life, g2 = 0.6 + (R2.t / life) * 0.7, sz = R2.big ? 1 : 0.75;
@@ -3281,7 +3302,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       if (duckOn && (type === 'spike' || type === 'serve' || type === 'feint' || type === 'point')) duckEnd(type === 'point' ? 0.25 : 0); // 때리는 순간 소리가 돌아옴
       if ((type === 'spike' || type === 'serve' || type === 'feint') && extra) { lastKmh = Math.floor(extra * V.SHOW_KMH) + Math.random() * 0.99; /* 보이는 속도만 2/3. 소수점은 꾸밈이라 정수 부분은 안 바뀌게(훈련 안내와 늘 같은 숫자) */ lastHitH = y; lastKmhAt = performance.now(); }
       if (type === 'pow') { lastRpm = x; lastPow = y; }
-      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'surge', saraHit: 'gust', sunbo: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
+      const FXS = { helios: q ? 'helios' : 'fire', dragon: q ? 'dragon' : null, dragonOver: 'surge', saraHit: 'gust', sunbo: 'gust', sunspot: 'explode', chemBoom: 'explode', burn: 'fire', roar: 'roar', bubbleOn: 'water', bubble: 'water', bend: 'blade', spotHit: 'light', cmpHit: 'light', critHit: 'light', chemOn: 'light', cure: 'heal', hope: 'heal', abyssHit: 'dark', lock: 'dark', mark: 'blade', icarus: 'light' };
       if (FXS[type] && mode !== 'menu') SFX.fx(FXS[type], { helios: 0.9, dragon: 0.9, explode: 0.9, sunbo: 1, abyssHit: 0.6, bend: 0.75, spotHit: 0.6, mark: 0.6 }[type]);
       if (thS && !thS.end && ['set', 'toss', 'quick', 'receive', 'dig', 'block', 'soft', 'body', 'fail', 'spike', 'serve', 'feint', 'floor', 'point'].includes(type)) thS.end = performance.now();
       if (type === 'thHit') { thS = { p: [[x, y]], end: 0 }; burst(x, y, '#ffe14d', 26, 6); burst(x, y, '#ffffff', 10, 4); }
@@ -3348,6 +3369,8 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
       else if (type === 'ctr') glint(x, y, q === 'PERFECT' ? '#ffe14d' : q === 'GOOD' ? '#7dffb0' : q === 'BAD' ? '#ff9a5a' : '#ff5a5a', q === 'PERFECT'); // 카운터 리시브 판정
       else if (type === 'sub') SFX.whistle && SFX.whistle(false);
       else if (type === 'bend') burst(x, y, '#ff2a1a', 16, 4); // 블릿츠 스핀: 꺾이는 순간
+      else if (type === 'critHit') { burst(x, y, '#ffe14d', 28, 6); burst(x, y, '#dff6ff', 16, 5); glint(x, y, '#fff3c0', true); shake = Math.max(shake, 0.5); }
+      else if (type === 'snow') { snowUp(x, y); burst(x, y, '#ffffff', 22, 5); glint(x, y, '#c8efff', true); }
       else if (type === 'cmpHit') { if (q === 'PERFECT') { burst(x, y, '#ffd24a', 30, 6); glint(x, y, '#ffe69a', true); } else if (q === 'GOOD') burst(x, y, '#7fe0d0', 18, 4); else if (q === 'BAD') burst(x, y, '#8a8a96', 8, 1.5); }
       else if (type === 'mirror') { ballKind = 'hit'; chemBall = false; abyBall = false; trailSara = false; if (thS && !thS.end) thS.end = performance.now(); burst(x, y, '#ffffff', 26, 7); burst(x, y, '#ffc94a', 20, 5); hitRing(x, y, true); glint(x, y, '#fff3c4', true); shake = 0.9; SFX.block(true); SFX.spike(1); oooh(); } // 각성한 클레르: 되돌려주기
       else if (type === 'abyss') { burst(x, y, '#a040ff', 22, 4); burst(x, y, '#e6c8ff', 8, 3); abyBall = true; abySide = Math.sign(x); }
@@ -3608,7 +3631,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.116';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.117';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
