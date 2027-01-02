@@ -1031,11 +1031,13 @@
       ctx.fillText('최고 ' + apy.toFixed(1) + ' m', inView ? SX(apx) : SX(apx) + s * 0.35, inView ? SY(apy) - 4 : SY(2.6));
       ctx.restore();
     });
-    const fs = Math.max(11, m * 0.17);
+    // 이름: 서브 때 화면이 넓어졌다 돌아와도 글자 크기는 그대로(전엔 바뀌는 순간 크기·위치가 튀고 계속 늘었다 줄어 깨져 보였음)
+    const fs = Math.round(Math.max(11, m * (sN / s) * 0.17) * 2) / 2, nm = charName(v, team, role), flat = tilt === 0 && zoomK === 1 && shake <= 0;
+    ctx.save(); ctx.translate(fx, SY(0)); ctx.scale(1 / wideScale, 1 / wideScale);
+    if (flat) { const q = ctx.getTransform(); ctx.setTransform(q.a, q.b, q.c, q.d, Math.round(q.e), Math.round(q.f)); } // 화면 픽셀에 딱 맞춰 또렷하게
     ctx.font = `600 ${fs}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    const nyy = SY(0) + fs * 1.35, nm = charName(v, team, role);
-    ctx.lineWidth = Math.max(2.5, fs * 0.22); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(nm, fx, nyy);
-    ctx.fillStyle = isMe ? '#ffe14d' : 'rgba(255,255,255,.92)'; ctx.fillText(nm, fx, nyy);
+    ctx.lineWidth = Math.max(2.5, fs * 0.22); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(nm, 0, fs * 1.35);
+    ctx.fillStyle = isMe ? '#ffe14d' : 'rgba(255,255,255,.92)'; ctx.fillText(nm, 0, fs * 1.35); ctx.restore();
   }
   // 캐릭터 겉모습(라인업의 캐릭터 + 팀 유니폼)
   function charId(v, team, role) { const lu = v && v.lu ? v.lu : V.DEFAULT_LINEUP; return lu[team][role]; }
@@ -3597,7 +3599,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.107';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.108';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
