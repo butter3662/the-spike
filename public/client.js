@@ -2243,16 +2243,23 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
         grp([[cp, grad(U(-0.15, 0), U(e + 0.06, 0), [[0, c('cape', q)], [0.45, c('capeM', q)], [1, c('capeB', q)]])]]);
         inside([cp], () => { fill([U(-0.3, -0.03, 1), U(0.2, -0.032), U(1, -0.05, 1), U(1, -0.3, 1), U(-0.3, -0.3, 1)], c('capeS', q), 0.45); line([U(0.02, 0.03), U(0.3, 0.036), U(e, 0.05)], c('capeS', q), 0.007, 0.55); line(along(hem, 6).map((p) => add(p, ud, -0.045)), c('cape'), 0.008, 0.95); });
         furry(k, along(hem, far ? 7 : 9), 0.024, far); },
-      over(k, B) { const { c, fill, line, grp, inside, grad, mix, add, LF, LB, sf, wx, wy } = k, hip = B(0, 0);
+      over(k, B) { const { c, fill, line, grp, inside, grad, mix, add, sub, LF, LB, sf, wx, wy } = k, hip = B(0, 0);
         // ---- 긴 치마: 두 무릎을 감싸고 종아리 중간까지. 자락은 관성으로 늦게 따라옴 ----
         const sk = sf ? sf('skirt', hip, 1.9, 0.3, 2.4, 0.5, 0.1) : [0, 0], dx = clamp(wx * 0.4 + sk[0], -0.14, 0.1), lift = clamp(wy * 0.35 + sk[1] * 0.8, -0.03, 0.13), kF = LF.k[0] > LB.k[0] ? LF.k : LB.k, kB = LF.k[0] > LB.k[0] ? LB.k : LF.k;
         const y = Math.max(0.13, Math.min(hip[1] - 0.36, Math.min(kF[1], kB[1]) - 0.15, hip[1] - 0.1) + lift), hF0 = [Math.max(hip[0] + 0.25, kF[0] + 0.1) + dx, y + 0.012], hB0 = [Math.min(hip[0] - 0.24, kB[0] - 0.13) + dx * 1.3, y + 0.012 + Math.max(0, -dx) * 0.35];
         const lie = clamp((0.56 - hip[1]) / 0.2, 0, 1) * clamp(Math.abs(B.u[0]) * 3 - 1.6, 0, 1), lk = mix(LF.k, LB.k, 0.5), lc = mix(lk, mix(LF.a, LB.a, 0.5), 0.72), hF = mix(hF0, add(lc, B.n, 0.13), lie), hB = mix(hB0, add(lc, B.n, -0.16), lie); // lie: 엎드리면 치마가 다리를 따라 누움
-        const edge = (w, h, p) => bez(w, [2 * p[0] - (w[0] + h[0]) / 2, 2 * p[1] - (w[1] + h[1]) / 2], h), w0 = B(0.2, 0.084), w1 = B(0.2, -0.088);
-        const eF = edge(w0, hF, [Math.max((w0[0] + hF[0]) / 2 + 0.018, kF[0] + 0.085), Math.max((w0[1] + hF[1]) / 2, kF[1] + 0.06)].map((v, i) => lerp(v, add(lk, B.n, 0.17)[i], lie))), eB = edge(w1, hB, [Math.min((w1[0] + hB[0]) / 2 - 0.02, hip[0] - 0.13), (w1[1] + hB[1]) / 2 + 0.03].map((v, i) => lerp(v, add(lk, B.n, -0.17)[i], lie)));
-        const P = (u, v) => { const a = mix(eB(v), eF(v), u), b = v * v * v; return [a[0], Math.max(0.05, a[1] - Math.sin(Math.PI * u) * 0.035 * v + Math.sin(u * 15 + 0.6) * 0.011 * b + k.fl(190, u * 5) * clamp(Math.abs(wx), 0, 0.2) * 0.07 * b)]; }; // u: 뒤 0 → 앞 1, v: 허리 0 → 밑단 1
-        const V = [0, 0.15, 0.35, 0.55, 0.78], out = [[...P(1, 0), 1], ...V.slice(1).map((v) => P(1, v)), [...P(1, 1), 1], ...along((u) => P(1 - u, 1), 12).slice(1, 12), [...P(0, 1), 1], ...V.slice(1).reverse().map((v) => P(0, v)), [...P(0, 0), 1]];
-        grp([[out, grad(B(0.15, 0), mix([hip[0], y], lc, lie), [[0, c('skT')], [0.16, c('skT')], [0.4, c('skM')], [0.62, c('skB')], [1, c('skB')]])]]);
+        // 다리가 옆선을 뚫지 않게: 허벅지~종아리 중간까지의 점(legP)을 모두 안쪽에 두도록 옆선과 밑단을 바깥으로 밀어냄. 그 아래 종아리·발은 밑단으로만 나옴
+        const legP = (s1) => [LF, LB].flatMap((L) => [...[0.3, 0.5, 0.7, 0.85, 1].map((v) => mix(L.h, L.k, v)), ...[0.15, 0.3, 0.45, 0.6].filter((v) => v <= s1).map((v) => mix(L.k, L.a, v))]), calf = (L, sg) => { const u = k.unit(sub(L.a, L.k)); return add(mix(L.k, L.a, 0.55), [-u[1], u[0]], sg * 0.1); };
+        const far = (h, sg) => { const q = [calf(LF, sg), calf(LB, sg)], a = (q[0][0] - q[1][0]) * sg > 0 ? q[0] : q[1]; return mix(h, a, clamp(((a[0] - h[0]) * sg + 0.1) / 0.14, 0, 1) * (1 - lie)); }; // 접거나 뻗은 종아리가 밑단 끝보다 멀리 나가면 밑단이 그 종아리를 덮으며 따라감
+        const w0 = B(0.2, 0.084), w1 = B(0.2, -0.088), hf = far(hF, 1), hb = far(hB, -1);
+        const wrap = (a, b, sg, pts, r, bow) => { const d = sub(b, a), L = k.len(d), u = [d[0] / L, d[1] / L], n = [-u[1] * sg, u[0] * sg], T = []; for (const q of pts) { const e = sub(q, a), s = (e[0] * u[0] + e[1] * u[1]) / L, h = e[0] * n[0] + e[1] * n[1] + r; if (s > 0.02 && s < 0.98 && h > 0) T.push([clamp(s, 0.1, 0.9), h]); }
+          const N = 16, o = []; for (let i = 0; i <= N; i++) { const s = i / N; let h = bow * 4 * s * (1 - s); for (const [c0, z] of T) h = Math.max(h, z * Math.min(1, s / c0, (1 - s) / (1 - c0))); o.push(h); }
+          const g = o.map((h, i) => (i && i < N ? Math.max(h, (o[i - 1] + h * 2 + o[i + 1]) / 4) : 0)); return (v) => { const x = clamp(v, 0, 1) * N, i = Math.min(N - 1, Math.floor(x)), h = lerp(g[i], g[i + 1], x - i); return add(add(a, d, v), n, h); }; }; // 두 점을 잇는 선을 pts가 모두 안쪽에 들도록 부풀림
+        const eF = wrap(w0, hf, 1, legP(0.6), 0.085, 0.02), eB = wrap(w1, hb, -1, legP(0.6), 0.085, 0.025), hm = wrap(hb, hf, -1, legP(0.3), 0.12, 0.03);
+        const P = (u, v) => { const a = mix(eB(v), eF(v), u), q = hm(u), l = mix(hb, hf, u), b = v * v * v; return [a[0] + (q[0] - l[0]) * b, Math.max(0.05, a[1] + (q[1] - l[1]) * b + Math.sin(Math.PI * u) * (Math.sin(u * 15 + 0.6) * 0.011 + k.fl(190, u * 5) * clamp(Math.abs(wx), 0, 0.2) * 0.05) * b)]; }; // u: 뒤 0 → 앞 1, v: 허리 0 → 밑단 1
+        const V = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9], out = [[...P(1, 0), 1], ...V.slice(1).map((v) => P(1, v)), [...P(1, 1), 1], ...along((u) => P(1 - u, 1), 14).slice(1, 14), [...P(0, 1), 1], ...V.slice(1).reverse().map((v) => P(0, v)), [...P(0, 0), 1]];
+        const cover = [LF, LB].flatMap((L) => { const T = k.bone(L.h, L.k), N = k.bone(L.k, L.a); return [[T(0.05, 0.06), T(0.3, 0.094), T(0.8, 0.078), T(1.08, 0.078), T(1.18, 0), T(1.08, -0.078), T(0.8, -0.072), T(0.3, -0.1), T(0.05, -0.07)], [N(-0.14, 0.06), N(0.05, 0.08), N(0.35, 0.072, 1), N(0.35, -0.074, 1), N(0.05, -0.076), N(-0.14, -0.05)]]; }), sg = grad(B(0.15, 0), mix([hip[0], Math.min(y, hf[1])], lc, lie), [[0, c('skT')], [0.16, c('skT')], [0.4, c('skM')], [0.62, c('skB')], [1, c('skB')]]); // 다이빙처럼 무릎이 허리 위로 오는 순간에도 맨다리가 보이지 않게 허벅지·무릎을 치마 천으로 먼저 덮음
+        grp([...cover.map((q) => [q, sg]), [out, sg]]);
         inside([out], () => { const pl = (u0, u1, v0, col, al) => fill([[...P((u0 + u1) / 2, v0), 1], P(lerp(u0, u1, 0.1), 0.6), [...P(u0, 1.06), 1], [...P(u1, 1.06), 1], P(lerp(u0, u1, 0.9), 0.6)], c(col), al); // 허리에서 밑단으로 퍼지는 주름
           fill([[...P(-0.1, 0), 1], [...P(0.3, 0), 1], P(0.24, 0.5), [...P(0.2, 1.1), 1], [...P(-0.2, 1.1), 1]], c('skS'), 0.42); pl(0.3, 0.42, 0.1, 'skS', 0.5); pl(0.56, 0.64, 0.22, 'skS', 0.42); pl(0.78, 0.84, 0.3, 'skS', 0.34); pl(0.44, 0.5, 0.3, 'skHi', 0.5); pl(0.68, 0.74, 0.35, 'skHi', 0.5); pl(0.9, 0.95, 0.3, 'skHi', 0.45);
           for (const [v, w] of [[0.79, 0.008], [0.815, 0.004], [0.955, 0.008]]) line(along((u) => P(u, v), 12), c('hem'), w, 0.95); // 밑단 무늬: 흰 띠 + 격자 + 작은 방울
@@ -3705,7 +3712,7 @@ const p = lk(0, [[0, 0], [0.004, -0.08], [0.004, -0.16], [-0.004, -0.225], [-0.0
   // ---------- 모드·네트워크 ----------
   let dirLog = [], rtt = 120, pingT = 0;
   let lastSt = '', connAt = 0, rttN = 0, lastPointKey = '', renderTk = null, lastFrameAt = 0, ownX = null, rttMin = 1e9;
-  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.118';
+  let fps = 0, fpsN = 0, fpsT = 0, gapCur = 0, gapMax = 0, lastSnapAt = 0; const VER = '1.16.119';
   let mode = 'menu', game = null, view = null, prevView = null, snapBuf = [], tBase = 0, offs = [], delayTk = 6, evQ = [];
   const TK = 1000 / 60;
   let ws = null, info = '', infoAt = 0, roomCode = '', waitFriend = false; // 방 번호는 친구가 들어올 때까지 계속 표시
