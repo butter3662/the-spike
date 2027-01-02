@@ -648,7 +648,7 @@
     ], bt: ['power', 'jump'], look: { hair: ['short', '#1b1c22'], skin: 1, bw: 1.12, jersey: '#efe9dc', shortsCol: '#e9e3d5', trimCol: '#14151a', rig: 'hancheol',
       pal: { white: '#f2f3f5', black: '#14151a', line: '#111217', sock: '#e2b592', skin: '#e2b592', hair: '#22242c', h2: '#4a5262', shirt: '#efe9dc', a1: '#9fb0c0', a2: '#5f6f80', steel: '#c4d0da', robe: '#efe9dc', robe2: '#cfc6b4', fold: '#a89e8a', trim: '#9fb0c0', gold: '#b9c6d1', guard: '#ece6d8', wrist: '#ece6d8', bot: '#e9e3d5', pad: '#14151a', shoe: '#23262d', sole: '#9fb0c0', mark: '#5f6f80' } } });
   // 서사라를 세터로 쓸 때의 모습(alt = 원래 선수 번호). 따로 얻는 선수가 아니라 서사라가 있으면 바로 쓸 수 있고, 돌파·성장도 함께 씀. 같은 팀에는 둘 중 하나만. gift: 뽑기에 안 나옴
-  // 디자인은 임시: 아래 look에 전용 디자인을 넣으면 됨(rig를 쓰려면 client.js의 CAST에 같은 이름으로)
+  // 디자인(디자인팀 사복 일러스트 기준): 윙스파이커 서사라의 look을 그대로 가져와 색만 바꿈. 옷·머리는 client.js의 CAST.saraS
   const SARA_SE = CHARS.length;
   CHARS.push({ id: SARA_SE, alt: 26, gift: 'alt', name: '서사라(세터)', nick: '서사라', role: 2, grade: 'S', cm: 180, pers: '질풍', num: 2, bday: '1월 5일', motto: '세게 쳐봤자 2점 안 나온다.', quote: '"뒤는 내게 맡겨."',
     story: '어떤 포지션이든 프로 주전급으로 뛰는 서사라가 세터로 섰다. 누구보다 먼저 공 밑에 도착한다.',
@@ -657,7 +657,10 @@
       { id: 'critset', name: '크리티컬 토스', desc: '토스한 공으로 <b>원</b>이 모여든다. 원이 공에 닿는 순간 때리면 <b>위력</b>이 오른다.' },
       { id: 'snowatk', name: '눈결정 투어택', desc: '가끔 토스하는 척 <b>직접 공격</b>한다. 회전과 위력이 크다.' },
       { id: 'speedset', name: '스피드 세터', desc: '<b>스피드</b>가 20 오른다. 멀리 튄 공도 따라가 토스한다.' },
-    ], bt: ['speed', 'def'], look: { hair: ['twin', '#141218'], skin: 0, jersey: '#8fd0ee', trimCol: '#ffffff', shortsCol: '#1f3a66' } });
+    ], bt: ['speed', 'def'], look: Object.assign({}, LOOKS[26], { rig: 'saraS', hair: ['long', '#2a2228'], ribbon: '#7cc6ec', clip: '#7cc6ec', skin: '#fbeae4', jersey: '#dfe8fb', fade: '#a9c0f2', sleeveless: false, shortsCol: '#4a78cf', hemCol: '#8ccaf3', trimCol: '#ffffff',
+      pal: Object.assign({}, LOOKS[26].pal, { line: '#1f1c2c', skin: '#fbeae4', skinS: '#ecc8c0', skinF: '#ebcac3', skinFS: '#d5aaa5', hairT: '#4a3d46', hair: '#2b2329', hairD: '#151218', hairHi: '#857480', hairB: '#3d4a4c', // 머리: 갈빛 도는 흑발, 끝은 거의 검정
+        rib: '#7cc6ec', ribD: '#4f9fd2', ribHi: '#c9ecff', bow: '#2b3c7c', bowD: '#1b2654', bowHi: '#5068b4', cape: '#fbfbff', capeM: '#dde7fb', capeB: '#a9c1f3', capeS: '#8b9fd6', fur: '#f5f4fa', furS: '#c3c2d6', blouse: '#dcd9e8', blouseS: '#a6a2bd', blouseD: '#837f9d',
+        belt: '#2d4d86', beltD: '#1c3260', beltHi: '#4d74b6', lace: '#c07c48', laceD: '#8a5230', skT: '#3f62bf', skM: '#62a2e6', skB: '#93d0f6', skS: '#3b68c4', skHi: '#c4e9ff', hem: '#f3eefd' }) }) });
   const baseId = (id) => (CHARS[id] && CHARS[id].alt != null ? CHARS[id].alt : id), sameIn = (id, lu, r) => lu.some((x, i) => i !== r && x != null && x !== id && baseId(x) === baseId(id)); // 같은 사람이 다른 포지션으로 이미 들어 있는지
   // 재미용 선수(축구부·도서부·동아리 등): 뽑기에서 나옴. [성격, 한마디, 소개]
   { const FOOTT = [{ id: 'football', name: '발로 하는 배구', desc: '손 대신 <b>발</b>로 배구한다.' }];
