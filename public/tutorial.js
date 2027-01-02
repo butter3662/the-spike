@@ -219,7 +219,7 @@
       if (pr.t > 0 && tl <= 0.02 + lead(T)) return { need: 'jp', dir: 1, hi: B.j, msg: '방향은 누른 채로 점프!' };
       return { soft: true, msg: '계속 네트 쪽으로!' };
     }
-    if (p.state === 'air') { T.d.bc = p.bc || 0; T.d.fw = !!p.fwd; if (air(p) && (atHand(T, p, b) || hitD(p, b, guided(T) ? 0.06 : 0.2) < (guided(T) ? 0.42 : 0.75))) return { need: 'jp', dir: 1, hi: B.j, msg: '방향은 누른 채로 스파이크!' }; return { soft: true, msg: '방향을 놓지 않기!' }; }
+    if (p.state === 'air') { T.d.bc = p.bc || 0; T.d.fw = !!p.fwd; T.d.dir = p.airD || 0; if (air(p) && (atHand(T, p, b) || hitD(p, b, guided(T) ? 0.06 : 0.2) < (guided(T) ? 0.42 : 0.75))) return { need: 'jp', dir: 1, hi: B.j, msg: '방향은 누른 채로 스파이크!' }; return { soft: true, msg: '방향을 놓지 않기!' }; }
     return null;
   }
   // 프론트 차징: 상대 블로커가 때리는 순간에 맞춰 뜸
@@ -231,7 +231,7 @@
   // 뚫고 지나가는 순간 블로커 손에서 불꽃이 튐
   function raulPierce(T) { const g = T.g, b = g.ball, q = g.players[4]; if (!T.d.pc && T.res[0] === 'ok' && b.lastSide === -1 && b.x > q.x) { T.d.pc = 1; if (q.state === 'air') g.events.push(['knock', q.x, b.y + (b.vx > 1 ? -b.vy / b.vx * (b.x - q.x) : 0)]); } }
   const RAUL_T = 1.0;
-  const raulJudge = (want) => (T, e) => heroJudge(T, e, (sp) => (want && !T.d.fw ? ['no', '게이지가 90%보다 적다. 방향을 끝까지 누르기!'] : (T.d.bc || 0) < 0.6 ? ['no', '게이지가 모자라다. 방향을 놓지 않기!'] : ['ok', want ? '프론트 차징 성공!' : `게이지 ${Math.round(T.d.bc * 100)}% · 시속 ${kmh(sp)} km/h`]), '점프가 어긋났다. 안내에 맞춰 점프!');
+  const raulJudge = (want) => (T, e) => heroJudge(T, e, (sp) => (want && !T.d.fw ? ['no', '게이지가 90%보다 적다. 방향을 끝까지 누르기!'] : T.d.dir < 0 ? ['no', '뒤로 채웠다. 네트 쪽을 누르기!'] : (T.d.bc || 0) < 0.6 ? ['no', '게이지가 모자라다. 방향을 놓지 않기!'] : ['ok', want ? '프론트 차징 성공!' : `게이지 ${Math.round(T.d.bc * 100)}% · 시속 ${kmh(sp)} km/h`]), '점프가 어긋났다. 안내에 맞춰 점프!');
   // 라울 백차징: 뛴 뒤 뒤쪽을 눌러 게이지를 채움(공은 내려올 때 만남)
   const BACK_T = 1.16, BACK_DX = 1.0;
   function backCue(T) {
@@ -241,7 +241,7 @@
       return pr.t > 0 && pr.t <= BACK_T + lead(T) ? { need: 'jp', hi: B.j, msg: '방향키를 놓고 지금 점프!' } : null;
     }
     if (p.state === 'air') {
-      T.mark = null; T.d.bc = Math.max(T.d.bc || 0, p.bc || 0); T.d.bw = !!p.bwd;
+      T.mark = null; T.d.dir = p.airD || 0; T.d.bc = T.d.dir < 0 ? p.bc || 0 : 0; // 뒤로 채운 게이지만 셈
       if (air(p) && (guided(T) ? atHand(T, p, b) : (p.bc || 0) >= 0.82 && hitD(p, b, 0.2) < 0.7 || hitD(p, b, 0.08) < 0.35)) return { need: 'jp', dir: -1, hi: B.j, msg: '뒤쪽을 누른 채로 스파이크!' };
       return (p.bc || 0) < 0.04 ? { need: 'dl', dir: -1, msg: '뒤쪽 방향 누르기!' } : { soft: true, msg: '계속 뒤쪽 누르기…' };
     }
@@ -318,7 +318,7 @@
         run: true, setup(T) { raulRun(T); const q = T.g.players[4]; q.x = 0.5; q.state = 'run'; T.d.bk = 0; }, filter: raulWall, cue: raulCue, judge: raulJudge(true), after: raulPierce, wait: 2 },
       { name: '백차징', text: '공중에서 <b>뒤쪽</b>을 누르면 게이지가 찬다.\n90% 이상 채워 때리면 받은 상대가 공을 크게 튕겨 낸다.', tip: '점프 → 뒤쪽 누르고 있기 → 스파이크', need: 3, guide: true,
         setup(T) { heroToss(T, { tx: -3, ty: 2.95, T: 2.4 }); backCue(T); me(T).x = T.mark; }, filter: noS, cue: backCue,
-        judge: (T, e) => heroJudge(T, e, () => ((T.d.bc || 0) >= 0.9 ? ['ok', '백차징 성공!'] : ['no', `게이지 ${Math.round((T.d.bc || 0) * 100)}%. 뛰자마자 뒤쪽 누르기!`]), '놓쳤다. 표시 위에서 점프!') },
+        judge: (T, e) => heroJudge(T, e, () => (T.d.dir > 0 ? ['no', '앞으로 채웠다. 뒤쪽을 누르기!'] : T.g.ball.knock ? ['ok', '백차징 성공!'] : (T.d.bc || 0) >= 0.9 ? ['no', '때릴 때까지 뒤쪽을 놓지 않기!'] : ['no', `게이지 ${Math.round((T.d.bc || 0) * 100)}%. 뛰자마자 뒤쪽 누르기!`]), '놓쳤다. 표시 위에서 점프!') },
     ] },
     { cid: 26, name: '서사라', sub: '돌풍으로 순식간에 날아오르기', steps: [
       { name: '돌풍', text: '{j} 버튼을 누르면 공을 향해 돌진한다.\n<b>빨간 구간</b>에서 떼면 가장 높이 날아오른다.', tip: '누르기 → 빨간 구간에서 떼기 → 스파이크', need: 3, guide: true,
