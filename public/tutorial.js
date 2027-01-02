@@ -313,9 +313,9 @@
     ] },
     { cid: 25, opp: [1, 97, 5], name: '라울', sub: '달려서 게이지를 채우고 관통', steps: [
       { name: '와일드 파운스', text: '<b>네트 쪽</b>으로 달리면 게이지가 차고 점점 빨라진다.\n방향을 놓으면 게이지가 사라진다.', tip: '방향 누르고 달리기 → 점프 → 스파이크', need: 3, guide: true,
-        setup: raulRun, filter: noS, cue: raulCue, judge: raulJudge(false) },
+        run: true, setup: raulRun, filter: noS, cue: raulCue, judge: raulJudge(false) },
       { name: '프론트 차징', text: '게이지를 <b>90%</b> 이상 채우고 때리면 블로킹을 관통한다.\n때릴 때까지 방향을 놓지 않는다.', tip: '스파이크할 때까지 방향을 놓지 않기', need: 3, guide: true,
-        setup(T) { raulRun(T); const q = T.g.players[4]; q.x = 0.5; q.state = 'run'; T.d.bk = 0; }, filter: raulWall, cue: raulCue, judge: raulJudge(true), after: raulPierce, wait: 2 },
+        run: true, setup(T) { raulRun(T); const q = T.g.players[4]; q.x = 0.5; q.state = 'run'; T.d.bk = 0; }, filter: raulWall, cue: raulCue, judge: raulJudge(true), after: raulPierce, wait: 2 },
       { name: '백차징', text: '공중에서 <b>뒤쪽</b>을 누르면 게이지가 찬다.\n90% 이상 채워 때리면 받은 상대가 공을 크게 튕겨 낸다.', tip: '점프 → 뒤쪽 누르고 있기 → 스파이크', need: 3, guide: true,
         setup(T) { heroToss(T, { tx: -3, ty: 2.95, T: 2.4 }); backCue(T); me(T).x = T.mark; }, filter: noS, cue: backCue,
         judge: (T, e) => heroJudge(T, e, () => ((T.d.bc || 0) >= 0.9 ? ['ok', '백차징 성공!'] : ['no', `게이지 ${Math.round((T.d.bc || 0) * 100)}%. 뛰자마자 뒤쪽 누르기!`]), '놓쳤다. 표시 위에서 점프!') },
@@ -367,7 +367,7 @@
     return T;
   }
   const S = (T) => T.L.steps[T.si];
-  function setup(T) { T.res = null; T.resT = 0; T.cueNow = null; T.frozen = false; T.stay = 0; T.sl = T.slid = T.jumped = false; T.hit = null; T.late = 0; T.off = 0; T.mark = null; if (S(T).setup) S(T).setup(T); }
+  function setup(T) { T.wl = T.wr = 1; T.res = null; T.resT = 0; T.cueNow = null; T.frozen = false; T.stay = 0; T.sl = T.slid = T.jumped = false; T.hit = null; T.late = 0; T.off = 0; T.mark = null; if (S(T).setup) S(T).setup(T); }
   // 한 틱: 입력 → (멈춤 검사) → 진행 → 판정. 돌려주는 값은 이번 틱의 사건들
   function tick(T, inp, dt) {
     const g = T.g, st = S(T); inp = Object.assign({}, inp);
@@ -378,8 +378,12 @@
       if (T.resT >= (T.res[0] === 'no' ? 1.7 : st.wait || 1.3)) next(T);
       return g.events;
     }
-    if (st.filter) st.filter(T, inp);
+    const il = inp.l, ir = inp.r; if (st.filter) st.filter(T, inp);
     const c = st.cue ? st.cue(T) : null; T.cueNow = c;
+    // 지난 라운드부터 누르고 있던 방향은 한 번 떼거나 그쪽으로 가라는 안내가 나올 때까지 안 먹음(전엔 새 라운드가 시작되자마자 네트까지 달려가 버렸음). run: 안내가 나오기 전에는 네트 쪽으로 출발하지 않음(라울)
+    if (st.run && !c && p.state === 'run') T.wr = 1;
+    if (T.wl && (!il || c && c.dir < 0)) T.wl = 0; if (T.wr && (!ir && !(st.run && !c) || c && c.dir > 0)) T.wr = 0;
+    if (T.wl) inp.l = 0; if (T.wr) inp.r = 0;
     const stop = !!(c && c.need && guided(T)); T.frozen = false;
     if (stop) {
       if (p.svWait && !inp.jh && !inp.rh) p.svWait = false;
